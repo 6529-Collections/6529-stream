@@ -345,9 +345,12 @@ jobs:
       - name: Fork tests
         # test/fork skips itself unless these are set. Public endpoints, no credentials. The
         # match covers every suite in test/fork, the Safe suites (test/fork/Safe*) included.
+        # The read-back log suite has its own variable because it needs an endpoint that
+        # still serves old logs; one that has dropped them answers an empty list.
         env:
           FORK_MAINNET_RPC: https://ethereum-rpc.publicnode.com
           FORK_SEPOLIA_RPC: https://ethereum-sepolia-rpc.publicnode.com
+          FORK_SEPOLIA_LOGS_RPC: https://sepolia.gateway.tenderly.co
         run: forge test --match-path "test/fork/*" -vv
 
   report-failure:
