@@ -29,8 +29,7 @@ Instructions for automated coding agents working in this repository. Human contr
 
 ## Comments
 
-NatSpec is plain English and complete (`python tools/check_natspec.py`). A comment states what
-the code does and what it guarantees, never its history. A comment may cite only:
+NatSpec is complete (`python tools/check_natspec.py`). A comment may cite only:
 
 - a rule ID of the specification that exists today (`AUC-3`, `WS-17`, `ED-30`);
 - an invariant or property ID of [docs/audit/invariants.md](docs/audit/invariants.md);
@@ -69,8 +68,6 @@ pull request numbers or any other code a reader cannot look up here.
 | Accepted risks and known gaps | [Known limitations](docs/audit/known-limitations.md) |
 | Sizes and nSLOC | [Audit scope](docs/audit/scope.md), refreshed by `check_docs_facts.py --update` |
 
-- Write for the owner and for outside readers: plain English, short sentences, no internal
-  codes, no wording that frames the network as a risk. Never call a waiting period a guarantee.
 - ADRs are history: never rewrite one; add a dated amendment note. ADR 0004's table is kept
   current.
 - Module READMEs under `src/` are code maps of at most about 800 words.
