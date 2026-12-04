@@ -24,7 +24,8 @@
   ],
   "frozen": {
     "CHANGELOG.md": "Its entries record each change as it was made and are not rewritten.",
-    "CLAUDE.md": "One line that includes AGENTS.md."
+    "CLAUDE.md": "One line that includes AGENTS.md.",
+    "docs/adr/**": "Decision records keep their decisions, section numbers and deciders as written."
   },
   "glossary": "docs/glossary.md",
   "false_claims": [
