@@ -1,0 +1,43 @@
+{
+  "writer": "0.10.0",
+  "default_voice": "technical",
+  "voices": {
+    "AGENTS.md": "developer",
+    "CONTRIBUTING.md": "developer",
+    ".claude/**": "developer",
+    ".github/**": "developer",
+    "docs/testing/**": "developer",
+    "keeper/**": "developer",
+    "test/**": "developer",
+    "tools/**": "developer",
+    "src/**": "solidity",
+    "SECURITY.md": "solidity",
+    "deployments/**": "solidity",
+    "docs/adr/**": "solidity",
+    "docs/architecture.md": "solidity",
+    "docs/audit/**": "solidity",
+    "docs/security/**": "solidity",
+    "docs/spec/**": "solidity"
+  },
+  "include": [
+    "**/*.md"
+  ],
+  "frozen": {
+    "CHANGELOG.md": "Its entries record each change as it was made and are not rewritten.",
+    "CLAUDE.md": "One line that includes AGENTS.md."
+  },
+  "glossary": "docs/glossary.md",
+  "false_claims": [
+    {
+      "claim": "\\b(6529 Stream|the (contracts?|protocol|code|system|permanent core)) (is|are|was|were|has been|have been) audited\\b",
+      "why": "6529 Stream is pre-audit: no audit of its contracts has been done."
+    },
+    {
+      "claim": "\\b(deployed (on|to)|runs? on|live on) (ethereum )?mainnet\\b",
+      "why": "6529 Stream is deployed on Sepolia only."
+    }
+  ],
+  "raise": [
+    "false-claim"
+  ]
+}

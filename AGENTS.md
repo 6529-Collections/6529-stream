@@ -27,6 +27,24 @@ Instructions for automated coding agents working in this repository. Human contr
 - Every contract under `src/core/` keeps at least 3,000 bytes of EIP-170 margin; every other
   contract at least 512 (`tools/size-margins.json`).
 
+## Writing
+
+Before writing or editing any text, run `6529-writer guide --voice <voice>` and follow it; run
+`6529-writer check --diff origin/main` before you hand over. Install the release this repository
+pins with `pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.0"`.
+
+`.6529-writer.json` gives each page its voice:
+
+- `solidity`: NatSpec and custom errors in `src/`, the READMEs under `src/`, `SECURITY.md`, the
+  specification, the ADRs, the audit and security pages, `docs/architecture.md` and the
+  deployment records.
+- `developer`: this file, `CONTRIBUTING.md`, the pull request template, the testing pages, and
+  the READMEs under `test/`, `tools/` and `keeper/`.
+- `technical`: every other page.
+
+The check reads Markdown pages only. Comments in `.sol` files go unchecked, so name the ones you
+changed in your hand-over.
+
 ## Comments
 
 NatSpec is complete (`python tools/check_natspec.py`). A comment may cite only:

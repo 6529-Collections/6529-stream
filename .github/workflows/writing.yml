@@ -1,0 +1,20 @@
+name: Writing
+
+# 6529 Writer checks the lines a pull request changes, in the voice `.6529-writer.json` gives each
+# page. A strict hit fails this job and marks the line. The job is not a required check, so the
+# pull request can still merge.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  writing:
+    uses: 6529-Collections/6529-writer/.github/workflows/writing.yml@cdf144d43dd35fa4be8c430338a9e923dc855efb # v0.10.0
+    with:
+      mode: changed
