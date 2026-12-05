@@ -1,8 +1,8 @@
 # Mutation scores
 
 A mutation campaign measured the kill rate of every `src/` contract on 23 November 2026. It ran
-on the contracts as restructured into a plain permanent core
-([ADR 0010](../adr/0010-plain-permanent-core.md)). Each survivor in the permanent contracts, and
+on the contracts as restructured into a
+[plain permanent core](../adr/0010-plain-permanent-core.md). Each survivor in the permanent contracts, and
 in the modules that hold money or authorize mints, has a verdict. The floors in
 [`tools/mutation-floors.json`](../../tools/mutation-floors.json) come from these scores. The [testing guide](README.md#mutation-testing) has the commands, and the
 [historical baseline](mutation-baseline.md) has the campaigns on the earlier contracts.
@@ -23,8 +23,10 @@ in the modules that hold money or authorize mints, has a verdict. The floors in
   contract a file declares.
 - The campaign ran slither-analyzer 0.11.6 (`slither-mutate`) through `tools/mutation.py`,
   with Foundry 1.7.1, solc 0.8.37 and the tests under the `lite` profile. Three rented 96-core
-  machines ran for about 3.7 hours each: 485 parts, 203 hours of part time in all.
-- Each file got the tool's own mutants and the constant rule. Most files ran
+  machines ran for about 3.7 hours each. They ran 485 parts, whose run times add up to 203
+  hours.
+- Each file got the tool's own mutants and the constant rule, which moves every
+  integer-literal constant one up and one down. Most files ran
   every operator. The files in `SPLIT_FILES` ran a reduced set: statements, arithmetic,
   logical and unary operators, two relational replacements per comparison, and `if`
   conditions.
@@ -157,7 +159,8 @@ campaign; the three "Measured again" sections name them. The rows of `IWorkPower
 
 <!-- /generated -->
 
-A file with no mutants (constants of other types, or declarations only) needs no floor.
+A file with no mutants needs no floor. Such a file holds only declarations, or only constants
+that are not integer literals.
 
 ### The statements parts
 
@@ -194,7 +197,8 @@ commit, is killed at 961bc956 by `test_Settle_AResumedScanKeepsTheDemandAlreadyC
 Ten files were measured again on 23 November 2026 at commit 961bc956, the contracts as merged
 with every test the campaign added:
 
-- the seven contracts the module fixes changed after the campaign: `EnglishAuction`,
+- the seven contracts that the module fixes of pull request #128 changed after the campaign:
+  `EnglishAuction`,
   `UniformEditionAuction`, `UniformEditionAuctionLens`, `IndependentEditionAuction`,
   `IndependentEditionAuctionLens`, `IndependentStreamRegistry` and `EconomicsResolver`;
 - the three other files of the statements-parts table: `PackageRegistry`, `BoundedCall` and
@@ -215,7 +219,8 @@ parts, in separate checkouts on one rented 96-core machine, in about three hours
 ran in three ways:
 
 - The two edition-auction files and the two Independent Stream auction files ran as the
-  shards the tool plans.
+  shards the tool plans. A shard is what `python tools/mutation.py list` prints: a file, one
+  group of a file, or one part of a group.
 - Each group of the other split files ran through the tool's own part mechanism, in more
   parts than it plans. The mutants are the same.
 - `EconomicsResolver` and `BoundedCall`, which the tool runs whole, ran one group at a time.
@@ -1082,6 +1087,7 @@ The "Rule" column gives slither-mutate's code for the kind of change:
 ## Not triaged
 
 The other survivors were measured and not triaged: 123 in `UniformEditionAuctionLens`, two in
-`IndependentEditionAuctionLens`, and all those of the renderer and its text libraries,
+`IndependentEditionAuctionLens`, and all those of the other files under
+[Everything else](#everything-else). Among them are the renderer and its text libraries,
 governance, the entropy module and the smaller libraries. Each of these floors is set from
 the file's measured score alone. The weekly workflow lists every survivor in its report.
