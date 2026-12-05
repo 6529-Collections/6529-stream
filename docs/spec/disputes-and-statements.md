@@ -43,19 +43,21 @@ addresses.
 | The governance chain | the AccessManager address | `0` (the one subject `appendGovernanceManifest` accepts) |
 
 A kind is any non-zero `bytes32`; three are reserved (DSP-4). A reader takes a statement's `kind`
-together with its `role`.
+together with its `role`: an `ARTIST_STATEMENT`, for example, is the artist's own statement only
+under the role ARTIST.
 
 ### Statement kind registry
 
-In the "Enforced by" column, "Log" means `StatementLog` enforces the writer, and "Convention"
-means readers count the kind only under the writer shown
+`StatementLog` enforces the writer of a kind marked "Log". Readers count a kind marked
+"Convention" only under the writer shown
 ([declarations and conventions](declarations-and-conventions.md)). A new kind needs no deployment.
-The last column gives each document schema and the `schema` value a statement carries for it:
-`keccak256` of the schema's `$id` (DCL-1).
+A statement's `schema` value is `keccak256` of the document schema's `$id` (DCL-1). The `$id` is
+the `urn:6529-stream:schema:<name>:v1` string in the linked schema file. The log checks only that
+`schema` is non-zero (DSP-2), so readers compare the value themselves.
 
 | Kind | `keccak256` of the label | Writer | Enforced by | Document schema (`schema` field) |
 | --- | --- | --- | --- | --- |
-| `ARTIST_STATEMENT` | `0x5a1580558647bddf43fff3420098de4267da7d1c4ac1e439b13c47bf6b0e09dc` | Any role; an artist statement means ARTIST | Neither | None defined |
+| `ARTIST_STATEMENT` | `0x5a1580558647bddf43fff3420098de4267da7d1c4ac1e439b13c47bf6b0e09dc` | Any role | Neither | None defined |
 | `INTERVIEW` | `0x827b89dd9d548b6bd3e4a96d838c595e26f74c7ba14a3bdcd3313513fcb06408` | Any role | Neither | None defined |
 | `EXHIBITION` | `0xd0de5de578371073cdab4ef396f1cde367249833524bbc411074e93617fde767` | Any role | Neither | None defined |
 | `CONSERVATION_NOTE` | `0xc0988b7b7e47b20329cd8d95db28dcab9904d0224d1b1f0d4c94bc745db42f54` | Any role | Neither | None defined |
@@ -76,44 +78,48 @@ The last column gives each document schema and the `schema` value a statement ca
 | Role | Entry points | Who qualifies |
 | --- | --- | --- |
 | ARTIST | `append(Role.ARTIST, s)`, `appendSigned` | `isArtist(token, id, signer)` on the installed resolver (code hash checked at every use): any wallet of the lead artist's account for a Stream work, or for an edition through its master. A zero resolver disables ARTIST statements. |
-| OWNER | `append(Role.OWNER, s)`, `appendSigned` | ERC-721 `ownerOf(id) == signer`, else ERC-1155 `balanceOf(signer, id) > 0`. |
+| OWNER | `append(Role.OWNER, s)`, `appendSigned` | ERC-721 `ownerOf(id) == signer`. When `ownerOf` does not answer exactly one 32-byte word, ERC-1155 `balanceOf(signer, id) > 0`. |
 | CURATOR | `appendCurator(s)`, `appendSigned` | A holder of the role mapped to `appendCurator` (`CURATOR`, no delay). |
 | PLATFORM | `appendPlatform(s)`, `appendSigned` | A holder of the role mapped to `appendPlatform` (`PLATFORM`, no delay). |
 | PLATFORM, signed by the AccessManager | `appendGovernanceManifest(s)` | A scheduled operation (`SUCCESSOR_SETTER`, 7 days); subject `(authority(), 0)` only. The delay is the AccessManager's, set in its role map; the log does not enforce it. |
 
 Every path but `appendGovernanceManifest` refuses the AccessManager as signer. No governance role
 has a direct path to an ARTIST or OWNER entry: those two roles never consult the AccessManager
-(DSP-6). An ARTIST entry is as trustworthy as the resolver that vouched for it. The code-hash pin
-fixes the resolver's bytecode, and the network can replace the resolver with `setArtistResolver`
-(DSP-8). Each ARTIST entry records its resolver, so a reader can discard the entries of a resolver
-it does not trust. An OWNER entry is as trustworthy as the token contract that answers `ownerOf`
-or `balanceOf`. A URI is at most 8,192 bytes of UTF-8.
+(DSP-6). An ARTIST entry is as strong as the resolver that vouched for it and whatever governs that
+resolver's answers. The code-hash pin fixes the resolver's bytecode and does not fix its behavior.
+The network can replace the resolver with `setArtistResolver` (DSP-8). Each ARTIST entry records its
+resolver, so a reader can discard the entries of a resolver it does not trust. An OWNER entry is as
+trustworthy as the token contract that answers `ownerOf` or `balanceOf`.
 
 <!-- writing: allow gas-figure: EIP-150 names a standard and 1/8 is a ratio in the code; the paragraph gives no measured gas figure -->
 The log compiles in no gas number (DSP-26). Its reads of a token (the ERC-165 probes, `ownerOf`,
 `balanceOf` and `itemHashOf`) and its ERC-1271 check each forward all the gas EIP-150 allows. When
 one of them fails and at most 1/8 of the gas the log held before the call is left, the log reverts
-with `BoundedCallShortfall(target)`. Running short therefore never yields "no outcome", an
-unchecked dispute subject, "not the owner" or "invalid signature", and the answer does not depend
-on what a dependency costs. The resolver's `isArtist` and the AccessManager's `canCallWithDelay`
+with `BoundedCallShortfall(target)`. A callee that runs out of gas up to eight call frames below the log therefore never yields "no
+outcome", an unchecked dispute subject, "not the owner" or "invalid signature", whatever gas the
+transaction carries. The rule does not cover a callee that catches its own out-of-gas and then
+returns successfully: that callee has answered. A refusal that itself consumes more than about 7/8
+of the gas forwarded reads as a shortfall, and the sender resends with more gas. The resolver's `isArtist` and the AccessManager's `canCallWithDelay`
 are plain calls, outside this rule. Inside `Accounts.isArtist`, a token read that fails, for lack
 of gas included, answers false, and the append reverts with `NotAuthorized`.
 
 ### Dispute outcome
 
 A `DISPUTE_OUTCOME` statement records the result of a TDH vote; its document states the result.
-On an auction the network's `cancel` is the decision and the outcome is the record it must cite.
-A correction is a new entry citing the earlier one in `supersedes`.
+On an auction the network executes the result with `cancel`, which must cite the recorded outcome.
+A correction is a new entry citing the earlier entry's hash in `supersedes`. The log does not
+check that citation; readers verify it against the chain rebuilt from events.
 
-- `disputeOutcomeOf(token, id)`: the subject's own latest outcome and its index in the chain
-  (read by the auction).
-- `latestDisputeOutcome(token, id)`: the own latest outcome; if none, for a token that declares
-  `IStream` by ERC-165, the latest outcome about the item it was minted from (`itemHashOf`).
-  Read by the renderer for the `Dispute statement` trait.
+- `disputeOutcomeOf(token, id)`: the subject's own latest outcome and its index in the chain, with
+  no fallback. The auction's `cancel` reads it.
+- `latestDisputeOutcome(token, id)`: the subject's own latest outcome; if none, for a token that
+  declares `IStream` by ERC-165, the latest outcome about the item it was minted from
+  (`itemHashOf`). Read by the renderer for the `Dispute statement` trait.
 
 A token that does not declare `IStream` reads zero, whatever its `itemHashOf` answers. For a
-token that declares it, a failed item read reverts, with one exception: OpenZeppelin's
-`ERC721NonexistentToken` means the token has no item. A read that runs short of gas reverts with
+token that declares it, a failed item read reverts with `BoundedCallFailed`, with one exception:
+when `itemHashOf` reverts with OpenZeppelin's `ERC721NonexistentToken`, as it does for a burned or
+unminted token, the read returns zero. A read that runs short of gas reverts with
 `BoundedCallShortfall` (DSP-26).
 
 ## Flows
@@ -140,8 +146,10 @@ time if longer.
 
 ### After a sale
 
-No function burns or transfers a settled work, so a dispute after a sale moves nothing. The
-outcome shows in metadata.
+A dispute after a sale moves nothing. No function lets the network or a sale contract burn or
+transfer a settled work. `burn` needs the token in a minter's custody with no sale outcome
+recorded, and `rescue` takes only a token with no outcome recorded. The owner's own ERC-721
+transfers are unaffected. The outcome shows in metadata.
 
 <a id="relayed-artist-statement"></a>
 
@@ -187,7 +195,7 @@ the contest began ([identity](identity-and-recovery.md)).
 | ID | Rule | Enforced in | Tested by |
 | --- | --- | --- | --- |
 | DSP-1 | The log is append-only: no entry is edited or deleted, and each subject's count and head match the events emitted for it. | `StatementLog._write` (the only write path) | `invariant_CountAndHeadMatchEmittedEvents`; `test_Supersession_IsANewEntryAndNothingIsOverwritten`, `test_HashChainRebuiltFromEventsEqualsStoredHeads`; `check_head_followsTheFormula` |
-| DSP-2 | Every entry has a subject other than `(0, 0)`, a non-zero kind and schema, a `HashRef` with a non-zero algorithm ID (recorded, never interpreted) and a non-zero digest, exactly one locator, and a URI of at most 8,192 bytes of UTF-8. | `StatementLog._validate` | `test_Validation_RejectsMalformedStatements`, `test_Validation_Locators`, `test_Validation_UriMustBeUtf8`, `test_Validation_AcceptsEveryRecognisedAlgorithm`, `test_Validation_AcceptsUnknownAlgorithmIds`, `testFuzz_Validation_RecordsAnyNonZeroAlgorithmUninterpreted` |
+| DSP-2 | Every entry has a subject other than `(0, 0)`, a non-zero kind and schema, a `HashRef` with a non-zero digest and a non-zero, uninterpreted algorithm ID, and one locator: a file ID, or a UTF-8 URI of at most 8,192 bytes. | `StatementLog._validate` | `test_Validation_RejectsMalformedStatements`, `test_Validation_Locators`, `test_Validation_UriMustBeUtf8`, `test_Validation_AcceptsEveryRecognisedAlgorithm`, `test_Validation_AcceptsUnknownAlgorithmIds`, `testFuzz_Validation_RecordsAnyNonZeroAlgorithmUninterpreted` |
 | DSP-3 | `append` serves only ARTIST and OWNER. CURATOR and PLATFORM write through their restricted functions, or by relay only when the signer holds the role with zero execution delay; a delayed holder cannot write at once or by relay. | `StatementLog.append`, `_isAuthorized` | `test_Append_RefusesCuratorPlatformAndNoneRoles`, `test_CuratorAndPlatform_RejectStrangersAndTheOtherRole`, `test_Curator_DelayedRoleCannotWriteDirectlyOrByRelay`, `test_Relay_CuratorSignerWithoutTheRoleIsRejected`; `check_append_servesOnlyArtistAndOwner` |
 | DSP-4 | `DISPUTE_OUTCOME` is written only as PLATFORM (`appendPlatform`, or `appendSigned` signed by a PLATFORM holder), `CURATION_EVIDENCE` only as CURATOR, `GOVERNANCE_MANIFEST` only by `appendGovernanceManifest`. | `StatementLog._validate`, `_append`, `appendGovernanceManifest` | `test_ReservedKinds_DisputeOutcomeIsPlatformOnly`, `test_ReservedKinds_CurationEvidenceIsCuratorOnly`, `test_ReservedKinds_AlsoHoldForRelayedStatements`, `test_GovernanceManifest_EveryOtherPathRejectsTheKind`; `invariant_RolesAreSpokenOnlyByTheirHoldersAndReservedKindsStayReserved`; `check_outcomeKinds_onlyFromTheirRole` |
 | DSP-5 | No entry names the AccessManager as signer, except a governance manifest with subject `(authority(), 0)`. | `StatementLog._append` (`AuthorityCannotSign`), `appendGovernanceManifest` | `test_Manager_CannotBeTheRecordedSignerOnAnyPath`, `test_GovernanceManifest_MustBeAboutTheManagerWithTheGovernanceKind`, `test_GovernanceManifest_ManagerStillCannotSignOnOtherPaths`; `test_Curator_ScheduledExecutionCannotBeAttributedToTheManager`; `check_noEntryNamesTheManager` |
@@ -196,8 +204,8 @@ the contest began ([identity](identity-and-recovery.md)).
 | DSP-8 | `setArtistResolver` is restricted and compare-and-set, and installs only a contract with code, no EIP-7702 delegation, ERC-165 support and the reviewed code hash; zero disables ARTIST statements. | `StatementLog.setArtistResolver`, `_installResolver` | `test_SetArtistResolver_IsRestricted`, `test_SetArtistResolver_SwapsAndEmits`, `test_SetArtistResolver_StaleExpectedValueReverts`, `test_SetArtistResolver_RejectsUnsuitableResolvers`, `test_SetArtistResolver_ZeroDisablesArtistStatements` |
 | DSP-9 | A relayed entry needs an unexpired deadline (inclusive), an unused nonce of the signer, a valid signature over the full authorization under this log and chain, and the signer's role; a nonce is spent once, a failed append spends none. | `StatementLog.appendSigned`, `_spendNonce`, `revokeNonce` | `test_Relay_ReplayIsRejected`, `test_Relay_DeadlineIsInclusive`, `test_Relay_RevokeBeforeUse`, `test_Relay_WrongChainIsRejected`, `test_Relay_WrongContractIsRejected`, `test_Relay_AnyTamperedFieldIsRejected`, `test_Relay_FailedAppendDoesNotSpendTheNonce`; `invariant_SpentNoncesStaySpent`; `check_relay_deadlineNonceAndSigner` |
 | DSP-10 | Type hashes, the domain, the entry hash and the head follow the formulas under [Relayed statements](#relayed-statements). | `StatementLog._statementHash`, `_authorizationHash`, `_write` | [`StatementLogGolden.t.sol`](../../test/records/StatementLogGolden.t.sol) `test_Golden_TypeHashesAndDomainTags`, `test_Golden_DigestMatchesForgeTypedDataEncoder`, `test_Golden_EntryHashAndHead`; `check_head_followsTheFormula` |
-| DSP-11 | A `DISPUTE_OUTCOME` about an ERC-721 token needs the token to exist; any ERC-1155 subject is refused. | `StatementLog._checkDisputeSubject` | `test_DisputeOutcome_SubjectRules` |
-| DSP-12 | `latestDisputeOutcome` returns the subject's own latest outcome, else, only for a token that declares `IStream`, its item's; a failed item read reverts. `disputeOutcomeOf` returns the own latest outcome and its index, with no fallback. | `StatementLog.latestDisputeOutcome`, `disputeOutcomeOf` | `test_LatestDisputeOutcome_TracksOnlyDisputeEntries`, `test_DisputeOutcomeOf_IsTheOwnLatestOutcomeAndItsPosition`, `test_LatestDisputeOutcome_AStreamWhoseCoreReadFailsReverts`, `test_LatestDisputeOutcome_ANonStreamTokenStillReadsZero`, `test_LatestDisputeOutcome_AnUndeclaredTokensAnswerNamesNoItem`; `invariant_LatestDisputeOutcomeMatchesEvents` |
+| DSP-11 | A `DISPUTE_OUTCOME` about a contract that declares ERC-721 by ERC-165 needs `ownerOf(id)` to return a non-zero owner. One about a contract that declares ERC-1155 reverts with `UnknownDisputeSubject`. A contract that declares neither is not checked. | `StatementLog._checkDisputeSubject` | `test_DisputeOutcome_SubjectRules` |
+| DSP-12 | `latestDisputeOutcome` returns the subject's own latest outcome, else, only for a token that declares `IStream`, its item's. A burned or unminted token reads zero; another failed item read reverts. `disputeOutcomeOf` returns only the subject's own latest outcome and its index. | `StatementLog.latestDisputeOutcome`, `disputeOutcomeOf` | `test_LatestDisputeOutcome_TracksOnlyDisputeEntries`, `test_DisputeOutcomeOf_IsTheOwnLatestOutcomeAndItsPosition`, `test_LatestDisputeOutcome_AStreamWhoseCoreReadFailsReverts`, `test_LatestDisputeOutcome_ANonStreamTokenStillReadsZero`, `test_LatestDisputeOutcome_AnUndeclaredTokensAnswerNamesNoItem`; `invariant_LatestDisputeOutcomeMatchesEvents` |
 | DSP-13 | Only a pauser key pauses, only a live auction, and only once per sale; a `restart` allows one more pause. | `EnglishAuction.pause` | `test_Pause_OncePerSale`, `test_Pause_OnlyALiveSale`, `test_Governance_OnlyTheNetwork`, `test_Resume_TheNetworkResumesAtOnce` |
 | DSP-14 | A pause is live through `pausedAt + 3 days` inclusive and then ends by itself (`MAX_PAUSE`, compiled). | `EnglishAuction._state`, `_require`, `_endPause` | `test_Pause_EndsByItselfAfterMaxPause`, `test_Dispute_APauseLapsesAfterThreeDays`, `test_Resume_LandsInTheFirstAndTheLastSecondOfTheLivePause` |
 | DSP-15 | While paused, nobody bids or settles; only the high bidder can withdraw, and the withdrawn amount stays as the reserve the next bid must reach. | `EnglishAuction._bid`, `settle`, `withdrawBid`, `_minimumBid`, `_refundHighBid` | `test_Paused_RefusesBidsAndSettlement`, `test_WithdrawBid_OnlyTheHighBidderWhilePaused`, `test_Dispute_WithdrawWhilePausedThenResumeAfterARejectedDispute` |
@@ -207,8 +215,8 @@ the contest began ([identity](identity-and-recovery.md)).
 | DSP-19 | `cancel` runs only while the pause is live, credits the high bid and burns the token. | `EnglishAuction.cancel`, `Stream6529.burn` | `test_Cancel_BurnsAndCreditsAfterARecordedOutcome`, `test_Cancel_RefusedOnceThePauseRanOut`, `test_Dispute_UpheldCancelBurnsReleasesAndTheRightfulArtistMints` |
 | DSP-20 | Only a sale contract that is or was a minter burns a token, while holding it and before any sale outcome is recorded. | `Stream6529.burn` | `test_Burn_OnlyInSaleCustodyBeforeAnOutcome`, `test_Burn_ByARemovedMinter`, `test_Burn_OnlyTheMinterHoldingTheWork` |
 | DSP-21 | `releaseContent` is the network's, needs the token `tokenOfContent` names to be burned and a registered beneficiary, reserves the content for the beneficiary's items and bars the burned item. | `PackageRegistry.releaseContent` | `test_releaseContent_onlyTheNetwork`, `test_releaseContent_refusesAnythingButABurnedTokensOwnContent`, `test_releaseContent_recordsTheReleaseAndBarsTheItem`, `test_releasedContent_mintsOnlyForTheBeneficiary` |
-| DSP-22 | After a sale, a dispute moves nothing: no path burns or transfers a settled work. | `Stream6529.burn` (`NotInPrimarySale`) | `test_Burn_OnlyInSaleCustodyBeforeAnOutcome`, `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `test_Museum_RescueRefusals`, `test_Dispute_AfterASaleIsAStatementOnly` |
-| DSP-23 | Through pauses, withdrawals, resumptions and cancels, the auction's balance covers every live bid and credit, value is conserved, and custody is exact. | `EnglishAuction` | `invariant_BalanceIsStandingBidsPlusCredits`, `test_Dispute_BalanceCoversBidsAndCreditsAndCustodyIsExactAtEveryStep`, `test_Cancel_ThenNothingSettles` |
+| DSP-22 | After a sale, a dispute moves nothing: no function lets the network or a sale contract burn or transfer a settled work. | `Stream6529.burn` (`NotInPrimarySale`) | `test_Burn_OnlyInSaleCustodyBeforeAnOutcome`, `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `test_Museum_RescueRefusals`, `test_Dispute_AfterASaleIsAStatementOnly` |
+| DSP-23 | Through pauses, withdrawals, resumptions and cancels, the auction's balance equals its standing bids plus its credits, and every token is held where its sale says. Once everything is settled and claimed, the auction holds nothing. | `EnglishAuction` | `invariant_BalanceIsStandingBidsPlusCredits`, `test_Dispute_BalanceCoversBidsAndCreditsAndCustodyIsExactAtEveryStep`, `test_Cancel_ThenNothingSettles` |
 | DSP-24 | Metadata shows the display rule's answer for a work, and the master's for an edition, and fails closed when the log cannot be read. | `Renderer._chainTraits` | [`Renderer.t.sol`](../../test/content/renderer/Renderer.t.sol) `test_Dispute_ShownWhenTheLogHasAnOutcome`, `test_Dispute_ReadsTheMastersSubjectForAnEdition`, `test_Dispute_ABrokenLogFailsClosed` |
 | DSP-25 | A contest resolves only with the artist's latest outcome, recorded after the contest began. | `Accounts.resolveContested` | `test_Contest_UpheldByAVoteRecordedAfterIt`, `test_Contest_VoidedByAVote` |
 | DSP-26 | The log compiles in no gas number. Its ERC-165 probes, `ownerOf`, `balanceOf`, `itemHashOf` and ERC-1271 check forward all the gas EIP-150 allows, and one that runs short reverts with `BoundedCallShortfall(target)`. | `StatementLog.latestDisputeOutcome`, `_checkDisputeSubject`, `_owns`, the forward-all functions of `BoundedCall`, `SignatureVerifier.isValidERC1271` | [`StatementLogGasRule.t.sol`](../../test/records/StatementLogGasRule.t.sol) `test_GasRule_LatestDisputeOutcome_ItemOutcomeAtEveryCostNeverZeroWhenShort`, `test_GasRule_LatestDisputeOutcome_UnknownWorkAtEveryCost`, `test_GasRule_DisputeSubject_NonexistentTokenRefusedAtEveryCostNeverAccepted`, `test_GasRule_Owner_Erc721OwnerAuthorisedAtEveryCostNeverRefusedWhenShort`, `test_GasRule_Owner_Erc1155HolderAuthorisedAtEveryCostNeverRefusedWhenShort`, `test_GasRule_Relay_Erc1271SignerAcceptedAtEveryCostNeverInvalidWhenShort`; `test_Owner_HostileTokensRevertWithTheShortfallError` |

@@ -152,7 +152,11 @@ draw it carries the draw's key, `keccak256(abi.encode(token, contentHash))`, whi
 | A hostile approved package requests many draws. | One draw per content plus repeats, until the root is revoked. | The network revokes the root. The subscription's balance is all the draws can spend ([LIM-ENT-2](../audit/known-limitations.md#entropy)). |
 
 Use a dedicated subscription with this module as its only consumer. Its balance is the amount at
-risk: a hostile approved package can spend it until the network revokes the root. Keep a
+risk: a hostile approved package can spend it until the network revokes the root. As an example of
+scale, the Sepolia subscription created for the r5 instance on 22 November 2026 was funded with
+0.02 ETH and topped up with 0.3 ETH. Its first request stayed pending until the top-up. The
+[deployment record](../../deployments/11155111/README.md#sepolia-r5-22-november-2026-current)
+gives the transactions. Keep a
 subscription the module no longer uses funded until its pending requests deliver
 ([LIM-ENT-3](../audit/known-limitations.md#entropy)).
 

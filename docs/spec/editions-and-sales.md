@@ -30,9 +30,9 @@ The sale contract creates an edition once, in one call:
 `create(editionId, maxSupply, royaltyReceiver, royaltyRate)`. Only an active minter can create
 one, and the edition's minter is that sale contract.
 
-Only the edition's minter mints: `mint(to, editionId, amount, unitPrice)`. The unit price is
-logged and not stored. Copies minted never exceed the maximum, and burned copies still count as
-minted.
+Only the edition's minter mints: `mint(to, editionId, amount, unitPrice)`. The unit price is logged
+and not stored. The token checks the amount against the room left and sets no minimum. Copies minted
+never exceed the maximum, and burned copies still count as minted.
 
 The minter seals the supply once, at a number between the copies minted and the maximum. A sealed
 maximum never grows. A removed minter seals nothing, and it mints only an edition it sealed before
@@ -183,7 +183,7 @@ seals it at the copies it already has.
 | ED-2 | An edition's ID is its master's token ID; an edition is created at most once. | `test_Create_StoresTheEditionAndLogsIt`, `test_Create_RefusesAMissingOrBurnedMaster`, `test_Create_OnceOnlyEvenByAnotherMinter` |
 | ED-3 | Retired: one edition per master (ED-2) makes a separate content check unnecessary. | |
 | ED-4 | The package registry admits a master only with edition terms of a nonzero sale kind and at most 64 bytes of params (`EditionRules.isValid`). The uniform auction opens only its own kind, in ETH, with empty params. | `test_invalidItem_masterEditionTerms`, `test_invalidItem_masterEditionTermsSharedRule`, `test_Open_ChecksTheItem` |
-| ED-5 | Only the edition's own minter mints. | `test_Edition_CreateMintSealAndTheSealNeverGrows` |
+| ED-5 | Only the edition's own minter mints. The token sets no minimum amount: a mint of zero copies moves nothing and logs `EditionMinted` with amount 0. The uniform auction mints only for a bid that won at least one copy. | `test_Edition_CreateMintSealAndTheSealNeverGrows` |
 | ED-6 | Copies minted never exceed the maximum; burns never free room. | `test_Mint_UpToTheCapExactlyAndNotOneMore`, `testFuzz_Mint_NeverPassesTheMaximum`, `test_Burn_AHolderBurnsItsOwnCopiesAndTheyStillCount` |
 | ED-7 | Royalty receiver and rate are set at creation and changed only by the TERMS module. | `test_Create_StoresTheEditionAndLogsIt`, `test_SetRoyalty_OnlyTheTermsModule`, `test_HostileTerms_ReachesOnlyRoyaltiesAndMetadata` |
 | ED-8 | A holder burns only its own copies; burned copies still count as minted. | `test_Burn_AHolderBurnsItsOwnCopiesAndTheyStillCount`, `test_Burn_NeverMoreThanTheCallersOwn` |

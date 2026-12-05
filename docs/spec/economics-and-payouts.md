@@ -10,9 +10,11 @@ Money already owed sits in the split vaults and the escrow. The split ledger hol
 keeps each vault's accounting and instructs each release. All three are [permanent
 contracts](../glossary.md#permanent-contract). The ledger and the escrow are deployed once, and each
 vault once for its payee list and salt. None contains `delegatecall` or `selfdestruct`, so no call
-replaces its code. The ledger has no owner. The escrow has two governed functions: `recover`, bound
-by ECO-28, and `sweepExcess`, which moves only funds nobody is owed (ECO-40). The policies that
-decide the terms of new works are replaceable modules.
+replaces its code. The ledger has no owner. The escrow has two governed functions. `recover` is
+bound by ECO-28. `sweepExcess` moves at most the escrow's balance of the asset it names less
+`totalOwed` of that asset (ECO-40). That bound is for each token address. It does not protect
+credits in a token with two addresses over one balance, or in a token that rebases, and the network
+does not sweep such tokens. The policies that decide the terms of new works are replaceable modules.
 
 > The contracts have not been audited ([project status](../../README.md#status)).
 
@@ -22,7 +24,7 @@ decide the terms of new works are replaceable modules.
 | --- | --- | --- |
 | [`SplitLedger`](../../src/economics/SplitLedger.sol) | permanent, unowned | Deploys split vaults, keeps every vault's accounting, executes releases, signed releases and forfeits, and records marks. Its payout resolver is `StreamDirectory6529`. |
 | [`SplitVault`](../../src/economics/SplitVault.sol) | permanent (one per payee list and salt) | 66 bytes: accepts ETH from anyone and moves funds only on its ledger's instruction. |
-| [`RevenueEscrow`](../../src/economics/RevenueEscrow.sol) | permanent | Holds credits for refused payments; anyone flushes a credit to its account; `locked()` says whether it is mid-call. |
+| [`RevenueEscrow`](../../src/economics/RevenueEscrow.sol) | permanent | Holds credits for refused payments; anyone flushes a credit to its account; `locked()` says whether a call holds its reentrancy guard. |
 | [`StreamDirectory6529`](../../src/core/StreamDirectory6529.sol) | permanent | Answers artists' payout addresses (from the accounts module) and holds `unclaimedPeriod`. |
 | [`GovernedVault`](../../src/economics/GovernedVault.sol) | permanent | The network fee vault and the museum vault. Each moves what it holds only to a destination the network sets. |
 | `StreamTerms` ([`ITerms`](../../src/interfaces/core/ITerms.sol)) | module (`TERMS`) | Sets a token's royalty receiver and rate, locks the rate, lowers the network's fee share. |
@@ -97,11 +99,11 @@ work's old receiver.
 
 ## Unclaimed money
 
-`StreamDirectory6529.unclaimedPeriod` is the network's setting: 180 days at launch, changed at
-once, zero allowed, with the old and new values in `UnclaimedPeriodSet`. The ledger and the escrow
-**read it when the action is attempted**, so a change applies to marks and credits already
-running. A change moves only the time at which money becomes due. It never adds to the amount: the
-network receives only money that has itself waited.
+`StreamDirectory6529.unclaimedPeriod` is the network's setting, 180 days at launch. A change takes
+effect at once, and zero is allowed. `UnclaimedPeriodSet` carries the old and new values. The ledger
+and the escrow **read it when the action is attempted**, so a change applies to marks and credits
+already running. A change moves only the time at which money becomes due. It never adds to the
+amount: the network receives only money that has itself waited the period.
 
 ### A share in a split vault
 
@@ -174,7 +176,7 @@ then reverts whole, and the caller splits it.
 | ECO-24 | When a vault's balance of an ERC-20 plus everything released from it falls below the recorded value (`recordedObserved`), releases of that asset from that vault revert with `ObservedDecreased`, and the vault keeps its balance. | `test_ShrinkingBalanceFailsClosedUntilRecovered` |
 | ECO-25 | Withdrawals never read the allowlist. | `test_NeverAdmittedAssetsStayWithdrawable` |
 | ECO-26 | A payment reaches the vault or a credit under it, never anywhere else. | `test_PayETHGoesStraightToTheWallet`, `test_PayETHFallsBackToEscrowWhenRefused`, `test_CallerCannotStarveETHPaymentIntoEscrow` |
-| ECO-27 | The escrow is solvent per asset; a flush pays only the credited account. | `invariant_EscrowIsSolventAndMatchesTheModel`, `check_flush_paysOnlyTheCreditedWallet` |
+| ECO-27 | The escrow's balance of each asset covers `totalOwed`, and a flush pays only the credited account. A negative rebase leaves the last flush of that token short; ECO-40 gives the sweep's limits. | `invariant_EscrowIsSolventAndMatchesTheModel`, `check_flush_paysOnlyTheCreditedWallet` |
 | ECO-28 | `recover` moves a vault's credit only to an equivalent vault, a network account's credit anywhere but zero, the escrow or itself, and any other account's credit only to the replacement that account consented to, once per consent. | `test_RecoverMovesCreditsToAnEquivalentReplacement`, `test_TheNetworkCannotMoveAnotherAccountsCredit` |
 | ECO-29 | The claim router keeps no funds and cannot redirect a release. | `invariant_IntermediariesHoldNothing` |
 | ECO-30 | Batches are bounded: 50 plain claims or 20 signed, and 8 of either with `continueOnFailure`. | `test_BatchesUpToMaxClaimsAndRejectsMore` |
@@ -187,13 +189,13 @@ then reverts whole, and the caller splits it.
 | ECO-37 | The museum is set at deployment and is never zero or a protocol contract. The network changes it by compare-and-set. | `test_Museum_SetAtDeployment`, `test_SetMuseum_IsCompareAndSet` |
 | ECO-38 | ETH is always active: no function deprecates it, and no other asset can be admitted. | `test_NoOtherAssetCanBeAdmitted` |
 | ECO-39 | A split vault is the 66-byte code and obeys only its ledger. | `test_RuntimeIsTheDocumentedSixtySixBytes`, `check_vault_obeysOnlyItsLedger`, `SplitVaultDifferential.t.sol` (every call shape against a plain Solidity vault) |
-| ECO-40 | `sweepExcess` moves only what nobody is owed. | `test_SweepExcess_TakesOnlyWhatNobodyIsOwed`, `invariant_EscrowExcessIsExactlyTheUnowed` |
+| ECO-40 | `sweepExcess` moves at most the escrow's balance of the asset it names less `totalOwed` of that asset. The bound is for each token address: it does not cover a token with two addresses over one balance, or one that rebases. | `test_SweepExcess_TakesOnlyWhatNobodyIsOwed`, `invariant_EscrowExcessIsExactlyTheUnowed` |
 | ECO-41 | A governed vault moves what it holds only to its destination, which only the network changes. | `test_AnyoneForwardsETHToTheDestinationOnly`, `invariant_HoldingsLeaveOnlyToTheDestination` |
-| ECO-42 | The ledger compiles in no gas number. A call that fails for lack of gas reverts; the ledger never counts it as a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
+| ECO-42 | The ledger's code holds no gas constant. A call that fails for lack of gas reverts; the ledger never counts it as a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
 | ECO-43 | Every release from a vault that lists the network fee vault as a fixed payee also pushes the fee vault its due share. If the fee vault's payment is refused, the release stands and the share stays due. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork` |
 | ECO-44 | Anyone can mark a payee's share. Once the unclaimed period in force has passed since the mark, anyone can send the network the part of the marked level still unreleased, never money that arrived later. | `test_AShareClaimedInTimeIsNotForfeited`, `testFuzz_AMarkNeverTakesLaterMoney`, `test_ARunningMarkCannotBeRestarted` |
 | ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, to less than two periods after the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
-| ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529` (180 days at launch), changed at once, zero allowed; the ledger and escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
+| ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
 | ECO-47 | The escrow's `locked()` is true exactly while it is inside a guarded call. | `test_Locked_IsTrueOnlyWhileACallHoldsTheGuard` |
 
 ## Events
