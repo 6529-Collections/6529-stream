@@ -76,13 +76,16 @@ interface IWorkFacts {
     error RecordAlreadyOpen(address token, uint256 tokenId);
     /// @notice The record is not open.
     error RecordNotOpen(address token, uint256 tokenId);
-    /// @notice The item or media do not match the token; or, at finalize, the record file is
-    ///         not one complete chunk stored as it is with a SHA-256 digest, or the license ID
-    ///         is not a valid SPDX identifier (`SpdxId`).
+    /// @notice At open, the item or media do not match the token: the item hash, the media
+    ///         hash, the content hash, a file's declared SHA-256, a file count of zero or above
+    ///         `Limits.MAX_MEDIA_FILES`, or a role of 0 (primary) anywhere but first. At
+    ///         finalize, the record file is not one complete chunk stored as it is with a
+    ///         SHA-256 digest, or the license ID is not a valid SPDX identifier (`SpdxId`).
     error InvalidRecord(address token, uint256 tokenId);
     /// @notice The license would leave CC0, a CC0 license names another text, the ID is invalid,
-    ///         or the text is not a registered SHA-256 file of at most 16 chunks (complete, where
-    ///         required).
+    ///         or the text file's digest is not SHA-256, it has more than 16 chunks, or it is not
+    ///         complete where that is required. A text file the content store does not know
+    ///         reverts with the store's own `IContentStore.ContentFileUnknown` instead.
     error InvalidLicense();
     /// @notice The license is locked.
     error LicenseIsLocked(address token, uint256 tokenId);
@@ -111,6 +114,12 @@ interface IWorkFacts {
     /// @notice Opens a work's record from the item it was minted from. Anyone: the item is
     ///         checked against `IStream(token).itemHashOf(tokenId)`, the media against the item's
     ///         media hash and content hash and the content store's declared SHA-256.
+    /// @dev Reverts as `IStream(token).itemHashOf` does (a token that is burned or was never
+    ///      minted), then with `RecordAlreadyOpen`, `InvalidRecord`, `InvalidLicense` for a CC0
+    ///      license that names another text, and the content store's `ContentFileUnknown` or
+    ///      `ContentDigestNotSha256` for a media file it does not know or that declares another
+    ///      digest. It ends by calling `IStream(token).emitMetadataUpdate`, which reverts
+    ///      unless the token names this contract as its `facts()`.
     /// @param token The token contract.
     /// @param tokenId A live token.
     /// @param item The item.
@@ -124,11 +133,16 @@ interface IWorkFacts {
 
     /// @notice Records that every media file is complete in the content store
     ///         (`IContentStore.isComplete`, one read per file). Anyone.
+    /// @dev Reverts with `RecordNotOpen`, and with `NotOnChainComplete` while a file is not
+    ///      complete. Does nothing if it is already recorded; the first time, it ends by calling
+    ///      `IStream(token).emitMetadataUpdate`, as `open` does.
     /// @param token The token contract.
     /// @param tokenId A token with an open record.
     function markOnChainComplete(address token, uint256 tokenId) external;
 
     /// @notice Replaces the descriptive record. The RECORDS module only; never after finalize.
+    /// @dev Reverts with `NotRecordsModule`, then `RecordNotOpen`, then `WorkIsFinalized`. The
+    ///      file is not checked until finalize.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param recordFileId The new record file.
@@ -136,6 +150,9 @@ interface IWorkFacts {
 
     /// @notice Replaces the license. The RECORDS module only; never once locked, never away from
     ///         CC0.
+    /// @dev Reverts with `NotRecordsModule`, then `RecordNotOpen`, then `LicenseIsLocked`, then
+    ///      `InvalidLicense` or the content store's `ContentFileUnknown`, as `InvalidLicense`
+    ///      says.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param next The new license.
@@ -144,11 +161,18 @@ interface IWorkFacts {
     /// @notice Freezes the record and pins the token's current RENDERER module, once. The
     ///         RECORDS module only. The record file must be one complete chunk and the license
     ///         text complete. Reverts with `NoRenderer` while the token has no RENDERER module.
+    /// @dev Also reverts with `NotRecordsModule`, `RecordNotOpen`, `WorkIsFinalized`,
+    ///      `InvalidRecord`, `InvalidLicense`, the content store's `ContentFileUnknown` for a
+    ///      record file or license text it does not know, and `RendererCodeChanged` for a
+    ///      RENDERER module that has no code or is an EIP-7702 delegated account.
     /// @param token The token contract.
     /// @param tokenId The token.
     function finalize(address token, uint256 tokenId) external;
 
     /// @notice Replaces a finalized work's renderer. The RECORDS module only; never once locked.
+    /// @dev Reverts with `NotRecordsModule`, then `RecordNotOpen`, `WorkNotFinalized`,
+    ///      `RepinIsLocked`, and `RendererCodeChanged` for a renderer that has no code or is an
+    ///      EIP-7702 delegated account.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param renderer The new renderer (with code).
@@ -156,6 +180,11 @@ interface IWorkFacts {
 
     /// @notice Locks the license, the renderer pin, or both, for good. The RECORDS module only.
     ///         The pin locks only after finalize.
+    /// @dev Reverts with `NotRecordsModule`, then `RecordNotOpen`; with `InvalidLicense` or the
+    ///      content store's `ContentFileUnknown` when the license cannot be locked (an invalid
+    ///      ID, or a text whose digest is not SHA-256 or that has more than 16 chunks; it need
+    ///      not be complete); and with `WorkNotFinalized` when the pin is locked before
+    ///      finalize. Emits `Locked` with the work's locks even when both arguments are false.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param license True to lock the license.

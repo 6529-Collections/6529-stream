@@ -22,7 +22,8 @@ contract StreamEditions6529 is EditionsBase, Modules {
     string public constant symbol = "6529STREAMEDITIONS";
 
     /// @notice Deploys 6529 Stream Editions with its genesis TERMS module and minters, active at
-    ///         once.
+    ///         once and not checked for code. Reverts with `IModuleSlots.InvalidModule` for a
+    ///         zero minter.
     /// @param authority_ The AccessManager.
     /// @param stream_ 6529 Stream.
     /// @param owner_ The first marketplace owner.

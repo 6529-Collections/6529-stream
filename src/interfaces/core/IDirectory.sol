@@ -26,7 +26,8 @@ interface IDirectory is IModuleSlots {
     /// @return The period, in seconds.
     function unclaimedPeriod() external view returns (uint48);
 
-    /// @notice Sets `unclaimedPeriod`, at once. The network only. Zero is allowed.
+    /// @notice Sets `unclaimedPeriod`, at once. The network only (the caller check of
+    ///         `IModuleSlots`). Zero is allowed.
     /// @param next The new period, in seconds.
     function setUnclaimedPeriod(uint48 next) external;
 

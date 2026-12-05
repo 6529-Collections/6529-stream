@@ -28,10 +28,10 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///         entitlements are cumulative, release order never matters and rounding dust stays
 ///         below the number of payees.
 /// @dev Permissionless, unowned and immutable: no governance, no asset allowlist, no
-///      `delegatecall`; the only way money leaves a wallet other than to its payees is the
-///      unclaimed-share rule ({mark}, {forfeit}), which pays the network. Funds stay in each
-///      wallet (never pooled), so a token that blocks one wallet blocks only that wallet. The
-///      ledger stores one word per wallet, its payee hash
+///      `delegatecall`; the only way money leaves a wallet other than to a payee, or to the
+///      recipient a payee names, is the unclaimed-share rule ({mark}, {forfeit}), which pays
+///      the network. Funds stay in each wallet (never pooled), so a token that blocks one wallet
+///      blocks only that wallet. The ledger stores one word per wallet, its payee hash
 ///      (`configOf`), and takes the payee list in calldata wherever it needs it, so deploying a
 ///      wallet writes one slot whatever its payee count.
 ///      Every ERC-20 release is checked by exact balance deltas on both sides, so a token that
@@ -39,8 +39,9 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///      only. A token that returns nothing from `transfer` releases normally, because the deltas
 ///      prove the move and a wallet has no other way out of a token a marketplace chose to pay
 ///      royalties in. A recorded high-water mark of each ERC-20's `observed` makes a balance
-///      that shrinks (a negative rebase) fail closed too. ETH needs none: nothing but a release
-///      can take ETH out of a wallet, and a release adds what it sends to `totalReleased` first.
+///      that shrinks (a negative rebase) fail closed too. ETH needs none: nothing but a payment
+///      this ledger makes can take ETH out of a wallet, and each is counted in `totalReleased`
+///      before the wallet's lock opens.
 ///      Each wallet has its own transient reentrancy lock, held by every release and forfeit
 ///      of that wallet; {mark}, {observed} and {releasable} revert while it is held.
 ///      Fixed payees are push: anyone may pay them at their own account. Artist-resolved payees
@@ -99,7 +100,8 @@ contract SplitLedger is ISplitLedger, EIP712 {
         _marks;
 
     /// @notice Fixes the payout resolver, the network fee vault and the wallets' init code hash.
-    /// @dev Reverts with `Dependency.InvalidDependency` for a resolver or vault it refuses.
+    /// @dev Reverts with `Dependency.InvalidDependency` unless the resolver and the vault each
+    ///      have code and are not EIP-7702 delegated accounts. Neither's interface is checked.
     /// @param resolver_ The artist payout resolver (the `StreamDirectory6529`), which also answers
     ///        the unclaimed period (`IDirectory.unclaimedPeriod`). It must have code and not be an
     ///        EIP-7702 delegated account.
@@ -458,9 +460,12 @@ contract SplitLedger is ISplitLedger, EIP712 {
     }
 
     /// @dev Reverts if an ERC-20's receipts fell below the recorded high-water mark. Otherwise
-    ///      `current` is at least the receipts every earlier release saw (for ETH always, as
-    ///      its receipts never fall), so the cumulative entitlement is at least what was released
-    ///      and the subtraction cannot underflow.
+    ///      `current` is at least the receipts every earlier release of a payee recorded (for
+    ///      ETH always, as its receipts never fall), so the cumulative entitlement is at least
+    ///      what those releases paid. The network's own payment (`_payNetwork`) records no
+    ///      high-water mark: if a token's receipts rose during a release and later fall back
+    ///      below what that payment was computed from, the subtraction underflows for the
+    ///      network's index and the call reverts with a panic.
     function _due(address wallet, address asset, uint256 index, uint32 share, uint256 current)
         private
         view

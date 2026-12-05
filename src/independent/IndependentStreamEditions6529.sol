@@ -15,8 +15,9 @@ import { IndependentStreamMembership } from "./IndependentStreamMembership.sol";
 /// @dev What differs from 6529 Stream Editions, all through the hooks of `EditionsBase`:
 ///      - Minters: whoever the Independent Stream module the directory names says may mint for this
 ///        contract (`IIndependentStreamGate.canMint`); an empty INDEPENDENT_STREAM slot stops
-///        creating and minting unsealed editions. A sealed edition is minted by its own sale
-///        contract whatever the module says, so removing a sale contract never strands its winners.
+///        creating, sealing, rebinding and minting unsealed editions. A sealed edition is minted
+///        by its own sale contract whatever the module says, so removing a sale contract never
+///        strands its winners.
 ///      - Rebind: the network moves an edition with no seal to another sale
 ///        contract once `rebindDelay` (the network's setting) has passed since the Independent
 ///        Stream module removed its own.

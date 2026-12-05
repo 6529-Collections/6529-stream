@@ -19,11 +19,12 @@ import { IChunkStore } from "./IChunkStore.sol";
 ///      bytes. Either way it has the same hash, the same bytes and the same place in every
 ///      manifest that lists it, so a full chunk never needs one large contract creation.
 ///
-///      Every operation can be done in pieces of the caller's size: chunks and parts one per
-///      call, a large manifest's hash list as ordinary chunks ({registerManifestList}),
-///      completeness by range ({firstMissing}) or attested by count ({attestComplete}), base64
-///      attestation by count ({attestBase64}), reads by
-///      chunk ({readChunk}) or byte range ({read}).
+///      Uploading, registering, checking completeness, attesting and reading can each be done
+///      in pieces of the caller's size: chunks and parts one per call, a large manifest's hash
+///      list as ordinary chunks ({registerManifestList}), completeness by range
+///      ({firstMissing}) or attested by count ({attestComplete}), base64 attestation by count
+///      ({attestBase64}), reads by chunk ({readChunk}) or byte range ({read}). {isComplete} for
+///      a file nobody attested, {maxParts} and {missingChunks} loop over the whole file.
 ///
 ///      The file ID commits to the exact stored bytes (through the chunk hashes) and to the MIME
 ///      type, encoding and digest, so it is a permanent name for one encoded stream. It is NOT a
@@ -61,7 +62,7 @@ interface IContentStore is IChunkStore {
     /// @param sha256Hash The declared digest of the fully DECODED media (base64-decoded and then
     ///        gunzipped, as `encoding` requires): its SHA-256 when `digestKind` is 0. A work's
     ///        media list declares the same value per file (`MediaFile.sha256Hash`, committed by
-    ///        the item's `mediaHash`). Off-chain only.
+    ///        the item's `mediaHash`). The store never recomputes it.
     /// @param length Length in bytes of the STORED data, which `read` returns.
     /// @param chunkCount Number of chunks, `ceil(length / CHUNK_SIZE)`.
     /// @param encoding How to decode the stored bytes: an {Encoding} value or another id.
@@ -84,7 +85,9 @@ interface IContentStore is IChunkStore {
     event ChunkWritten(bytes32 indexed chunkHash, address pointer, uint256 length);
 
     /// @notice A chunk was linked from stored parts, or relinked from fewer parts. The latest
-    ///         event for a hash describes its current parts; the bytes never change.
+    ///         event for a hash describes its current parts; the bytes never change. Once
+    ///         {ChunkWritten} is emitted for the same hash, the chunk is read from that whole
+    ///         copy and the link is no longer used.
     /// @param chunkHash The keccak256 hash of the concatenated bytes.
     /// @param parts The hashes of the whole chunks concatenated, in order.
     /// @param length The linked chunk's length in bytes.
@@ -146,7 +149,8 @@ interface IContentStore is IChunkStore {
     error ContentChunkIndexOutOfBounds(bytes32 fileId, uint256 index);
     /// @notice The range `[offset, offset + length)` is not inside the file.
     error ContentRangeOutOfBounds(uint256 offset, uint256 length, uint256 total);
-    /// @notice Chunk `index` has not been uploaded, so the read cannot be served.
+    /// @notice Chunk `index` is not stored, whole or linked. {attestComplete} also raises it
+    ///         for a chunk stored at another length than the manifest layout requires.
     error ContentChunkMissing(bytes32 fileId, uint256 index, bytes32 chunkHash);
     /// @notice The stored chunk has a different length than the manifest layout requires.
     error ContentChunkLengthMismatch(
@@ -178,9 +182,11 @@ interface IContentStore is IChunkStore {
 
     /// @notice Stores `data` (at most 24,575 bytes) whole and returns its hash and pointer.
     ///         Anyone may call this at any time. Writing bytes that are already stored whole is a
-    ///         no-op that returns the same pointer. A chunk of any size can serve as a part of a
-    ///         linked chunk ({linkChunk}) or as a list chunk ({registerManifestList}).
-    /// @dev Reverts with `SSTORE2.SSTORE2ChunkTooLarge` above 24,575 bytes.
+    ///         no-op that returns the same pointer. A chunk need not be a file's chunk: it can
+    ///         serve as a part of a linked chunk ({linkChunk}) or as a list chunk
+    ///         ({registerManifestList}).
+    /// @dev Reverts with `SSTORE2.SSTORE2ChunkTooLarge` above 24,575 bytes, and with
+    ///      `SSTORE2.SSTORE2WriteFailed` when the contract creation fails.
     /// @param data The bytes of one chunk.
     /// @return hash `keccak256(data)`.
     /// @return pointer The contract holding the bytes.
@@ -289,9 +295,9 @@ interface IContentStore is IChunkStore {
     function MAX_PARTS() external view returns (uint256);
 
     /// @notice Whether every chunk of the file is stored, whole or linked, with the length the
-    ///         manifest requires, which means {read} succeeds for the whole file. Reverts for an
+    ///         manifest requires, so that {readChunk} serves each of them. Reverts for an
     ///         unknown file. It checks only the chunks past the file's attested prefix
-    ///         ({completeThrough}): one storage read for an attested file, one loop over the
+    ///         ({completeThrough}): no chunk for an attested file, one loop over the
     ///         whole file for a file nobody attested. The loop's cost grows with the chunks it
     ///         checks, and for the largest files it exceeds one transaction's gas cap: a caller
     ///         (or a contract that calls this in a transaction) must have such a file attested
@@ -299,15 +305,16 @@ interface IContentStore is IChunkStore {
     ///         immutable code and a link is only ever replaced by the same bytes), so the answer
     ///         never turns false.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
-    /// @return True when the whole file can be read.
+    /// @return True when every chunk is stored at its required length.
     function isComplete(bytes32 fileId) external view returns (bool);
 
     /// @notice The most stored parts any one chunk of the file is read from, or zero when the
     ///         file is not complete ({isComplete}): one when every chunk is stored whole, else
     ///         the largest part count of a chunk held only as a link. Each part costs a reader
-    ///         one storage read and one code copy, so a reader with a budget bounds it. It never
-    ///         rises: a whole write of a chunk, or a link from fewer parts, replaces a link
-    ///         (anyone may write either), and nothing replaces a whole chunk.
+    ///         one storage read and one code copy, so a reader with a budget bounds it. Once
+    ///         the file is complete it never rises: a whole write of a chunk, or a link from
+    ///         fewer parts, replaces a link (anyone may write either), and nothing replaces a
+    ///         whole chunk. One loop over the whole file.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
     /// @return parts The largest part count of a chunk, or zero for an incomplete file.
     function maxParts(bytes32 fileId) external view returns (uint256 parts);
@@ -319,9 +326,11 @@ interface IContentStore is IChunkStore {
     ///         {IChunkStore.chunkData} with all the gas the call may forward and at most one
     ///         chunk's ABI encoding of return data copied, and counts only when its keccak256
     ///         hash and length are the manifest's; a source that refuses (reverts, or answers
-    ///         more or other than that encoding) does not serve the chunk, and a read that left
-    ///         at most 1/8 of the gas reverts with `BoundedCall.BoundedCallShortfall`. The
-    ///         caller picks the range, so a check of any file fits any budget.
+    ///         more or other than that encoding) does not serve the chunk, and a read that
+    ///         fails and leaves at most 1/8 of the gas held before it reverts with
+    ///         `BoundedCall.BoundedCallShortfall`. The caller picks the range: against this
+    ///         store the cost grows only with the range, and another `source` spends what its
+    ///         own `chunkData` spends.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
     /// @param from The first chunk index to check.
     /// @param to One past the last chunk index to check.
@@ -371,6 +380,9 @@ interface IContentStore is IChunkStore {
     ///         with `ContentChunkMissing` if it is not stored, and with
     ///         `ContentChunkLengthMismatch` if it is stored at another length than the layout
     ///         requires.
+    /// @dev The hash check reverts with `SSTORE2.SSTORE2HashMismatch` for a whole chunk and
+    ///      `ContentLinkedChunkCorrupt` for a linked one. Chunk code is immutable, so no call
+    ///      reaches either while that holds.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
     /// @param index The chunk index, below the file's chunk count
     ///        (`ContentChunkIndexOutOfBounds` otherwise).
@@ -388,11 +400,13 @@ interface IContentStore is IChunkStore {
     ///         Reverts with `ContentBase64Invalid(fileId, index)` for the first chunk with a bad
     ///         byte, and with `ContentNotBase64` or `ContentBase64LengthInvalid` for a file that
     ///         cannot qualify. Every chunk a call checks must exist at its required length, or it
-    ///         reverts with `ContentChunkMissing` or `ContentChunkLengthMismatch`. A call whose
-    ///         range ends at the file's last chunk or the one before it (so the last call, or the
-    ///         only one) also reads the file's last one or two chunks to find the `=` padding, so
-    ///         those must exist before it can succeed: the last call cannot succeed until the
-    ///         file is complete.
+    ///         reverts with `ContentChunkMissing` or `ContentChunkLengthMismatch`. A call that
+    ///         stops at the end of the file or one chunk short of it (the final call, and any
+    ///         call that stops one chunk short, even one that checks no chunk) also reads the
+    ///         file's last chunk, and the one before it when the last chunk is a single `=`, to
+    ///         find the padding: those must be stored at their required lengths before it can
+    ///         succeed, or it reverts with the same two errors. Every chunk is read before the
+    ///         file is attested, so only a complete file is.
     /// @param fileId A registered `Base64` or `GzipBase64` file (`ContentFileUnknown` for an
     ///        unknown one).
     /// @param maxChunks The most chunks this call checks; 0 checks none.
@@ -427,7 +441,8 @@ interface IContentStore is IChunkStore {
 
     /// @notice The stored bytes `[offset, offset + length)` of `fileId`. Every chunk the range
     ///         touches is fully read and verified, so the cost is one chunk read per touched
-    ///         chunk. Reverts, and never returns partial data, if a touched chunk is missing.
+    ///         chunk. Reverts as {readChunk} does, and never returns partial data, if a touched
+    ///         chunk is missing or stored at another length. A `length` of zero touches no chunk.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
     /// @param offset The position of the first stored byte to return.
     /// @param length The number of bytes to return; the range must lie inside the stored data

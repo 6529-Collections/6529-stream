@@ -15,8 +15,8 @@ import { ISplitWallet } from "./ISplitWallet.sol";
 ///      the same init code (`SplitVault.INIT_CODE`), which embeds no payee data.
 interface ISplitFactory {
     /// @notice A wallet for `payees` was deployed at `wallet` with `salt`; `configHash` is
-    ///         `keccak256(abi.encode(payees))` and is the same for every salt. The only record of
-    ///         the payee list: a reader rebuilds every wallet's configuration from these events.
+    ///         `keccak256(abi.encode(payees))` and is the same for every salt. The ledger stores
+    ///         only that hash: a reader rebuilds every wallet's payee list from these events.
     /// @param wallet The deployed wallet.
     /// @param configHash The hash of the wallet's payee list.
     /// @param salt The caller's salt (zero for the wallets sale adapters use).
@@ -37,8 +37,8 @@ interface ISplitFactory {
     /// @return The artist payout resolver (the directory, `StreamDirectory6529`).
     function resolver() external view returns (IArtistPayoutResolver);
 
-    /// @notice The network fee vault: the payee every release also pays when it is in the wallet,
-    ///         and where unclaimed shares and unclaimed escrow credits go.
+    /// @notice The network fee vault: the fixed payee a release also pays its share when it is
+    ///         in the wallet's list, and where unclaimed shares and unclaimed escrow credits go.
     /// @return The network fee vault, fixed at deployment.
     function network() external view returns (address);
 
@@ -59,7 +59,9 @@ interface ISplitFactory {
 
     /// @notice Deploys the wallet for canonical `payees` and `salt`, or returns it if it already
     ///         exists. Anyone may call, for any canonical list.
-    /// @dev Reverts, as {walletFor} does, for a payee list that is not canonical.
+    /// @dev Reverts as {walletFor} does for a payee list that is not canonical, with
+    ///      OpenZeppelin's `Errors.FailedDeployment` if the creation fails, and with
+    ///      {WalletAddressMismatch}.
     /// @param payees The canonical payee list.
     /// @param salt The caller's salt; zero gives the wallet sale adapters use.
     /// @return wallet The wallet's address.
@@ -68,8 +70,9 @@ interface ISplitFactory {
         returns (address wallet);
 
     /// @notice The wallet address for canonical `payees` and `salt`, deployed or not.
-    /// @dev Reverts for a payee list no wallet would accept, so funds are never sent to an address
-    ///      that can never hold a wallet.
+    /// @dev Reverts with `ISplitWallet.PayeeCountOutOfRange`, `InvalidPayee`,
+    ///      `PayeesNotCanonical` or `SharesDoNotSum` for a payee list no wallet would accept, so
+    ///      a caller that asks first does not pay an address that can never hold a wallet.
     /// @param payees The canonical payee list.
     /// @param salt The caller's salt; zero gives the wallet sale adapters use.
     /// @return wallet The wallet's CREATE2 address.

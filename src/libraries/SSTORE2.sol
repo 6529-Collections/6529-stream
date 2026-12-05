@@ -4,9 +4,9 @@ pragma solidity 0.8.37;
 /// @title SSTORE2
 /// @notice Content-addressed byte storage in contract code: `write` deploys `0x00 || data` as
 ///         runtime code by CREATE2 with `salt = keccak256(data)` and returns the address the
-///         chain actually deployed it at. Callers keep that pointer: nothing here, and no read,
-///         recomputes an address, so a future change to how CREATE2 derives addresses cannot
-///         stop writes or misdirect reads.
+///         chain actually deployed it at. Callers keep that pointer: no write and no read here
+///         recomputes an address ({pointerOf} is for tooling), so a future change to how CREATE2
+///         derives addresses cannot stop writes or misdirect reads.
 /// @dev The leading STOP byte means a pointer can never execute. One chunk holds at most
 ///      24,575 bytes so that STOP plus data fits EIP-170. Reads check the STOP prefix, and
 ///      {readVerified} also checks the bytes against an expected keccak256 hash, which callers

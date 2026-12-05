@@ -30,9 +30,10 @@ import { SpdxId } from "../stream/SpdxId.sol";
 ///      - `finalized`, `licenseLocked`, `repinLocked` and `onChainComplete` never go back to
 ///        false;
 ///      - "on-chain complete" is checked against the content store, by anyone.
-///      Every call to the token contract or its RECORDS module is made before this contract
-///      reads the state it checks, so a token that calls back into this contract cannot change
-///      what a call has already checked.
+///      `open` reads `opened`, and `finalize` reads `finalized`, after their calls to the token
+///      contract, so a token that calls back into this contract cannot open or finalize a
+///      record twice. The ERC-4906 call to the token (`open`, `markOnChainComplete`) is made
+///      after every write.
 contract StreamWorkFacts6529 is IWorkFacts {
     /// @notice The most chunks of a license text: a bound on the work one call does.
     uint256 public constant MAX_LICENSE_TEXT_CHUNKS = 16;

@@ -12,10 +12,18 @@ import { Collection, MintFacts, Outcome, Work } from "./CoreTypes.sol";
 /// @dev The seam (ADR 0010). A minter may mint, and while it still holds a token whose sale
 ///      has no outcome it may record the outcome, once, or burn the token. The TERMS module may
 ///      set a token's royalty receiver and rate. The RENDERER module draws works that are not
-///      finalized. No module can move a token or change a fact fixed at mint. Transfers and
-///      `ownerOf` call nothing outside the contract, except `safeTransferFrom`'s ERC-721
-///      acceptance check of a receiver that has code. `royaltyInfo` reads only this contract's
-///      storage. The contract compiles no gas number and catches no failed call.
+///      finalized. No module can move a token, and of the facts stated at mint a module can
+///      change only the royalty receiver and rate. Transfers and `ownerOf` call nothing outside
+///      the contract, except `safeTransferFrom`'s ERC-721 acceptance check of a receiver that
+///      has code. `royaltyInfo` reads only this contract's storage. The contract compiles no
+///      gas number, and its own code catches no failed call (the acceptance check is
+///      OpenZeppelin's, which catches the receiver's).
+///      Caller checks. Where a function is for the network or the contract's admin only, any
+///      other caller reverts: on 6529 Stream as OpenZeppelin's `AccessManaged` does
+///      (`AccessManagedUnauthorized`, or the AccessManager's own error for a delayed call that
+///      is not scheduled, not ready or expired); on an Independent Stream token with
+///      `IIndependentStreamMembership.NotNetwork` or `NotArtist`. Where a function is for the
+///      TERMS module only, any other caller reverts with `IModuleSlots.NotModule`.
 interface IStream is IERC4906, IERC2981 {
     /// @notice A work was minted. Carries every fact the minter stated.
     /// @param tokenId The new token.
@@ -51,7 +59,8 @@ interface IStream is IERC4906, IERC2981 {
     /// @param receiver The receiver now.
     /// @param rate The rate now, out of 100,000.
     event RoyaltySet(uint256 indexed tokenId, address receiver, uint24 rate);
-    /// @notice A token's royalty rate was fixed for good.
+    /// @notice A token's royalty rate was fixed for good. Emitted by every `lockRoyaltyRate`
+    ///         call, a repeated one included.
     /// @param tokenId The token.
     event RoyaltyRateLocked(uint256 indexed tokenId);
     /// @notice A collection was created.
@@ -84,7 +93,8 @@ interface IStream is IERC4906, IERC2981 {
     error ContentAlreadyMinted(bytes32 contentHash, uint256 tokenId);
     /// @notice The collection does not exist.
     error UnknownCollection(uint256 collectionId);
-    /// @notice The caller is not a minter holding this token with no sale outcome recorded.
+    /// @notice The caller does not hold this token, is not an account that may finish a sale
+    ///         here (`recordPrimarySale`), or the token already has an outcome.
     error NotInPrimarySale(uint256 tokenId);
     /// @notice The token is not held unsold by a minter removed at least `rescueDelay` ago.
     error NotRescuable(uint256 tokenId);
@@ -115,26 +125,34 @@ interface IStream is IERC4906, IERC2981 {
     /// @dev Checks, whatever the minter states: nonzero item hash, content hash and artist ID;
     ///      artist ID within 160 bits; rate at most 100,000; a nonzero royalty receiver unless
     ///      the rate is zero (royalties paid to the zero address would be lost); an existing
-    ///      collection; no live
-    ///      token with this content hash (a burned token's content may be minted again); an
-    ///      artist the token takes (an Independent Stream token: its own artist only). A minter
-    ///      mints to itself and records the outcome before the token leaves it: a token minted to
-    ///      anyone else is left with no outcome, so any minter that later holds it may record or
-    ///      burn it, and the network may rescue it from a removed minter.
+    ///      collection; no live token with this content hash (a burned token's content may be
+    ///      minted again); an artist the token takes (an Independent Stream token: its own
+    ///      artist only). A minter mints to itself and records the outcome before the token
+    ///      leaves it: a token minted to anyone else is left with no outcome, so an account that
+    ///      may finish a sale here and later holds it may record or burn it, and the network
+    ///      may rescue it from a removed minter.
+    ///      Reverts with `IModules.NotMinter` unless the caller may mint now, then with
+    ///      `InvalidMint`, `ContentAlreadyMinted`, `UnknownCollection`, and OpenZeppelin's
+    ///      `ERC721InvalidReceiver` for a zero `to`; and with an arithmetic panic at the 2^32nd
+    ///      work of one collection. No receiver callback is made.
     /// @param to The first holder (the sale contract itself, while the sale runs).
     /// @param f The work's facts.
     /// @return tokenId The new token ID: the next in one sequence from 1, never reused.
     function mint(address to, MintFacts calldata f) external returns (uint256 tokenId);
 
-    /// @notice Records how a token's first sale ended, once. Only a minter (active or removed)
-    ///         that holds the token, while no outcome is recorded.
+    /// @notice Records how a token's first sale ended, once. Only an account that holds the
+    ///         token and may finish a sale: on 6529 Stream a minter that is active, or was
+    ///         active and is removed; on an Independent Stream token an account that minted
+    ///         there. Reverts with `NotInPrimarySale` for any other caller, and once an outcome
+    ///         is recorded.
     /// @param tokenId The token.
     /// @param sold True for SOLD, false for UNSOLD.
     /// @param buyer The buyer (logged).
     /// @param price The price in wei (logged).
     function recordPrimarySale(uint256 tokenId, bool sold, address buyer, uint256 price) external;
 
-    /// @notice Burns a token. Only a minter that holds it, while no outcome is recorded. The
+    /// @notice Burns a token. Only the account that could record its outcome
+    ///         (`recordPrimarySale`), while none is recorded; `NotInPrimarySale` otherwise. The
     ///         token's content hash can then be minted again.
     /// @param tokenId The token.
     function burn(uint256 tokenId) external;
@@ -142,15 +160,22 @@ interface IStream is IERC4906, IERC2981 {
     // ------------------------------------------------------------------------------ network
 
     /// @notice Moves a token that a removed minter still holds with no outcome recorded,
-    ///         `rescueDelay` after the removal. The network only. The only way anyone but its
-    ///         owner moves a token; it can never reach a token whose sale was recorded.
-    ///         Refuses this token contract itself and the zero address as `to`
+    ///         `rescueDelay` after the removal. The network only. The only way a token moves
+    ///         without the approval of its owner; it can never reach a token whose sale was
+    ///         recorded. Refuses this token contract itself and the zero address as `to`
     ///         (`ERC721InvalidReceiver`).
+    /// @dev Reverts, in this order, as the caller check does, with `ERC721InvalidReceiver`,
+    ///      with OpenZeppelin's `ERC721NonexistentToken` for a token that is burned or was never
+    ///      minted, and with `NotRescuable`.
     /// @param tokenId The token.
     /// @param to Where it goes.
     function rescue(uint256 tokenId, address to) external;
 
-    /// @notice Creates a collection. The contract's admin only.
+    /// @notice Creates a collection. The contract's admin only. An Independent Stream token
+    ///         refuses it for every caller (`IIndependentStream.OneCollection`): it has the one
+    ///         collection created at deployment.
+    /// @dev Reverts with OpenZeppelin's `SafeCastOverflowedUintDowncast` past 2^32 - 1
+    ///      collections.
     /// @param name The name.
     /// @param metadataHash The hash of the collection's metadata document.
     /// @return collectionId The new collection's ID, from 1.
@@ -170,17 +195,22 @@ interface IStream is IERC4906, IERC2981 {
 
     /// @notice Sets a token's royalty receiver and rate. The TERMS module only. A locked rate
     ///         cannot change; the receiver still can. A nonzero rate needs a nonzero receiver.
+    /// @dev Reverts with `IModuleSlots.NotModule`, then OpenZeppelin's `ERC721NonexistentToken`
+    ///      for a token that is burned or was never minted, then `InvalidRoyalty`.
     /// @param tokenId A live token.
     /// @param receiver The receiver.
     /// @param rate The rate, out of 100,000.
     function setRoyalty(uint256 tokenId, address receiver, uint24 rate) external;
 
     /// @notice Fixes a token's royalty rate for good. The TERMS module only.
+    /// @dev Reverts with `IModuleSlots.NotModule`, then OpenZeppelin's `ERC721NonexistentToken`
+    ///      for a token that is burned or was never minted.
     /// @param tokenId A live token.
     function lockRoyaltyRate(uint256 tokenId) external;
 
     /// @notice Emits ERC-4906 for a token or a range. Only `facts()`, the RECORDS module and the
-    ///         TERMS module.
+    ///         TERMS module; any other caller reverts with `NotMetadataSource`. The IDs are not
+    ///         checked: a range may name tokens that do not exist.
     /// @param fromTokenId The first token.
     /// @param toTokenId The last token (equal to the first for one token).
     function emitMetadataUpdate(uint256 fromTokenId, uint256 toTokenId) external;
@@ -228,10 +258,12 @@ interface IStream is IERC4906, IERC2981 {
     function collectionCount() external view returns (uint256);
 
     /// @notice The renderer that draws a work: the one pinned in `facts()` once the work is
-    ///         finalized, else the RENDERER module. Reverts if the pinned renderer's code
-    ///         changed; never falls back to another renderer. Answers for a burned token too
-    ///         (its record stays), so the editions of a burned master are still drawn; the burned
-    ///         token itself has no `tokenURI`. Reverts for an ID that was never minted.
+    ///         finalized, else the RENDERER module (zero while none is installed). Reverts with
+    ///         `IWorkFacts.RendererCodeChanged` if the pinned renderer's code changed; never
+    ///         falls back to another renderer. Answers for a burned token too (its record
+    ///         stays), so the editions of a burned master are still drawn; the burned token
+    ///         itself has no `tokenURI`. Reverts with OpenZeppelin's `ERC721NonexistentToken`
+    ///         for an ID that was never minted.
     /// @param tokenId A token that was minted, live or burned.
     /// @return The renderer.
     function rendererOf(uint256 tokenId) external view returns (address);

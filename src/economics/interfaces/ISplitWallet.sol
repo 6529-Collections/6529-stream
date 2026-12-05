@@ -16,8 +16,8 @@ pragma solidity 0.8.37;
 ///      A wallet is named by its configuration, the payee list and the salt, from which the
 ///      ledger derives its address: the ledger stores no payee list, so every call that needs
 ///      one takes it in calldata (read it from the wallet's `WalletCreated` event, or from the
-///      work's terms). A list that is not the wallet's names another address, where nothing is
-///      deployed, and its release reverts. Because fixed payees are push, anyone may release a
+///      work's terms). A list that is not the wallet's names another address; when no wallet is
+///      deployed there, its release reverts. Because fixed payees are push, anyone may release a
 ///      fixed payee's whole balance to its own account just before that payee's signed release
 ///      of an exact amount; the signed release then reverts (nothing or too little left) without
 ///      consuming its nonce, and the funds are in the payee's account. Sign `type(uint256).max`
@@ -40,7 +40,8 @@ interface ISplitWallet {
     /// @param recipient The account that received the funds.
     /// @param payee The payee's index in the wallet's payee list.
     /// @param account The payee's payout address: its fixed account, or its artist's resolved
-    ///        payout address.
+    ///        payout address. For a forfeited share (`ISplitLedger.forfeit`), the network fee
+    ///        vault.
     /// @param amount The amount released, in the asset's base units.
     /// @param observed The wallet's cumulative receipts of the asset (balance plus everything
     ///        released) that the release was computed from.
@@ -73,27 +74,33 @@ interface ISplitWallet {
     error WrongWallet(address named, address wallet);
     /// @notice There is no payee at index `payee`.
     error UnknownPayee(uint256 payee);
-    /// @notice The resolver returned no payout address for `artistId`.
+    /// @notice The resolver returned no payout address for `artistId`: zero, an answer that is
+    ///         not one address, or a failed read.
     error PayoutUnresolved(uint256 artistId);
     /// @notice `recipient` is zero, the wallet itself or the ledger.
     error InvalidRecipient(address recipient);
-    /// @notice `caller` is not the payee's current payout address `payoutAddress`.
+    /// @notice `caller` is not the payee's current payout address `payoutAddress`. For a signed
+    ///         release, `caller` is the account the authorization names.
     error NotPayoutAddress(address caller, address payoutAddress);
     /// @notice Payee `payee` has nothing releasable in `asset`.
     error NothingToRelease(address asset, uint256 payee);
     /// @notice `amount` exceeds the `releasable` amount.
     error AmountExceedsReleasable(uint256 amount, uint256 releasable);
     /// @notice ERC-20 `asset` receipts fell below the recorded high-water mark, as a negative
-    ///         rebase or a hostile token would cause. Releases of that asset fail closed until it
-    ///         recovers.
+    ///         rebase or a hostile token would cause. Releases, marks and forfeits of that asset
+    ///         in that wallet fail closed until it recovers.
     error ObservedDecreased(address asset, uint256 recorded, uint256 current);
     /// @notice Sending `amount` wei to `recipient` failed.
     error ETHTransferFailed(address recipient, uint256 amount);
-    /// @notice A release of the same wallet is already in progress; its accounting is not read
-    ///         or changed until it ends. (OpenZeppelin's `ReentrancyGuardReentrantCall` selector.)
+    /// @notice A release or forfeit of the same wallet is already in progress; {observed},
+    ///         {releasable}, `ISplitLedger.mark` and every release and forfeit of that wallet
+    ///         revert until it ends. (OpenZeppelin's `ReentrancyGuardReentrantCall` selector.)
     error ReentrancyGuardReentrantCall();
 
     /// @notice Cumulative receipts of `asset` in `wallet`: its balance plus everything released.
+    /// @dev Reverts with {ReentrancyGuardReentrantCall} during a release or forfeit of `wallet`,
+    ///      and with `TokenTransfer.TokenReadFailed` when an ERC-20 does not answer `balanceOf`
+    ///      with one word.
     /// @param wallet The split wallet, deployed or not.
     /// @param asset The asset to look up (ETH is `address(0)`).
     /// @return The cumulative receipts, in the asset's base units.
@@ -101,8 +108,8 @@ interface ISplitWallet {
 
     /// @notice The highest cumulative receipts of ERC-20 `asset` in `wallet` recorded by a
     ///         release. Always zero for ETH (`address(0)`), whose receipts can never fall:
-    ///         nothing but a release takes ETH out of a wallet, and a release counts it as
-    ///         released first.
+    ///         nothing but a payment the ledger makes takes ETH out of a wallet, and each is
+    ///         counted as released before the wallet's lock opens.
     /// @param wallet The split wallet.
     /// @param asset The asset to look up.
     /// @return The recorded high-water mark, in the asset's base units; zero until a release of
@@ -130,6 +137,10 @@ interface ISplitWallet {
 
     /// @notice The amount of `asset` payee `index` of the wallet for `payees` and `salt` can
     ///         release now.
+    /// @dev Reverts with {ReentrancyGuardReentrantCall} during a release or forfeit of the
+    ///      wallet, {UnknownPayee}, {ObservedDecreased}, and `TokenTransfer.TokenReadFailed` when
+    ///      an ERC-20 does not answer `balanceOf` with one word. It does not check that the
+    ///      wallet is deployed or that the list is canonical.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt (zero for the wallets sale adapters pay).
     /// @param asset The asset to look up (ETH is `address(0)`).
@@ -149,11 +160,18 @@ interface ISplitWallet {
     ///      address (at registration the root is the payout address). Any other wallet, a
     ///      relayer included, releases with the payout address's signature through
     ///      `ISplitLedger.releaseWithAuthorization`.
-    ///      Reverts with {NotPayoutAddress} for another caller of an artist-resolved payee,
-    ///      {PayoutUnresolved} when the resolver names no payout address, {NothingToRelease}
-    ///      when nothing is due, {WalletNotDeployed} when funds are due at an address with no
-    ///      wallet, and {ETHTransferFailed} or `TokenTransfer.TokenCallFailed` when the recipient
-    ///      or the token refuses.
+    ///      Reverts with {ReentrancyGuardReentrantCall} during a release or forfeit of the same
+    ///      wallet, {UnknownPayee}, {PayoutUnresolved} when the resolver names no payout address,
+    ///      {NotPayoutAddress} for another caller of an artist-resolved payee, {InvalidRecipient}
+    ///      when the payout address is zero, the wallet or the ledger, {ObservedDecreased},
+    ///      {NothingToRelease} when nothing is due, {WalletNotDeployed} when funds are due at an
+    ///      address with no wallet, {ETHTransferFailed} or `TokenTransfer.TokenCallFailed` when
+    ///      the recipient or the token refuses, `TokenTransfer.TokenBalanceMismatch` when a
+    ///      balance moves by another amount (in the payee's payment or the network's),
+    ///      `TokenTransfer.TokenReadFailed` when an ERC-20 does not answer `balanceOf` with one
+    ///      word, and `BoundedCall.BoundedCallShortfall` when the resolver's read or a payment
+    ///      ran short of gas. Arithmetic on a hostile token's answers can also revert with a
+    ///      panic.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt (zero for the wallets sale adapters pay).
     /// @param asset The asset to release (ETH is `address(0)`).
@@ -165,8 +183,9 @@ interface ISplitWallet {
 
     /// @notice Pays payee `index` of the wallet for `payees` and `salt` everything releasable in
     ///         `asset` to `recipient`. Only the payee's current payout address may call.
-    /// @dev Reverts with {NotPayoutAddress} for any other caller and {InvalidRecipient} for a
-    ///      recipient it refuses; otherwise as {release}.
+    /// @dev Reverts with {NotPayoutAddress} for any other caller, of a fixed payee too, and
+    ///      {InvalidRecipient} for a zero recipient, the wallet or the ledger; otherwise as
+    ///      {release} does.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt (zero for the wallets sale adapters pay).
     /// @param asset The asset to release (ETH is `address(0)`).

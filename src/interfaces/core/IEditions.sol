@@ -10,8 +10,14 @@ import { Edition } from "./CoreTypes.sol";
 ///         artist's own. It holds who owns each copy and each edition's supply. An edition's ID is
 ///         its master's token ID in `stream()`.
 /// @dev The seam (ADR 0010). A minter creates the edition of an existing master and becomes
-///      its only minter; it mints within the maximum and seals the supply once. A sealed maximum
-///      never grows. The TERMS module sets royalties. No module can move a copy.
+///      its only minter, until the network rebinds the edition; it mints within the maximum and
+///      seals the supply once. A sealed maximum never grows. The TERMS module sets royalties.
+///      No module can move a copy.
+///      Caller checks. Where a function is for the network or the contract's admin only, any
+///      other caller reverts: on 6529 Stream Editions as OpenZeppelin's `AccessManaged` does
+///      (`AccessManagedUnauthorized`, or the AccessManager's own error for a delayed call that
+///      is not scheduled, not ready or expired); on an Independent Stream editions contract
+///      with `IIndependentStreamMembership.NotNetwork` or `NotArtist`.
 interface IEditions is IERC1155, IERC2981 {
     /// @notice An edition was created.
     /// @param editionId The edition (its master's token ID).
@@ -86,8 +92,8 @@ interface IEditions is IERC1155, IERC2981 {
     error SupplyExceeded(uint256 editionId);
     /// @notice The edition is sealed, or the seal is below the count minted or above the maximum.
     error InvalidSeal(uint256 editionId);
-    /// @notice The edition has a seal, its minter is not removed for `rebindDelay`, or the new
-    ///         minter is not active.
+    /// @notice The edition does not exist or has a seal, its minter is not removed for
+    ///         `rebindDelay`, or the new minter is not active.
     error NotRebindable(uint256 editionId);
     /// @notice The rate is over 100,000, or nonzero with a zero receiver.
     error InvalidRoyalty();
@@ -113,6 +119,9 @@ interface IEditions is IERC1155, IERC2981 {
     ///         token ID can never get a second edition, so whichever active minter creates it
     ///         first holds it (until a rebind), and a seal at zero closes that master's edition
     ///         for ever.
+    /// @dev Reverts with `IModules.NotMinter` unless the caller may mint now, then as the
+    ///      master contract's `ownerOf` does for a token that is burned or was never minted
+    ///      (`ERC721NonexistentToken`), then with `EditionExists`, then `InvalidRoyalty`.
     /// @param editionId The master's token ID.
     /// @param maxSupply The creator's cap, or zero for none until the seal.
     /// @param royaltyReceiver The royalty receiver.
@@ -131,6 +140,9 @@ interface IEditions is IERC1155, IERC2981 {
     ///         renderer draws the edition from the record the master keeps, and `uri` reverts
     ///         only where it would for a live master (no renderer, a failing one, or a pinned one
     ///         whose code changed).
+    /// @dev Reverts with `NotEditionMinter`, then `SupplyExceeded`, then as OpenZeppelin's
+    ///      ERC-1155 mint does for a zero `to` or a receiver contract that does not accept the
+    ///      copies (`ERC1155InvalidReceiver`, or the receiver's own revert).
     /// @param to The buyer.
     /// @param editionId The edition.
     /// @param amount The copies.
@@ -139,10 +151,13 @@ interface IEditions is IERC1155, IERC2981 {
 
     /// @notice Fixes the supply, once, between the count minted and the maximum. The edition's
     ///         minter only, while it is not removed: a removed minter seals nothing, so an
-    ///         edition still open at its removal waits for the network's `rebind`. A minter
-    ///         added again after a removal seals nothing until it is active again, and until then
-    ///         mints only editions sealed before its removal. A seal is one-way; a seal at zero
-    ///         closes the edition for good.
+    ///         edition still open at its removal waits for the network's `rebind`. On 6529
+    ///         Stream Editions a minter added again after a removal seals nothing until it is
+    ///         active again, and until then mints only editions sealed before its removal; an
+    ///         Independent Stream sale contract seals whenever the contract does not read it as
+    ///         removed (`minterRemovedAt`). A seal is one-way; a seal at zero closes the edition
+    ///         for good.
+    /// @dev Reverts with `NotEditionMinter`, then `InvalidSeal`.
     /// @param editionId The edition.
     /// @param supply The final maximum.
     function seal(uint256 editionId, uint40 supply) external;
@@ -150,11 +165,14 @@ interface IEditions is IERC1155, IERC2981 {
     /// @notice Moves an edition with no seal to another active minter, `rebindDelay` after its
     ///         own minter was removed. The network only. Copies already minted stay and count
     ///         toward the maximum; the new minter seals at or above them.
+    /// @dev Reverts as the caller check does, then with `NotRebindable`.
     /// @param editionId The edition.
     /// @param minter The new minter.
     function rebind(uint256 editionId, address minter) external;
 
-    /// @notice Burns the caller's own copies. They still count toward the maximum.
+    /// @notice Burns the caller's own copies. They still count toward the maximum. Reverts as
+    ///         OpenZeppelin's ERC-1155 burn does when the caller holds fewer copies
+    ///         (`ERC1155InsufficientBalance`).
     /// @param editionId The edition.
     /// @param amount The copies.
     function burn(uint256 editionId, uint256 amount) external;
@@ -162,13 +180,16 @@ interface IEditions is IERC1155, IERC2981 {
     /// @notice Sets an edition's royalty receiver and rate. The TERMS module only. A nonzero
     ///         rate needs a nonzero receiver. No lock is checked here: `IStream.lockRoyaltyRate`
     ///         fixes the master's rate in the ERC-721 only.
+    /// @dev Reverts with `IModuleSlots.NotModule` for any other caller, then `UnknownEdition`,
+    ///      then `InvalidRoyalty`.
     /// @param editionId An existing edition.
     /// @param receiver The receiver.
     /// @param rate The rate, out of 100,000.
     function setRoyalty(uint256 editionId, address receiver, uint24 rate) external;
 
     /// @notice Emits ERC-4906 for an edition or a range. Only the TERMS module and the master
-    ///         token's RECORDS module.
+    ///         token's RECORDS module; any other caller reverts with `NotMetadataSource`. The
+    ///         IDs are not checked: a range may name editions that do not exist.
     /// @param fromEditionId The first edition.
     /// @param toEditionId The last (equal to the first for one).
     function emitMetadataUpdate(uint256 fromEditionId, uint256 toEditionId) external;
@@ -191,7 +212,9 @@ interface IEditions is IERC1155, IERC2981 {
     function editionOf(uint256 editionId) external view returns (Edition memory);
 
     /// @notice When `account` was removed as a minter of this contract; zero while it is not
-    ///         removed. A removed minter seals nothing.
+    ///         removed. A removed minter seals nothing. An Independent Stream editions contract
+    ///         answers the current time for every account while the directory's
+    ///         INDEPENDENT_STREAM slot is empty.
     /// @param account The account.
     /// @return The removal time, or zero.
     function minterRemovedAt(address account) external view returns (uint256);

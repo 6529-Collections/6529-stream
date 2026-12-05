@@ -13,9 +13,11 @@ import { ISplitWallet } from "./ISplitWallet.sol";
 ///         holdings there and release its split-wallet shares to it. The network moves the
 ///         vault's escrow credits itself (`IRevenueEscrow.recover`, without consent, because the
 ///         vault answers to the same authority).
-/// @dev Holds no other authority: it cannot approve, call arbitrary contracts or change what it
-///      is owed. Its governance is the stock `AccessManaged` authority, so it follows the rest of
-///      the protocol through any handover.
+/// @dev Holds no other authority: it grants no approval and cannot change what it is owed. A
+///      caller names the token or ledger a call goes to; that call carries no ETH and is a
+///      `balanceOf` of the vault, or a `transfer`, `safeTransferFrom` or `releaseTo` whose
+///      recipient is the destination. Its governance is the stock `AccessManaged` authority,
+///      so it follows the rest of the protocol through any handover.
 interface IGovernedVault {
     /// @notice The destination changed from `previous` to `next`; `revision` counts changes.
     /// @param previous The former destination.
@@ -41,7 +43,8 @@ interface IGovernedVault {
     error InvalidDestination(address destination);
     /// @notice The queued change was written against `expected`, but the revision is `actual`.
     error RevisionMismatch(uint64 expected, uint64 actual);
-    /// @notice Sending `amount` wei to `destination` failed.
+    /// @notice Sending `amount` wei to `destination` failed: the destination refused it, or the
+    ///         vault holds less than `amount`.
     error ETHTransferFailed(address destination, uint256 amount);
     /// @notice There is nothing of `asset` to forward.
     error NothingToForward(address asset);
@@ -55,17 +58,20 @@ interface IGovernedVault {
     function destinationRevision() external view returns (uint64);
 
     /// @notice Sets the destination, compare-and-set on its revision.
-    /// @dev Governed: the network, 3 days for the fee vault and 7 days for the museum vault
-    ///      (the role map sets each vault's class). Reverts with {RevisionMismatch} or
-    ///      {InvalidDestination}.
+    /// @dev Restricted: the AccessManager's role map sets each vault's role and delay
+    ///      (docs/audit/roles.md); this contract enforces none. Reverts with OpenZeppelin's
+    ///      `AccessManagedUnauthorized` for a caller the authority refuses, {RevisionMismatch}
+    ///      for a stale revision, and {InvalidDestination} for zero or the vault.
     /// @param expectedRevision The revision the change was written against.
     /// @param next The new destination; not zero or the vault.
     function setDestination(uint64 expectedRevision, address next) external;
 
     /// @notice Sends `amount` of ETH (`asset` zero) or of ERC-20 `asset` to the destination;
     ///         `type(uint256).max` sends the whole balance. Anyone may call.
-    /// @dev Reverts with {NothingToForward} for a zero amount, {ETHTransferFailed} when the
-    ///      destination refuses ETH, and a `TokenTransfer` error when an ERC-20 move fails.
+    /// @dev Reverts with {NothingToForward} for a zero amount or an empty balance,
+    ///      {ETHTransferFailed} when the destination refuses ETH or `amount` exceeds the vault's
+    ///      balance, and for an ERC-20 with `TokenTransfer.TokenBalanceMismatch` (also for an
+    ///      `amount` above the balance), `TokenCallFailed` or `TokenReadFailed`.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param amount The amount, or `type(uint256).max` for everything.
     /// @return sent The amount sent.
@@ -77,6 +83,8 @@ interface IGovernedVault {
     ///         vault holds no key, and the destination, which the network sets with a delay, is
     ///         the decision. Setting a museum vault's
     ///         destination therefore lets anyone move every work it holds there.
+    /// @dev Reverts as the token's `safeTransferFrom` does, as when the vault does not hold the
+    ///      token or the destination refuses it.
     /// @param token The ERC-721 contract.
     /// @param tokenId The token to move.
     function forwardERC721(address token, uint256 tokenId) external;
@@ -84,6 +92,8 @@ interface IGovernedVault {
     /// @notice Moves `amount` of ERC-1155 token `id` of `token` to the destination with
     ///         `safeTransferFrom`, so a destination contract that does not accept ERC-1155s
     ///         refuses the move. Anyone may call, as for {forwardERC721}.
+    /// @dev Reverts as the token's `safeTransferFrom` does, as when the vault holds fewer or
+    ///      the destination refuses them.
     /// @param token The ERC-1155 contract.
     /// @param id The token ID.
     /// @param amount The number of tokens to move.
@@ -94,8 +104,10 @@ interface IGovernedVault {
     ///         `releaseTo`), for an asset that cannot be paid to the vault itself. Anyone may
     ///         call; the vault only ever names its destination. A ledger that refuses makes it
     ///         revert with the ledger's reason, or `BoundedCall.BoundedCallFailed` when that
-    ///         reason is empty or longer than 1,024 bytes; an answer that is not one word reverts
-    ///         with `BoundedCall.BoundedCallMalformedReturn`.
+    ///         reason is empty or longer than 1,024 bytes; an answer that is not one word (as
+    ///         from an address without code) reverts with
+    ///         `BoundedCall.BoundedCallMalformedReturn`, and a call that ran short of gas with
+    ///         `BoundedCall.BoundedCallShortfall`.
     /// @param ledger The split ledger that keeps the wallet.
     /// @param payees The wallet's payee list; entry `index` must be this vault.
     /// @param salt The wallet's salt.

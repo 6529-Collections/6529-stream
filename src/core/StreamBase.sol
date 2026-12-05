@@ -37,7 +37,8 @@ import { IWorkFacts } from "../interfaces/core/IWorkFacts.sol";
 ///      approvals and `ownerOf` are OpenZeppelin's, untouched: the only call they make outside
 ///      this contract is `safeTransferFrom`'s ERC-721 acceptance check of a receiver that has
 ///      code. `mint`, `burn` and `rescue` move tokens without a receiver callback.
-///      No assembly, no hand-packed words, no gas numbers, no `try`/`catch`.
+///      No assembly, no hand-packed words, no gas numbers, and no `try`/`catch` of its own
+///      (OpenZeppelin's acceptance check has one).
 abstract contract StreamBase is ERC721, IStream {
     /// @inheritdoc IStream
     uint48 public rescueDelay = 14 days;
@@ -78,10 +79,12 @@ abstract contract StreamBase is ERC721, IStream {
     // ------------------------------------------------------------------------------ minters
 
     /// @inheritdoc IStream
-    /// @dev Writes five new storage slots (the owner, three work slots, the content's token),
-    ///      six with a seed, and one more, `to`'s balance, when `to` held no token of this
-    ///      contract. Mints without a receiver callback: the only code outside this contract
-    ///      that can run during a mint is what the `_isMinter` and `_takesArtist` hooks call.
+    /// @dev Writes at most five new storage slots (the owner; the work's first two slots; its
+    ///      royalty slot, unless the receiver and the rate are zero; the content's token, unless
+    ///      the content was minted before), six with a seed. One more, `to`'s balance, when `to`
+    ///      holds no token of this contract, and `totalMinted` on the first mint. Mints without
+    ///      a receiver callback: the only code outside this contract that can run during a mint
+    ///      is what the `_isMinter` and `_takesArtist` hooks call.
     function mint(address to, MintFacts calldata f) external returns (uint256 tokenId) {
         if (!_isMinter(msg.sender)) revert IModules.NotMinter(msg.sender);
         if (

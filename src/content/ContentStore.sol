@@ -41,7 +41,7 @@ import { Base64Validator } from "./Base64Validator.sol";
 ///      Completeness attestation: {isComplete} walks the chunks a file has not had attested;
 ///      {attestComplete} advances a per-file prefix of present chunks over a caller-chosen count,
 ///      so a file too large to walk in one transaction becomes complete in pieces and {isComplete}
-///      is then one storage read. Presence is permanent (chunk code is immutable, a link is only
+///      then checks no chunk. Presence is permanent (chunk code is immutable, a link is only
 ///      replaced by the same bytes), so an attested prefix stays true.
 contract ContentStore is IContentStore {
     /// @inheritdoc IContentStore
@@ -49,7 +49,8 @@ contract ContentStore is IContentStore {
     /// @inheritdoc IContentStore
     /// @dev A safety bound, not a gas figure: it bounds the whole-file view loops and the memory
     ///      {registerManifestList} uses (the list, the ID preimage and the event, about 400 KB at
-    ///      4,096). Registration from list chunks is piecewise, so no transaction grows with it.
+    ///      4,096). The list chunks are uploaded in pieces; the registering call still reads
+    ///      and logs every hash.
     uint256 public constant MAX_CHUNKS = 4096;
     /// @notice Longest accepted MIME type. A safety bound on the MIME check loop.
     uint256 public constant MAX_MIME_LENGTH = 64;

@@ -5,11 +5,12 @@ pragma solidity 0.8.37;
 /// @notice What both Independent Stream token contracts (`IndependentStream6529`,
 ///         `IndependentStreamEditions6529`) share: the artist they belong to and the permanent
 ///         directory they ask everything else.
-/// @dev An Independent Stream token keeps no minter list, no fee and no record: its sale contracts
-///      are the Independent Stream module's answer (`IIndependentStreamGate.canMint`), its TERMS
-///      and RECORDS modules the directory's `INDEPENDENT_TERMS` and `INDEPENDENT_RECORDS` slots,
-///      its admin any wallet of the artist's account (`IAccounts.isWallet`), and the network
-///      whoever the directory's AccessManager lets call the same function on the directory at once.
+/// @dev An Independent Stream token keeps no list of sale contracts and no fee (the 1/1
+///      remembers only which accounts minted in it, `hasMinted`): its sale contracts are the
+///      Independent Stream module's answer (`IIndependentStreamGate.canMint`), its TERMS and
+///      RECORDS modules the directory's `INDEPENDENT_TERMS` and `INDEPENDENT_RECORDS` slots, its
+///      admin any wallet of the artist's account (`IAccounts.isWallet`), and the network whoever
+///      the directory's AccessManager lets call the same function on the directory at once.
 interface IIndependentStreamMembership {
     /// @notice The caller is not a wallet of the artist's account now.
     /// @param caller The caller.

@@ -6,6 +6,16 @@ import { Minter, PendingModule } from "./CoreTypes.sol";
 /// @title IModuleSlots
 /// @notice Named slots for the replaceable modules of a permanent contract. The network adds a
 ///         module after a waiting period it sets (7 days at launch), and removes one at once.
+///         An Independent Stream token holds one slot itself, RENDERER, which its artist
+///         announces and removes; the wait is the network's setting there too.
+/// @dev Caller checks. A function for the network only reverts for any other caller as
+///      OpenZeppelin's `AccessManaged` does (`AccessManagedUnauthorized`, or the AccessManager's
+///      own error for a delayed call that is not scheduled, not ready or expired). On an
+///      Independent Stream token `setModuleDelay` reverts with
+///      `IIndependentStreamMembership.NotNetwork`, the artist's functions (`proposeModule`,
+///      `cancelModule`, `removeModule`) with `IIndependentStreamMembership.NotArtist`, and
+///      those three and `activateModule` with `IIndependentStream.NotLocalSlot` for a slot
+///      other than RENDERER.
 interface IModuleSlots {
     /// @notice A module was announced for `slot`; anyone may install it from `readyAt`.
     /// @param slot The slot.
@@ -40,10 +50,10 @@ interface IModuleSlots {
     /// @return The wait, in seconds.
     function moduleDelay() external view returns (uint48);
 
-    /// @notice Sets the wait, at once. The contract's admin only (the network). Zero is
-    ///         allowed. A module already announced, or a minter already added, keeps the time
-    ///         it was given. A wait that takes the current time plus the wait past 2^48 seconds
-    ///         makes every announcement and addition revert until it is lowered.
+    /// @notice Sets the wait, at once. The network only. Zero is allowed. A module already
+    ///         announced, or a minter already added, keeps the time it was given. A wait that
+    ///         takes the current time plus the wait past 2^48 seconds makes every announcement
+    ///         and addition revert until it is lowered.
     /// @param next The new wait, in seconds.
     function setModuleDelay(uint48 next) external;
 
@@ -57,22 +67,30 @@ interface IModuleSlots {
     /// @return The announcement (`readyAt` zero: none).
     function pendingModule(bytes32 slot) external view returns (PendingModule memory);
 
-    /// @notice Announces `module` for `slot`. The contract's admin only (the network). Replaces
-    ///         any earlier announcement for the slot and restarts the wait.
+    /// @notice Announces `module` for `slot`. The network only (on an Independent Stream token,
+    ///         any wallet of the artist's account). Replaces any earlier announcement for the
+    ///         slot and restarts the wait.
+    /// @dev Reverts as the caller check does, with `InvalidModule` for a module without code,
+    ///      and with an arithmetic panic while the current time plus `moduleDelay` passes 2^48.
     /// @param slot The slot.
     /// @param module The module: nonzero, with code.
     function proposeModule(bytes32 slot, address module) external;
 
-    /// @notice Withdraws the announcement for `slot`; the installed module stays. The admin only.
-    ///         Reverts with `ModuleNotReady` if nothing is announced.
+    /// @notice Withdraws the announcement for `slot`; the installed module stays. The network
+    ///         only (on an Independent Stream token, any wallet of the artist's account).
+    ///         Reverts as the caller check does, and with `ModuleNotReady` if nothing is
+    ///         announced.
     /// @param slot The slot.
     function cancelModule(bytes32 slot) external;
 
     /// @notice Installs the module announced for `slot` once its wait has passed. Anyone.
+    ///         Reverts with `ModuleNotReady` if nothing is announced or its wait has not passed.
     /// @param slot The slot.
     function activateModule(bytes32 slot) external;
 
-    /// @notice Removes the module of `slot`, and any announcement for it, at once. The admin only.
+    /// @notice Removes the module of `slot`, and any announcement for it, at once. The network
+    ///         only (on an Independent Stream token, any wallet of the artist's account).
+    ///         Reverts as the caller check does; an empty slot is not an error.
     /// @param slot The slot.
     function removeModule(bytes32 slot) external;
 }
@@ -84,13 +102,16 @@ interface IModules is IModuleSlots {
     /// @param minter The minter.
     /// @param activeFrom When it may first mint.
     event MinterAdded(address indexed minter, uint48 activeFrom);
-    /// @notice A minter was removed: it mints nothing new. It still finishes what it started.
+    /// @notice A minter was removed: it mints no new work and creates no edition. It may still
+    ///         finish what the token contract lets a removed minter finish
+    ///         (`IStream.recordPrimarySale`, `IStream.burn`, `IEditions.mint`).
     ///         Removed before it was ever active (before its first `activeFrom`), its record is
     ///         deleted instead: a cancelled addition, which never counts as a minter.
     /// @param minter The minter.
     event MinterRemoved(address indexed minter);
 
-    /// @notice The caller is not an active minter.
+    /// @notice The caller is not an active minter. From `removeMinter`, the account named is
+    ///         the minter to remove, which is not added or is already removed.
     error NotMinter(address caller);
     /// @notice The minter is already added and not removed.
     error MinterAlreadyAdded(address minter);
@@ -107,12 +128,17 @@ interface IModules is IModuleSlots {
 
     /// @notice Adds a minter, active after `moduleDelay`. The network only. A removed minter may
     ///         be added again, with a new wait.
+    /// @dev Reverts as the caller check does, with `InvalidModule` for a minter without code,
+    ///      with `MinterAlreadyAdded`, and with an arithmetic panic while the current time plus
+    ///      `moduleDelay` passes 2^48.
     /// @param minter The minter: nonzero, with code.
     function addMinter(address minter) external;
 
     /// @notice Removes a minter at once. The network only. A minter that was never active loses
     ///         its record (a cancellation); one that was active keeps it, with `removedAt`, and
-    ///         finishes the sales it started.
+    ///         may finish what `MinterRemoved` names.
+    /// @dev Reverts as the caller check does, and with `NotMinter(minter)` for a minter that is
+    ///      not added or is already removed.
     /// @param minter An added minter that is not removed.
     function removeMinter(address minter) external;
 }

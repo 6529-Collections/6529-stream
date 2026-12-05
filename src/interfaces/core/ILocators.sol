@@ -19,6 +19,8 @@ interface ILocators {
     }
 
     /// @notice The preferred location of one media file of a work.
+    /// @dev `WorkDelivery` reverts with `IWorkDelivery.RecordNotOpen` for a work whose record is
+    ///      not open and `IWorkDelivery.FileNotInWork` for a file that is not one of its media.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param fileId One of the work's media files.

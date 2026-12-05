@@ -11,14 +11,16 @@ import { StreamBase } from "./StreamBase.sol";
 /// @notice 6529 Stream: the one shared, network-curated ERC-721 of 1/1s (ADR 0010). `StreamBase`
 ///         with its own minter list and module slots (`Modules`); the admin is the network,
 ///         through the AccessManager.
-/// @dev Genesis modules and minters are constructor arguments, active at once and unchecked
-///      (the deployment predicts their CREATE2 addresses, so they may have no code yet). Every
-///      later module or minter goes through `moduleDelay`, the network's setting in force when it
-///      is announced or added. The network's functions here (`createCollection`, `setOwner`,
+/// @dev Genesis modules and minters are constructor arguments, active at once and not checked
+///      for code (the deployment predicts their CREATE2 addresses, so they may have none yet);
+///      only a zero minter is refused (`IModuleSlots.InvalidModule`). Every later module or
+///      minter goes through `moduleDelay`, the network's setting in force when it is announced
+///      or added. The network's functions here (`createCollection`, `setOwner`,
 ///      `setContractURI`, `rescue`, `setRescueDelay` and those of `Modules`) are whatever the
 ///      AccessManager lets call them.
 contract Stream6529 is StreamBase, Modules {
-    /// @notice Deploys 6529 Stream with its genesis modules and minters, active at once.
+    /// @notice Deploys 6529 Stream with its genesis modules and minters, active at once and not
+    ///         checked for code. Reverts with `IModuleSlots.InvalidModule` for a zero minter.
     /// @param authority_ The AccessManager.
     /// @param facts_ The permanent record contract (`IWorkFacts`).
     /// @param owner_ The first marketplace owner.

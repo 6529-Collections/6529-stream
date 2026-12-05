@@ -21,7 +21,8 @@ import { IndependentStreamMembership } from "./IndependentStreamMembership.sol";
 ///        partner editions contract creates and seals no edition and rebinds none, `rescue`
 ///        waits, and in `EnglishAuction` a bid on a running sale of this token and `restart`
 ///        revert with `TargetNotAllowed`, and `settle` credits the high bid back and leaves the
-///        work unsold. Transfers and the roles below ask no module.
+///        work unsold. Transfers, and finishing a sale by an account that minted here, do not
+///        read the INDEPENDENT_STREAM slot.
 ///      - Finishing a sale: an account that minted here (`hasMinted`) records the outcome of, or
 ///        burns, a token it still holds with no outcome, whatever the Independent Stream module
 ///        says later. A hostile Independent Stream module can therefore mint junk into this token,
@@ -60,7 +61,8 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
     /// @param directory_ The permanent directory, nonzero.
     /// @param artistId_ The artist, nonzero and at most 160 bits.
     /// @param owner_ The first marketplace owner.
-    /// @param renderer_ The first RENDERER module (zero for none), installed at once.
+    /// @param renderer_ The first RENDERER module (zero for none), installed at once and not
+    ///        checked for code.
     constructor(
         string memory name_,
         string memory symbol_,
