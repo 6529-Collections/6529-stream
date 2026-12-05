@@ -17,8 +17,7 @@ One OpenZeppelin 5.7.0 `AccessManager`, subclassed as `StreamAccessManager`, gov
 - Pauser, curation signer, storage operator, platform and curator keys are operational roles
   that the network grants and revokes at once.
 
-`GovernanceConfigurator` installs the genesis configuration in one transaction. The generated
-[role and permission matrix](../audit/roles.md) gives the role of each selector.
+`GovernanceConfigurator` installs the genesis configuration in one transaction.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
@@ -57,8 +56,9 @@ install an announced module once its time has come.
 | `SUCCESSOR_SETTER` | 11 | The network | 7 days | Long changes on managed modules |
 | `CURATOR` | 12 | Operational key | none | Curator statements |
 
-`PUBLIC` is never mapped. The [role matrix](../audit/roles.md), generated from
-[`config/genesis.core.example.json`](../../config/genesis.core.example.json), names the class of
+`GovernanceConfig.validate` rejects a configuration that maps a selector to `PUBLIC`. The
+[role and permission matrix](../audit/roles.md), generated from
+[`config/genesis.core.example.json`](../../config/genesis.core.example.json), names the role of
 each selector.
 
 ### Roles that targets read directly
@@ -77,7 +77,8 @@ the block of its revocation:
 An epoch is the roles, holders, delays and mappings in force, and each epoch has a JSON
 manifest. Genesis emits the manifest's hash in `GovernanceConfigured`, beside the hash of the
 installed configuration and the hash of the wiring calls, and records it in the statement log.
-A later epoch's hash is recorded, at the 7-day class, before its operations take effect. The
+The network records a later epoch's hash in the statement log with
+`appendGovernanceManifest`, at the 7-day class. The
 deployment read-back (`script/VerifyCore.s.sol`) recomputes the three hashes from the genesis
 file and compares them with the log.
 
@@ -99,7 +100,9 @@ The network revokes an operational key at once, because `NETWORK` administers ev
 operational role. A key can renounce its own role. The verifier's `disableSigner` also stops a
 curation signer at once.
 
-## Genesis configure
+<a id="genesis-configure"></a>
+
+## Genesis configuration
 
 1. The deployer deploys the configurator, whose constructor deploys the manager.
 2. The deployer deploys every target with the manager as its authority.
@@ -177,7 +180,7 @@ zero, for no module. It is not compare-and-set.
 
 ### Retired rule IDs
 
-These IDs are not reused. Each row says where the behavior is specified now.
+A retired ID is not reused.
 
 | ID | Rule | Enforced in | Tested by |
 | --- | --- | --- | --- |

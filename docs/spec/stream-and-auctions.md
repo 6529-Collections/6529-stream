@@ -1,10 +1,10 @@
 # Stream and auctions
 
 6529 Stream is one shared ERC-721, `Stream6529`, holding every curated 1/1. The contract is
-permanent and plain
-([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)): it keeps who owns
-each token, the facts fixed at mint and how the first sale ended. Everything else is a
-replaceable module. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
+plain: it keeps who owns each token, the facts fixed at mint and how the first sale ended. It
+has no proxy, so the code at its address does not change
+([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Everything else is
+a replaceable module, and the network changes modules, minters and the two settings. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
 Stream lists as a minter. Payments are in ETH only.
 
 > Pre-audit. See the [project status](../../README.md#status).
@@ -20,9 +20,11 @@ Stream lists as a minter. Payments are in ETH only.
 | `RENDERER` module: [`Renderer`](../../src/content/Renderer.sol) | module | Draws a work that is not finalized ([Rendering](rendering-and-tokenuri.md)). |
 | `RECORDS` module: `WorkRules` | module | Edits a work's record within what `StreamWorkFacts6529` allows ([Works and storage](works-and-storage.md)). |
 
-## The seam
+<a id="the-seam"></a>
 
-Stream accepts these calls from minters and modules, and no others:
+## What minters and modules can do
+
+A minter, a module or the facts contract can do these things in Stream, and nothing more:
 
 1. An active minter mints a new token and states its facts. A minter, active or removed, that
    holds a token with no outcome recorded can record the outcome once, or burn the token.
@@ -50,8 +52,10 @@ value including zero. Each change emits an event with the old and the new value.
 | `moduleDelay` | 7 days | Between announcing a module or adding a minter and its first use. An addition already announced keeps the time it was given. Removal is immediate. |
 | `rescueDelay` | 14 days | Between a minter's removal and a `rescue` of a token it still holds unsold. Read when the rescue is attempted. |
 
-The auction is replaceable. Its timers are compiled constants or governed values of that
-contract, so a later sale contract can carry other values.
+The auction is replaceable. Its timers and gas values are compiled constants or governed values
+of that contract, so a later sale contract can carry other values. The auction reads the opening
+bid and the increment floor from the asset allowlist, and the unclaimed period from the
+directory.
 
 | Auction value | Launch value | Kind |
 | --- | --- | --- |
@@ -93,7 +97,9 @@ contract, so a later sale contract can carry other values.
 
 Stream stores only the outcome. The price is in the `PrimarySale` log.
 
-### Unclaimed credits: one rule for both auctions
+<a id="unclaimed-credits-one-rule-for-both-auctions"></a>
+
+### Unclaimed credits
 
 The English auction and both edition auctions keep credits by one shared rule,
 [`AgedCredits`](../../src/libraries/AgedCredits.sol). Each account has a total, a waiting part
@@ -104,8 +110,9 @@ The unclaimed period is `StreamDirectory6529.unclaimedPeriod()`, read when an ex
 attempted. Once that period has passed since the wait started, anyone can send the waiting
 part, and nothing else, to the network (`expireCredit`). The rest starts a new wait at that
 moment. The account's own claim takes everything. Money goes to the network only after it has
-itself waited the period. No deposit or call by anyone else can shorten or postpone a running
-wait.
+itself waited the period in force when the expiry is attempted. When the network changes the
+period, the change applies to waits already running. No deposit, and no other call by anyone
+but the account, shortens or postpones a running wait.
 
 The revenue escrow ([Economics and payouts](economics-and-payouts.md)) keeps the same promise
 by another rule. It groups credits in windows that stay open for one period and expire a period
@@ -114,11 +121,13 @@ most to two periods after its first deposit. An amount in the escrow waits at le
 and, while the period stays the same, less than two. Its due time can be computed without anyone
 calling `expire`.
 
-The auctions' credits are refunds that an owner can claim at once, so a batch that waits longer
-until someone calls `expireCredit` costs nobody anything. `AgedCredits` also fits one storage
+The auctions' credits are refunds that their owner can claim at once. A later credit waits
+longer than one period when nobody calls `expireCredit`, and that costs nobody anything. `AgedCredits` also fits one storage
 word with three fields, where the escrow's windows take four words.
 
-### A token that will not settle
+<a id="a-token-that-will-not-settle"></a>
+
+### A token that refuses to settle
 
 An Independent Stream token can fail a call that `settle` makes into it. From 2 days after the
 sale's end (`REFUSAL_DELAY`, compiled in the auction), anyone can call `settleOrRefund(saleId)`.
@@ -126,9 +135,8 @@ The call attempts the whole settlement in a frame with the governed refusal gas.
 fails, the sale closes with the standing bid credited back and the work left in the auction. A
 6529 Stream sale has no such exit: `settleOrRefund` reverts for it with `SaleNotRefusable`.
 
-A settlement that completes within the refusal gas goes through as `settle` would. When the
-attempt fails, the bidder is credited the whole bid. The network is paid no fee, because its
-fee is paid only on a completed sale.
+A settlement that completes within the refusal gas goes through as `settle` would. After a
+failed attempt the network is paid no fee, because its fee is paid only on a completed sale.
 
 ### What an Independent Stream template must guarantee
 
@@ -151,9 +159,9 @@ for a pending delivery.
 `rescue` reverts unless the caller is the network, the token is live, and the recipient is
 neither the zero address nor the token contract itself. To decide whether the token can be
 rescued it reads three things: the token's recorded outcome, when its holder was removed as a
-minter, and `rescueDelay`. `Stream6529` does not record who minted a token or where the
+minter, and `rescueDelay`. `Stream6529` does not store who minted a token or where the
 token has been. A later sale contract's works are out of a rescue's reach only if that
-contract also records each outcome before the work leaves it, which the network checks when it
+contract also records each outcome before the work leaves it. The network checks this when it
 admits a sale contract
 ([LIM-SAL-14](../audit/known-limitations.md#sales-and-auctions)).
 
@@ -228,7 +236,7 @@ when the share is zero.
 
 ### Notes on the rules
 
-AUC-14. A start refuses each of these terms:
+AUC-14. A start is refused in each of these cases:
 
 - a sale kind other than the English auction;
 - params that are not empty;
@@ -279,7 +287,7 @@ pending delivery is never moved, and no sale or credit changes.
 
 ### Retired rule IDs
 
-These IDs are not reused. Each row says where the behavior is specified now.
+A retired ID is not reused.
 
 | ID | Rule | Tests |
 | --- | --- | --- |

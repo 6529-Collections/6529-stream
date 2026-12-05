@@ -60,8 +60,10 @@ call, and any read that runs short of gas reverts with `BoundedCallShortfall`.
 
 The output is `data:application/json;utf8,` followed by one compact JSON object. The JSON is
 written as text and is not base64-encoded: inline media is already base64 text, and encoding it
-again would cost gas and add a third to its size. Members appear in the table's order, and an
-optional member is left out when it has no value.
+again would cost gas and add a third to its size. The renderer percent-escapes every `%` and `#`
+in the JSON, the two bytes a `data:` URI that is not base64 cannot carry, so a `#` in the tables
+here is `%23` in the returned string. Members appear in the table's order, and an optional
+member is left out when it has no value.
 
 | Member | Full record | Core-only | Value |
 | --- | --- | --- | --- |
@@ -108,14 +110,14 @@ The primary is inlined when all four of these hold:
   (`MAX_PARTS_PER_CHUNK`);
 - its cost-weighted size is at most the limit, which is `inlineThreshold()` for `tokenURI` and
   1 MiB for `fullTokenURI`;
-- its encoding can be served as the media itself, as this table says.
+- the renderer can serve its stored encoding as the media itself.
 
 | Stored encoding | Inlined as |
 | --- | --- |
 | `Base64`, attested | `data:<mime>;base64,` followed by the stored text, copied as it is |
 | `Base64`, not attested | never; served by locator |
 | `Identity` (not a script) | `data:<mime>;base64,` followed by the bytes, base64-encoded on-chain (counts eight times) |
-| `Identity` script (`text/javascript` or `application/javascript`) | [an HTML page around the script](#the-page-around-a-script), as `data:text/html;base64,...`, under the four conditions after this table |
+| `Identity` script (`text/javascript` or `application/javascript`) | [an HTML page around the script](#the-page-around-a-script), as `data:text/html;base64,...`, if the script meets the four script conditions |
 | `Base64` or `Gzip` script, `Gzip`, `GzipBase64` | never; served by locator |
 
 An `Identity` script is wrapped only if it meets four conditions:
@@ -210,9 +212,9 @@ and they log the figure without asserting a ceiling.
 | RND-8 | A store chunk must have the layout length, or the call reverts. | `test_Store_ChunksOfTheWrongLengthRevert` |
 | RND-9 | A record that is not open, not complete or not acceptable gives core-only metadata with `record_status`, never a revert. | `test_CoreOnly_UntilTheRecordIsOpen`, `test_CoreOnly_WhenTheRecordFileIsNotCompleteYet` |
 | RND-10 | A record is acceptable only if `Identity`, at most 12,288 bytes, valid UTF-8, within the escape cap, and a strict JSON object. | `test_Record_MustBeAnIdentityFileWithinTheSizeLimit`, `testFuzz_AgreesWithSerdeJson` |
-| RND-11 | `name` is a non-empty string; `artists` at most 16; `year` at most six digits. | `test_Record_WrongTypesAndMissingNameAreRejected` |
+| RND-11 | `name` is a non-empty string. `artists` holds at most 16 entries. `year` is an integer of at most six digits. | `test_Record_WrongTypesAndMissingNameAreRejected` |
 | RND-12 | `attributes` is at most 32 objects with only the four allowed keys. | `test_Record_AtMostTheCapOfAttributes` |
-| RND-13 | A record `trait_type` is none of the renderer's trait names. | `test_TraitNames_ARecordCannotUseARendererTraitName` |
+| RND-13 | A record's `trait_type` is printable ASCII with no backslash, and is not a name the renderer writes, in any case or spacing. | `test_TraitNames_ARecordCannotUseARendererTraitName` |
 | RND-14 | The renderer's traits come first; the record's attributes follow. | `test_Record_AttributesAreCopiedAfterTheRenderersOwnTraits` |
 | RND-15 | Record text is copied as validated JSON; every other string is checked as UTF-8 and escaped. | `test_InvalidUtf8_InLicenseCollectionAndLocator` |
 | RND-16 | The media list must start with a primary file, or the call reverts. | `test_FailsClosed_ThePrimaryMediaFileIsRequired` |
@@ -237,7 +239,7 @@ finalized and no RENDERER module), a failing renderer, or a pinned renderer whos
 
 ### Retired rule IDs
 
-These IDs are not reused. Each row says where the behavior is specified now.
+A retired ID is not reused.
 
 | ID | Rule | Tests |
 | --- | --- | --- |

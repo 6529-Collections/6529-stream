@@ -73,8 +73,8 @@ on-chain copy of an on-chain complete work. Each change emits ERC-4906 through t
 
 Uploads are permissionless and in any order. A file is a manifest of chunks of at most 24,575
 bytes; its ID commits to the whole manifest and nothing else. Reads check every chunk against its
-hash and never return partial data. A file with more chunks than one `attestComplete` call covers is attested complete in several
-transactions; after that, completeness is one read.
+hash and never return partial data. A file with more chunks than one `attestComplete` call
+covers is attested complete in several transactions. After that, completeness is one read.
 
 | Limit (compiled) | Value |
 | --- | --- |
@@ -111,7 +111,7 @@ transactions; after that, completeness is one read.
 | WS-18 | A locator is a canonical `ar://` or `ipfs://` content address; one spelling per address. | `test_AddLocator_RefusesNearMisses`, `test_Locator_OnlyContentAddressesAreAccepted`, `test_Locator_OneSpellingPerAddress` |
 | WS-19 | Before finalize the artist adds at most 8 locators per file and the platform at most 8. After finalize only the platform adds, up to 16 per file in all. | `test_AddLocator_SeparateQuotasThenThePlatformTakesTheRestAfterFinalize`, `test_AddLocator_ThePlatformHasHalfBeforeFinalizeAndTheRestAfter`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways` |
 | WS-20 | Locators are append-only and belong to one of the work's files; a locator marked dead is never served again. | `test_AddLocator_Refusals`, `test_MarkLocatorDead_AllDeadServesTheOnChainCopyAndTheUriStaysTaken`, `testFuzz_PreferredLocator_MatchesTheModel` |
-| WS-21 | The preferred location of a file is its preferred index, else the first live locator of the collection's preferred kind, else of the token contract's preferred kind, else the first live locator, else the on-chain copy of an on-chain complete work. A dead locator is never chosen. | `test_PreferredLocator_TheMostSpecificLiveChoiceWins`, `test_PreferredLocator_TheImplicitOnChainCopyNeverAsksTheStore`, `testFuzz_PreferredLocator_MatchesTheModel` |
+| WS-21 | A file's preferred location is the first of these that matches: its preferred index, the collection's preferred kind, the token contract's preferred kind, the first live locator, the on-chain copy. A dead locator is never chosen. | `test_PreferredLocator_TheMostSpecificLiveChoiceWins`, `test_PreferredLocator_TheImplicitOnChainCopyNeverAsksTheStore`, `testFuzz_PreferredLocator_MatchesTheModel` |
 | WS-22 | The storage operator chooses only among the locators registered for that file that are not marked dead, or its on-chain copy. | `test_Setters_TheStorageOperatorOnlyAndTheyRefresh`, `test_SetFilePreference_RefusesEveryIndexPastTheList`, `test_PreferredLocator_OnChainOnlyOnceRecordedComplete`, `test_Stack_OnlyTheStorageOperatorMarksALocatorDead` |
 | WS-23 | Every visible change emits ERC-4906 through the token. | `test_Refresh_EveryVisibleChangeEmitsThroughTheToken`, `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Setters_RefreshTheTokenAndItsEditions` |
 | WS-24 | A chunk is at most `CHUNK_SIZE` bytes; writing is idempotent. | `test_WriteChunk_AcceptsMaxAndRejectsOneMore`, `test_WriteChunk_IsIdempotent` |
@@ -128,7 +128,7 @@ transactions; after that, completeness is one read.
 | WS-35 | Deprecating a dependency is a one-way flag; nothing is deleted. | `test_Deprecate_IsAFlagOnly` |
 | WS-36 | The governed selectors of the records and dependency modules match the role map. | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_EveryListedFunctionIsInstalledAndRestricted` |
 | WS-37 | `renounce` needs the artist's signature on the current state hash. Renouncing the royalty-rate or relicense power also needs the network's call. | `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Renounce_TheRoyaltyAndLicensePowersNeedTheNetwork`, `test_Renounce_TheNetworkAloneCannot`, `test_Renounce_RefusesAnExpiredOrStaleSignatureAndNeverAppliesTwice` |
-| WS-38 | Once a power is renounced for a work, every call of that power's function for the work reverts with `PowerRenounced`, a call that would change nothing included. | `test_Renounce_EveryCallOfARenouncedPowerRevertsANoOpIncluded`, `test_Renounce_SurvivesEveryReplacementOfTheModule` |
+| WS-38 | Once a power is renounced for a work, every call the network makes of that power's function for the work reverts with `PowerRenounced`, a call that would change nothing included. | `test_Renounce_EveryCallOfARenouncedPowerRevertsANoOpIncluded`, `test_Renounce_SurvivesEveryReplacementOfTheModule` |
 | WS-39 | The network replaces the delivery contract by naming the current one and the next one, and the call reverts with `DeliveryMismatch` if the current one differs. A hostile delivery contract changes no fact. | `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_SetDelivery_AHostileDeliveryChangesNoFact`, `test_NoFactChanges` |
 | WS-40 | A served locator is printable ASCII without a space, `"` or `\`, from 1 to `Limits.MAX_URI_BYTES` (2,048) bytes; anything else is "no locator". The renderer applies this check. | `test_Delivery_EveryBadAnswerIsNoLocator`, `test_Token_AnOversizedLocatorIsNoLocator` |
 | WS-41 | Added stores are append-only, each pinned by its code hash. No file can choose a retired store, and files that chose it keep their record. | `test_Stores_TheNetworkAddsAndRetires`, `test_FileStore_ARetiredStoreKeepsWhatFilesChose`, `test_FileStore_AStoreWhoseCodeChangedIsRefusedEitherWay` |
@@ -148,9 +148,15 @@ and recording a finalize notice, which anyone can do, leave the version and the 
 they are. The finalize that anyone can make once the notice period has passed is an applied
 change and bumps the version.
 
+WS-21. A preferred kind of `ARWEAVE` or `IPFS` matches the first live locator of that kind. A
+preferred kind of `ONCHAIN` matches the on-chain copy when the work is on-chain complete, and
+nothing when it is not. A preferred kind of `NONE` matches nothing. The on-chain copy at the
+end of the order also needs an on-chain complete work. A preferred index that names a dead
+locator is passed over.
+
 ### Retired rule IDs
 
-These IDs are not reused. Each row says where the behavior is specified now.
+A retired ID is not reused.
 
 | ID | Rule | Tests |
 | --- | --- | --- |

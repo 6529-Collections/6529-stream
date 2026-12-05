@@ -63,14 +63,14 @@ the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (
 | IND-11 | The artist approves one mint per approval in the Independent Stream module and sets the work's royalty rate (at most 100,000); a revoke withdraws it. | `test_ApproveItem_ByAnyWalletLoggedAndBounded`, `test_Authorize_AnItemMintsOnce`, `test_RevokeItem_BeforeMintStopsIt`, `test_Authorize_NeedsAnApproval` |
 | IND-14 | The Independent Stream module deploys the seller and royalty vaults before the mint. | `test_Authorize_DeploysTheVaultsAndAnswersExactly`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
 | IND-17 | An unsold Independent Stream work stays in the sale contract's custody and can be started again there for the same item; the artist cannot take it out without a sale. | `test_Unsold_TheArtistCannotTakeTheWorkOutOfTheSaleContract`, `test_Independent_AnUnsoldWorkStaysInCustodyWithNoOutcome`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt`, `test_IndependentPair_AnUnsoldWorkStaysInCustodyAndRestarts` |
-| IND-30 | On a token, a missing or failing Independent Stream module stops minting and new edition seals. Ownership, transfers and existing works never call it, and copies of an edition sealed before still mint. | `test_Mint_AnEmptyIndependentStreamSlotStopsMintingOnly`, `test_RevertingGate_StopsMintingOnly`, `test_GasBurningGate_RevertsTheMintAndNothingElse` |
+| IND-30 | On a token, a missing or failing Independent Stream module stops minting and new edition seals. Transfers do not call it, and copies of an edition sealed before still mint. | `test_Mint_AnEmptyIndependentStreamSlotStopsMintingOnly`, `test_RevertingGate_StopsMintingOnly`, `test_GasBurningGate_RevertsTheMintAndNothingElse` |
 | IND-41 | The Independent Stream module holds the per-token directory: listing, status, fee share and the Independent Stream sale contracts. | `test_Entry_FieldsOfAListedPair`, `test_SetAdapter_AddRemoveReAdd`, `test_Gate_TokensAskTheRegistry`, `test_LowerFeeShare_LowersAndLogs` |
-| IND-42 | `isActive(token)` is true when the token is listed ACTIVE, its account is not delisted and its template is approved or suspended. The note after this table gives the conditions of `canMint`. | `testFuzz_GateMatrix`, `test_Editions_MintOnlyWhileTheirStreamIsMintable`, `test_Form_ASaleContractMintsOnlyItsForm`, `test_SetAccountDelisted_DelistsEveryContractOfTheAccount` |
+| IND-42 | `isActive(token)` is true when the token is listed ACTIVE, its account is not delisted and its template is approved or suspended. | `testFuzz_GateMatrix`, `test_Editions_MintOnlyWhileTheirStreamIsMintable`, `test_Form_ASaleContractMintsOnlyItsForm`, `test_SetAccountDelisted_DelistsEveryContractOfTheAccount` |
 | IND-44 | A template version is approved once per deployer (the version's ownerless deployer, which alone creates its copies), with its version number and its form, only by the network; the deployer must have code. | `test_ApproveTemplate_RecordsAndLogs`, `test_ApproveTemplate_OncePerDeployer`, `test_Governance_EveryWriterIsRestricted` |
 | IND-45 | Suspension stops new joins, new works and new edition sales. Running sales finish, and an unsold work already in the auction's custody can still be offered again. | `test_SuspendedVersion_NoNewWorkOrContractAndTheRunningSaleSells`, `test_Register_RefusesASuspendedOrRevokedDeployer`, `test_SuspendedVersion_ItsRunningSaleStillSells`, `testFuzz_GateMatrix`, `test_Restart_AnUnsoldWorkOfASuspendedVersionIsOfferedAgain` |
 | IND-46 | Revocation stops serving the contracts; running sales end unsold with refunds; the network can reverse it. | `test_RevokedVersion_ARunningSaleEndsUnsoldWithARefundUntilReinstated`, `test_Templates_TransitionsAndTheirRefusals`, `testFuzz_GateMatrix` |
 | IND-48 | The network delists and relists by contract, at most 256 contracts per `setStatus` call, or by account in one call. | `test_SetStatus_DelistsAndRelistsWithEvents`, `test_SetStatus_BatchBound`, `test_SetAccountDelisted_DelistsEveryContractOfTheAccount` |
-| IND-49 | The network lists Independent Stream sale contracts; removal stops new works; the module answers which were minters and when they were removed. | `test_SetAdapter_AddRemoveReAdd`, `test_SetAdapter_Refusals`, `test_Authorize_CallerMustBeAnActiveSaleContract` |
+| IND-49 | The network lists Independent Stream sale contracts; removal stops new works; the module answers when each was added and removed (`saleContractOf`, `minterRemovedAt`). | `test_SetAdapter_AddRemoveReAdd`, `test_SetAdapter_Refusals`, `test_Authorize_CallerMustBeAnActiveSaleContract` |
 | IND-50 | A delisting or revocation never touches tokens, ownership, records, vaults or credits. | `test_Delisting_TouchesNoTokenRecordVaultOrCredit`, `test_Flow_DelistingStopsMintingAndTouchesNothingHeld` |
 | IND-51 | Independent Stream never changes 6529 Stream or a curated artist's identity. | `test_SetAccountDelisted_LeavesIdentityPayoutAndStreamAlone` |
 | IND-52 | On every sold Independent Stream sale the network receives exactly its share at the stored share, and nothing on any other outcome. | `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`, `test_Settle_TheNetworkReceivesNothingWhenTheSaleDoesNotSell`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
@@ -85,7 +85,7 @@ the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (
 | IND-64 | A copy joins only if the approved, ownerless deployer recorded it. | `test_Register_RefusesATokenTheDeployerDidNotRecord`, `test_Register_RefusesAnUnapprovedDeployer`, `test_Register_RefusesTheWrongEditionsDeployer` |
 | IND-65 | A listing needs a consent to its facts signed by a wallet of the artist's account. | `test_Register_RefusesAConsentByANonWallet`, `test_Register_RefusesAConsentToAnotherShare`, `test_Register_RefusesAConsentToAnotherPartner`, `test_ListingSubject_CommitsToEveryField` |
 | IND-67 | The 1/1 contract of a pair is listed first. An editions contract joins only while the 1/1 contract it names is listed ACTIVE, is the same artist's and has no editions contract yet. | `test_Register_RefusesEditionsBeforeTheirStream`, `test_Register_RefusesEditionsOfADelistedStream`, `test_Register_RefusesEditionsOfAnotherArtistsStream`, `test_Register_RefusesASecondEditionsForAStream`, `test_Register_EditionsRecordThePartnerBothWays`, `test_Editions_MintOnlyWhileTheirStreamIsMintable` |
-| IND-70 | Each genesis selector of the governance wiring reaches only a target that declares the interface it is admitted for, with the two exceptions in the notes after this table. | `test_IndependentStreamRegistrySelectorsNeedTheirInterface`, `test_GenesisWiring_AGenesisSelectorReachesOnlyATargetDeclaringItsInterface`, `test_GenesisSelectorsReachOnlyTheirTargets` |
+| IND-70 | Each genesis selector of the governance wiring reaches only a target that declares the interface it is admitted for, except the asset allowlist's `setOpeningBid` and the statement log's `appendGovernanceManifest`. | `test_IndependentStreamRegistrySelectorsNeedTheirInterface`, `test_GenesisWiring_AGenesisSelectorReachesOnlyATargetDeclaringItsInterface`, `test_GenesisSelectorsReachOnlyTheirTargets` |
 | IND-71 | Each party after the first consents to `Core.independentConsent(itemHash, royaltyRate)` for the token: a wallet of its account signs the accounts module's `consentDigest(token, ...)`, checked with `requireSigned`. | `test_Authorize_ACollaboratorConsentsToTheItemAndTheRate`, `test_Authorize_AConsentToAnotherRateFails`, `test_Authorize_AConsentForAnotherTokenOrItemFails`, `test_Authorize_OneConsentPerCollaborator` |
 | IND-72 | A VRF item mints only once its seed is delivered; the seed is stored in the token at mint. | `test_Authorize_VrfNeedsADeliveredSeed`, `test_RequestIndependentSeed_AnArtistWalletPaysTheQuoteAndTheWrapperDelivers` |
 | IND-73 | The share in force is the Independent Stream module's `feeShareOf(token)`, recorded at listing and only ever lowered. | `test_Register_ShareIsTheEconomicsShareAtListing`, `test_FeeShare_LaterEconomicsChangeLeavesListingAlone`, `testFuzz_LowerFeeShare_NeverRaises`, `test_Restart_TakesTheLoweredShare` |
@@ -138,7 +138,7 @@ as before.
 
 ### Retired rule IDs
 
-These IDs are not reused. Each row says where the behavior is specified now.
+A retired ID is not reused.
 
 | ID | Rule | Tests |
 | --- | --- | --- |
@@ -176,7 +176,9 @@ These IDs are not reused. Each row says where the behavior is specified now.
 | IND-68 | Retired: `StreamWorkFacts6529` makes the content checks (WS-2). | |
 | IND-69 | Retired: `StreamDirectory6529` names the one current Independent Stream module. | |
 
-## The nine template guarantees, as met
+<a id="the-nine-template-guarantees-as-met"></a>
+
+## The template guarantees of ADR 0008
 
 [ADR 0008](../adr/0008-independent-stream.md) names the guarantees a template must meet for the
 English auction's refused-settlement exit. A copy meets them through these rules:
@@ -190,7 +192,9 @@ English auction's refused-settlement exit. A copy meets them through these rules
 - Delisting and revocation leave tokens, records, vaults and credits as they are (IND-50).
 - The network's fee is the module's share, stored in each sale (IND-52, IND-54).
 
-## Residual leakage (accepted)
+<a id="residual-leakage-accepted"></a>
+
+## Sales that pay the network nothing
 
 Marketplaces that ignore ERC-2981, a 0% royalty rate, and private sales outside the sale
 contracts pay the network nothing. The Independent Stream module cannot see them.
