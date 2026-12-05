@@ -27,7 +27,7 @@ work in `StreamWorkFacts6529`.
 - An edition is drawn by its master's renderer (`IEditions.stream()` is the master's token
   contract; the work ID is the edition ID).
 - The network announces a new RENDERER module, and anyone installs it once `moduleDelay`
-  (7 days at launch) has passed. The network removes a module at once. It can repin a
+  (7 days at launch) has passed. The network removes a module at once. The network can repin a
   finalized work through the RECORDS module until the artist locks the pin.
 
 ## Inside the renderer
@@ -185,10 +185,9 @@ core-only work and for a primary it cannot inline under those limits. Call it on
 `Stream6529.rendererOf(id)`, with `eth_call`.
 
 `fullTokenURI` has no gas budget. In Forge tests on the Prague EVM, a `Base64` primary of 1 MiB
-costs about 30M gas and one of 512 KiB about 8.4M. The tests are `test_FullForm_1MiB` and
-`test_FullForm_512KiB` in [`RendererGas.t.sol`](../../test/content/renderer/RendererGas.t.sol).
-They log the figure and assert no ceiling. The renderer's NatSpec repeats the 1 MiB figure. No
-file in the repository records the 512 KiB figure, so run the test to reproduce it.
+costs about 30M gas. `test_FullForm_256KiB`, `test_FullForm_512KiB` and `test_FullForm_1MiB` in
+[`RendererGas.t.sol`](../../test/content/renderer/RendererGas.t.sol) log the cost at each size
+and assert no ceiling. `forge test --match-contract RendererGas -vv` prints the figures.
 
 ### License fields
 
@@ -230,7 +229,7 @@ file in the repository records the 512 KiB figure, so run the test to reproduce 
 | RND-24 | `license_url` is the SPDX page only for an SPDX identifier that is not `LicenseRef-`. | `test_License_UrlIsTheSpdxPageInTheOriginalCase` |
 | RND-25 | The inline threshold is between 1 and 1,048,576. | `test_Constructor_RejectsBadThresholds` |
 | RND-26 | `tokenURI` and `uri` cost at most 8M Prague gas with every cap at once. | `test_Budget_*` |
-| RND-27 | Every visible change to a work's record emits ERC-4906 on its token. | `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Finalize_EmitsMetadataUpdateOnTheToken`, `test_Relicense_EmitsMetadataUpdateOnTheToken`, `test_RepinRenderer_EmitsMetadataUpdateOnTheToken`, `test_SetFileStore_EmitsMetadataUpdateOnTheToken`, `test_MarkOnChainComplete_EmitsMetadataUpdateOnceOnTheToken`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways`, `test_Delivery_APreferenceAndADeadLocatorEmitMetadataUpdateOnTheToken`, `test_Setters_RefreshTheTokenAndItsEditions`, `test_Refresh_NotifiesTheEditionOfAMaster`, `test_NoOps_EmitNoMetadataUpdate` |
+| RND-27 | Every visible change to a work's record emits ERC-4906 on its token. The changes listed under [Events](#events) are not changes to the record and emit none. | `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Finalize_EmitsMetadataUpdateOnTheToken`, `test_Relicense_EmitsMetadataUpdateOnTheToken`, `test_RepinRenderer_EmitsMetadataUpdateOnTheToken`, `test_SetFileStore_EmitsMetadataUpdateOnTheToken`, `test_MarkOnChainComplete_EmitsMetadataUpdateOnceOnTheToken`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways`, `test_Delivery_APreferenceAndADeadLocatorEmitMetadataUpdateOnTheToken`, `test_Setters_RefreshTheTokenAndItsEditions`, `test_Refresh_NotifiesTheEditionOfAMaster`, `test_NoOps_EmitNoMetadataUpdate` |
 | RND-29 | `rendererOf` answers for every work that was minted, a burned one included, by the same rule (RND-1, RND-2). It reverts for an ID that was never minted. | `test_Burn_LeavesTheRecordAndTheGap`, `test_RendererOf_RefusesAnIdNeverMinted`, `test_RendererOf_ABurnedWorkKeepsThePinTheModuleAndTheCodeCheck`, `test_Uri_StillDrawnAfterTheMasterIsBurned`, `test_BurnedMaster_CopiesOfAFinalizedWorkKeepTheirUri`, `test_BurnedMaster_CopiesOfAnUnfinalizedWorkKeepTheirUri`, `test_BurnedMaster_ARecordNeverOpenedStaysCoreOnly`, `test_BurnedMaster_CopiesOf6529StreamEditionsKeepTheirUri` |
 
 RND-29. Burning a master does not stop `uri` of its edition. The renderer draws the edition from
@@ -257,7 +256,8 @@ The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 even
 - a base64 attestation;
 - a chunk written whole or linked again, when that brings a record or an inlined file within
   3 stored parts per chunk;
-- a new dispute statement.
+- a new dispute statement;
+- a new delivery contract, which emits only `DeliverySet` on the RECORDS module.
 
 ## Failure modes and recovery
 

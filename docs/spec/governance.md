@@ -50,7 +50,7 @@ install an announced module once its time has come.
 | Role | ID | Held by | Delay at genesis | Used for |
 | --- | --- | --- | --- | --- |
 | `ADMIN` | 0 | The network | 7 days | The manager's own administration (remaps, closing targets, `updateAuthority`, `transferNetwork`, `setBrake`) and every unmapped selector |
-| `NETWORK` | 1 | The network | none | Powers used at once, including the module, minter and setting functions that GV-25 maps to it |
+| `NETWORK` | 1 | The network | none | Powers used at once, including the module functions, the minter functions and the setters of the four settings that GV-25 maps to it |
 | `PAUSER` | 2 | Operational keys | none | `pause` selectors |
 | (unused) | 3 | | | |
 | `CURATION_SIGNER` | 4 | Operational keys | none | Nothing mapped: the curation verifier reads membership |
@@ -127,7 +127,7 @@ wiring sets only the modules' own genesis values.
 ## Handing the network over
 
 The network schedules `transferNetwork(next)` at the 7-day class, and `next` takes over only by
-calling `acceptNetwork`. That call moves the network address and, with it, the five network
+calling `acceptNetwork` ([the operator's procedure](../operations/network-handover.md)). That call moves the network address and, with it, the five network
 roles (`ADMIN`, `NETWORK`, `PARAMETER_SETTER`, `FUNDS_SETTER`, `SUCCESSOR_SETTER`). From that
 block the former network holds none of them, and the operations it scheduled under a network
 role cannot run.
@@ -145,7 +145,6 @@ The manager keeps no list of a role's members. The `holders()` entry point of
 DEPLOYMENT=<deployment record> forge script script/VerifyCore.s.sol --sig "holders()" --rpc-url <rpc>
 ```
 
-[Handing the network over](../operations/network-handover.md) is the operator's procedure.
 
 ## Rules and invariants
 
@@ -172,15 +171,15 @@ Rule IDs use the prefix `GV`.
 | GV-17 | Module setters for funds, recipients, verifiers and sale parameters are compare-and-set. | Each setter | `test_StaleCompareAndSetOperationReverts` |
 | GV-18 | Every governed setter emits an event with the old and the new value, or the key and its new state. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
 | GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
-| GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | Per module: `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`, `test_setVerifier_rejectsBadVerifier`, `test_setEntropyModule`, `test_SetCoordinator_RejectsStaleAndCodelessValues`, `test_SetCoordinator_PinsTheCodeHash`, `test_SetWrapper_RefusesAnAccountWithoutCode`, `test_SetWrapper_RefusesADelegatedAccount`, `test_SetWrapper_IsGovernedCompareAndSetAndPinned`, `test_SetConsolidationSource_SwapsTheSourceWithItsPin`, `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`, `test_SetArtistResolver_RejectsUnsuitableResolvers`, `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_Stores_TheNetworkAddsAndRetires`, `test_SetStreamPolicy_CompareAndSetAndChecked`, `test_SetAdapter_Refusals`, `test_CheckUnchanged_RefusesCodeOnEitherSideOfThePin`, `test_SetEntropyModule_RefusesAnAddressWithoutCode`, `test_SetEntropyModule_SetsAndLogs` |
+| GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, and the tests listed in the note on GV-20 |
 | GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
 | GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. Zero allows it at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
 | GV-24 | A rescue or a rebind is refused until the setting in force at the attempt has passed since the minter's removal. Zero allows it at once. Only the network changes the settings. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
-| GV-25 | Except `activateModule`, which anyone can call, every module, minter and setting function of `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` maps to `NETWORK`, and nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
+| GV-25 | Except `activateModule`, which anyone can call, every module function, every minter function and every setter of the four settings on `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` maps to `NETWORK`, and nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
 
 ### Notes on the rules
 
-GV-18. The other tests of GV-18:
+GV-18. The other tests:
 
 - `test_Propose_AnnouncesAndDoesNotInstall`
 - `test_RemoveModule_AtOnceAndCancelsAnAnnouncement`
@@ -232,13 +231,34 @@ GV-18. The other tests of GV-18:
 - `test_Deprecate_IsAFlagOnly`
 - `test_Replacement_LogsAndAppliesTheWholeIdentity`
 
-GV-25. On an Independent Stream token, the network's functions follow the directory's mapping,
-and the artist's account administers the RENDERER slot (IND-77).
-
 GV-20. Most setters check through `Dependency`, which also refuses an EIP-7702 delegated account
 and, where the setter names an interface, requires it through ERC-165.
 `IndependentStreamRegistry.setEntropyModule` also refuses an address without code, and accepts
 zero, for no module. It is not compare-and-set.
+
+The other tests, per module:
+
+- `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`
+- `test_setVerifier_rejectsBadVerifier`
+- `test_setEntropyModule`
+- `test_SetCoordinator_RejectsStaleAndCodelessValues`
+- `test_SetCoordinator_PinsTheCodeHash`
+- `test_SetWrapper_RefusesAnAccountWithoutCode`
+- `test_SetWrapper_RefusesADelegatedAccount`
+- `test_SetWrapper_IsGovernedCompareAndSetAndPinned`
+- `test_SetConsolidationSource_SwapsTheSourceWithItsPin`
+- `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`
+- `test_SetArtistResolver_RejectsUnsuitableResolvers`
+- `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`
+- `test_Stores_TheNetworkAddsAndRetires`
+- `test_SetStreamPolicy_CompareAndSetAndChecked`
+- `test_SetAdapter_Refusals`
+- `test_CheckUnchanged_RefusesCodeOnEitherSideOfThePin`
+- `test_SetEntropyModule_RefusesAnAddressWithoutCode`
+- `test_SetEntropyModule_SetsAndLogs`
+
+GV-25. On an Independent Stream token, the network's functions follow the directory's mapping,
+and the artist's account administers the RENDERER slot (IND-77).
 
 ### Retired rule IDs
 
@@ -259,7 +279,7 @@ The manager adds `NetworkTransferStarted`, `NetworkTransferred`, `BrakeSet` and
 
 | Failure | Recovery |
 | --- | --- |
-| The network's key is compromised | Its holders hand over to a new address with `transferNetwork`, at the 7-day class. The new network then reviews every operational holder and the brake ([checklist](../operations/network-handover.md#if-the-outgoing-key-is-not-trusted)) |
+| The network's key is compromised | The network schedules `transferNetwork` to a new address, at the 7-day class. The new network then reviews every operational holder and the brake ([checklist](../operations/network-handover.md#if-the-outgoing-key-is-not-trusted)) |
 | The network address is lost | None on chain. Today the network is a Safe, whose signers can rotate |
 | The brake is compromised | The network replaces or removes it with `setBrake`, at the 7-day class. The brake can delay that operation once, by 7 days. Until it is replaced, it can delay each scheduled network action once, by 7 days |
 | An operational key is compromised | The network revokes it at once |

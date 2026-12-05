@@ -188,7 +188,7 @@ The Independent Stream listing rules (ID-12 to ID-14) are on the
 ### Retired rule IDs
 
 ID-18 to ID-41 are retired and not reused. They were the rules of the earlier artist registry:
-its snapshot of wallets, its dormancy clock, its governed timers and its bindings. The accounts
+its snapshot of at most 16 wallets, its dormancy clock, its governed timers and its bindings. The accounts
 module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rules in force.
 
 ## Failure modes and recovery

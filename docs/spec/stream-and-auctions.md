@@ -256,18 +256,17 @@ read when a bid is placed, so a running sale follows the governed values in forc
 The duration and the window are read again when a pause ends (AUC-27). The refusal gas is read
 when `settleOrRefund` is called. `restart` reads the duration and the fee share in force then.
 
-AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. Every steady-state start,
-with or without a bid, costs at most 370,000 gas and writes at most 8 new slots. A start with a
-bid of a VRF work also writes the seed. It costs at most 395,000 gas and writes at most 9 new
-slots. The ceilings are constants of
-[`GasReport.t.sol`](../../test/integration/GasReport.t.sol). Three other cases
+AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. A steady-state start, with or without a bid, costs at most 370,000 gas and writes at most 8 new
+slots, with one exception. A start with a bid of a VRF work also writes the seed, so it costs at
+most 395,000 gas and writes at most 9 new slots. The ceilings are constants of
+[`GasReport.t.sol`](../../test/integration/GasReport.t.sol). Two one-time cases and the `SaleStarter.start` call
 have regression ceilings of their own:
 
 | Case | Gas ceiling | New slots |
 | --- | --- | --- |
 | The deployment's first start ever | 357,000 | 9 |
 | The auction's first bid | 353,000 | 8 |
-| `SaleStarter.start`, which also deploys the vaults and opens the record | 579,000 | 13 |
+| `SaleStarter.start` at steady state: it starts the sale, confirms both vaults, which the artist's earlier sale created, and opens the record | 579,000 | 13 |
 
 AUC-36. A rescued sale that is still running takes bids until its end, and each is credited back
 once.

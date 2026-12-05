@@ -54,8 +54,7 @@ owner. `WorkDelivery`, which the network can replace, lists the other places tha
   the network's call. Renouncing the royalty-rate power calls `ITerms.lockRoyaltyRate`, and
   renouncing the relicense or repin power calls `StreamWorkFacts6529.lock`.
 - Every applied change bumps the version, which changes the state hash, so no signature applies
-  twice. A
-  successor module starts every work at a new state hash.
+  twice. A successor module starts every work at a new state hash.
 - The network adds stores, each pinned by its code hash, and retires them. The list is
   append-only and holds at most 15 stores (`MAX_STORES`). The network also replaces the delivery
   contract.
@@ -118,7 +117,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-20 | Locators are append-only and belong to one of the work's files; a locator marked dead is never served again. | `test_AddLocator_Refusals`, `test_MarkLocatorDead_AllDeadServesTheOnChainCopyAndTheUriStaysTaken`, `testFuzz_PreferredLocator_MatchesTheModel` |
 | WS-21 | A file's preferred location is the first of these that matches: its preferred index, the collection's preferred kind, the token contract's preferred kind, the first live locator, the on-chain copy. A dead locator is never chosen. | `test_PreferredLocator_TheMostSpecificLiveChoiceWins`, `test_PreferredLocator_TheImplicitOnChainCopyNeverAsksTheStore`, `testFuzz_PreferredLocator_MatchesTheModel` |
 | WS-22 | The storage operator chooses only among the locators registered for that file that are not marked dead, or its on-chain copy. | `test_Setters_TheStorageOperatorOnlyAndTheyRefresh`, `test_SetFilePreference_RefusesEveryIndexPastTheList`, `test_PreferredLocator_OnChainOnlyOnceRecordedComplete`, `test_Stack_OnlyTheStorageOperatorMarksALocatorDead` |
-| WS-23 | Each change to what `tokenURI` returns that `StreamWorkFacts6529`, `WorkRules` or the delivery contract makes emits ERC-4906 through the token. | `test_Refresh_EveryVisibleChangeEmitsThroughTheToken`, `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Setters_RefreshTheTokenAndItsEditions` |
+| WS-23 | Each change to what `tokenURI` returns that `StreamWorkFacts6529`, `WorkRules` or the delivery contract makes emits ERC-4906 through the token, except a new delivery contract. | `test_Refresh_EveryVisibleChangeEmitsThroughTheToken`, `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Setters_RefreshTheTokenAndItsEditions` |
 | WS-24 | A chunk is at most `CHUNK_SIZE` bytes; writing is idempotent. | `test_WriteChunk_AcceptsMaxAndRejectsOneMore`, `test_WriteChunk_IsIdempotent` |
 | WS-25 | The file ID commits to the whole manifest and nothing else; registering again is a no-op. | `test_FileId_CommitsToWholeManifest`, `test_RegisterManifest_IsIdempotent` |
 | WS-26 | A manifest has 1 to 4,096 chunks and a length that fits them. | `test_RegisterManifest_ChunkCountBounds`, `testFuzz_RegisterManifest_LengthFitsIffInRange` |
@@ -178,7 +177,8 @@ finalizing, relicensing, repinning, choosing a file's store, and every change in
 contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a
 rate change the token emits `RoyaltySet`. For a renounced royalty-rate power the token emits
 `RoyaltyRateLocked`, and for a renounced relicense or repin power `StreamWorkFacts6529` emits
-`Locked`.
+`Locked`. Replacing the delivery contract (`setDelivery`) changes where `tokenURI` reads its
+locators, and emits `DeliverySet` and no ERC-4906 event.
 
 WS-55. `StreamWorkFacts6529` enforces these limits on every call, whichever module the token
 names. A hostile RECORDS module can still do what the contract allows any RECORDS module:
@@ -215,6 +215,6 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 | Record file incomplete or wrong shape | `finalize` reverts with `InvalidRecord`; `WorkRules.setRecord` reverts with `InvalidRecordFile` | Upload the missing chunk, or set a record file that is one complete chunk. |
 | License text incomplete | `finalize` reverts with `InvalidLicense` | Upload the missing chunks, then finalize again. |
 | A media file has a chunk that is not stored | `markOnChainComplete` reverts with `NotOnChainComplete` | Write the missing chunks, which `missingChunks` lists, then call `markOnChainComplete` again. |
-| A file too large to check in one transaction | `markOnChainComplete` reverts | Call `attestComplete` in steps first. |
-| The token has no RECORDS module | Every call that needs the module reverts with `NotRecordsModule`. Anyone can still open a record and mark it on-chain complete. Stored facts and tokens are unaffected. | The network installs a module (after `moduleDelay`). |
+| A media file has more unattested chunks than `isComplete` can walk within one transaction's gas cap | `markOnChainComplete` exceeds the gas cap and reverts | Call `attestComplete(fileId, maxChunks)` until it returns true, then call `markOnChainComplete` again. |
+| The token has no RECORDS module | `setRecord`, `setLicense`, `finalize`, `repin` and `lock` in `StreamWorkFacts6529` revert with `NotRecordsModule`. Anyone can still open a record and mark it on-chain complete. Stored facts and tokens are unaffected. | The network announces a module with `proposeModule`, and anyone installs it with `activateModule` once `moduleDelay` has passed. |
 | A pinned renderer's code changed | `RendererCodeChanged`; `tokenURI` reverts | The network repins, unless the pin is locked. |
