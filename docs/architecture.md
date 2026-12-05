@@ -1,15 +1,17 @@
 # 6529 Stream architecture
 
-The contracts and how they call each other. Read the [three-page overview](overview.md) first;
-the rules are in the [specification](spec/README.md), by rule ID.
+A permanent contract of [6529 Stream](overview.md) finds each replaceable module in a named
+slot and each sale contract in its list of minters. The network, one address acting through the
+AccessManager, announces and removes modules and minters, under the rules the
+[specification](spec/README.md) states by rule ID.
 
 > Pre-audit. See the [project status](../README.md#status).
 
-## At a glance
+## The contracts
 
 ```
                          network (one address, through the AccessManager)
-                                  |  proposes / removes modules and minters, settings
+                                  |  announces / removes modules and minters, settings
         +-------------------------+---------------------------+
         |                         |                           |
    PERMANENT                 PERMANENT                    PERMANENT
@@ -24,18 +26,20 @@ the rules are in the [specification](spec/README.md), by rule ID.
    Independent Stream token)                               addresses)
    PERMANENT ContentStore          PERMANENT RevenueEscrow
                                    (reads unclaimedPeriod from StreamDirectory6529)
+   PERMANENT governed vaults (FeeRecipientVault, MuseumVault)
 
-   MODULES (replaceable): EnglishAuction, PackageRegistry, UniformEditionAuction (+ lens),
-   StreamTerms, WorkRules, WorkDelivery, Renderer, Accounts, IndependentStreamRegistry,
-   EconomicsResolver, StatementLog, DependencyRegistry, entropy module, governed vaults
+   MODULES (replaceable): EnglishAuction, PackageRegistry, UniformEditionAuction,
+   UniformEditionAuctionLens, StreamTerms, WorkRules, WorkDelivery, Renderer, Accounts,
+   IndependentStreamRegistry, EconomicsResolver, StatementLog, DependencyRegistry,
+   entropy module
 ```
 
 ## Modules
 
-A permanent contract finds each module in a named slot (`moduleOf(slot)`) and each sale
-contract in its minter list (`isMinter`). Both change only as
-[`Modules`](../src/core/Modules.sol) allows: the network announces, anyone installs after
-`moduleDelay`, the network removes at once.
+A permanent contract reads a slot with `moduleOf(slot)` and its list of minters with
+`isMinter`. Both change only as
+[`Modules`](../src/core/Modules.sol) allows: the network announces an addition, anyone installs
+it after `moduleDelay`, and the network removes a module or a minter at once.
 
 | Slot or list | In | Module | What the permanent contract accepts from it |
 | --- | --- | --- | --- |
@@ -48,20 +52,35 @@ contract in its minter list (`isMinter`). Both change only as
 | `INDEPENDENT_STREAM` | `StreamDirectory6529` | `IndependentStreamRegistry` | Answers which sale contracts may mint for an Independent Stream token |
 | `INDEPENDENT_TERMS`, `INDEPENDENT_RECORDS` | `StreamDirectory6529` | `StreamTerms`, `WorkRules` (token-keyed) | As TERMS and RECORDS, for every Independent Stream token |
 
-Modules that no permanent contract calls (the mint policy, the economics resolver, the
-statement log, the entropy module) are wired to the sale contracts and to each other through
-the AccessManager's governed setters.
+No permanent contract calls the mint policy, the economics resolver, the statement log or the
+entropy module. The network wires them to the sale contracts and to each other through the
+AccessManager's governed setters.
 
 ## Deployment order
 
-Every address is predicted before deployment, so the permanent contracts take their genesis
-modules and minters as constructor arguments; every later addition waits `moduleDelay`.
-[`script/DeployCore.sol`](../script/DeployCore.sol) deploys, in order: the AccessManager →
-`ContentStore` → `StreamWorkFacts6529` → `StreamDirectory6529` → `SplitLedger` (with
-`StreamDirectory6529` as its payout resolver) → vaults and `RevenueEscrow` → `Stream6529` →
-`StreamEditions6529` → the modules. `VerifyCore` reads every slot, minter and setting back, and the configuration the modules'
-constructors stored; the tokens' `MinterAdded` logs must name only the two genesis minters. The
-genesis policy is [`config/genesis.core.example.json`](../config/genesis.core.example.json).
+[`script/DeployCore.sol`](../script/DeployCore.sol) predicts every address before it deploys, so
+the token contracts and `StreamDirectory6529` take their genesis modules and minters as
+constructor arguments. Every later addition waits `moduleDelay`. The script deploys in this
+order:
+
+1. `GovernanceConfigurator`, which creates the AccessManager;
+2. `ContentStore`;
+3. `StreamWorkFacts6529`;
+4. `StreamDirectory6529`;
+5. the two governed vaults, `FeeRecipientVault` and `MuseumVault`;
+6. `SplitLedger`, with `StreamDirectory6529` as its payout resolver (`DeployCore` lists it as
+   `SplitFactory`, and it implements `ISplitFactory`);
+7. `ClaimRouter`, a module for stateless batch claims across vaults, which is deployed here but
+   is not a [permanent contract](glossary.md#permanent-contract);
+8. `RevenueEscrow`;
+9. `Stream6529`;
+10. `StreamEditions6529`;
+11. the modules.
+
+`VerifyCore` then reads back every slot, minter and setting, and the configuration the modules'
+constructors stored. It also requires the tokens' `MinterAdded` logs to name only the two
+genesis minters. The genesis policy is
+[`config/genesis.core.example.json`](../config/genesis.core.example.json).
 
 ## Identifiers and hashes
 
@@ -80,43 +99,66 @@ they are the same on every chain. EIP-712 signatures are bound to their contract
 | sale ID | `uint256(keccak256(abi.encode(token, tokenId)))` in both auctions |
 | split vault | The ledger's CREATE2 address over a canonical payee list and a salt |
 
-Shares and rates are out of 100,000 (6.529% is 6,529). Payments are in ETH only.
+Shares and rates are out of 100,000 (6.529% is 6,529). Sales are in ETH only. A split vault
+also accepts any ERC-20 sent to it.
 
 ## Call flows
 
-**Curated sale.** `EnglishAuction.start` → `PackageRegistry.authorize` (checks and consumes the
-item, answers `MintFacts` and `MintTerms`) → `Stream6529.mint(auction, facts)` → bids → `settle` →
-`Stream6529.recordPrimarySale` → token transfer to the buyer → payment to the seller's split vault
-and the fee recipient (a refused payment goes to `RevenueEscrow`). Unsold: the auction transfers
-the token to the museum.
+### Curated sale
 
-**Edition.** `UniformEditionAuction.open` checks the master on `Stream6529`, deploys the vaults and
-calls `StreamEditions6529.create`; after clearing it calls `seal` and mints to each winner who
-claims.
+1. Anyone calls `EnglishAuction.start`.
+2. The auction calls `PackageRegistry.authorize`, which checks and consumes the item and
+   answers `MintFacts` and `MintTerms`.
+3. The auction calls `Stream6529.mint(auction, facts)` and takes bids.
+4. Anyone calls `settle`. The auction calls `Stream6529.recordPrimarySale`, transfers the token
+   to the buyer, and pays the seller's split vault and the fee recipient. A payment that is
+   refused goes to `RevenueEscrow`. If the work is unsold, the auction transfers the token to
+   the museum instead.
 
-**Records.** `StreamWorkFacts6529.open` (anyone, checked against the token's item) fixes the media.
-`WorkRules` edits the record and finalizes; `StreamWorkFacts6529.finalize` pins the token's RENDERER
-module and its code hash. `ContentStore.attestComplete` then
-`StreamWorkFacts6529.markOnChainComplete` records that every file is on-chain.
+### Edition
 
-**Payout.** Anyone calls `SplitLedger.release` for a vault; for an artist payee the ledger asks
-`StreamDirectory6529.payoutAddress`, which asks the ACCOUNTS module. If that call fails, the money
-stays.
+`UniformEditionAuction.open` checks the master on `Stream6529`, deploys the vaults and calls
+`StreamEditions6529.create`. After clearing, the auction calls `seal` and mints to each winner
+who claims.
+
+### Records
+
+Anyone calls `StreamWorkFacts6529.open`, which checks the call against the token's item and
+fixes the media. `WorkRules` edits the record and finalizes it, and
+`StreamWorkFacts6529.finalize` pins the token's RENDERER module and its code hash.
+Anyone calls `ContentStore.attestComplete`. Anyone then calls
+`StreamWorkFacts6529.markOnChainComplete`, which records that every file is on-chain.
+
+### Payout
+
+`SplitLedger.release` pays a payee's share out of a vault. Anyone may release the share of a
+fixed payee, and it goes to that payee's own account. Only an artist's current payout address
+releases the artist's share, directly or by a signature the ledger checks. To find that
+address the ledger asks `StreamDirectory6529.payoutAddress`, which asks the ACCOUNTS module.
+If that call fails, the money stays in the vault.
 
 ### Dispute pause
 
-A pauser key pauses an auction once, for at most 3 days, citing a dispute. If the dispute is
-upheld (a dispute outcome statement in `StatementLog` recorded after the pause), the network
-cancels the sale: the bid is credited back and the auction burns the token. Otherwise the sale
-resumes. Rules: [stream and auctions](spec/stream-and-auctions.md).
+A pauser key pauses one sale, once per sale and for at most 3 days, citing a dispute, under
+the rules of [stream and auctions](spec/stream-and-auctions.md). If the dispute is upheld, by a dispute
+outcome statement recorded in `StatementLog` after the pause, the network cancels the sale: the
+bid is credited back and the auction burns the token. Otherwise the sale resumes.
 
 ## Trust boundaries
 
 - A collector's token depends on no other contract: transfers, approvals and `ownerOf` call
   nothing outside the token, and `royaltyInfo` reads two storage values.
 - `tokenURI` depends on the renderer: the pinned one for a finalized work, the RENDERER module
-  otherwise. It reverts rather than fall back.
-- An artist's payout depends on the ACCOUNTS module; a missing or failing module leaves the money
-  in the vault.
-- Modules are the network's choice. What the network can do, to whom and how fast:
-  [trust assumptions](audit/trust-assumptions.md) and the [role matrix](audit/roles.md).
+  otherwise. It never falls back to another renderer: when the renderer is missing or fails, `tokenURI`
+  reverts.
+- An artist's payout depends on the ACCOUNTS module. A missing or failing module leaves the
+  money in the vault. A share that someone marked, and that is still unreleased once
+  `unclaimedPeriod` has passed, goes to the network. The period is 180 days at launch. The
+  network changes it at once, with no floor and zero allowed, and a change applies to marks
+  already running.
+- The network chooses the modules and the minters. The [role matrix](audit/roles.md) lists its
+  powers, and [trust assumptions](audit/trust-assumptions.md) says what it can do, to whom and
+  how fast. One slot is not the network's: an Independent Stream artist chooses their own
+  token's RENDERER module, after that token's `moduleDelay`, which the network sets.
+  `moduleDelay` is 7 days at launch. The network changes it at once, with no floor and zero
+  allowed, and an addition already announced keeps the time it was given.
