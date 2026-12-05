@@ -177,7 +177,7 @@ contract UploaderAttestGasFullCallTest is UploaderAttestGasBase {
 }
 
 /// @dev The worst call: the first call of a file with 49 chunks checks 48 chunks and, because it
-///      reaches the end of the file, reads the last chunk cold to find the padding.
+///      reaches the file's last two chunks, reads the last chunk cold to find the padding.
 contract UploaderAttestGasWorstCallTest is UploaderAttestGasBase {
     function setUp() public {
         _fixture(49, 0);
