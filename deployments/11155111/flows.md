@@ -8,9 +8,9 @@ auctions had ended. Three later instances ran the flows again. r3 ran a lifecycl
 
 | Instance | Source | Record | Role here |
 | --- | --- | --- | --- |
-| r5 | `main` at `ca02473`: the single network address and the other changes of the [second permanence pass](../../docs/adr/0009-second-permanence-pass.md), federation ([#105](https://github.com/6529-Collections/6529-works/pull/105)) and `SaleStarter` | [`1795338612.json`](1795338612.json) | The flows on 22 November 2026 with new throwaway keys: [r5](#r5-the-current-main-22-november-2026) |
+| r5 | `main` at `ca02473`: the single network address and the other changes of the [second permanence pass](../../docs/adr/0009-second-permanence-pass.md), federation ([#105](https://github.com/6529-Collections/6529-works/pull/105)) and `SaleStarter` | [`1795338612.json`](1795338612.json) | The flows on 22 November 2026 with new throwaway keys: [r5](#r5-main-at-ca02473-22-november-2026) |
 | r4 | `main` at `1e7022b`: the candidate for `v1.0.0-rc.2`, with the uniform edition auction, the museum rule and the 0.05 ETH opening bid | [`1793536584.json`](1793536584.json) | That candidate's flows on 2026-11-01, every edition-auction step on chain: [r4](#r4-the-rc2-candidate-1-november-2026) |
-| r3 | `main` at `e5fe78c`: the fixes for the internal review of October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)), fewer new storage slots ([#63](https://github.com/6529-Collections/6529-works/pull/63)) and consolidated errors with complete NatSpec ([#66](https://github.com/6529-Collections/6529-works/pull/66)) | [`1792095396.json`](1792095396.json) | A lifecycle check on 15 October 2026, measured against r2: [r3](#r3-the-release-candidate-15-october-2026) |
+| r3 | `main` at `e5fe78c`: the fixes of October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)), fewer new storage slots ([#63](https://github.com/6529-Collections/6529-works/pull/63)) and consolidated errors with complete NatSpec ([#66](https://github.com/6529-Collections/6529-works/pull/66)) | [`1792095396.json`](1792095396.json) | A lifecycle check on 15 October 2026, measured against r2: [r3](#r3-the-release-candidate-15-october-2026) |
 | r2 | `main` at `400f96d`: the full v1 scope, including the Editions gas cuts ([#41](https://github.com/6529-Collections/6529-works/pull/41)) and the contested overrides ([#44](https://github.com/6529-Collections/6529-works/pull/44)) | [`1791750816.json`](1791750816.json) | With r1, the source of every figure in [Results on r2 and r1](#results-on-r2-and-r1) and the sections after it |
 | r1 | `main` at `60edd9b`, before the Editions gas cuts and the contested overrides | [`1791746472.json`](1791746472.json) | Measured first; kept for comparison |
 
@@ -40,11 +40,13 @@ contract design that preceded the plain permanent core
 > read its own 1,000,000-gas cap, so `tokenURI` then needed about 1.07M gas available, up from about
 > 1.0M.
 
-## r5: the current main (22 November 2026)
+<a id="r5-the-current-main-22-november-2026"></a>
+
+## r5: `main` at `ca02473` (22 November 2026)
 
 On 22 November 2026 the flows ran on r5, deployed from `main` at `ca02473`
-([README](README.md#sepolia-r5-22-november-2026-current)). r5 was the current instance on that
-date, and r10 has since replaced it. r5 is the first instance with federation
+([README](README.md#sepolia-r5-22-november-2026-current)). r10 has since replaced r5 as the
+current instance. r5 is the first instance with federation
 ([#105](https://github.com/6529-Collections/6529-works/pull/105)) and with the changes of the
 [second permanence pass](../../docs/adr/0009-second-permanence-pass.md), which
 [#106](https://github.com/6529-Collections/6529-works/pull/106) merged: a single network address (a
@@ -55,7 +57,7 @@ run **1 hour**, and every other parameter is the mainnet default.
   [`flows.ps1`](../../script/sepolia/flows.ps1). `Flows.s.sol` plans the ten-item package of r4, and
   r5 adds `starterTx` for `SaleStarter` and `FLOWS_MOVE_SIGNER` for a consolidated wallet's move. In
   the r5 `flows.ps1`, a pauser key replaces the guardian Safe, and the keeper relays the network
-  Safe's `acceptNetwork` and `cancel` (`safeCall`, `cancel`). Fees are 0.01 gwei priority and 0.05
+  Safe's `acceptNetwork` and `cancel` with the driver steps `safeCall` and `cancel`. Fees are 0.01 gwei priority and 0.05
   gwei max. The reference keeper (`keeper/keeper.py`) sent four 1/1 settlements and one edition
   settlement. Every flow transaction went through `https://sepolia.gateway.tenderly.co`, because the
   default public RPC's backends lagged on nonces. The state file is
@@ -84,7 +86,7 @@ run **1 hour**, and every other parameter is the mainnet default.
 Before the starts, the network Safe sent `acceptNetwork` (Safe nonce 0, the Safe's
 first transaction). The content was uploaded: three measured base64 files, ten records and seven
 registered-only primary files. Two collections were created. The package was registered with
-curation signer 1's approval, and the CURATOR statement and the artist's first acceptance followed.
+curation signer 1's approval, and the `CURATOR` statement and the artist's first acceptance followed.
 
 ### The checklist
 
@@ -96,7 +98,7 @@ curation signer 1's approval, and the CURATOR statement and the artist's first a
 | A 1-wei bid refused | **Pass.** Reverted on chain with `BidTooLow(0.05 ETH, 1)`: [`0xc969d846…`](https://sepolia.etherscan.io/tx/0xc969d8465ceeabb760a641ec8b1f4790d46e40ce44a9a4651d8c15c118bf25cd). |
 | 1/1 bids, outbid credit and claim | **Pass.** [0.05 ETH](https://sepolia.etherscan.io/tx/0x15a005d26773b50e75663ec70e167a968fec1ad3bc526bc02c3e9e317d01f5ae), [0.0525 ETH](https://sepolia.etherscan.io/tx/0x1c62dd0f3675e7c3b4f8b71dff3dd1f8bd4f081447bbd3ce61e93f774f547132); bidder 1 claimed its 0.05 ETH credit, [`0x22b86159…`](https://sepolia.etherscan.io/tx/0x22b86159d2513c1d736ade5786e37224ae86c03d12289ab5bb2472412e892742). |
 | Edition bids and a raise beside the 1/1 | **Pass.** Five bids from bidders 1 to 4 and one raise (bid 2, step 20 to 36, [`0x79b65ef8…`](https://sepolia.etherscan.io/tx/0x79b65ef8fab0729aae90b2864fb4490d56a9f65a8c6860a461b0fb9af47a5ee8)). |
-| 1/1 settled SOLD, edition created, edition settled, every bid claimed | **Pass.** [`settle`](https://sepolia.etherscan.io/tx/0xf5e611895cd9f67197d2aebb68e62904ad74fe2c2ebd3017a888dafe59db64f8) (372,807), [`createEdition`](https://sepolia.etherscan.io/tx/0x0dfd5e0fe146ac14906c327d9c444d458f69abc527a46dac886d0eb074d886a4) by the keeper (227,085), [edition `settle`](https://sepolia.etherscan.io/tx/0xb2e60f5d428cf9c6d3a79064d3a4100f9ed4d01b209d3409a74d9d233dff82d7) (270,686), two `claimBid` and three `claimBidFor`, then the credited refunds claimed. Copies held: bidder 3 three, bidder 2 two, bidders 1 and 4 one each. |
+| 1/1 settled SOLD, edition created, edition settled, every bid claimed | **Pass.** [`settle`](https://sepolia.etherscan.io/tx/0xf5e611895cd9f67197d2aebb68e62904ad74fe2c2ebd3017a888dafe59db64f8) (372,807), [`createEdition`](https://sepolia.etherscan.io/tx/0x0dfd5e0fe146ac14906c327d9c444d458f69abc527a46dac886d0eb074d886a4) by the keeper (227,085), [edition `settle`](https://sepolia.etherscan.io/tx/0xb2e60f5d428cf9c6d3a79064d3a4100f9ed4d01b209d3409a74d9d233dff82d7) (270,686), two `claimBid` and three `claimBidFor`, then the credited refunds claimed. Bidder 3 holds three copies, bidder 2 holds two, and bidders 1 and 4 hold one each. |
 | An unbid 1/1 moved to the museum | **Pass.** [`settle`](https://sepolia.etherscan.io/tx/0x24a31c2d087fb90101c88f3ebb38ee32f80f6d14f69daae70a0258c278dde109) (335,224): token 3 is held by the museum vault (`MuseumVault`). |
 | A dispute: pause by a pauser key, outcome, immediate network cancel, void edition | **Pass.** [`pause`](https://sepolia.etherscan.io/tx/0x2fe69cc4790630d5144212c3dd592900b4aab30c293ee0945af9b1a8ba75fc76) by pauser key 1 (165,329), [`DISPUTE_OUTCOME`](https://sepolia.etherscan.io/tx/0x76bad4e92e855492539eb1657be36d8ca6465d273e4c3a898b12003d1d034db7) by the platform, [`cancel`](https://sepolia.etherscan.io/tx/0xcc61c1d35c1091dacb4bdd8f4b38413ed6e2200b7247ad6794c2a2db409ef88e) from the network Safe with no delay (157,105); the edition sale [voided](https://sepolia.etherscan.io/tx/0x1f5719c4301fe69c124d5bf3b69d38c581cf9ff9a82edc89ed4dfe6af3f5763c) and its bid [refunded](https://sepolia.etherscan.io/tx/0x19493ffe0fa5b693b6b4681d9d7a7858bdfb2f9de1da10393897591b5a22bb86). |
 | `openRecord` | **Pass.** Tokens 3 and 1 (519,078 and 519,474 gas; rows `openRecord-3` and `openRecord-1` of [`flows/r5.json`](flows/r5.json)). |
@@ -109,7 +111,7 @@ curation signer 1's approval, and the CURATOR statement and the artist's first a
 | The 1/1's anti-snipe | **Pass.** Bidder 2's bid at 11:45:00 UTC, [`0xc0484bde…`](https://sepolia.etherscan.io/tx/0xc0484bded41ff4133abd194147f7b5d263dbe231c80b0a966f9502f41c95553a), moved token 4's end from 11:59:00 to 12:00:00 (15 minutes after the bid). |
 | A capped edition with a hole at the cut step, settled through the per-settler sweep | **Pass.** Wallet 3 settled first, [`0x32a84a98…`](https://sepolia.etherscan.io/tx/0x32a84a982ba861b9203b7876e56126fe5b9ac57152cbceac5577a566c748ccf8), and left the sale in `SETTLING`. The reference keeper then settled with its own order, [`0xd228216a…`](https://sepolia.etherscan.io/tx/0xd228216ac956ce2cf81210d93f39c7ec1aab96369dfd2cd107c34eb84ba83a48), and the sale reached `SETTLED`. |
 | A mark on an unclaimed share | **First half.** The keeper's [`mark`](https://sepolia.etherscan.io/tx/0x7a1523cc7bf9e6bd43def9eb9ba17a7fd4508c3672059636a8fe707eba43eae0) (143,049) on the artist's share of the seller wallet, at 2026-11-22 12:11:24 UTC (timestamp 1795349484). A `forfeit` is possible from **2027-05-21 12:11:24 UTC**. |
-| `lowerFeeShare` with the royalty wallet deployed first | **First half.** The keeper deployed the 20% royalty wallet, [`createWallet`](https://sepolia.etherscan.io/tx/0x076821c8f2d210da560ecf0916b89f155759922c5b36fd15ab596ef2aa6b4f21); the network Safe [scheduled](https://sepolia.etherscan.io/tx/0x93edf20dff265d5dbeec3259a89df6b82a0c4e820a04dd8b9957e5d13c520e4f) `Stream.lowerFeeShare(1, 20000)` (PARAMETER_SETTER, 24 hours); it can execute from **2026-11-23 11:09:36 UTC**. |
+| `lowerFeeShare` with the royalty wallet deployed first | **First half.** The keeper deployed the 20% royalty wallet, [`createWallet`](https://sepolia.etherscan.io/tx/0x076821c8f2d210da560ecf0916b89f155759922c5b36fd15ab596ef2aa6b4f21); the network Safe [scheduled](https://sepolia.etherscan.io/tx/0x93edf20dff265d5dbeec3259a89df6b82a0c4e820a04dd8b9957e5d13c520e4f) `Stream.lowerFeeShare(1, 20000)` (`PARAMETER_SETTER`, 24 hours); it can execute from **2026-11-23 11:09:36 UTC**. |
 | A freeze and an unfreeze by the network Safe | **Pass.** [`freeze`](https://sepolia.etherscan.io/tx/0xf957420dbaed7e327fe0e8fe786e2d458751258684af20df97ff434d01b425d0) of the artist's account (`frozenUntil` set 14 days ahead), then [`unfreeze`](https://sepolia.etherscan.io/tx/0xf2d90f515e519d323205c515fcad37051e13571bf48daf65d4c67d6233707d47) (`frozenUntil` 0), each with no delay. |
 | The reference keeper (`keeper/keeper.py`) | **Pass.** It sent the four 1/1 settlements and the edition settlement, signing with the keeper keystore. |
 
@@ -141,7 +143,7 @@ of 4.35.
 ### Not run on r5
 
 - The second halves dated in the checklist (`lowerFeeShare`'s execute, the noticed finalize, a forfeit),
-  `releaseContent` (a 24-hour PARAMETER_SETTER action), an edition sale's soft-close extension, which r4 ran, and ERC-20 and
+  `releaseContent` (a 24-hour `PARAMETER_SETTER` action), an edition sale's soft-close extension, which r4 ran, and ERC-20 and
   Permit2 bids (no test token is configured).
 - The state-gas reservoir test, step 12 of the runbook (`script/README.md`) at `ca02473`.
 
