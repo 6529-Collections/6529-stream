@@ -7,7 +7,7 @@
 
 | Page | Read it for |
 | --- | --- |
-| [Overview](../overview.md) | The system: the permanent core, its promise, the modules and a sale |
+| [The overview](../overview.md) | The system: the permanent core, its promise, the modules and a sale |
 | [Scope](scope.md) | Every contract in `src/` with its size, and what is out of scope |
 | [Trust assumptions](trust-assumptions.md) | What the network, each key and each dependency can do, to whom and how fast |
 | [Role and permission matrix](roles.md) | Every restricted selector with its role and delay, generated from the genesis configuration |

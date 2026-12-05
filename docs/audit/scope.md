@@ -42,7 +42,7 @@ Each artist deploys a copy of the two Independent Stream templates.
 | `IndependentStreamEditions6529` (the pair's ERC-1155) | [`src/independent/IndependentStreamEditions6529.sol`](../../src/independent/IndependentStreamEditions6529.sol) | 51 | 11,186 | 12,380 | 13,390 |
 | `IndependentStreamMembership` (abstract, both templates) | [`src/independent/IndependentStreamMembership.sol`](../../src/independent/IndependentStreamMembership.sol) | 46 |  |  |  |
 | `SplitLedger` (deployed under the name `SplitFactory`) | [`src/economics/SplitLedger.sol`](../../src/economics/SplitLedger.sol) | 363 | 11,686 | 12,691 | 12,890 |
-| `SplitVault` (the 66-byte wallet, held in the source as raw bytecode constants) | [`src/economics/SplitVault.sol`](../../src/economics/SplitVault.sol) | 8 |  |  |  |
+| `SplitVault` (the 66-byte split vault, held in the source as raw bytecode constants) | [`src/economics/SplitVault.sol`](../../src/economics/SplitVault.sol) | 8 |  |  |  |
 | `RevenueEscrow` | [`src/economics/RevenueEscrow.sol`](../../src/economics/RevenueEscrow.sol) | 199 | 7,819 | 8,285 | 16,757 |
 | `ContentStore` | [`src/content/ContentStore.sol`](../../src/content/ContentStore.sol) | 455 | 12,017 | 12,045 | 12,559 |
 
@@ -142,7 +142,7 @@ are outside this scope, but their use (overrides, hooks, assumptions) is in scop
 | `ERC721` | `Stream6529`, `IndependentStream6529` (through `StreamBase`) |
 | `ERC1155` | `StreamEditions6529`, `IndependentStreamEditions6529` (through `EditionsBase`) |
 | `EIP712` | `PackageRegistry`, `Eip712CurationVerifier`, `Accounts`, `StatementLog`, `WorkRules`, `SplitLedger` |
-| `ReentrancyGuardTransient` | `EnglishAuction`, `RevenueEscrow`, `UniformEditionAuction` (the split ledger keeps a per-wallet transient lock of its own) |
+| `ReentrancyGuardTransient` | `EnglishAuction`, `RevenueEscrow`, `UniformEditionAuction` (the split ledger keeps a transient lock of its own for each split vault) |
 | `ERC165`, `ERC165Checker`, `MerkleProof`, `ECDSA`, `Math`, `SafeCast`, `Base64`, `Strings`, `Create2` | Utilities across modules |
 
 ## Out of scope
