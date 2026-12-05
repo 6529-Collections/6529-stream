@@ -145,12 +145,8 @@ a later accounts module can carry other values.
 
 ### Notes on the rules
 
-ID-10. The module refuses its wiring, its AccessManager and consolidation source, the contracts
-listed at its deployment, the split ledger's vaults, every contract declaring a network
-contract's interface (ERC-165) and every contract governed by the same AccessManager. A contract of
-the deployment that neither declares a network interface nor is governed by the AccessManager
-is refused only if the deployer lists it at deployment. An account with no code, a smart account, a
-multi-signature wallet and a contract outside the network are accepted.
+ID-10. A contract of the deployment that neither declares a network interface nor is governed
+by the AccessManager is refused only if the deployer lists it at deployment.
 
 ID-42. The module answers the root, the acting root (none while frozen, or while a replacement
 is pending and has not lapsed), the payout address, the freeze and the pending change.
