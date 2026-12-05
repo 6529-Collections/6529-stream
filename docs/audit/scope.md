@@ -1,25 +1,20 @@
 # Scope
 
-What an audit of 6529 Stream v1 covers: every Solidity file under `src/`, with its size, and what
-lies outside.
+An audit of 6529 Stream v1 covers every Solidity file under `src/`, and the use those files
+make of the OpenZeppelin code they inherit. No audit has taken place
+([project status](../../README.md#status)).
 
-> Pre-audit. See the [project status](../../README.md#status).
+## Build settings and totals
 
-The nSLOC and bytecode figures below are checked against the code in CI by
-[`tools/check_docs_facts.py`](../../tools/check_docs_facts.py); after a source change, run it
-with `--artifacts out --update` to refresh them. No audit has taken place.
-
-## Summary
-
-| | |
+| Item | Value |
 | --- | --- |
 | Language and compiler | Solidity 0.8.37, EVM `prague`, optimizer on (200 runs), `via_ir` off ([`foundry.toml`](../../foundry.toml)) |
 | Dependencies | OpenZeppelin Contracts 5.7.0 and forge-std 1.17.0, as git submodules in `lib/` |
 | Source lines | 14,152 non-blank, non-comment lines in 121 files under `src/` (budget: 17,000) |
-| Deployed contracts | Every contract `script/DeployCore.sol` deploys: the permanent core, the money contracts, the modules, the governance pair and the two Independent Stream deployers (the deploy order is in the [runbook](../../script/README.md#how-a-deployment-is-built)) |
+| Deployed contracts | Every contract `script/DeployCore.sol` deploys: the permanent core, the sale contracts, the modules, the governance pair and the two Independent Stream deployers. The [runbook](../../script/README.md#how-a-deployment-is-built) gives the deploy order |
 | Linked libraries | None: every library function is `internal` |
-| Proxies and `delegatecall` | None in `src/`. The one exception is OpenZeppelin `Multicall` inside `AccessManager` ([ADR 0002](../adr/0002-access-manager-hardening.md)) |
-| Contract size | Every contract within EIP-170 and EIP-3860; every contract under `src/core/` keeps at least 3,000 bytes of EIP-170 margin and every other contract at least 512 ([`tools/size-margins.json`](../../tools/size-margins.json)) |
+| Proxies and `delegatecall` | No file in `src/` declares a proxy or a `delegatecall`. `StreamAccessManager` inherits one `delegatecall` from OpenZeppelin `Multicall`, inside `AccessManager` ([ADR 0002](../adr/0002-access-manager-hardening.md)) |
+| Contract size | Every contract is within EIP-170 and EIP-3860. A contract under `src/core/` keeps at least 3,000 bytes of EIP-170 margin ([`tools/size-margins.json`](../../tools/size-margins.json)), and every other contract at least 512 (`MIN_RUNTIME_MARGIN` in [`tools/check_budgets.py`](../../tools/check_budgets.py)) |
 
 ## Contracts in scope
 
@@ -29,7 +24,10 @@ from `forge build --sizes` on the `default` profile. The margin is what remains 
 
 ### The permanent core
 
-Deployed once and never replaced ([ADR 0010](../adr/0010-plain-permanent-core.md)).
+No deployed contract in this table is a proxy, so its code never changes. The network replaces
+only modules and sale contracts, which the next two tables list
+([ADR 0010](../adr/0010-plain-permanent-core.md)). The network's contracts are deployed once.
+Each artist deploys a copy of the two Independent Stream templates.
 
 | Contract | Source | nSLOC | Runtime (bytes) | Initcode (bytes) | EIP-170 margin |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -44,7 +42,7 @@ Deployed once and never replaced ([ADR 0010](../adr/0010-plain-permanent-core.md
 | `IndependentStreamEditions6529` (the pair's ERC-1155) | [`src/independent/IndependentStreamEditions6529.sol`](../../src/independent/IndependentStreamEditions6529.sol) | 51 | 11,186 | 12,380 | 13,390 |
 | `IndependentStreamMembership` (abstract, both templates) | [`src/independent/IndependentStreamMembership.sol`](../../src/independent/IndependentStreamMembership.sol) | 46 |  |  |  |
 | `SplitLedger` (deployed under the name `SplitFactory`) | [`src/economics/SplitLedger.sol`](../../src/economics/SplitLedger.sol) | 363 | 11,686 | 12,691 | 12,890 |
-| `SplitVault` (the 66-byte wallet; raw bytecode constants) | [`src/economics/SplitVault.sol`](../../src/economics/SplitVault.sol) | 8 |  |  |  |
+| `SplitVault` (the 66-byte split vault, held in the source as raw bytecode constants) | [`src/economics/SplitVault.sol`](../../src/economics/SplitVault.sol) | 8 |  |  |  |
 | `RevenueEscrow` | [`src/economics/RevenueEscrow.sol`](../../src/economics/RevenueEscrow.sol) | 199 | 7,819 | 8,285 | 16,757 |
 | `ContentStore` | [`src/content/ContentStore.sol`](../../src/content/ContentStore.sol) | 455 | 12,017 | 12,045 | 12,559 |
 
@@ -60,6 +58,9 @@ Deployed once and never replaced ([ADR 0010](../adr/0010-plain-permanent-core.md
 | `SaleStarter` (stateless helper for the keeper) | [`src/sales/SaleStarter.sol`](../../src/sales/SaleStarter.sol) | 35 | 5,954 | 5,982 | 18,622 |
 
 ### Modules
+
+A name in capitals after a contract is the [module slot](../glossary.md#module-slot) the
+contract is installed in.
 
 | Contract | Source | nSLOC | Runtime (bytes) | Initcode (bytes) | EIP-170 margin |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -93,41 +94,40 @@ deploys. `GovernanceConfigurator`'s initcode includes the manager it deploys.
 
 ### Internal libraries
 
-Compiled into the contracts that use them; none is deployed or linked.
+Each library is compiled into the contracts that import it. None is deployed or linked.
 
 | Library | Source | nSLOC | Used by |
 | --- | --- | ---: | --- |
 | `AgedCredits` | [`src/libraries/AgedCredits.sol`](../../src/libraries/AgedCredits.sol) | 32 | `EnglishAuction`, `UniformEditionAuction` (the one credit rule of both auctions) |
 | `JsonScan` | [`src/content/JsonScan.sol`](../../src/content/JsonScan.sol) | 444 | `Renderer` |
 | `GovernanceConfig` | [`src/governance/GovernanceConfig.sol`](../../src/governance/GovernanceConfig.sol) | 220 | `GovernanceConfigurator` |
-| `Utf8` | [`src/libraries/Utf8.sol`](../../src/libraries/Utf8.sol) | 152 | `Renderer`, `JsonScan`, `StatementLog` |
+| `Utf8` | [`src/libraries/Utf8.sol`](../../src/libraries/Utf8.sol) | 152 | `Renderer`, `StatementLog` |
 | `UniformClearing` | [`src/sales/UniformClearing.sol`](../../src/sales/UniformClearing.sol) | 149 | The edition auctions and their lenses |
-| `TokenTransfer` | [`src/economics/TokenTransfer.sol`](../../src/economics/TokenTransfer.sol) | 100 | `SplitLedger`, `RevenueEscrow`, the sale contracts |
+| `TokenTransfer` | [`src/economics/TokenTransfer.sol`](../../src/economics/TokenTransfer.sol) | 100 | `GovernedVault`, `RevenueEscrow`, `RevenuePayment`, `SplitLedger`, `UniformEditionAuction` |
 | `JsonEscape` | [`src/libraries/JsonEscape.sol`](../../src/libraries/JsonEscape.sol) | 129 | `Renderer` |
-| `BoundedCall` | [`src/libraries/BoundedCall.sol`](../../src/libraries/BoundedCall.sol) | 202 | Modules that call other contracts |
+| `BoundedCall` | [`src/libraries/BoundedCall.sol`](../../src/libraries/BoundedCall.sol) | 202 | `ContentStore`, `Renderer`, `Eip712CurationVerifier`, `PackageRegistry`, `ClaimRouter`, `GovernedVault`, `RevenueEscrow`, `RevenuePayment`, `SplitLedger`, `TokenTransfer`, `VrfEntropyModule`, `GovernanceConfig`, `Accounts`, `ConsolidationAdapter`, `Dependency`, `ProtocolContracts`, `SignatureVerifier`, `StatementLog`, `EnglishAuction`, `UniformEditionAuctionLens` |
 | `HtmlScript` | [`src/content/HtmlScript.sol`](../../src/content/HtmlScript.sol) | 84 | `Renderer` |
 | `DataUri` | [`src/content/DataUri.sol`](../../src/content/DataUri.sol) | 82 | `Renderer` |
 | `Base64Validator` | [`src/content/Base64Validator.sol`](../../src/content/Base64Validator.sol) | 78 | `ContentStore` |
 | `SSTORE2` | [`src/libraries/SSTORE2.sol`](../../src/libraries/SSTORE2.sol) | 88 | `ContentStore`, `Renderer`, `IndependentStreamDeployer` |
-| `Roles` | [`src/governance/Roles.sol`](../../src/governance/Roles.sol) | 53 | Governance |
-| `SignatureVerifier` | [`src/libraries/SignatureVerifier.sol`](../../src/libraries/SignatureVerifier.sol) | 49 | `PackageRegistry`, `Eip712CurationVerifier`, `Accounts`, `StatementLog`, `SplitLedger` |
-| `Splits` | [`src/economics/Splits.sol`](../../src/economics/Splits.sol) | 54 | The money contracts and the terms |
+| `Roles` | [`src/governance/Roles.sol`](../../src/governance/Roles.sol) | 53 | `Eip712CurationVerifier`, `GovernanceConfig`, `GovernanceConfigurator`, `StreamAccessManager` |
+| `SignatureVerifier` | [`src/libraries/SignatureVerifier.sol`](../../src/libraries/SignatureVerifier.sol) | 49 | `Eip712CurationVerifier`, `PackageRegistry`, `SplitLedger`, `Accounts`, `IndependentStreamRegistry`, `StatementLog`, `WorkRules` |
+| `Splits` | [`src/economics/Splits.sol`](../../src/economics/Splits.sol) | 54 | `PackageRegistry`, `ClaimRouter`, `EconomicsResolver`, `SplitLedger`, `IndependentEditionAuctionLens`, `IndependentStreamRegistry`, `SaleStarter`, `UniformEditionAuction`, `UniformEditionAuctionLens`, `StreamTerms` |
 | `RevenuePayment` | [`src/economics/RevenuePayment.sol`](../../src/economics/RevenuePayment.sol) | 23 | The sale contracts |
-| `Dependency` | [`src/libraries/Dependency.sol`](../../src/libraries/Dependency.sol) | 32 | Every install and code-hash pin of a module |
+| `Dependency` | [`src/libraries/Dependency.sol`](../../src/libraries/Dependency.sol) | 32 | `DependencyRegistry`, `PackageRegistry`, `ClaimRouter`, `EconomicsResolver`, `RevenueEscrow`, `SplitLedger`, `VrfEntropyModule`, `Accounts`, `ConsolidationAdapter`, `StatementLog`, `EnglishAuction`, `UniformEditionAuction` |
 | `SpdxId` | [`src/stream/SpdxId.sol`](../../src/stream/SpdxId.sol) | 26 | `PackageRegistry`, `IndependentStreamRegistry`, `StreamWorkFacts6529` |
 | `ProtocolContracts` | [`src/libraries/ProtocolContracts.sol`](../../src/libraries/ProtocolContracts.sol) | 26 | `Accounts`, `EconomicsResolver` |
 | `BoundedParameter` | [`src/governance/BoundedParameter.sol`](../../src/governance/BoundedParameter.sol) | 22 | `VrfEntropyModule` |
 | `DelegatedEOA` | [`src/libraries/DelegatedEOA.sol`](../../src/libraries/DelegatedEOA.sol) | 21 | `Dependency`, `SignatureVerifier` |
 | `EditionRules` | [`src/editions/EditionRules.sol`](../../src/editions/EditionRules.sol) | 8 | `PackageRegistry` |
 
-The "Used by" column is a reading aid; the import graph is authoritative.
-
 ### Interfaces and shared types
 
-2,400 nSLOC in [`src/interfaces/`](../../src/interfaces/) (with `core/` and `types/`) and
-[`src/economics/interfaces/`](../../src/economics/interfaces/), plus the Chainlink interfaces in
-[`src/entropy/`](../../src/entropy/). The frozen interfaces of the permanent core are in
-`src/interfaces/core/`. They count toward the line budget and are in scope: an error in a
+[`src/interfaces/`](../../src/interfaces/), with its `core/` and `types/` folders, and
+[`src/economics/interfaces/`](../../src/economics/interfaces/) hold 2,400 nSLOC. The Chainlink
+interfaces are in `src/entropy/`. The frozen interfaces of the permanent core are in
+`src/interfaces/core/`. Every interface and type file counts toward the line budget and is in
+scope: an error in a
 typehash or a bound is an error in every contract that uses it.
 
 ## Inherited OpenZeppelin code
@@ -142,26 +142,34 @@ are outside this scope, but their use (overrides, hooks, assumptions) is in scop
 | `ERC721` | `Stream6529`, `IndependentStream6529` (through `StreamBase`) |
 | `ERC1155` | `StreamEditions6529`, `IndependentStreamEditions6529` (through `EditionsBase`) |
 | `EIP712` | `PackageRegistry`, `Eip712CurationVerifier`, `Accounts`, `StatementLog`, `WorkRules`, `SplitLedger` |
-| `ReentrancyGuardTransient` | `EnglishAuction`, `RevenueEscrow`, `UniformEditionAuction` (the split ledger keeps a per-wallet transient lock of its own) |
+| `ReentrancyGuardTransient` | `EnglishAuction`, `RevenueEscrow`, `UniformEditionAuction` (the split ledger keeps a transient lock of its own for each split vault) |
 | `ERC165`, `ERC165Checker`, `MerkleProof`, `ECDSA`, `Math`, `SafeCast`, `Base64`, `Strings`, `Create2` | Utilities across modules |
 
 ## Out of scope
 
-- **`lib/`:** OpenZeppelin Contracts and forge-std themselves.
-- **`test/`:** tests, mocks and harnesses. They are the evidence for the in-scope code, and
-  reviewers should read them, but they are not deployed.
-- **`script/`:** the deploy library, deploy and read-back scripts. They are not deployed, but
-  [`DeployGuards.sol`](../../script/DeployGuards.sol) enforces deployment preconditions (the
-  network a bare canonical Safe, no brake at launch, operational holders only, the committed
-  policy) and [`VerifyCore.sol`](../../script/VerifyCore.sol) reads the deployment back, so a
-  review of the deployment path should include them. [SECURITY.md](../../SECURITY.md) accepts
-  vulnerability reports against them.
-- **`tools/`, `keeper/`, `examples/`:** off-chain Python, the reference keeper and integrator
+- `lib/`: OpenZeppelin Contracts and forge-std themselves.
+- `test/`: tests, mocks and harnesses. None is deployed. They are the evidence for the
+  in-scope code, so a reviewer reads them beside it.
+- `script/`: the deploy library and the deploy and read-back scripts. None is deployed. A
+  review of the deployment path includes two of them.
+  [`DeployGuards.sol`](../../script/DeployGuards.sol) reverts a deployment unless four
+  conditions hold:
+
+  1. the network address is a bare canonical Safe;
+  2. the genesis file sets no brake;
+  3. the role holders the genesis file names hold operational roles only;
+  4. the governance policy of the genesis file is the committed one.
+
+  [Trust assumptions](trust-assumptions.md#the-network-safe-and-the-brake) defines the network
+  and the brake.
+  [`VerifyCore.sol`](../../script/VerifyCore.sol) reads the deployment back.
+  [SECURITY.md](../../SECURITY.md) accepts vulnerability reports against the scripts.
+- `tools/`, `keeper/`, `examples/`: off-chain Python, the reference keeper and integrator
   examples.
-- **External contracts:** the 6529 delegation contract, the Chainlink VRF coordinator and
+- External contracts: the 6529 delegation contract, the Chainlink VRF coordinator and
   wrapper, and Safe wallets. The protocol's assumptions about each are in
   [Trust assumptions](trust-assumptions.md).
-- **Off-chain systems:** 6529 waves and TDH votes, the curation signer's tooling, the storage
+- Off-chain systems: 6529 waves and TDH votes, the curation signer's tooling, the storage
   health monitor, 6529.io and keepers. Their obligations are listed as trust assumptions.
 
 ## How the figures are measured
@@ -169,19 +177,23 @@ are outside this scope, but their use (overrides, hooks, assumptions) is in scop
 ```bash
 forge build --sizes                                        # runtime and initcode sizes
 python tools/check_budgets.py --profile default            # total lines, libraries, delegatecall, sizes
-python tools/check_docs_facts.py --artifacts out --update  # refresh the figures on this page
+python tools/check_docs_facts.py --artifacts out --update  # rewrite the nSLOC and size figures
 ```
 
-Per-file nSLOC uses `strip_solidity` and `count_code_lines` from `tools/check_budgets.py`;
-sizes are the compiled `bytecode` and `deployedBytecode` lengths. CI fails any change that
-crosses EIP-170, leaves a contract under `src/core/` under 3,000 bytes of margin or any other
-contract declared in `src/` under 512, or takes an exempt contract below the margin
-[`tools/size-margins.json`](../../tools/size-margins.json) records for it.
+CI checks the nSLOC and bytecode figures against the code with
+[`tools/check_docs_facts.py`](../../tools/check_docs_facts.py). After a source change, you run
+the third command to rewrite them.
 
-## Related
+Per-file nSLOC uses `strip_solidity` and `count_code_lines` from `tools/check_budgets.py`.
+Sizes are the lengths of the compiled `bytecode` and `deployedBytecode`. CI fails a change that
+does any of these:
 
-- [Trust assumptions](trust-assumptions.md).
-- [Role and permission matrix](roles.md).
-- [Invariants](invariants.md) and [known limitations](known-limitations.md).
-- [Quickstart](../quickstart.md) and [Testing](../testing/README.md).
-- The [protocol specification](../spec/README.md).
+- takes a contract over the EIP-170 runtime limit of 24,576 bytes or the EIP-3860 initcode
+  limit of 49,152 bytes;
+- leaves a contract under `src/core/` with less than 3,000 bytes of margin, unless
+  [`tools/size-margins.json`](../../tools/size-margins.json) exempts it;
+- leaves any other contract declared in `src/` with less than 512 bytes, unless that file
+  exempts it;
+- takes an exempt contract below the margin that the file records for it.
+
+The file exempts no contract today.
