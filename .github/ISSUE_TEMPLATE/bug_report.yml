@@ -3,6 +3,7 @@ description: Report a non-security bug or regression.
 title: "[Bug]: "
 labels:
   - bug
+  - needs triage
 body:
   - type: markdown
     attributes:
@@ -59,4 +60,8 @@ body:
         - label: I searched existing issues.
           required: true
         - label: This is not an exploitable vulnerability report.
+          required: true
+        - label: I have seen this bug happen myself. If an AI tool helped write this report, I checked every step and detail in it.
+          required: true
+        - label: This report has no keys, tokens, seed phrases, private messages or other people's personal data.
           required: true
