@@ -55,7 +55,7 @@ install an announced module once its time has come.
 | (unused) | 3 | | | |
 | `CURATION_SIGNER` | 4 | Operational keys | none | Nothing mapped: the curation verifier reads membership |
 | `STORAGE_OPERATOR` | 5 | Operational key | none | Preferred-location setters |
-| `MINTER`, `KEEPER` | 6, 7 | Nobody | none | Unused: minting is each token's minter list; upkeep is permissionless |
+| `MINTER`, `KEEPER` | 6, 7 | Nobody | none | Unused: each token's minter list gates minting, and every upkeep call is permissionless |
 | `PLATFORM` | 8 | Operational key | none | Collections, locators, platform statements |
 | `PARAMETER_SETTER` | 9 | The network | 24 hours | Sale parameters and defaults for new works |
 | `FUNDS_SETTER` | 10 | The network | 3 days | Money and recipients |
@@ -86,7 +86,7 @@ manifest. Genesis emits the manifest's hash in `GovernanceConfigured`, beside th
 installed configuration and the hash of the wiring calls, and records it in the statement log.
 The network records a later epoch's hash in the statement log with
 `appendGovernanceManifest`, at the 7-day class. The
-deployment read-back (`script/VerifyCore.s.sol`) recomputes the three hashes from the genesis
+deployment readback (`script/VerifyCore.s.sol`) recomputes the three hashes from the genesis
 file, the manifest and the wiring calls, and compares them with the configurator's
 `GovernanceConfigured` log.
 
@@ -122,8 +122,8 @@ curation signer at once.
 5. `verify(cfg)`, called by `eth_call`, reads the roles, holders and mappings back and reverts
    on the first difference.
 
-The permanent contracts take their genesis modules and minters as constructor arguments, so
-wiring sets only the modules' own genesis values.
+The permanent contracts take their genesis modules and minters as constructor arguments, so no
+wiring call installs one.
 
 ## Handing the network over
 
@@ -174,7 +174,7 @@ Rule IDs use the prefix `GV`.
 | GV-18 | Every governed setter emits an event. The event carries the old and the new value, or the key and its new state; `setContractURI` emits the new URI alone. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
 | GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
 | GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, and the tests listed in the note on GV-20 |
-| GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
+| GV-21 | `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
 | GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. Zero allows it at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
 | GV-24 | A rescue or a rebind is refused until the setting in force at the attempt has passed since the minter's removal. Zero allows it at once. Only the network changes the settings. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
 | GV-25 | Except `activateModule`, which anyone can call, every module function, every minter function and every setter of the four settings on `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` maps to `NETWORK`, and nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
@@ -233,8 +233,8 @@ GV-18. The other tests:
 - `test_Deprecate_IsAFlagOnly`
 - `test_Replacement_LogsAndAppliesTheWholeIdentity`
 
-GV-20. Most setters check through `Dependency`, which also refuses an EIP-7702 delegated account
-and, where the setter names an interface, requires it through ERC-165.
+GV-20. A setter that checks through `Dependency` also refuses an EIP-7702 delegated account
+and, where it names an interface, requires that interface through ERC-165.
 `IndependentStreamRegistry.setEntropyModule` also refuses an address without code, and accepts
 zero, for no module. It is not compare-and-set.
 
@@ -268,7 +268,7 @@ A retired ID is not reused.
 
 | ID | Rule | Enforced in | Tested by |
 | --- | --- | --- | --- |
-| GV-22 | Retired: the permanent contracts take their genesis modules and minters as constructor arguments. | | |
+| GV-22 | Retired: the rule set one-shot binds for calls between contracts. The permanent contracts take their genesis modules and minters as constructor arguments. | | |
 
 ## Events
 

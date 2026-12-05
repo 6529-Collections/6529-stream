@@ -40,9 +40,12 @@ A minter, a module or the facts contract can do these things in Stream, and noth
 The RECORDS module changes a work's record in `StreamWorkFacts6529`, within what that contract
 allows.
 
-No module can move a token or change a fact fixed at mint. No module can move money held in a
-vault or the escrow. The split ledger, its vaults and the escrow read no module slot. The
-escrow's two governed functions, `recover` and `sweepExcess`, answer to the AccessManager.
+No module can move a token or change a fact fixed at mint. The split ledger, its vaults and the
+escrow read no module slot, so no module of Stream can move money they hold. The split ledger
+asks the directory for payout addresses, and the directory answers from its ACCOUNTS module
+(`payoutAddress`), so that module names each artist's payout address. If the ACCOUNTS module is
+missing or reverts, the call reverts and the ledger leaves the money where it is. The escrow's
+two governed functions, `recover` and `sweepExcess`, answer to the AccessManager.
 A token moves by its owner or an address its owner approved, with one exception: the network's
 [`rescue`](#rescue).
 
@@ -76,7 +79,9 @@ directory.
 ## How a sale flows
 
 1. Start (anyone). The auction calls `policy.authorize(token, request)`. The policy checks
-   the approved item, the artist's signature and the content rules, and consumes the item. It
+   the approved item, the artist's signature and the content rules, and spends the nonce of the
+   artist's signed move. An item mints once because Stream refuses a second live token with the
+   same content hash. The policy
    answers `MintFacts` (with the royalty receiver and rate) and `MintTerms` (seller, fee
    recipient, fee share). The auction checks the terms it sells by: the sale kind, empty params,
    the seller and the fee share. It does not read the terms' fee recipient or creator. It then
@@ -121,8 +126,9 @@ own claim changes when a running wait ends: a later credit neither shortens nor 
 The revenue escrow ([Economics and payouts](economics-and-payouts.md)) also sends money to the
 network only after it has itself waited the period, by another rule. It groups credits in windows that stay open for one period and expire a period
 after their last credit. A deposit into an open window can move the window's due time later, to less than two periods
-after the window's first credit. An amount in the escrow waits at least one period
-and, while the period stays the same, less than two. Its due time can be computed without anyone
+after the window's first credit. An amount in the escrow stays its account's for at least one
+period after it was credited. While the period stays the same, it can move to the network from a
+time less than two periods after that credit. Its due time can be computed without anyone
 calling `expire`.
 
 The auctions' credits are refunds that their owner can claim at once. A later credit starts

@@ -4,7 +4,7 @@ Artists act through accounts. An account is a consolidated identity: one artist 
 number of wallets, all equal. The accounts module, `Accounts`, answers who an artist is, which
 wallets act for it and where it is paid. `Accounts` is a replaceable module in the `ACCOUNTS` slot
 of the permanent [`StreamDirectory6529`](../../src/core/StreamDirectory6529.sol), and the network
-can replace it after `moduleDelay` (7 days at launch). Tokens keep only an artist ID.
+can replace it after `moduleDelay` (7 days at launch). Of an artist's identity, a token stores only the artist ID.
 
 > The contracts have not been audited ([project status](../../README.md#status)).
 
@@ -14,7 +14,7 @@ can replace it after `moduleDelay` (7 days at launch). Tokens keep only an artis
 | --- | --- | --- |
 | `Accounts` ([`IAccounts`](../../src/interfaces/core/IAccounts.sol), [`IArtistRegistry`](../../src/interfaces/IArtistRegistry.sol)) | module (slot `ACCOUNTS` of `StreamDirectory6529`) | Accounts, wallets, signatures and consent, own changes, replacements, contests, freezes, payout addresses. |
 | [`ConsolidationAdapter`](../../src/identity/ConsolidationAdapter.sol) | consolidation source of `Accounts`, replaceable by the network | Answers whether two wallets are consolidated, from two-way registrations in the 6529 delegation contract. |
-| [`StreamDirectory6529`](../../src/core/StreamDirectory6529.sol) | permanent | `payoutAddress(artistId)` forwards to the ACCOUNTS module. Split vaults ask it for an artist's payout address when they release the artist's share. |
+| [`StreamDirectory6529`](../../src/core/StreamDirectory6529.sol) | permanent | `payoutAddress(artistId)` forwards to the ACCOUNTS module. The split ledger asks it for an artist's payout address when it releases the artist's share from a vault. |
 
 ## How accounts work
 
@@ -38,8 +38,10 @@ digest. A wallet can be a contract (ERC-1271) or an EIP-7702 account.
 `requireConsent(accountId, what, proof)` checks a consent that is good only for the contract
 that asks: the signed digest, `consentDigest(msg.sender, what)`, names the caller. The digest is
 in this module's EIP-712 domain, so a consent signed for one accounts module fails in the module
-that replaces it. A consent carries no deadline or nonce, and `Accounts` records no use of it.
-It verifies for as long as the signer is a wallet of the account. No wallet verifies while the
+that replaces it. The digest has two fields, the caller and `what`. `Accounts` adds no deadline or nonce to it
+and records no use of a consent, so in `Accounts` it verifies for as long as the signer is a
+wallet of the account. A caller that wants a deadline puts it inside `what` and checks it
+itself, as the Independent Stream module does for a listing (IND-65). No wallet verifies while the
 account is frozen, or while a replacement is pending and has not lapsed.
 
 ### Payout address

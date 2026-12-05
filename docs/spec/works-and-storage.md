@@ -37,8 +37,9 @@ owner. `WorkDelivery`, which the network can replace, lists the other places tha
 - Anyone can mark a work on-chain complete. The call makes one `isComplete` read per media file
   in the content store and reverts with `NotOnChainComplete` if a file has a chunk that is not
   stored. `isComplete` walks the chunks that `attestComplete(fileId, maxChunks)` has not attested
-  yet. A file with more unattested chunks than that walk covers within one transaction's gas
-  cap is attested first, at most `maxChunks` chunks per call.
+  yet. When a file has more unattested chunks than `isComplete` can walk within one
+  transaction's gas cap, anyone attests it first with `attestComplete`. Each call attests at
+  most `maxChunks` chunks.
 
 ### Rules: who changes a work (WorkRules)
 
@@ -131,7 +132,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-33 | The Python uploader (`tools/content`) computes the same chunk hashes, file IDs, media SHA-256 and calldata as the contract. | `test_Inline_ChunkHashesFileIdAndCalldataMatch` |
 | WS-34 | A registered dependency `(name, version)` maps to one complete file, and no function rewrites or removes the entry. | `test_Register_VersionsAreImmutable`, `test_Register_RequiresCompleteContent` |
 | WS-35 | Deprecating a dependency is a one-way flag; nothing is deleted. | `test_Deprecate_IsAFlagOnly` |
-| WS-36 | The governed selectors of the records and dependency modules match the role map. | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_EveryListedFunctionIsInstalledAndRestricted` |
+| WS-36 | The governed selectors of the RECORDS module and of `DependencyRegistry` match the role map. | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_EveryListedFunctionIsInstalledAndRestricted` |
 | WS-37 | `renounce` needs the artist's signature on the current state hash. Renouncing the royalty-rate or relicense power also needs the network's call. | `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Renounce_TheRoyaltyAndLicensePowersNeedTheNetwork`, `test_Renounce_TheNetworkAloneCannot`, `test_Renounce_RefusesAnExpiredOrStaleSignatureAndNeverAppliesTwice` |
 | WS-38 | Once a power is renounced for a work, every call the network makes of that power's function for the work reverts with `PowerRenounced`, a call that would change nothing included. | `test_Renounce_EveryCallOfARenouncedPowerRevertsANoOpIncluded`, `test_Renounce_SurvivesEveryReplacementOfTheModule` |
 | WS-39 | The network replaces the delivery contract by naming the current one and the next one, and the call reverts with `DeliveryMismatch` if the current one differs. A hostile delivery contract changes no fact. | `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_SetDelivery_AHostileDeliveryChangesNoFact`, `test_NoFactChanges` |
@@ -173,9 +174,9 @@ nothing when it is not. A preferred kind of `NONE` matches nothing. The on-chain
 end of the order also needs an on-chain complete work. A preferred index that names a dead
 locator is passed over.
 
-WS-23. The changes are opening a record, marking it on-chain complete, setting the record,
-finalizing, relicensing, repinning, choosing a file's store, and every change in the delivery
-contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a
+WS-23. The calls that emit ERC-4906 through the token are opening a record, marking it on-chain
+complete, setting the record, finalizing, relicensing, repinning, choosing a file's store, and
+every change in the delivery contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a
 rate change the token emits `RoyaltySet`. For a renounced royalty-rate power the token emits
 `RoyaltyRateLocked`, and for a renounced relicense or repin power `StreamWorkFacts6529` emits
 `Locked`. Replacing the delivery contract (`setDelivery`) changes where `tokenURI` reads its
@@ -198,7 +199,7 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 | --- | --- | --- |
 | WS-42 | Retired: the rule set how a ranged call (`syncOnChain`) checked each store for a file's chunks. `attestComplete` in the content store attests completeness. | |
 | WS-43 | Retired: the rule set the two walks that completed a work's files across stores. `attestComplete` in the content store attests completeness. | |
-| WS-46 | Retired: the seed is stored in the token at mint; `open` does not interpret seed policies. | |
+| WS-46 | Retired: the rule set how opening a record read a work's seed for each seed policy. The seed is stored in the token at mint, and `open` does not interpret seed policies. | |
 
 ## Events
 
