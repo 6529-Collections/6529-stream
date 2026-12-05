@@ -62,8 +62,8 @@ refuses:
 Of the addresses it does not refuse by address, it accepts every account with no code. It also
 accepts a contract that declares no network contract's interface and is not governed by the
 AccessManager, such as a smart account, a multi-signature wallet or an artist's own split
-contract outside the network. A contract of the deployment that fits that description is
-refused only if the deployer lists it at deployment. `isPayoutAllowed(address)` answers the
+contract outside the network. Apart from the module's wiring, a contract of the deployment that fits that
+description is refused only if the deployer lists it at deployment. `isPayoutAllowed(address)` answers the
 check.
 
 ### Replacing the accounts module
@@ -197,5 +197,5 @@ module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rule
 | --- | --- | --- |
 | A root key is stolen | The thief can stage an own change of root or payout, which waits 2 days | Any wallet cancels the thief's change until the account is frozen. The network freezes the account at once, which holds the change. The network also cancels the change and replaces the root. |
 | The consolidation source fails | Only roots act | The network replaces the source. |
-| The accounts module is missing or fails | Vault releases to artists revert; the money stays in the vaults | The network installs a module in `StreamDirectory6529` (after `moduleDelay`). |
+| The accounts module is missing or fails | `StreamDirectory6529.payoutAddress` reverts, and the money stays in the vaults | The network installs a module in `StreamDirectory6529` (after `moduleDelay`). |
 | A replaced accounts module stops answering its successor | The accounts only it holds have nobody acting and their payout held. No new artist registers. Accounts the new module recorded keep acting, being paid and being frozen, but none can name a new root. | The network installs another module (after `moduleDelay`). |

@@ -1,11 +1,11 @@
 # Governance
 
-One OpenZeppelin 5.7.0 `AccessManager`, subclassed as `StreamAccessManager`, governs every
-6529 Stream contract.
+One OpenZeppelin 5.7.0 `AccessManager`, subclassed as `StreamAccessManager`, is the authority
+of every governed 6529 Stream contract. `SplitLedger` and `StreamWorkFacts6529` are unowned.
 
 - One address, the network, holds every network power. Today that is one 6529 Safe. A handover
-  to a new address, such as the planned executor of TDH governance bridged from 6529chain, takes
-  two steps: the network proposes and the new address accepts.
+  to a new address, such as the TDH-governed account once the bridge exists, takes two steps:
+  the network proposes and the new address accepts.
 - Each network power is in a delay class: at once, 24 hours, 3 days or 7 days. One 7-day action
   of the network can remap a function to another class, so a function's delay holds only until
   such a remap.
@@ -40,7 +40,7 @@ that purpose.
 | `moduleDelay` | `Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, each Independent Stream token | 7 days | An announced module or added minter keeps the time it was given |
 | `rescueDelay` | `Stream6529`, each Independent Stream token | 14 days | Read when a rescue is attempted |
 | `rebindDelay` | `StreamEditions6529`, each Independent Stream Editions token | 14 days | Read when a rebind is attempted |
-| `unclaimedPeriod` | `StreamDirectory6529` (read by `SplitLedger` and `RevenueEscrow`) | 180 days | Read when a forfeit or expiry is attempted |
+| `unclaimedPeriod` | `StreamDirectory6529` (read by `SplitLedger` and `RevenueEscrow`) | 180 days | `SplitLedger` reads it when a forfeit is attempted. `RevenueEscrow` reads it at each deposit, recovery and expiry, and an amount it already aged stays aged |
 
 Adding a module or a minter waits `moduleDelay`, and removing one is immediate. Anyone can
 install an announced module once its time has come.
@@ -69,14 +69,15 @@ each selector.
 
 ### Roles that targets read directly
 
-Three checks read a role from the manager themselves, and a revoked key fails each of them in
-the block of its revocation:
+Three checks ask the manager when the call is made, and a revoked key fails each of them in the
+block of its revocation:
 
 - `StatementLog.appendSigned` accepts a `CURATOR` or `PLATFORM` signer only when the role answers
   with no delay.
 - The curation verifier accepts a signer only if it holds `CURATION_SIGNER` with no delay and is
   not disabled.
-- A locator added by someone other than the work's artist needs `PLATFORM` with no delay.
+- A locator added by someone other than the work's artist, or by anyone once the work is
+  finalized, must pass the manager's check for `addLocator`, which genesis maps to `PLATFORM`.
 
 ### Configuration epochs and governance manifests
 
@@ -132,8 +133,9 @@ roles (`ADMIN`, `NETWORK`, `PARAMETER_SETTER`, `FUNDS_SETTER`, `SUCCESSOR_SETTER
 block the former network holds none of them, and the operations it scheduled under a network
 role cannot run.
 
-The call moves nothing else. The operational roles (`PAUSER`, `CURATION_SIGNER`,
-`STORAGE_OPERATOR`, `PLATFORM`, `CURATOR`) are ordinary grants. Every holder keeps its role
+The call moves nothing else. The operational roles are ordinary grants: `PAUSER`,
+`CURATION_SIGNER`, `STORAGE_OPERATOR`, `PLATFORM` and `CURATOR`, and the unused `MINTER` and
+`KEEPER`. Every holder keeps its role
 until the new network revokes it with one call and no delay, and that includes the former
 network's own address if it granted itself one. The brake stays the brake until the new network
 replaces or removes it with `setBrake`, at the 7-day class.
@@ -169,7 +171,7 @@ Rule IDs use the prefix `GV`.
 | GV-15 | Every `restricted` function is mapped to exactly one role, or listed as genesis-only or deferred. | `tools/check_genesis.py` | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_AnUnmappedRestrictedFunctionFailsTheCheck`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_GenesisOnlySelectorsAreNotMapped` |
 | GV-16 | Governed functions are non-payable. | Each target | `test_GovernedFunctionsRejectValueThroughExecute`, `test_EveryGovernedSelectorIsNonPayable` |
 | GV-17 | Module setters for funds, recipients, verifiers and sale parameters are compare-and-set. | Each setter | `test_StaleCompareAndSetOperationReverts` |
-| GV-18 | Every governed setter emits an event with the old and the new value, or the key and its new state. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
+| GV-18 | Every governed setter emits an event. The event carries the old and the new value, or the key and its new state; `setContractURI` emits the new URI alone. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
 | GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
 | GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, and the tests listed in the note on GV-20 |
 | GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |

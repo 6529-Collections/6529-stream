@@ -17,7 +17,7 @@ Stream lists as a minter. Payments are in ETH only.
 | --- | --- | --- |
 | [`Stream6529`](../../src/core/Stream6529.sol) on [`StreamBase`](../../src/core/StreamBase.sol) | permanent | ERC-721, ERC-2981, ERC-4906. Mints for an active minter, records the outcome of the first sale, `royaltyInfo`, `tokenURI`, `rescue`, module slots and minters ([`Modules`](../../src/core/Modules.sol)). Interface: [`IStream`](../../src/interfaces/core/IStream.sol), [`IModules`](../../src/interfaces/core/IModules.sol). |
 | [`EnglishAuction`](../../src/sales/EnglishAuction.sol) | replaceable minter | Starts a sale by asking the mint policy and minting into its own custody; bids, pull credits, settlement, the dispute pause, the emergency pause, the Independent Stream refusal exit. Stores each sale's seller and fee share. |
-| Mint policy: [`PackageRegistry`](../../src/curation/PackageRegistry.sol) | module | Decides what can be minted and answers the mint facts and sale terms ([`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol), [Curation](curation.md)). Holds content release and tombstones. |
+| Mint policy: [`PackageRegistry`](../../src/curation/PackageRegistry.sol) | module | Decides what can be minted and answers the mint facts and sale terms ([`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol), [Curation](curation.md)). Holds the releases of burned works' content and the [tombstones](../glossary.md#tombstone) that bar an item for good (`isBarred`). |
 | `TERMS` module: `StreamTerms` | module | Sets a token's royalty receiver and rate, locks the rate, lowers the network's fee share ([Economics and payouts](economics-and-payouts.md)). |
 | `RENDERER` module: [`Renderer`](../../src/content/Renderer.sol) | module | Draws a work that is not finalized ([Rendering](rendering-and-tokenuri.md)). |
 | `RECORDS` module: `WorkRules` | module | Edits a work's record within what `StreamWorkFacts6529` allows ([Works and storage](works-and-storage.md)). |
@@ -40,7 +40,9 @@ A minter, a module or the facts contract can do these things in Stream, and noth
 The RECORDS module changes a work's record in `StreamWorkFacts6529`, within what that contract
 allows.
 
-No module can move a token, change a fact fixed at mint, or touch money in a vault or the escrow.
+No module can move a token or change a fact fixed at mint. No module can move money held in a
+vault or the escrow: the split ledger, its vaults and the escrow read no module slot, and the
+escrow's two governed functions, `recover` and `sweepExcess`, answer to the AccessManager.
 A token moves by its owner or an address its owner approved, with one exception: the network's
 [`rescue`](#rescue).
 
@@ -116,8 +118,8 @@ itself waited the period in force when the expiry is attempted. When the network
 period, the change applies to waits already running. Apart from that change, only the account's
 own claim changes when a running wait ends: a later credit neither shortens nor postpones it.
 
-The revenue escrow ([Economics and payouts](economics-and-payouts.md)) keeps the same promise
-by another rule. It groups credits in windows that stay open for one period and expire a period
+The revenue escrow ([Economics and payouts](economics-and-payouts.md)) also sends money to the
+network only after it has itself waited the period, by another rule. It groups credits in windows that stay open for one period and expire a period
 after their last credit. A deposit into an open window can move the window's due time later, to less than two periods
 after the window's first credit. An amount in the escrow waits at least one period
 and, while the period stays the same, less than two. Its due time can be computed without anyone
@@ -144,8 +146,8 @@ failed attempt the network is paid no fee, because its fee is paid only on a com
 ### What an Independent Stream template must guarantee
 
 An Independent Stream token runs the same token code as Stream (`StreamBase`), so the `StreamBase`
-rules in [Rules and invariants](#rules-and-invariants) hold for it. Its minters are the
-Independent Stream module's answer. A template must settle within the refusal gas, and its
+rules in [Rules and invariants](#rules-and-invariants) hold for it. Its minters are the accounts the Independent Stream module admits for it
+(`IIndependentStreamGate.canMint`). A template must settle within the refusal gas, and its
 settlement must not depend on a reentrancy guard that a third party can hold.
 
 ### Rescue
@@ -164,8 +166,7 @@ neither the zero address nor the token contract itself. To decide whether the to
 rescued, it reads the token's recorded outcome, when its holder was removed as a minter, and
 `rescueDelay`. `Stream6529` does not store who minted a token or where the
 token has been. A later sale contract's works are out of a rescue's reach only if that
-contract also records each outcome before the work leaves it. The network checks this when it
-admits a sale contract
+contract also records each outcome before the work leaves it. The network checks this before it adds a sale contract as a minter
 ([LIM-SAL-14](../audit/known-limitations.md#sales-and-auctions)).
 
 A sale whose work was rescued closes with refunds only. `settle` reads the outcome the token
@@ -296,11 +297,11 @@ A retired ID is not reused.
 | --- | --- | --- |
 | AUC-10 | Retired: content release moved to the mint policy (CUR rules). | |
 | AUC-11 | Retired: Stream takes its modules and minters in its constructor and stores no address of the editions contract. | |
-| AUC-12 | Retired: Stream does not check a collection's name, and the renderer accepts any name (RND-6). | |
+| AUC-12 | Retired: Stream does not check a collection's name. The renderer treats a name it cannot use as no name (RND-6). | |
 | AUC-19 | Retired: ETH only; no ERC-20 payments. | |
 | AUC-25 | Retired: no currency freeze (ETH only). | |
 | AUC-34 | Retired: the English auction's read functions are part of the auction contract. | |
-| AUC-39 | Retired: Stream holds no dependencies. | |
+| AUC-39 | Retired: the rule fixed the artist registry and the split factory in Stream at deployment. Stream stores neither. | |
 | AUC-49 | Retired: no separate contract adds read functions to the English auction. | |
 | AUC-52 | Retired: ETH only; no permit payments. | |
 
