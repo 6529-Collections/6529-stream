@@ -34,6 +34,9 @@ contract IndependentStreamEditions6529 is EditionsBase, IndependentStreamMembers
     /// @notice The ERC-1155 collection symbol.
     string public symbol;
 
+    /// @notice Deploys the artist's editions contract as the partner of `stream_`. Reverts with
+    ///         `InvalidConfig` for a zero partner or directory, or an artist ID that is zero or
+    ///         over 160 bits.
     /// @param name_ The collection name.
     /// @param symbol_ The collection symbol.
     /// @param stream_ The partner `IndependentStream6529` of masters, nonzero.

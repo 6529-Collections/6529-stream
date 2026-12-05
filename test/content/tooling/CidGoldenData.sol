@@ -5,7 +5,7 @@ pragma solidity ^0.8.24;
 // Do not edit by hand: `--check` (and the Python tests) fail if this file is stale.
 
 /// @dev The fixed IPFS profile's CIDs as `tools/content/cid.py` computes them (ADR 0001 section 8).
-///      `CidGolden.t.sol` checks that `WorkRecords` accepts each as an `ipfs://` locator, and that
+///      `CidGolden.t.sol` checks that `WorkDelivery` accepts each as an `ipfs://` locator, and that
 ///      Solidity re-derives every single-block (raw) CID from the SHA-256 of its bytes.
 // forgefmt: disable-start
 library CidGoldenData {

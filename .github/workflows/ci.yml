@@ -59,6 +59,14 @@ jobs:
         # Cited test names, interface IDs, event topic0 values and nSLOC figures match the code.
         run: python tools/check_docs_facts.py
 
+      - name: Schema hash checker unit tests
+        run: python -m tools.test_check_schema_hashes
+
+      - name: Schema hashes
+        # Every schema hash a page states after a link to a schema file is keccak256 of that
+        # schema's `$id`.
+        run: python tools/check_schema_hashes.py
+
       - name: Facts export generator unit tests
         run: python -m tools.test_gen_facts
 

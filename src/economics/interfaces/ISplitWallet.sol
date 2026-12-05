@@ -3,9 +3,9 @@ pragma solidity 0.8.37;
 
 /// @title ISplitWallet
 /// @notice The split-wallet operations the split ledger serves for every wallet (ADR 0001 section
-///         7). A split wallet is a minimal vault at a CREATE2 address that holds ETH and ERC-20s and
-///         moves them only when the ledger instructs it; the ledger keeps the accounting. Each
-///         payee is entitled to `floor(observed * share / 100,000)` of every asset, where
+///         7). A split wallet is a minimal vault at a CREATE2 address that holds ETH and ERC-20s
+///         and moves them only when the ledger instructs it; the ledger keeps the accounting.
+///         Each payee is entitled to `floor(observed * share / 100,000)` of every asset, where
 ///         `observed` is the wallet's balance plus everything already released. ETH is
 ///         `address(0)`.
 /// @dev Fixed payees may be paid by anyone (push to their own account). Artist-resolved payees
@@ -17,9 +17,9 @@ pragma solidity 0.8.37;
 ///      ledger derives its address: the ledger stores no payee list, so every call that needs
 ///      one takes it in calldata (read it from the wallet's `WalletCreated` event, or from the
 ///      work's terms). A list that is not the wallet's names another address, where nothing is
-///      deployed, and its release reverts. Because fixed payees are push, anyone may release a fixed
-///      payee's whole balance to its own account just before that payee's signed release of an
-///      exact amount; the signed release then reverts (nothing or too little left) without
+///      deployed, and its release reverts. Because fixed payees are push, anyone may release a
+///      fixed payee's whole balance to its own account just before that payee's signed release
+///      of an exact amount; the signed release then reverts (nothing or too little left) without
 ///      consuming its nonce, and the funds are in the payee's account. Sign `type(uint256).max`
 ///      to take whatever is due.
 interface ISplitWallet {
@@ -56,8 +56,9 @@ interface ISplitWallet {
 
     /// @notice The payee list is empty or longer than the maximum.
     error PayeeCountOutOfRange(uint256 count);
-    /// @notice The payee at `index` has a zero share or is neither exactly fixed nor
-    ///         artist-resolved.
+    /// @notice The payee at `index` has a zero share, is neither exactly fixed nor
+    ///         artist-resolved, names an artist ID of 2^160 or more, or names the ledger as its
+    ///         account.
     error InvalidPayee(uint256 index);
     /// @notice The payee at `index` does not sort strictly after its predecessor by
     ///         `(artistId, account)`, so the list is not canonical or has a duplicate.
@@ -148,6 +149,11 @@ interface ISplitWallet {
     ///      address (at registration the root is the payout address). Any other wallet, a
     ///      relayer included, releases with the payout address's signature through
     ///      `ISplitLedger.releaseWithAuthorization`.
+    ///      Reverts with {NotPayoutAddress} for another caller of an artist-resolved payee,
+    ///      {PayoutUnresolved} when the resolver names no payout address, {NothingToRelease}
+    ///      when nothing is due, {WalletNotDeployed} when funds are due at an address with no
+    ///      wallet, and {ETHTransferFailed} or `TokenTransfer.TokenCallFailed` when the recipient
+    ///      or the token refuses.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt (zero for the wallets sale adapters pay).
     /// @param asset The asset to release (ETH is `address(0)`).
@@ -159,6 +165,8 @@ interface ISplitWallet {
 
     /// @notice Pays payee `index` of the wallet for `payees` and `salt` everything releasable in
     ///         `asset` to `recipient`. Only the payee's current payout address may call.
+    /// @dev Reverts with {NotPayoutAddress} for any other caller and {InvalidRecipient} for a
+    ///      recipient it refuses; otherwise as {release}.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt (zero for the wallets sale adapters pay).
     /// @param asset The asset to release (ETH is `address(0)`).

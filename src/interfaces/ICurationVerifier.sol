@@ -36,10 +36,10 @@ interface ICurationVerifier is IERC165 {
 ///      while it holds the CURATION_SIGNER role with no execution delay and is not disabled.
 ///      Disabling is immediate and one-way (the network, no delay); only `enableSigner` (the
 ///      network, 7-day class) restores a signer, at a new epoch: an approval made before the
-///      disable never counts again (nor does one made under a revoked grant of the role), and one signed
-///      during the disable cannot name the re-enable's epoch. Disabling affects packages registered
-///      afterwards; an approval already registered is withdrawn with
-///      `IPackageRegistry.revokePackage`.
+///      disable never counts again (nor does one made under a revoked grant of the role), and
+///      one signed during the disable cannot name the re-enable's epoch. Disabling affects
+///      packages registered afterwards; an approval already registered is withdrawn with
+///      `IPackageRegistry.revokePackage` or `IPackageRegistry.killSignerApprovals`.
 interface ICurationSignerVerifier is ICurationVerifier {
     /// @notice The network disabled `signer`.
     /// @param signer The disabled address.

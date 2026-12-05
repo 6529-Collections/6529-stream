@@ -167,7 +167,9 @@ interface IContentStore is IChunkStore {
     error ContentLinkTooLong(uint256 length);
     /// @notice List chunk `index` of a manifest list does not hold the declared number of
     ///         hashes (every list chunk but the last exactly `hashesPerList`, the last 1 to
-    ///         `hashesPerList`), or `hashesPerList` is 0 or above `CHUNK_SIZE / 32`.
+    ///         `hashesPerList`). With `index` 0 it also reports a `hashesPerList` of 0 or above
+    ///         `CHUNK_SIZE / 32`, no list chunk, or more list chunks than `MAX_CHUNKS` hashes
+    ///         fill.
     error ContentListInvalid(uint256 index);
     /// @notice `sha256Of` was asked about a file whose digest is not a SHA-256.
     error ContentDigestNotSha256(bytes32 fileId, uint8 digestKind);
@@ -178,6 +180,7 @@ interface IContentStore is IChunkStore {
     ///         Anyone may call this at any time. Writing bytes that are already stored whole is a
     ///         no-op that returns the same pointer. A chunk of any size can serve as a part of a
     ///         linked chunk ({linkChunk}) or as a list chunk ({registerManifestList}).
+    /// @dev Reverts with `SSTORE2.SSTORE2ChunkTooLarge` above 24,575 bytes.
     /// @param data The bytes of one chunk.
     /// @return hash `keccak256(data)`.
     /// @return pointer The contract holding the bytes.
@@ -204,6 +207,9 @@ interface IContentStore is IChunkStore {
     ///         such as a zero chunk hash, or whose chunk lengths break the layout rule, is
     ///         accepted but never completes and never reads. It stores one slot per chunk hash,
     ///         so a large manifest is registered in pieces with {registerManifestList} instead.
+    /// @dev Reverts with `ContentChunkCountInvalid` unless there are 1 to `MAX_CHUNKS` hashes,
+    ///      `ContentLengthInvalid` when `length` does not fit them, `ContentDigestMissing` for
+    ///      a zero digest and `ContentMimeInvalid` for a MIME type outside the rule.
     /// @param chunkHashes Ordered keccak256 hashes of the file's chunks.
     /// @param length Total stored length in bytes.
     /// @param encoding How the stored bytes encode the media (an open id, see {Encoding}).
@@ -224,6 +230,8 @@ interface IContentStore is IChunkStore {
     ///         `MAX_CHUNKS` is uploaded in pieces of the caller's size and registered by one
     ///         small call. The file ID is the same as {registerManifest} gives for the same
     ///         fields. Anyone may call this; registering again is a no-op.
+    /// @dev Reverts as {registerManifest} does for the chunk count, the length, the digest and
+    ///      the MIME type, and for the list chunks as the parameters say.
     /// @param lists Hashes of the list chunks, in order, each stored whole
     ///        (`ContentChunkUnknown` otherwise).
     /// @param hashesPerList Hashes in every list chunk but the last, which holds 1 to that many:
@@ -287,8 +295,9 @@ interface IContentStore is IChunkStore {
     ///         whole file for a file nobody attested. The loop's cost grows with the chunks it
     ///         checks, and for the largest files it exceeds one transaction's gas cap: a caller
     ///         (or a contract that calls this in a transaction) must have such a file attested
-    ///         first, in pieces ({attestComplete}). Presence never goes away (chunks are immutable code and a
-    ///         link is only ever replaced by the same bytes), so the answer never turns false.
+    ///         first, in pieces ({attestComplete}). Presence never goes away (chunks are
+    ///         immutable code and a link is only ever replaced by the same bytes), so the answer
+    ///         never turns false.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
     /// @return True when the whole file can be read.
     function isComplete(bytes32 fileId) external view returns (bool);
@@ -359,7 +368,9 @@ interface IContentStore is IChunkStore {
     function chunkPointer(bytes32 chunkHash) external view returns (address);
 
     /// @notice Chunk `index` of `fileId`, whole or linked, verified against its hash. Reverts
-    ///         if missing.
+    ///         with `ContentChunkMissing` if it is not stored, and with
+    ///         `ContentChunkLengthMismatch` if it is stored at another length than the layout
+    ///         requires.
     /// @param fileId A registered file ID (`ContentFileUnknown` otherwise).
     /// @param index The chunk index, below the file's chunk count
     ///        (`ContentChunkIndexOutOfBounds` otherwise).
@@ -377,10 +388,11 @@ interface IContentStore is IChunkStore {
     ///         Reverts with `ContentBase64Invalid(fileId, index)` for the first chunk with a bad
     ///         byte, and with `ContentNotBase64` or `ContentBase64LengthInvalid` for a file that
     ///         cannot qualify. Every chunk a call checks must exist at its required length, or it
-    ///         reverts with `ContentChunkMissing` or `ContentChunkLengthMismatch`. A call that
-    ///         reaches the end of the file (the last call, or the only one) also reads the file's
-    ///         last one or two chunks to find the `=` padding, so those must exist before it can
-    ///         succeed: the last call cannot succeed until the file is complete.
+    ///         reverts with `ContentChunkMissing` or `ContentChunkLengthMismatch`. A call whose
+    ///         range ends at the file's last chunk or the one before it (so the last call, or the
+    ///         only one) also reads the file's last one or two chunks to find the `=` padding, so
+    ///         those must exist before it can succeed: the last call cannot succeed until the
+    ///         file is complete.
     /// @param fileId A registered `Base64` or `GzipBase64` file (`ContentFileUnknown` for an
     ///        unknown one).
     /// @param maxChunks The most chunks this call checks; 0 checks none.

@@ -5,7 +5,8 @@ pragma solidity 0.8.37;
 /// @notice Resolves an artist's current payout address (ADR 0001 section 11). Split wallets ask it
 ///         at release time, so a recovery or estate change also redirects balances that an
 ///         artist-resolved payee has already accrued.
-/// @dev Implemented by the artist registry (`IArtistRegistry.payoutAddress`). Split wallets treat a
+/// @dev Implemented by the directory (`StreamDirectory6529.payoutAddress`), which forwards to
+///      the artist registry it names (`IArtistRegistry.payoutAddress`). Split wallets treat a
 ///      zero result as unresolved and refuse to release. A payout address must be an account that
 ///      can pull or sign: never a protocol contract such as the claim router, the escrow, a sale
 ///      adapter or a split wallet, which can neither pull nor move funds onward. The artist

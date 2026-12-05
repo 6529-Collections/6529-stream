@@ -7,8 +7,11 @@ import { StepLadder } from "../interfaces/types/StepLadder.sol";
 /// @title UniformClearing
 /// @notice The pure core of the 6529 Stream Editions uniform-price auction (ADR 0005): the
 ///         clearing rule on `StepLadder`'s prices, the first-in-first-out split of the cut step
-///         and the what-if quote behind the views. The auction, its views and the Halmos proofs
-///         share this one implementation.
+///         and the what-if quote behind the views. The lens's views run {clear} and {quote},
+///         and the Halmos proofs check {clear}, {sweep} and {wonAtCut}; the adapter's settlement
+///         scans its book in its own code
+///         (`UniformEditionAuctionBase._scan`), which the tests hold to {clear}'s result, and
+///         calls {sweep} and {wonAtCut}.
 /// @dev Internal functions only, so nothing here is linked. Every function is pure.
 ///
 ///      **The book.** The caller passes the live units per step as packed words: `live[w]` holds
@@ -83,8 +86,9 @@ library UniformClearing {
     /// @dev On the domain every price of a book of at most {MAX_STEPS} steps is strictly above
     ///      the one below it (exact, with no rounding, when `basePrice` is a multiple of 100),
     ///      and {clear} cannot overflow. Every ladder `StepLadder.isValid` accepts (a power of
-    ///      ten from 10**12 to 10**28 wei, the 96-bit bound) lies inside it, so a settlement on terms an auction
-    ///      locked cannot revert. The domain is wider than governance's on purpose: it is what
+    ///      ten from 10**12 to 10**28 wei, the 96-bit bound) lies inside it, so {clear} on terms
+    ///      an auction locked cannot revert. The domain is wider than governance's on purpose: it
+    ///      is what
     ///      the arithmetic supports, and it does not move if governance's bounds do.
     /// @param basePrice The price of step 0 in wei.
     /// @param stepsPerDecade Steps per decade.
@@ -173,12 +177,12 @@ library UniformClearing {
         won = result.cutUnits > before ? result.cutUnits - before : 0;
     }
 
-    /// @notice One step of the departure sweep at a split cut step (ADR 0005, owner decision
-    ///         1): checks that the departure lies strictly after the one before it, and moves the
+    /// @notice One step of the departure sweep at a split cut step (ADR 0005): checks that
+    ///         the departure lies strictly after the one before it, and moves the
     ///         cut-off past it when it starts below the cut-off. Reverts with
     ///         `IUniformEditionAuction.InvalidSettlementOrder(index)` otherwise.
     /// @dev A bid's position counts the units entered at its step before it, so positions only
-    ///      grow; a raise out of the step, or a dispute withdrawal, leaves a hole `[pos, pos +
+    ///      grow; a raise out of the step leaves a hole `[pos, pos +
     ///      qty)`. Start with `cutoff = cutUnits` and `minPos = 0`, and feed the cut step's
     ///      departures in the settler's order, carrying both values across calls when the sweep
     ///      is chunked. The strict order rules out repeats, so the order is complete when the

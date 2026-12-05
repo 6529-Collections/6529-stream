@@ -5,13 +5,12 @@ import { License, PackageItem } from "../types/PackageTypes.sol";
 
 /// @title IWorkRules
 /// @notice The RECORDS module (replaceable): who may change a work's record in `IWorkFacts`,
-///         and when. It carries over the rules of today's `WorkRecords`: the lead artist edits
-///         the record until finalize and finalizes at any time; anyone finalizes 14 days after
-///         a recorded notice once the first sale ended; relicensing and a royalty-rate change
-///         need every party's consent (counted by account) and the network; the network alone
-///         repairs a finalized work's renderer; the artist renounces powers (with the network
-///         for the royalty and license powers). It also holds the delivery contract (locators)
-///         and the list of added stores.
+///         and when. The lead artist edits the record until finalize and finalizes at any
+///         time; anyone finalizes 14 days after a recorded notice once the first sale ended;
+///         relicensing and a royalty-rate change need every party's consent (counted by
+///         account) and the network; the network alone repins a finalized work's renderer; the
+///         artist renounces powers (with the network for the royalty and license powers). It
+///         also holds the delivery contract (locators) and the list of added stores.
 /// @dev Consents are EIP-712 signatures in this module's domain, bound to `workStateHash`,
 ///      which changes with every applied change, so no consent applies twice. A successor
 ///      module starts every work at a new state hash; pending signatures do not carry over.
@@ -98,7 +97,7 @@ interface IWorkRules {
     ) external;
 
     /// @notice Changes the royalty rate with every party's consent (through `ITerms`). The
-    ///         network only.
+    ///         network only. The token logs `RoyaltySet`; no ERC-4906 update is emitted.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param rate The new rate, out of 100,000.

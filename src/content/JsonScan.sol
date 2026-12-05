@@ -46,6 +46,10 @@ library JsonScan {
     /// @notice Validates `json` as one JSON object and returns the span of the value of each of
     ///         `keys` (hashes of the key text without quotes), in order; zero for a key that is not
     ///         there. `spans` always has one entry per key.
+    /// @param json The document.
+    /// @param keys The keccak256 hashes of the member names to find.
+    /// @return ok Whether the document is acceptable.
+    /// @return spans The span of each requested member's value, zero if absent.
     function object(bytes memory json, bytes32[] memory keys)
         internal
         pure
@@ -57,6 +61,11 @@ library JsonScan {
 
     /// @notice The spans of the members `keys` of the object whose value starts at `start` inside
     ///         `json`, a document {object} accepted.
+    /// @param json The document.
+    /// @param start The offset in `json` of the object's `{`.
+    /// @param keys The keccak256 hashes of the member names to find.
+    /// @return ok False when there is no object at `start` or a requested key occurs twice.
+    /// @return spans The span of each requested member's value, zero if absent.
     function members(bytes memory json, uint256 start, bytes32[] memory keys)
         internal
         pure
@@ -68,6 +77,11 @@ library JsonScan {
 
     /// @notice The spans of the elements of the array whose value starts at `start` inside `json`,
     ///         a document {object} accepted. At most `max` elements; more give `ok` false.
+    /// @param json The document.
+    /// @param start The offset in `json` of the array's `[`.
+    /// @param max The most elements the array may hold.
+    /// @return ok False when there is no array at `start` or it holds more than `max` elements.
+    /// @return spans One span per element, in order.
     function elements(bytes memory json, uint256 start, uint256 max)
         internal
         pure
@@ -88,6 +102,12 @@ library JsonScan {
     ///         the next `keys.length` entries are those of its members, as in {members}. Every
     ///         member of an element has to be one of `keys`, each at most once; at most `max`
     ///         elements. Anything else gives `ok` false.
+    /// @param json The document.
+    /// @param start The offset in `json` of the array's `[`.
+    /// @param keys The keccak256 hashes of the member names an element may hold.
+    /// @param max The most elements the array may hold.
+    /// @return ok Whether the array is as described.
+    /// @return spans `keys.length + 1` spans per element, in order.
     function records(bytes memory json, uint256 start, bytes32[] memory keys, uint256 max)
         internal
         pure
@@ -104,6 +124,9 @@ library JsonScan {
     }
 
     /// @notice A copy of the bytes of `span`.
+    /// @param json The scanned bytes.
+    /// @param span A span a scan of `json` returned.
+    /// @return out The bytes from the span's start to its end.
     function slice(bytes memory json, uint256 span) internal pure returns (bytes memory out) {
         uint256 start = span >> 128;
         uint256 length = (span & type(uint128).max) - start;

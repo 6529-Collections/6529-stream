@@ -12,12 +12,12 @@ pragma solidity 0.8.37;
 ///      - Operational roles (`PAUSER`, `CURATION_SIGNER`, `STORAGE_OPERATOR`, `MINTER`,
 ///        `KEEPER`, `PLATFORM`, `CURATOR`) are ordinary keys the network grants and revokes at
 ///        once: genesis makes `NETWORK` their admin (no delay). They carry no delay.
-///      The class delays below are the delays the manager is configured with at genesis. They
-///      are the network's, like everything the manager holds: the network can remap a
-///      selector to another class, or change a class's delay, with one action at the 7-day
-///      class, so a class's delay holds until such a remap changes it. They are not
-///      promises. The waiting periods of the permanent contracts (`moduleDelay`,
-///      `rescueDelay`, `rebindDelay`, `unclaimedPeriod`) are not role delays: they are settings
+///      The class delays below are compiled into the manager: `StreamAccessManager.hasRole`
+///      answers them for the network, and no call to the manager changes a class's delay. The
+///      network can remap a selector to another class with one action at the 7-day class, so a
+///      selector's delay holds until such a remap changes it; it is not a promise. The waiting
+///      periods of the permanent contracts (`moduleDelay`, `rescueDelay`, `rebindDelay`,
+///      `unclaimedPeriod`) are not role delays: they are settings
 ///      stored in those contracts, with launch values, which the network changes at once
 ///      through the NETWORK role (ADR 0010).
 ///      ID 3 is unused (it was a separate unpause role).

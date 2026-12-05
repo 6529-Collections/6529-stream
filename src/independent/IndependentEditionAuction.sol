@@ -30,6 +30,7 @@ contract IndependentEditionAuction is UniformEditionAuctionBase {
     /// @dev Storage slot 13 (the lens reads it): each sale's edition contract.
     mapping(uint256 saleId => address) private _tokens;
 
+    /// @notice Deploys the adapter; every argument and check is {UniformEditionAuctionBase}'s.
     /// @param authority_ The AccessManager governing the setters and the pause.
     /// @param escrow_ The revenue escrow for refused payouts.
     /// @param directory_ The directory: its INDEPENDENT_STREAM module and its unclaimed period.

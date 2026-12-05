@@ -13,7 +13,7 @@ What the CIDs are checked against:
 - An independent statement of the balanced layout (full subtrees of `max_links ** (depth - 1)`
   leaves, left to right), at small chunk and fan-out sizes where every shape is reachable.
 - kubo itself, when an `ipfs` binary is on the PATH (otherwise skipped).
-- The locator rule of `WorkRecords._checkUri`, and Python's own base32 (`base64.b32encode`).
+- The locator rule of `WorkDelivery._checkUri`, and Python's own base32 (`base64.b32encode`).
 """
 
 from __future__ import annotations

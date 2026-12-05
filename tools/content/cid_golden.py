@@ -1,7 +1,7 @@
 """Golden CIDs: fixed inputs with the CID the fixed IPFS profile gives them (`cid.py`).
 
 `golden/cid-vectors.json` is the committed reference and `test/content/tooling/CidGoldenData.sol`
-is GENERATED from it, so Foundry can check that `WorkRecords.addLocator` accepts every CID as an
+is GENERATED from it, so Foundry can check that `WorkDelivery.addLocator` accepts every CID as an
 `ipfs://` locator and that Solidity re-derives each single-block (raw) CID from the SHA-256 of
 its bytes. `python -m tools.content golden --write` regenerates both; `--check` fails if either is
 stale.
@@ -112,7 +112,7 @@ pragma solidity ^0.8.24;
 // Do not edit by hand: `--check` (and the Python tests) fail if this file is stale.
 
 /// @dev The fixed IPFS profile's CIDs as `tools/content/cid.py` computes them (ADR 0001 section 8).
-///      `CidGolden.t.sol` checks that `WorkRecords` accepts each as an `ipfs://` locator, and that
+///      `CidGolden.t.sol` checks that `WorkDelivery` accepts each as an `ipfs://` locator, and that
 ///      Solidity re-derives every single-block (raw) CID from the SHA-256 of its bytes.
 // forgefmt: disable-start
 library CidGoldenData {{
@@ -150,7 +150,7 @@ def check() -> list[str]:
         if spec[2] is not None and v["cid"] != spec[2]:
             problems.append(f"{spec[0]}: cid.py gives {v['cid']}, kubo gives {spec[2]}")
         if not locator_accepted("ipfs://" + v["cid"]):
-            problems.append(f"{spec[0]}: WorkRecords would refuse ipfs://{v['cid']}")
+            problems.append(f"{spec[0]}: WorkDelivery would refuse ipfs://{v['cid']}")
     try:
         if SOLIDITY_PATH.read_text(encoding="utf-8") != render_solidity(committed):
             problems.append(f"{SOLIDITY_PATH.name} is stale: run `golden --write`")

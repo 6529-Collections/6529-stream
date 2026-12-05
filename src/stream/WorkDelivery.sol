@@ -69,6 +69,7 @@ contract WorkDelivery is AccessManaged, ERC165, IWorkDelivery {
             => mapping(uint256 tokenId => mapping(bytes32 fileId => mapping(bytes32 => bool)))
     ) private _locatorUris;
 
+    /// @notice Fixes the RECORDS module, the record contract and the directory. None is checked.
     /// @param authority_ The AccessManager governing this contract.
     /// @param records_ The RECORDS module this contract serves (`WorkRules`).
     /// @param facts_ The permanent record contract (`IWorkFacts`).
@@ -146,6 +147,8 @@ contract WorkDelivery is AccessManaged, ERC165, IWorkDelivery {
     ///      on-chain copy of an on-chain complete work, else no locator. Every choice is among
     ///      the live locators, whoever added them: a dead one is never served, and a file
     ///      preference naming one is passed over. ONCHAIN follows the flag `IWorkFacts` records.
+    ///      Reverts with `RecordNotOpen` if the work's record is not open, and with
+    ///      `FileNotInWork` if `fileId` is not one of its media files.
     function preferredLocator(address token, uint256 tokenId, bytes32 fileId)
         external
         view

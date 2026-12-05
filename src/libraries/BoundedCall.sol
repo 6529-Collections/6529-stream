@@ -45,11 +45,12 @@ pragma solidity 0.8.37;
 ///         it decides.
 ///
 ///         FIXED-GAS (`tryRead`, `read`, `readWord`, `readString`, `hasSufficientGas`): a
-///         `staticcall` that caps both the gas it forwards and the return data it copies. Kept
-///         for replaceable contracts that bound a hostile target's cost (the consolidation
-///         adapter, sale adapters); permanent contracts, and the renderer that finalized works
-///         pin, use the forward-all family (ADR 0007's gas rule). Both families copy at most
-///         `maxReturn` bytes: the gas rule removes the gas cap, never the return-data bound.
+///         `staticcall` that caps both the gas it forwards and the return data it copies. No
+///         contract in `src/` calls the four reads (the consolidation adapter reads with
+///         `tryReadAll`); `hasSufficientGas` guards the fixed-gas CALLs of the English
+///         auction and of `RevenuePayment`. Permanent contracts, and the renderer that finalized
+///         works pin, use the forward-all family (ADR 0007's gas rule). Both families copy at
+///         most `maxReturn` bytes: the gas rule removes the gas cap, never the return-data bound.
 /// @dev Fixed-gas family: before calling, the caller must hold
 ///      `gasLimit + ceil(gasLimit / 63) + reserve`, so the callee always receives its full
 ///      `gasLimit` under EIP-150 and a failure is never caused by the caller's own gas supply.
@@ -57,7 +58,8 @@ pragma solidity 0.8.37;
 ///      copied unless it fits `maxReturn`.
 ///
 ///      Glamsterdam (LIM-GAS-2): {hasSufficientGas} also guards the protocol's fixed-gas CALLs
-///      (payouts, token transfers, deliveries), and there it guarantees regular gas only. Under
+///      (wallet payments, deliveries, the settlement attempt of `settleOrRefund`), and there it
+///      guarantees regular gas only. Under
 ///      the EIP-8037 draft a transaction whose gas limit exceeds 2^24 carries a state-gas
 ///      reservoir that passes through a fixed-gas call, so the allowance does not cap the state
 ///      gas a callee spends creating storage or accounts, and whether a state-writing callee
@@ -260,6 +262,10 @@ library BoundedCall {
     ///         `completionBuffer` more: `gasLimit + ceil(gasLimit / 63) + completionBuffer`.
     ///         Regular gas only: see the library's note on Glamsterdam.
     /// @dev Subtraction-form comparisons cannot overflow for any input.
+    /// @param available The gas the caller holds, as `gasleft()` gives it.
+    /// @param gasLimit The gas to forward to the callee.
+    /// @param completionBuffer The gas the caller must still hold after forwarding.
+    /// @return Whether `available` covers all three.
     function hasSufficientGas(uint256 available, uint256 gasLimit, uint256 completionBuffer)
         internal
         pure
@@ -272,7 +278,13 @@ library BoundedCall {
         return afterLimit - retention >= completionBuffer;
     }
 
-    /// @notice Calls `target` with `input`, forwarding exactly `gasLimit` gas.
+    /// @notice STATICCALLs `target` with `input`, forwarding exactly `gasLimit` gas.
+    /// @dev Reverts with {BoundedCallInsufficientGas} when the caller cannot forward `gasLimit`
+    ///      in full and keep `completionBuffer + CALL_RESERVE`.
+    /// @param target The contract to read.
+    /// @param input The calldata.
+    /// @param gasLimit The gas forwarded to `target`.
+    /// @param maxReturn The most return data, in bytes, that is copied.
     /// @param completionBuffer Gas the caller needs after the call returns.
     /// @return ok False when the target has no code, fails, or returns more than `maxReturn`.
     /// @return result The return data when `ok`; empty otherwise.
@@ -301,6 +313,12 @@ library BoundedCall {
     }
 
     /// @notice Like {tryRead}, but reverts with {BoundedCallFailed} instead of returning false.
+    /// @param target The contract to read.
+    /// @param input The calldata.
+    /// @param gasLimit The gas forwarded to `target`.
+    /// @param maxReturn The most return data, in bytes, that is copied.
+    /// @param completionBuffer Gas the caller needs after the call returns.
+    /// @return result The return data.
     function read(
         address target,
         bytes memory input,
@@ -314,6 +332,13 @@ library BoundedCall {
     }
 
     /// @notice Reads exactly one 32-byte word.
+    /// @dev {read} with a 32-byte cap. Reverts with {BoundedCallMalformedReturn} when the answer
+    ///      is shorter than 32 bytes, and as {read} does.
+    /// @param target The contract to read.
+    /// @param input The calldata.
+    /// @param gasLimit The gas forwarded to `target`.
+    /// @param completionBuffer Gas the caller needs after the call returns.
+    /// @return word The answer.
     function readWord(
         address target,
         bytes memory input,
@@ -328,6 +353,14 @@ library BoundedCall {
     }
 
     /// @notice Reads a canonically ABI-encoded `string` of at most `maxLength` bytes.
+    /// @dev Reverts with {BoundedCallMalformedReturn} when the answer is not what
+    ///      {decodeString} accepts, and as {read} does.
+    /// @param target The contract to read.
+    /// @param input The calldata.
+    /// @param gasLimit The gas forwarded to `target`.
+    /// @param maxLength The longest string accepted, in bytes.
+    /// @param completionBuffer Gas the caller needs after the call returns.
+    /// @return value The string.
     function readString(
         address target,
         bytes memory input,
@@ -345,6 +378,10 @@ library BoundedCall {
 
     /// @notice Decodes `data` as exactly one canonical ABI `string`: offset 32, a length of at
     ///         most `maxLength`, no trailing bytes and zero padding.
+    /// @param data The ABI-encoded answer.
+    /// @param maxLength The longest string accepted, in bytes.
+    /// @return ok Whether `data` is that encoding.
+    /// @return value The string when `ok`; empty otherwise.
     function decodeString(bytes memory data, uint256 maxLength)
         internal
         pure

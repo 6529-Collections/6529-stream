@@ -55,12 +55,13 @@ interface IEconomicsResolver is IERC165 {
     error InvalidLicense();
     /// @notice `recipient` cannot take the network fee: it is the resolver itself, its asset
     ///         allowlist, split factory or release verifier, or a protocol contract that cannot
-    ///         accept a payment (the revenue escrow, the claim router, a sale adapter, a mint
-    ///         target, the artist or package registry, or the work records).
+    ///         accept a payment (the revenue escrow, the claim router, a sale adapter, a token
+    ///         contract, or the artist or package registry).
     error InvalidFeeRecipient(address recipient);
-    /// @notice `museum` cannot hold the network's works: zero, or a protocol contract that
-    ///         cannot take an ERC-721 for the network (the resolver itself, a sale adapter, a
-    ///         token contract, a registry, the revenue escrow or the claim router).
+    /// @notice `museum` cannot hold the network's works: zero, or a contract the
+    ///         fee-recipient rule refuses (the resolver itself, its asset allowlist or split
+    ///         factory, a sale adapter, a token contract, a registry, the revenue escrow or the
+    ///         claim router).
     error InvalidMuseum(address museum);
 
     /// @notice The terms a new work of `product` locks at mint, for the artist-portion payees of
@@ -116,10 +117,11 @@ interface IEconomicsResolver is IERC165 {
     /// @return The `ISplitFactory` this resolver predicts wallet addresses with.
     function splitFactory() external view returns (address);
     /// @notice The 6529 Network Museum (ADR 0005): the network-held account that receives a
-    ///         6529 Stream work whose 1/1 auction drew no bids, and a work governance rescues
-    ///         from a removed sale adapter. 6529 Stream reads it when the
-    ///         sale settles and moves the work itself; another token's unsold work goes to its
-    ///         artist instead. Set at deployment (revision 1) and never zero.
+    ///         6529 Stream work whose 1/1 auction drew no bids, and a rescued work the English
+    ///         auction holds. The English auction reads it when it moves the work
+    ///         (`IEnglishAuction.settle`, `EnglishAuction.sendRescuedToMuseum`); an unbid
+    ///         Independent Stream work stays with the auction. Set at deployment (revision 1)
+    ///         and never zero.
     /// @return The museum's address.
     function museum() external view returns (address);
     /// @notice The revision `setMuseum` compares.
@@ -127,9 +129,11 @@ interface IEconomicsResolver is IERC165 {
     function museumRevision() external view returns (uint64);
 
     /// @notice Sets a product's network fee recipient and fee share for new works. FUNDS_SETTER
-    ///         role (the network, 3 days). Reverts with {InvalidFeeRecipient} for a recipient that could
-    ///         never be paid: a work locks its fee recipient at mint, so such a recipient would
-    ///         make every sale of every work minted under it unsettleable.
+    ///         role (the network, 3 days). Reverts with {InvalidFeeRecipient} for a recipient
+    ///         that could never be paid: a work locks its fee recipient at mint, so such a
+    ///         recipient would make every sale of every work minted under it unsettleable.
+    /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
+    ///      with {InvalidEconomics} for a zero recipient or a share of 100,000 or more.
     /// @param product The product identifier; reverts with {UnknownProduct} if not configured.
     /// @param expectedRevision The fee-terms revision the product must be at.
     /// @param feeRecipient The new network fee recipient; never zero, also at a zero `feeShare`:
@@ -144,13 +148,17 @@ interface IEconomicsResolver is IERC165 {
         uint32 feeShare
     ) external;
     /// @notice Sets a product's royalty rate for new works. PARAMETER_SETTER role (24 hours).
+    /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
+    ///      with {InvalidEconomics} for a rate above 100,000.
     /// @param product The product identifier; reverts with {UnknownProduct} if not configured.
     /// @param expectedRevision The royalty-rate revision the product must be at.
     /// @param royaltyRate The ERC-2981 royalty rate, out of 100,000; at most 100,000.
     function setRoyaltyRate(bytes32 product, uint64 expectedRevision, uint32 royaltyRate) external;
     /// @notice Sets a product's default license for new packages. PARAMETER_SETTER role
     ///         (24 hours). A CC0 license must name the deployment's CC0 text, as
-    ///         `IWorkRecords.openRecord` requires.
+    ///         `IWorkFacts.open` requires.
+    /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
+    ///      with {InvalidLicense} for a license the rules on `next` refuse.
     /// @param product The product identifier; reverts with {UnknownProduct} if not configured.
     /// @param expectedRevision The license revision the product must be at.
     /// @param next The new license: a non-empty SPDX ID of `[A-Za-z0-9.+-]` characters, at most
@@ -159,10 +167,11 @@ interface IEconomicsResolver is IERC165 {
         external;
     /// @notice Sets the 6529 Network Museum for settlements from now on. FUNDS_SETTER role
     ///         (the network, 3 days), compare-and-set on the museum
-    ///         revision. Reverts with {InvalidMuseum} for an address that could never hold the
-    ///         network's works; the runbook also requires an existing account that accepts
-    ///         ERC-721 tokens (a Safe). A work already delivered or pending for the previous
-    ///         museum stays with it.
+    ///         revision. Reverts with {InvalidMuseum} for zero or a contract the fee-recipient
+    ///         rule refuses. No check shows that `next` exists or can move an ERC-721 on: the
+    ///         auction sends works with `transferFrom`, which calls no receiver. A work already
+    ///         delivered or pending for the previous museum stays with it.
+    /// @dev Reverts with {RevisionMismatch} unless the museum is at `expectedRevision`.
     /// @param expectedRevision The museum revision the resolver must be at.
     /// @param next The new museum: nonzero, and not a protocol contract.
     function setMuseum(uint64 expectedRevision, address next) external;

@@ -19,7 +19,7 @@ interface IIndependentStreamMembership {
     /// @param caller The caller.
     error NotNetwork(address caller);
     /// @notice A constructor argument is unusable: a zero directory, a zero artist ID or one
-    ///         over 160 bits, or (editions) a zero partner.
+    ///         over 160 bits, (1/1) a zero record contract, or (editions) a zero partner.
     error InvalidConfig();
 
     /// @notice The permanent directory this token asks for its gate, its modules and accounts.

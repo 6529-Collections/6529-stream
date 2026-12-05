@@ -53,6 +53,12 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
 
     /// @notice Executes a payee's signed release from `authorization.wallet`. Anyone may submit
     ///         it; it works for fixed and artist-resolved payees alike.
+    /// @dev Reverts with `WrongWallet` unless `authorization.wallet` is the wallet of `payees`
+    ///      and `salt`, `NotPayoutAddress` unless `authorization.account` is the payee's current
+    ///      payout address, `SignatureVerifier.SignatureExpired` after the deadline,
+    ///      `SignatureVerifier.InvalidSignature`, `NonceAlreadyUsed`, and as
+    ///      {ISplitWallet.releaseTo} does for the amount and the recipient. A release that
+    ///      reverts leaves its nonce unused.
     /// @param payees The payee list of `authorization.wallet`.
     /// @param salt The salt of `authorization.wallet`.
     /// @param authorization The signed release; its `account` must be the payee's current payout
@@ -68,12 +74,12 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
         bytes calldata signature
     ) external returns (uint256 amount);
 
-    /// @notice Marks payee `index`'s share of `asset` in the wallet for `payees` and `salt`: what it
-    ///         can release now. Anyone may call. If the payee's released total has not reached
-    ///         that level once the unclaimed period has passed, {forfeit} sends the rest of it to
-    ///         the network. Money that
-    ///         arrives after the mark is never part of it. A mark the payee has not yet released
-    ///         past cannot be replaced, so nobody can restart its clock.
+    /// @notice Marks payee `index`'s share of `asset` in the wallet for `payees` and `salt`:
+    ///         what it can release now. Anyone may call. If the payee's released total has not
+    ///         reached that level once the unclaimed period has passed, {forfeit} sends the rest
+    ///         of it to the network. Money that arrives after the mark is never part of it. A
+    ///         mark the payee has not yet released past cannot be replaced, so nobody can
+    ///         restart its clock.
     /// @dev Reverts with `WalletNotDeployed` for a wallet not deployed, `NothingToRelease` when the
     ///      payee has nothing releasable, and {MarkPending} while its earlier mark runs.
     /// @param payees The wallet's payee list.
@@ -82,7 +88,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     /// @param index The payee's index.
     function mark(Payee[] calldata payees, bytes32 salt, address asset, uint256 index) external;
 
-    /// @notice Sends to the network what is still unreleased of payee `index`'s marked share, at
+    /// @notice Sends to the network what is still unreleased of payee `index`'s marked share,
     ///         once the unclaimed period in force (`IDirectory.unclaimedPeriod`, read now) has
     ///         passed since the mark: the marked level minus what the payee has released,
     ///         at most what it can release now. Anyone may call. The amount counts as released

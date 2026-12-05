@@ -90,7 +90,9 @@ interface IRevenueEscrow is IERC165 {
     /// @param replacement The replacement it named, or zero.
     event RecoveryConsentSet(address indexed account, address indexed replacement);
 
-    /// @notice `wallet` is zero or the escrow itself.
+    /// @notice `wallet` is refused: zero or the escrow itself; in {consentToRecovery}, the
+    ///         caller; in {recover} of a network account, that account; in {expire}, the
+    ///         network fee vault.
     error InvalidWallet(address wallet);
     /// @notice An ERC-20 deposit named `address(0)`, which is ETH.
     error InvalidAsset(address asset);
@@ -180,8 +182,8 @@ interface IRevenueEscrow is IERC165 {
 
     /// @notice Moves the part of `wallet`'s credit in `asset` that may expire (every unit of it
     ///         credited at least the unclaimed period in force ago, see `RevenueEscrow`) to the
-    ///         network fee vault (`factory().network()`) as a credit; the rest stays. Anyone may call; anyone may
-    ///         then {flush} it to the vault.
+    ///         network fee vault (`factory().network()`) as a credit; the rest stays. Anyone may
+    ///         call; anyone may then {flush} it to the vault.
     /// @dev Reverts with {CreditNotExpired} when no part may move yet, {NothingOwed} when nothing
     ///      is owed and {InvalidWallet} for the network fee vault itself; the museum vault and
     ///      other network accounts expire into the fee vault like anyone.
@@ -203,6 +205,8 @@ interface IRevenueEscrow is IERC165 {
     function depositERC20(address wallet, address asset, uint256 amount) external;
 
     /// @notice Pays everything owed to `wallet` in `asset` to `wallet`. Anyone may call.
+    /// @dev Reverts with {NothingOwed} when there is no credit, and with {ETHTransferFailed} or
+    ///      a `TokenTransfer` error when the wallet or the token refuses; the credit is kept.
     /// @param wallet The credited account to pay.
     /// @param asset The asset to pay (ETH is `address(0)`).
     /// @return amount The amount paid.
@@ -234,6 +238,8 @@ interface IRevenueEscrow is IERC165 {
     ///      explicitly. Factory wallets must be deployed: a predicted
     ///      address has no configuration and can never consent. A credit the replacement already
     ///      holds is added to, never overwritten.
+    ///      Reverts with {NotEquivalentWallet}, {InvalidWallet} or {RecoveryNotConsented} for a
+    ///      replacement the rules above refuse, and {NothingOwed} when there is no credit.
     /// @param wallet The account whose credit to move.
     /// @param replacement The account to credit instead.
     /// @param asset The asset of the credit (ETH is `address(0)`).
@@ -251,6 +257,8 @@ interface IRevenueEscrow is IERC165 {
     ///      address nothing was credited under takes the credits made under the other; a
     ///      positive rebase makes creditors' growth sweepable, and a negative rebase leaves the
     ///      last flush of that token short. The network does not sweep such tokens.
+    ///      Reverts with {InvalidWallet} for a zero recipient or the escrow, and {NothingToSweep}
+    ///      when the escrow holds no more than it owes.
     /// @param asset The asset to sweep (ETH is `address(0)`).
     /// @param recipient The account to pay; not zero or the escrow.
     /// @return amount The amount swept.

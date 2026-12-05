@@ -22,6 +22,9 @@ library Base64Validator {
     ///      from `abi.encodePacked` or `bytes.concat` is not, and the fill would then overwrite
     ///      the next object. So it saves the last word first and restores it afterwards, and
     ///      nothing else is written. `length` must not exceed `data.length`.
+    /// @param data The bytes to check.
+    /// @param length How many leading bytes of `data` to check.
+    /// @return Whether each of them is in the alphabet; true for a `length` of zero.
     function isAlphabet(bytes memory data, uint256 length) internal pure returns (bool) {
         uint256 bad;
         assembly ("memory-safe") {

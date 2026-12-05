@@ -10,8 +10,9 @@ import { StreamAccessManager } from "./StreamAccessManager.sol";
 ///         `StreamAccessManager(address(this))`, so the manager's code is the 6529 one and its
 ///         only installer is this contract. Deploy it, deploy every target with
 ///         `authority = streamManager()`, then call {configure}. The whole configuration,
-///         including the genesis wiring calls (one-shot binds, admitted minters), lands in one
-///         transaction; it proposes the network and renounces the installer record at the end.
+///         including the genesis wiring calls (`GovernanceConfig.isGenesisSelector`), lands in
+///         one transaction; it proposes the network and renounces the installer record at the
+///         end.
 ///         The network then calls `acceptNetwork` on the manager.
 /// @dev Only `deployer`, a constructor argument, may call {configure}, so a front-runner
 ///      cannot install its own holders. Taking it as an argument rather than `msg.sender`
@@ -45,6 +46,8 @@ contract GovernanceConfigurator {
     /// @notice The configurator still holds its installer record on its manager.
     error ConfiguratorStillAdmin();
 
+    /// @notice Deploys the `StreamAccessManager` this contract configures, as its installer.
+    ///         Reverts with `InvalidDeployer` for a zero `deployer_`.
     /// @param deployer_ The only account that may call {configure}, normally the operator
     ///        broadcasting the genesis deployment.
     constructor(address deployer_) {
@@ -56,6 +59,7 @@ contract GovernanceConfigurator {
     /// @notice Installs `cfg` on {streamManager}, executes the genesis `wiring` as the
     ///         zero-delay installer, proposes `cfg.network`, renounces this contract's installer
     ///         record and emits the epoch's hashes.
+    /// @dev Reverts with `NotDeployer` unless the caller is {deployer}.
     /// @param cfg The network, the brake, the operational holders and the selector map; delays
     ///        come from {Roles}.
     /// @param manifestHash Hash of the signed governance manifest describing `cfg`.

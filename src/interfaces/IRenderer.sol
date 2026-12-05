@@ -30,8 +30,9 @@ import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol
 interface IRenderer is IERC165 {
     /// @notice The inline threshold is zero or above the renderer's `MAX_INLINE_BYTES`.
     error RendererThresholdInvalid(uint256 threshold);
-    /// @notice A read of `target` failed: no code, a revert, too much return data, or a work
-    ///         that was never minted. `selector` names the call.
+    /// @notice A read of `target` failed: no code, a revert, too much return data, a work that
+    ///         was never minted, or a store chunk of another length than the file's layout
+    ///         gives. `selector` names the call.
     error RendererReadFailed(address target, bytes4 selector);
     /// @notice A string from 6529 Stream, a locator or the content store is not well-formed
     ///         UTF-8.
@@ -40,12 +41,19 @@ interface IRenderer is IERC165 {
     ///         error: it renders core-only.)
     error RendererRecordInvalid(address token, uint256 tokenId);
     /// @notice `fullTokenURI` cannot serve the work in full: its record is not open, incomplete
-    ///         or invalid, or the primary file is not on-chain complete, is incomplete, too large,
-    ///         not attested `Base64`, or not stored as `Identity` or `Base64`.
+    ///         or invalid, or the primary file is not on-chain complete, is incomplete, has a
+    ///         chunk linked from more parts than the renderer reads, is too large, is not
+    ///         attested `Base64`, or is not stored as `Identity` or `Base64`; or a JavaScript
+    ///         primary is not stored as `Identity`, is not UTF-8, holds more `<` than the
+    ///         renderer neutralizes, or has a record that declares `dependencies`.
     error RendererNotInlineable(address token, uint256 tokenId);
 
     /// @notice The compact metadata URI (`data:application/json;...`) for `tokenId` of
     ///         `token`, which is 6529 Stream or 6529 Stream Editions.
+    /// @dev Reverts with `RendererReadFailed` when a read it needs fails, `RendererRecordInvalid`
+    ///      when an open record does not list a primary file first, `RendererInvalidUtf8` when
+    ///      a string it prints is not UTF-8, and `BoundedCall.BoundedCallShortfall` when a read
+    ///      ran short of gas (the caller retries with more).
     /// @param token The token contract: 6529 Stream, or 6529 Stream Editions for an edition.
     /// @param tokenId The token ID on `token`; an edition's ID is its master's token ID.
     /// @return `data:application/json;utf8,` followed by the compact JSON metadata.
@@ -54,6 +62,8 @@ interface IRenderer is IERC165 {
     /// @notice The full metadata URI with the media inlined, for a work with a usable record that
     ///         is on-chain complete and whose primary file is at most 1 MiB (cost-weighted).
     ///         Reverts otherwise, including for a work that `tokenURI` shows as core-only.
+    /// @dev Reverts with `RendererNotInlineable` when the work cannot be served in full, and
+    ///      as `tokenURI` does otherwise.
     /// @param token The token contract: 6529 Stream, or 6529 Stream Editions for an edition.
     /// @param tokenId The token ID on `token`; an edition's ID is its master's token ID.
     /// @return `data:application/json;utf8,` followed by the JSON metadata, the primary media

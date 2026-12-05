@@ -56,13 +56,16 @@ interface IGovernedVault {
 
     /// @notice Sets the destination, compare-and-set on its revision.
     /// @dev Governed: the network, 3 days for the fee vault and 7 days for the museum vault
-    ///      (the role map sets each vault's class).
+    ///      (the role map sets each vault's class). Reverts with {RevisionMismatch} or
+    ///      {InvalidDestination}.
     /// @param expectedRevision The revision the change was written against.
     /// @param next The new destination; not zero or the vault.
     function setDestination(uint64 expectedRevision, address next) external;
 
     /// @notice Sends `amount` of ETH (`asset` zero) or of ERC-20 `asset` to the destination;
     ///         `type(uint256).max` sends the whole balance. Anyone may call.
+    /// @dev Reverts with {NothingToForward} for a zero amount, {ETHTransferFailed} when the
+    ///      destination refuses ETH, and a `TokenTransfer` error when an ERC-20 move fails.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param amount The amount, or `type(uint256).max` for everything.
     /// @return sent The amount sent.

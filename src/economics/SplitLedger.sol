@@ -29,8 +29,9 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///         below the number of payees.
 /// @dev Permissionless, unowned and immutable: no governance, no asset allowlist, no
 ///      `delegatecall`; the only way money leaves a wallet other than to its payees is the
-///      unclaimed-share rule ({mark}, {forfeit}), which pays the network. Funds stay in each wallet (never pooled), so a token that blocks one
-///      wallet blocks only that wallet. The ledger stores one word per wallet, its payee hash
+///      unclaimed-share rule ({mark}, {forfeit}), which pays the network. Funds stay in each
+///      wallet (never pooled), so a token that blocks one wallet blocks only that wallet. The
+///      ledger stores one word per wallet, its payee hash
 ///      (`configOf`), and takes the payee list in calldata wherever it needs it, so deploying a
 ///      wallet writes one slot whatever its payee count.
 ///      Every ERC-20 release is checked by exact balance deltas on both sides, so a token that
@@ -40,13 +41,15 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///      royalties in. A recorded high-water mark of each ERC-20's `observed` makes a balance
 ///      that shrinks (a negative rebase) fail closed too. ETH needs none: nothing but a release
 ///      can take ETH out of a wallet, and a release adds what it sends to `totalReleased` first.
-///      Each wallet has its own transient reentrancy lock, held by every state-changing entry
-///      point for that wallet; the views revert while it is held.
+///      Each wallet has its own transient reentrancy lock, held by every release and forfeit
+///      of that wallet; {mark}, {observed} and {releasable} revert while it is held.
 ///      Fixed payees are push: anyone may pay them at their own account. Artist-resolved payees
 ///      are pull-only (only the current payout address, directly or by a signature this ledger
 ///      checks), so nobody can push an accrued balance to a lost key before recovery.
-///      Every external call forwards all available gas and any failure reverts the release, so
-///      no gas shortfall can produce a partial or success-shaped result.
+///      Every external call forwards all available gas. A payment the payee's recipient or
+///      token refuses reverts the release, a refused payment of the network's share leaves that
+///      share due, and a gas shortfall reverts in both cases, so no shortfall can produce a
+///      partial or success-shaped result.
 ///      The network: every release also pays the network fee vault ({network}) its
 ///      share of the same asset when the vault is a payee of the wallet, and a payee's share that
 ///      someone marked and that is still unreleased once the unclaimed period has passed goes to
@@ -95,6 +98,8 @@ contract SplitLedger is ISplitLedger, EIP712 {
     mapping(address wallet => mapping(address asset => mapping(uint256 index => Mark))) private
         _marks;
 
+    /// @notice Fixes the payout resolver, the network fee vault and the wallets' init code hash.
+    /// @dev Reverts with `Dependency.InvalidDependency` for a resolver or vault it refuses.
     /// @param resolver_ The artist payout resolver (the `StreamDirectory6529`), which also answers
     ///        the unclaimed period (`IDirectory.unclaimedPeriod`). It must have code and not be an
     ///        EIP-7702 delegated account.

@@ -32,8 +32,14 @@ library RevenuePayment {
 
     /// @notice Pays `amount` wei to `wallet`, forwarding exactly `gasLimit` gas, or credits the
     ///         escrow if the wallet refuses.
-    /// @dev Reverts unless the wallet gets its full `gasLimit`, so a caller cannot force the
-    ///      escrow route by starving the call.
+    /// @dev Reverts with {PaymentInsufficientGas} unless the wallet gets its full `gasLimit`,
+    ///      so a caller cannot force the escrow route by starving the call, and with
+    ///      `IRevenueEscrow.InvalidWallet` for a zero wallet or the escrow. A zero `amount` makes
+    ///      no call.
+    /// @param escrow The revenue escrow credited when the wallet refuses.
+    /// @param wallet The account to pay.
+    /// @param amount The amount, in wei.
+    /// @param gasLimit The gas forwarded to the wallet.
     /// @return escrowed Whether the payment went to the escrow.
     function payETH(IRevenueEscrow escrow, address wallet, uint256 amount, uint256 gasLimit)
         internal

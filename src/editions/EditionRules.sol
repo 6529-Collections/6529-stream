@@ -30,6 +30,8 @@ library EditionRules {
 
     /// @notice Whether edition terms are valid: a nonzero sale kind and at most
     ///         `MAX_PARAMS_BYTES` of params. Any `maxCount` (zero means no cap) and any currency.
+    /// @param t The edition terms of an item.
+    /// @return Whether the terms are valid.
     function isValid(EditionTerms calldata t) internal pure returns (bool) {
         return t.saleKind != 0 && t.params.length <= MAX_PARAMS_BYTES;
     }
