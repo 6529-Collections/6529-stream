@@ -1,24 +1,26 @@
 # Reading a work
 
-This page is for marketplaces, wallets, indexers and front ends that show 6529 Stream works
-and the editions of 6529 Stream Editions. It shows how to fetch a token's metadata, how to
-decode it, what every field means, where the media is, how to read dispute status, royalties
-and licenses, and when to refresh a cache. The rules behind each answer are in the spec page
-[Rendering and tokenURI](../spec/rendering-and-tokenuri.md), cited here by rule ID; this page is
-the practical view. Contract addresses are in [Addresses](addresses.md); ABIs and ERC-165
-interface IDs are in [ABIs and interface IDs](abis-and-interface-ids.md).
+A 6529 Stream work or a 6529 Stream Editions edition answers `tokenURI` or `uri` with its whole
+metadata as on-chain JSON. A marketplace, wallet, indexer or front end fetches that JSON,
+decodes it, finds the media, and refreshes it
+[when the token signals a change](#when-to-refresh).
 
 > Pre-audit. See the [project status](../../README.md#status).
 
-## Quick reference
+An ID such as RND-9 names a rule of the specification and links to the page that states it. The
+RND rules are in [Rendering and tokenURI](../spec/rendering-and-tokenuri.md). In the commands,
+`$STREAM` and `$EDITIONS` are the addresses of `Stream6529` and `StreamEditions6529`
+([Addresses](addresses.md)), and `$RPC_URL` is your node's endpoint.
+
+## The call for each job
 
 | You want | Call | Contract |
 | --- | --- | --- |
-| A work's metadata | `tokenURI(tokenId)` | 6529 Stream (ERC-721) |
-| An edition's metadata | `uri(id)` | 6529 Stream Editions (ERC-1155) |
-| The metadata with all media inlined (up to 1 MiB) | `fullTokenURI(tokenContract, id)` | the renderer that `Stream6529.rendererOf(id)` names |
+| A work's metadata | `tokenURI(tokenId)` | 6529 Stream (`Stream6529`, ERC-721) |
+| An edition's metadata | `uri(id)` | 6529 Stream Editions (`StreamEditions6529`, ERC-1155) |
+| The metadata with the primary media inlined (up to 1 MiB) | `fullTokenURI(tokenContract, id)` | the renderer that `Stream6529.rendererOf(id)` names |
 | A work's facts (artist, collection, serial, kind, seed, outcome, royalty) | `workOf(tokenId)` | 6529 Stream |
-| A work's record, media, license, finalize state and pinned renderer | `factsOf(stream, tokenId)` | WorkFacts |
+| A work's record, media, license, finalize state and pinned renderer | `factsOf(stream, tokenId)` | WorkFacts (`StreamWorkFacts6529`) |
 | Which renderer serves a token | `rendererOf(tokenId)` | 6529 Stream |
 | Royalties | `royaltyInfo(id, salePrice)` | 6529 Stream or 6529 Stream Editions (ERC-2981) |
 | The dispute status | `latestDisputeOutcome(stream, tokenId)` | StatementLog |
@@ -44,8 +46,8 @@ const uri = await client.readContract({
 });
 ```
 
-A burned or unminted token reverts with `UnknownWork(tokenId)`. Token IDs are one global
-sequence from 1; a burn leaves a gap.
+A burned or unminted token reverts with OpenZeppelin's `ERC721NonexistentToken(tokenId)`. Token
+IDs are one global sequence from 1, and a burn leaves a gap.
 
 ### 6529 Stream Editions: `uri`
 
@@ -56,53 +58,65 @@ cast call "$EDITIONS" "uri(uint256)(string)" 42 --rpc-url "$RPC_URL"
 - The edition ID is the master's Stream token ID, so edition 42 is the edition of Stream
   work 42.
 - `uri(id)` returns that ID's metadata already resolved. It is not an ERC-1155 `{id}`
-  template, and Editions emits no ERC-1155 `URI` event; it uses ERC-4906 instead.
+  template. Editions emits no ERC-1155 `URI` event and signals a change with ERC-4906.
 - An ID with no edition reverts with `UnknownEdition(id)`.
 
 ### The full inline version: `fullTokenURI`
 
-`tokenURI` inlines media only up to the inline threshold (256 KiB of attested base64 text,
-32 KiB of raw bytes: `Renderer.DEFAULT_INLINE_THRESHOLD`). For more, call `fullTokenURI` on
-the token's renderer. It is not a function of Stream or Editions:
+`tokenURI` inlines a primary file only up to the renderer's `inlineThreshold()`. The v1 renderer
+is deployed with `DEFAULT_INLINE_THRESHOLD`: 256 KiB of attested base64 text, or 32 KiB of raw
+bytes. For more, call `fullTokenURI`. Stream
+and Editions do not have that function, so call it on the token's renderer:
 
 ```sh
 RENDERER=$(cast call "$STREAM" "rendererOf(uint256)(address)" 12 --rpc-url "$RPC_URL")
 cast call "$RENDERER" "fullTokenURI(address,uint256)(string)" "$STREAM" 12 --rpc-url "$RPC_URL"
-# an edition: same renderer (rendererOf the edition ID), token = the Editions address
-cast call "$RENDERER" "fullTokenURI(address,uint256)(string)" "$EDITIONS" 42 --rpc-url "$RPC_URL"
+# an edition: ask Stream for the renderer of the edition ID, and pass the Editions address as the token
+EDITION_RENDERER=$(cast call "$STREAM" "rendererOf(uint256)(address)" 42 --rpc-url "$RPC_URL")
+cast call "$EDITION_RENDERER" "fullTokenURI(address,uint256)(string)" "$EDITIONS" 42 --rpc-url "$RPC_URL"
 ```
 
 - It inlines a primary file of up to 1 MiB of attested base64 text, or 128 KiB of raw bytes.
-- It reverts with `RendererNotInlineable(token, id)` instead of falling back to a locator
-  ([RND-21][rnd]): for a work without a usable record, and for media that is not on-chain
-  complete, too large, compressed, unattested base64, or a script it cannot wrap. Catch the
-  revert and use `tokenURI`.
-- It has no 8M gas promise. 1 MiB costs about 30M gas
-  ([fullTokenURI](../spec/rendering-and-tokenuri.md#fulltokenuri)). Use `eth_call` against a node
-  whose call gas cap allows it (geth's and reth's default is 50M, per the
-  [uploader](../../tools/content/README.md#glamsterdam)).
+- It never falls back to a locator ([RND-21][rnd]). It reverts with
+  `RendererNotInlineable(token, id)` when the record is not open, incomplete or invalid. It
+  reverts the same way when the primary file is not on-chain complete, is too large, is
+  base64 that is not attested, or is stored with gzip. Catch the revert and use `tokenURI`.
+- `tokenURI` and `uri` cost at most 8M Prague gas ([RND-26][rnd]). That bound does not cover
+  `fullTokenURI`: inlining 1 MiB of base64 costs about 30M gas, which `test_FullForm_1MiB` in
+  `RendererGas.t.sol` measures with Foundry
+  ([fullTokenURI](../spec/rendering-and-tokenuri.md#fulltokenuri)). Use `eth_call` against a
+  node whose call gas cap allows that. The default cap of geth and reth is 50M gas
+  ([the uploader's README](../../tools/content/README.md#glamsterdam)).
 
 ### Supply enough gas
 
-The renderer compiles no gas figure: every read forwards all the gas it may, with a cap only on
-the size of the answer ([RND-6][rnd]). A finalized work pins its renderer, possibly for good, so a future repricing
-makes `tokenURI` cost more, never fail or change. A read that fails having left at most 1/8 of
-the gas it held reverts the whole call with `BoundedCallShortfall(target)`: your call ran short,
-or a dependency burns everything it is given. A typical `tokenURI` uses about 0.3M gas
-([flows.md](../../deployments/11155111/flows.md), section 4); the worst case the protocol allows
-uses about 7.8M (the budget proof in
-`TokenUriBudget.t.sol`).
+The renderer has no gas figure compiled in. Every read forwards all the gas it can, with a cap
+only on the size of the answer ([RND-6][rnd]). A finalized work pins its renderer, and a
+locked pin never changes. With no gas figure in the renderer, a later repricing of the EVM
+changes what `tokenURI` costs. Supply the new cost and the call returns the same metadata.
+
+When a read fails and at most 1/8 of the gas it held is left, the whole call reverts with
+`BoundedCallShortfall(target)`. Your call supplied too little gas, or `target` burns all the
+gas it is given.
+
+The Sepolia runs of 11 October 2026 give measured figures, on two instances of an earlier
+design ([flows.md](../../deployments/11155111/flows.md), section 4). There a `tokenURI` that
+inlined 1,024 to 24,572 bytes of base64 used 0.31M to 0.39M gas. The worst case the protocol
+allows uses 7,695,805 gas of the 8M bound. That is the worst figure of the budget proof in
+`test/integration/TokenUriBudget.t.sol`, measured with Foundry under Prague rules.
+The [decision record on gas budgets under Glamsterdam](../adr/0004-gas-budgets-under-glamsterdam.md)
+records it.
 
 - Leave `gas` unset in `eth_call` (nodes then use their call gas cap), or set at least
   10,000,000 for `tokenURI` and `uri`, and 40,000,000 for `fullTokenURI`.
-- A `BoundedCallShortfall` revert means "retry with more gas". It never comes back as partial or
-  empty metadata.
-- `eth_estimateGas` returns more than the gas used, by design; it measured about 1.0M for an
-  inlined `tokenURI` on Sepolia ([flows.md](../../deployments/11155111/flows.md)).
+- On a `BoundedCallShortfall` revert, retry with more gas. A read that runs short of gas
+  reverts, and never returns partial or empty metadata ([RND-7][rnd]).
+- `eth_estimateGas` returns more than the call uses. In the same Sepolia runs it returned
+  about 1.0M for an inlined `tokenURI` that used about 0.3M.
 
 ## Decoding the URI
 
-The result is a `data:` URI, not a link:
+The result is a `data:` URI that holds the JSON itself:
 
 ```text
 data:application/json;utf8,{"name":"Study %234","description":"Ink on paper, scanned at 600 dpi.","image":"data:image/png;base64,iVBORw0KGgo...
@@ -110,9 +124,9 @@ data:application/json;utf8,{"name":"Study %234","description":"Ink on paper, sca
 
 - The prefix is always `data:application/json;utf8,`.
 - The body is compact JSON in UTF-8, **not base64**.
-- Exactly two characters are percent-escaped: `%` as `%25` and `#` as `%23` (a `#` would end a
-  `data:` URI, a stray `%` would break it). Nothing else is escaped, so quotes, braces, spaces
-  and non-ASCII text appear as they are.
+- Exactly two characters are percent-escaped: `%` as `%25` and `#` as `%23`. A bare `#` would
+  end a `data:` URI, and a stray `%` would break it. Nothing else is escaped, so quotes,
+  braces, spaces and non-ASCII text appear as they are.
 
 Decode in one pass, so `%2523` (a literal `%23` in the text) comes back as `%23`:
 
@@ -145,8 +159,8 @@ because no other `%` occurs.
 
 ## What the JSON looks like
 
-The examples below are pretty-printed; the real output is one line, members in the order shown.
-Long values are cut with `…`.
+The real output is one line, with its members in the order these examples show. The works in
+the examples are made up. The examples are pretty-printed, and `…` cuts a long value.
 
 ### A work with its record and inline media
 
@@ -183,8 +197,9 @@ RFC 8785 canonical form, as the tooling does) is:
 }
 ```
 
-- `name` and `description` come from the record; `name` keeps its `#` (it was `%23` in the URI).
-- The first six attributes are the renderer's own; the last two are the record's, copied as the
+- `name` and `description` come from the record. `name` keeps its `#`, which was `%23` in the
+  URI.
+- The first six attributes are the renderer's own. The last two are the record's, copied as the
   record wrote them, member order included ([RND-14][rnd]).
 - `license_text_file` is the content-store file of the CC0 legal code the deployment pinned. The
   file ID depends only on the bytes, so it is the same on every deployment that uploads the committed
@@ -208,15 +223,18 @@ Work 40 is serial 12 of "Spring", a VRF-seeded work whose record nobody has open
 }
 ```
 
-- `record_status` is the signal ([RND-9][rnd]): `not_open` (nobody has called
-  `StreamWorkFacts6529.open`), `incomplete` (the record file is not fully uploaded) or `invalid`
-  (the record breaks a rule). There is no media, no license and no `content_hash` in this form.
+- `record_status` marks core-only metadata ([RND-9][rnd]). It is `not_open` when nobody has called
+  `StreamWorkFacts6529.open`, `incomplete` when the record file is not fully uploaded, and
+  `invalid` when the record breaks a rule. This form carries no media, license or
+  `content_hash`.
 - The name is the collection and the serial, not the token ID.
-- `Artist ID` is the lead artist ID as lowercase hex, with leading zero bytes dropped. For most
-  artists it is their first root address, but it is an ID, not a wallet to pay.
-- `Seed` appears here only for a VRF work. An artist-chosen seed appears once the record opens.
-- Anyone can open a record (`StreamWorkFacts6529.open` is permissionless), so this state is usually
-  short.
+- `Artist ID` is the lead artist ID as lowercase hex, with leading zero bytes dropped. It is
+  the address the artist first registered with, as a number. Treat it as an ID and never pay
+  it as a wallet.
+- `Seed` appears from mint for every seeded work, because the token stores the seed at mint.
+- Anyone can call `StreamWorkFacts6529.open`. `SaleStarter` calls it in the transaction that
+  starts the sale, so a work whose sale `SaleStarter` starts stops being `not_open` in that
+  transaction. A sale started directly on the auction can leave the record to a later call.
 
 ### An edition
 
@@ -253,8 +271,15 @@ a video over the threshold with an Arweave copy, and the master lists a small PN
 
 ### A generative script
 
-A JavaScript primary (`text/javascript`, at most 8 KiB) is served in `animation_url` as an HTML
-page, `data:text/html;base64,…`, while `content_type` stays `text/javascript` and
+The renderer serves a JavaScript primary (`text/javascript` or `application/javascript`) in
+`animation_url` as an HTML page, `data:text/html;base64,…`, when all of these hold:
+
+- the work is on-chain complete;
+- the script is stored as raw bytes and is at most 8,192 bytes of valid UTF-8;
+- the script holds at most 1,024 `<` characters;
+- the record declares no `dependencies`.
+
+It serves any other script by locator. `content_type` stays the script's own MIME type, and
 `content_hash` is the hash of the script itself. The page runs this in a script of its own,
 before the artist's script:
 
@@ -262,9 +287,9 @@ before the artist's script:
 window.stream={v:1,tokenId:42,seed:"0x…"};
 ```
 
-`seed` is `0x` and 64 hex digits, or `null` for an unseeded work. This object is a stable
-interface: version 1 never changes meaning, and a change would need a new `v`. Show the page in a
-sandboxed iframe, as you would any HTML artwork.
+`seed` is `0x` and 64 hex digits, or `null` for an unseeded work. The object is an interface
+artists' scripts rely on: version 1 never changes meaning, and a change would need a new `v`.
+Show the page in a sandboxed iframe, as you would any HTML artwork.
 
 ## Field reference
 
@@ -274,9 +299,9 @@ sandboxed iframe, as you would any HTML artwork.
 | --- | --- | --- | --- |
 | `name` | always | always | The record's title; core-only: `<collection> #<serial>` |
 | `description` | always | always | The record's description (`""` if it has none); core-only: `The work record is not available.` |
-| `image` | optional | never | A still image: the primary if it is an image, else the preview |
+| `image` | optional | never | A still image. For an image primary: the primary if it is inlined, else the preview if the work has one, else the primary's locator. For any other primary: the preview, if the work has one |
 | `animation_url` | optional | never | The primary when it is not an image (HTML, video, audio, a script page) |
-| `media_url` | optional | never | The primary's preferred off-chain copy, whenever the primary is not inlined |
+| `media_url` | optional | never | The primary's preferred off-chain copy, when the primary is not inlined and has one |
 | `content_type` | always | never | The primary file's MIME type |
 | `content_hash` | always | never | SHA-256 of the decoded primary media, `0x` and 64 hex digits |
 | `license` | always | never | SPDX identifier in its original case (`CC0-1.0`), or a `LicenseRef-…` |
@@ -287,8 +312,8 @@ sandboxed iframe, as you would any HTML artwork.
 
 ### Traits the renderer writes
 
-These come first in `attributes`, in this order. The renderer vouches for them: a record may not
-use these names, in any case or spacing ([RND-13][rnd]).
+These come first in `attributes`, in this order. Only the renderer writes these names. It
+refuses a record that uses one of them, in any case or spacing ([RND-13][rnd]).
 
 | Trait | When | Value |
 | --- | --- | --- |
@@ -300,15 +325,15 @@ use these names, in any case or spacing ([RND-13][rnd]).
 | `Collection` | always for a Stream work or edition | string |
 | `Serial` | always for a Stream work or edition | number, the serial within the collection |
 | `Edition of` | editions | number, the master's token ID |
-| `Seed` | seeded works, once the seed is readable | string, `0x` and 64 hex digits |
+| `Seed` | seeded works, from mint | string, `0x` and 64 hex digits |
 | `Dispute statement` | when a dispute outcome is recorded | string, the statement's entry hash |
 
 ### The record's own attributes
 
 After the renderer's traits come the record's `attributes`, copied as the artist wrote them:
 at most 32, each with a string `trait_type` and a string or number `value`, and optionally
-`display_type` and `max_value` ([RND-12][rnd]). They are the artist's, not the protocol's: show
-them as the work's traits, and do not treat one as a fact the chain checked.
+`display_type` and `max_value` ([RND-12][rnd]). They are the artist's statements. Show them as
+the work's traits, and do not treat one as a fact the chain checked.
 
 Record text (names, descriptions, artists, attribute values) can hold any UTF-8, including `<`
 and markup. Escape it before you put it in HTML.
@@ -317,42 +342,55 @@ and markup. Escape it before you put it in HTML.
 
 ### Inline media
 
-An inline value is a `data:<mime>;base64,…` URI you can use directly. The primary is inlined
-only when the work is on-chain complete (every media file stored in the content store and
-`markOnChainComplete` called), the file is under the threshold, and it is stored as attested base64
-text or as raw bytes small enough to encode ([RND-17][rnd], [RND-18][rnd]). A preview image
-is inlined as soon as the preview file itself is stored (and, if it is base64 text, attested),
-before the work is on-chain complete, when its cost-weighted size is at most 16,384
-(`Limits.MAX_PREVIEW_BYTES`: 16,384 attested base64 characters, or 2,048 raw bytes, which weigh
-eight each); a larger preview is served by locator. The base64 payload of an inlined primary decodes to bytes whose SHA-256 is
-`content_hash` (except a script page, which wraps the script).
+An inline value is a `data:<mime>;base64,…` URI you can use directly.
+
+The renderer inlines the primary only when all three of these hold ([RND-17][rnd],
+[RND-18][rnd]):
+
+- the work is on-chain complete: every media file is stored in the content store and
+  `markOnChainComplete` was called;
+- the file is complete in the store, and its cost-weighted size is at most the threshold: a
+  base64 character counts once and a raw byte eight times;
+- the file is stored as attested base64 text or as raw bytes.
+
+The base64 payload of an inlined primary decodes to bytes whose SHA-256 is `content_hash`. A
+script page is the exception, because it wraps the script.
+
+The renderer inlines a preview image as soon as the preview file itself is stored and, if it is
+base64 text, attested. The work need not be on-chain complete. The preview's cost-weighted size
+must be at most 16,384 (`Limits.MAX_PREVIEW_BYTES`): 16,384 attested base64 characters, or
+2,048 raw bytes, which weigh eight each. A larger preview is served by locator.
 
 ### Locators
 
 When the primary is not inlined, `media_url` is its preferred copy, and `image` or
-`animation_url` points at the same copy (or at the preview, for an image work). The copy comes
-from the delivery module the token's RECORDS module names (`WorkDelivery`,
-replaceable) and serves its answer only when it is well-formed ([WS-40][ws]); the locator's kind
-is an open `uint8`, so a later delivery contract may add kinds the renderer serves as they are.
-Today's locators are bare content addresses ([WS-18][ws]):
+`animation_url` points at the same copy (or at the preview, for an image work).
+
+The copy comes from the delivery module the token's RECORDS module names, `WorkDelivery`, which
+is replaceable. The renderer passes on the module's answer only when it is well-formed
+([WS-40][ws]). The locator's kind is an open `uint8`, so a later delivery contract can add
+kinds, and the renderer passes those on unchanged. `WorkDelivery` accepts two kinds, both bare
+content addresses ([WS-18][ws]):
 
 - `ar://` and a 43-character Arweave transaction ID;
 - `ipfs://` and a base32 CIDv1 (`bafkrei…` or `bafybei…`, 66 characters in all).
 
-Resolve them through a gateway you trust. For the primary, check that the SHA-256 of the decoded
-media equals `content_hash`; a copy of a compressed or base64-encoded file holds the encoded
-stream, which you decode first. The uploader and verifier in
-[`tools/content/`](../../tools/content/README.md) compute file IDs and check bytes.
+Fetch a locator through any gateway, then check the bytes: for the primary, the SHA-256 of the
+decoded media must equal `content_hash`. A copy of a compressed or base64-encoded file holds
+the encoded stream, which you decode first. The uploader and verifier in
+[`tools/content/`](../../tools/content/README.md) compute file IDs and check bytes. A match
+shows that the gateway returned the bytes the package committed to. It trusts the RPC endpoint
+that gave you `content_hash`.
 
-The STORAGE_OPERATOR role chooses which registered copy is preferred ([WS-21][ws],
-[WS-22][ws]) and can switch it at any time; each switch emits ERC-4906. Re-read the metadata on those events rather than storing a
-locator for good.
+The `STORAGE_OPERATOR` role chooses which registered copy is preferred ([WS-21][ws],
+[WS-22][ws]) and can switch it at any time. Each switch emits an ERC-4906 event, so re-read the
+metadata on those events and do not store a locator for good.
 
 ### No media member
 
 A work can have no `image`, `animation_url` or `media_url` for its primary. That happens when
 the primary is over the threshold and has no Arweave or IPFS copy, or when its preferred copy
-is the on-chain one (which has no URL). Then:
+is the on-chain one, which has no URL. Then:
 
 - call `fullTokenURI` (up to 1 MiB), or
 - read the file from the content store by its file ID, from
@@ -364,65 +402,71 @@ When a dispute outcome is recorded about a work, the metadata carries a `Dispute
 trait:
 
 ```json
-{"trait_type": "Dispute statement", "value": "0x1a17a88be4fc267d71fcd3d6004cbe8e15256602f4f76fe1a744ba68bbedf795"}
+{"trait_type": "Dispute statement", "value": "0x7b0e…"}
 ```
 
-The value is an entry hash in the statement log, not the outcome itself. To read the outcome:
+The value is the hash of an entry in the statement log. To read the outcome that entry
+records:
 
-1. Get the log's address from the renderer: `Renderer.statementLog()`.
-2. `latestDisputeOutcome(stream, tokenId)` returns the same entry hash: the latest
-   `DISPUTE_OUTCOME` about the token, or, if the token has none, the latest about the package
-   item it was minted from (subject `(address(0), uint256(itemHash))`, with `itemHash` from
-   `Stream6529.itemHashOf(tokenId)`).
-3. `disputeOutcomeOf(stream, tokenId)` returns the token's own latest outcome only (no item
-   fallback) and its position in the token's chain.
-4. Find the `StatementAppended` event whose `entryHash` matches. Filter by `subjectKey`
+1. Read the log's address from the renderer: `Renderer.statementLog()`.
+2. Call `latestDisputeOutcome(stream, tokenId)`. It returns the same entry hash: the latest
+   `DISPUTE_OUTCOME` about the token. If the token has none, it returns the latest about the
+   package item the token was minted from. That subject is `(address(0), uint256(itemHash))`,
+   with `itemHash` from `Stream6529.itemHashOf(tokenId)`.
+3. Find the `StatementAppended` event whose `entryHash` matches. Filter by `subjectKey`
    (`keccak256(abi.encode(token, id))`, also the log's public `subjectKey(token, id)`) and by
    `kind` = `keccak256("DISPUTE_OUTCOME")`. The event's `statement` holds the content hash and
    a `uri` or a content-store `fileId` for the outcome document.
+
+`disputeOutcomeOf(stream, tokenId)` returns the token's own latest outcome only, with no item
+fallback, and its position in the token's chain.
 
 The latest outcome replaces earlier ones in this answer ([DSP-12][dsp], [RND-23][rnd]), so each
 outcome document restates the earlier disputes it keeps in force. For an edition, query the
 master: `(stream, editionId)`. The log refuses an outcome about an ERC-1155 subject, so none is
 ever recorded against the edition itself ([DSP-11][dsp]).
 
-## Declarations, statements and the fact sheet
+## Declarations and conventions
 
 Beyond the metadata, a work can carry promises and records that no contract checks. They are
 conventions, specified with their JSON Schemas in
 [Declarations and conventions](../spec/declarations-and-conventions.md); show them as claims, with
 who made them.
 
-- **The declarations document.** One AUXILIARY media file of MIME type
-  `application/vnd.6529-stream.declarations+json`, fixed from approval: read
-  `StreamWorkFacts6529.factsOf(stream, tokenId).media`, then `ContentStore.fileInfo(fileId)` for
-  each AUXILIARY entry, then `ContentStore.read`, or fetch a locator's copy and check its SHA-256
-  against the media entry ([DCL-3][dcl]). It holds the conservation floor, named custodians of a
-  physical twin, citations at birth, and a living-work note. A living work changes with no ERC-4906
-  event ([DCL-9][dcl]).
-- **Convention statements.** Index `StatementAppended` for the work's subject and read each kind
-  only under the role the [kind registry](../spec/disputes-and-statements.md#statement-kind-registry)
-  names: a content-change proposal (ARTIST) and acceptance (OWNER), which change what you may
-  display but never `tokenURI` ([DCL-12][dcl]); catalogue entries and citations (ARTIST); custody
-  attestations, whose custodian signature you verify ([DCL-20][dcl]). Validate every document as
-  [DCL-2][dcl] lists before you show it, and refresh on `StatementAppended`: these entries emit no
-  ERC-4906 event.
-- **Proving control at a venue.** A gallery or app checks that a visitor controls the holding
-  wallet with an off-chain EIP-712 challenge, no transaction, including a cold wallet through a
-  consolidated one ([DCL-24, DCL-25][dcl]).
-- **The fact sheet.** Generated from the reads in [DCL-26][dcl] at one block: what is recorded
-  about the work, and who can change what after what delay ([DCL-27][dcl]). It states facts
-  only.
+- The declarations document is one AUXILIARY media file of MIME type
+  `application/vnd.6529-stream.declarations+json`, fixed from approval ([DCL-3][dcl]). To find
+  it, read `StreamWorkFacts6529.factsOf(stream, tokenId).media` and call
+  `ContentStore.fileInfo(fileId)` for each AUXILIARY entry. Then read the file with
+  `ContentStore.read`, or fetch a locator's copy and check its SHA-256 against the media entry.
+  The document holds the conservation floor, named custodians of a physical twin, citations at
+  birth, and a living-work note. A living work changes with no ERC-4906 event ([DCL-9][dcl]).
+- Convention statements are entries in the statement log. Index `StatementAppended` for the
+  work's subject, and read each kind only under the role the
+  [kind registry](../spec/disputes-and-statements.md#statement-kind-registry) names:
+  - a content-change proposal (ARTIST) and its acceptance (OWNER), which change what you are
+    allowed to display but never `tokenURI` ([DCL-12][dcl]);
+  - catalogue entries and citations (ARTIST);
+  - custody attestations, whose custodian signature you verify ([DCL-20][dcl]).
+
+  Validate every document as [DCL-2][dcl] lists before you show it. Refresh on
+  `StatementAppended`, because these entries emit no ERC-4906 event.
+- Proving control at a venue takes an off-chain EIP-712 challenge and no transaction. A
+  gallery or app checks with it that a visitor controls the holding wallet. A cold wallet can
+  answer through a wallet consolidated with it ([DCL-24, DCL-25][dcl]).
+- Anyone can generate the fact sheet from the reads in [DCL-26][dcl], all made at one block.
+  The sheet says what is recorded about the work, and who can change what after what delay
+  ([DCL-27][dcl]). [`tools/conventions/`](../../tools/conventions/README.md) holds a reference
+  implementation.
 
 ## Other reads
 
 | Read | Contract | Returns | Notes |
 | --- | --- | --- | --- |
-| `royaltyInfo(tokenId, salePrice)` | Stream, Editions | receiver, amount | ERC-2981; two storage reads, no other contract asked. Rate out of 100,000. The TERMS module may change an unlocked rate (with every party's consent and the network) or lower the network's share. |
+| `royaltyInfo(tokenId, salePrice)` | Stream, Editions | receiver, amount | ERC-2981. It reads the token's own storage and asks no other contract. The rate is out of 100,000. |
 | `workOf(tokenId)` | Stream | `Work`: item hash, artist ID, collection, serial, kind, seed policy, outcome, royalty receiver, rate, lock, seed | Kind and seed policy are open `uint8`s. |
 | `itemHashOf(tokenId)` | Stream | the item hash | |
 | `collectionOf(collectionId)` | Stream | name, metadata hash, works minted | |
-| `tokenOfContent(contentHash)` | Stream | the token minted from that content (it may be burned) | |
+| `tokenOfContent(contentHash)` | Stream | the token last minted from that content, or zero | The token can since have been burned. |
 | `factsOf(token, tokenId)` | WorkFacts | `Facts`: record file, license text file, pinned renderer, opened, finalized, on-chain complete, locks, license ID, media | Empty until the record opens. |
 | `editionOf(editionId)` | Editions | minter, maximum, minted, sealed, royalty | |
 | `preferredLocator(token, tokenId, fileId)`, `locators(...)` | the delivery module (`IWorkRules(stream.moduleOf("RECORDS")).delivery()`) | the served copy and every registered copy | Replaceable. |
@@ -430,7 +474,10 @@ who made them.
 | `moduleOf(slot)`, `isMinter(account)`, `moduleDelay()`, `rescueDelay()` | Stream | the current modules, minters and settings | |
 | `contractURI()`, `owner()` | Stream, Editions | ERC-7572 metadata; the marketplace owner (no on-chain powers) | |
 
-Both tokens report ERC-4906 (`0x49064906`) and ERC-2981 through ERC-165.
+An unlocked royalty rate changes only through the RECORDS module, which checks every party's
+consent and the network's call. The TERMS module then writes the new rate to the work and its
+edition. The network alone lowers its share of a work's royalties, and never raises it. Both tokens report ERC-4906
+(`0x49064906`) and ERC-2981 through ERC-165.
 
 ## When to refresh
 
@@ -439,45 +486,66 @@ Both tokens report ERC-4906 (`0x49064906`) and ERC-2981 through ERC-165.
 | Event | Contract | Refresh |
 | --- | --- | --- |
 | `MetadataUpdate(tokenId)` | Stream | that work |
-| `BatchMetadataUpdate(1, totalMinted)` | Stream | every work (a new RENDERER module, or a global or collection storage preference) |
-| `MetadataUpdate(editionId)` | Editions | that edition |
-| `BatchMetadataUpdate(0, type(uint256).max)` | Editions | every edition |
+| `BatchMetadataUpdate(1, totalMinted)` | Stream | every work (a global or collection storage preference changed) |
+| `MetadataUpdate(editionId)` | Editions | that edition, if the ID has one |
+| `BatchMetadataUpdate(1, totalMinted)` | Editions | every edition; `totalMinted` is Stream's count |
 
-Stream emits `MetadataUpdate` when a record opens, changes or is finalized, when a work becomes
-on-chain complete, when a locator is added or a file preference set, after a relicense, a
-royalty change or a renderer repin. Editions emits the same for its editions ([RND-27][rnd]). Every source is listed under
-[ERC-4906 refresh triggers](events-and-indexing.md#erc-4906-refresh-triggers).
+Stream emits `MetadataUpdate` for a work when:
 
-Three changes reach `tokenURI` without an ERC-4906 event, because the contract that changes does
-not know which works use the file:
+- its record opens;
+- it becomes on-chain complete;
+- its record is replaced or finalized;
+- it is relicensed or its renderer is repinned;
+- a file's store is set, a locator is added or a file preference is set.
+
+`StreamWorkFacts6529` emits the first two on Stream only. The RECORDS module emits the rest on
+Stream and, when the token has an Editions contract, on Editions with the same ID
+([RND-27][rnd]). It does not check that the ID has an edition. So
+Editions emits nothing when its master's record opens or its master becomes on-chain
+complete, although both change what `uri` returns. Watch the master's `MetadataUpdate` on
+Stream and refresh the edition with it.
+
+A royalty change emits no ERC-4906 event, and the royalty is not part of the JSON. Its signals
+are `RoyaltySet` on the token and `FeeShareLowered` on the TERMS module.
+
+These changes reach `tokenURI` without an ERC-4906 event. For the first
+two, the content store does not know which works use the file.
 
 | Change | Signal to watch | Refresh |
 | --- | --- | --- |
-| A record file or a preview image becomes complete in the store | `ContentStore.ManifestRegistered` or `ChunkWritten`, or poll `ContentStore.isComplete(fileId)` | works whose `record_status` is `incomplete` (the file ID is `WorkRecords.record(tokenId).recordFileId`), or whose preview was a locator |
+| A record file or a preview image becomes complete in the store | `ContentStore.ManifestRegistered` or `ChunkWritten`, or poll `ContentStore.isComplete(fileId)` | works whose `record_status` is `incomplete` (the file ID is `StreamWorkFacts6529.factsOf(stream, tokenId).recordFileId`), or whose preview was a locator |
 | A base64 file is attested | `ContentStore.Base64Attested(fileId)` | works listing that file (`StreamWorkFacts6529.factsOf`) |
 | A dispute outcome is recorded | `StatementLog.StatementAppended` with kind `DISPUTE_OUTCOME` | the work in the subject, or every work minted from the item in the subject; and its edition |
 
-A simple policy: refresh on every ERC-4906 event, and re-fetch at intervals any work that is
-core-only or not yet on-chain complete. [Events and indexing](events-and-indexing.md) covers
-indexing these in full.
+A new RENDERER module also changes how every unfinalized work is drawn. `activateModule` emits
+`ModuleSet` on Stream with slot `"RENDERER"` and no ERC-4906 event, so refresh every work that
+is not finalized when you see it.
+
+Poll only a work that is core-only or not yet on-chain complete. A dispute outcome about a work
+you do not poll reaches you only through `StatementAppended`.
 
 ### What never changes
 
-- **The media.** The media list, `content_type` and `content_hash` are fixed by the approved
-  package from the moment the record opens ([WS-6][ws]). Bytes in the content store are
-  permanent.
-- **The record, after finalize.** Once `Finalized` is emitted, `name`, `description`, the
-  artist, year, medium and dimensions traits and the record's attributes never change, and the
-  renderer is pinned, so the output format does not change either. Only a repin by the network
-  (`RendererRepinned`, for example to repair a broken renderer; [WS-15][ws]) installs another
-  renderer for that work, and never once the pin is locked.
-- **The collection and serial.** Collections cannot be renamed; serials never change.
-- **A CC0 license.** It is irrevocable ([WS-12][ws]).
+- The approved package fixes the media list, `content_type` and `content_hash` from the moment
+  the record opens ([WS-6][ws]). The content store has no function that deletes or rewrites a
+  stored chunk.
+- Once `Finalized` is emitted, the record file never changes. The renderer builds these from
+  it: `name`, `description`, the artist, year, medium and dimensions traits, and the record's
+  attributes.
+- Finalize also pins the renderer, by its address and code hash. The pin does not cover a
+  renderer that is a proxy or that reads mutable state: its output can change while the hash
+  does not. Only the network repins a finalized work to another renderer (`RendererRepinned`,
+  for example to repair a broken renderer; [WS-15][ws]), and never once the pin is locked.
+- Collections cannot be renamed, and serials never change.
+- A CC0 license is irrevocable ([WS-12][ws]), and a locked license never changes.
 
-What can still change after finalize: the media members (new copies, a new preference,
-on-chain completion, attestation), a non-CC0 license (a relicense needs every party plus the
-network, [WS-13][ws]), the dispute statement, and the royalty rate and fee
-share (not part of the JSON).
+Besides the renderer pin, four things can still change after finalize:
+
+- the media members: new copies, a new preference, on-chain completion, attestation;
+- a non-CC0 license, until it is locked: a relicense needs every party plus the network
+  ([WS-13][ws]);
+- the dispute statement;
+- the royalty rate and fee share, which are not part of the JSON.
 
 ### When a call reverts
 
@@ -485,15 +553,14 @@ Do not cache a revert as empty metadata.
 
 | Revert | Meaning | What to do |
 | --- | --- | --- |
-| `UnknownWork(tokenId)` | Burned or never minted | Drop the token. A burn is also a `Transfer` to the zero address. |
+| `ERC721NonexistentToken(tokenId)` | Burned or never minted | Drop the token. A burn is also a `Transfer` to the zero address. |
 | `UnknownEdition(id)` | No edition with this ID | Check `editionOf(id).minter` is nonzero. |
 | `BoundedCallShortfall(target)` | A read ran short of gas: your call supplied too little, or `target` burns everything it is given | Retry with more gas, or with `gas` unset. |
-| `RendererCodeChanged(renderer)` (WorkFacts) | The pinned renderer's code is no longer the code it was pinned with; the metadata is withheld on purpose | Keep the last good metadata and retry later. A network repin restores it, with an ERC-4906 event. |
+| `RendererCodeChanged(renderer)` (WorkFacts) | The pinned renderer's code is no longer the code it was pinned with; the metadata is withheld on purpose | Keep the last good metadata and retry later. A network repin restores it, with an ERC-4906 event, unless the pin is locked. |
 | `RendererReadFailed(target, selector)` | A contract the renderer reads failed, answered nothing or returned too much or malformed data | Keep the last good metadata and retry later. |
 | `RendererNotInlineable(token, id)` | Only from `fullTokenURI`: the work cannot be served fully inline | Use `tokenURI`. |
 
 [rnd]: ../spec/rendering-and-tokenuri.md#rules-and-invariants
 [ws]: ../spec/works-and-storage.md#rules-and-invariants
 [dsp]: ../spec/disputes-and-statements.md#rules-and-invariants
-[auc]: ../spec/stream-and-auctions.md#rules-and-invariants
 [dcl]: ../spec/declarations-and-conventions.md#rules-and-invariants
