@@ -6,18 +6,19 @@ import { ISplitWallet } from "./ISplitWallet.sol";
 
 /// @title IGovernedVault
 /// @notice A network account that outlives any key: the network fee recipient and the 6529
-///         Network Museum. Every royalty wallet names the fee recipient as a fixed payee for good,
+///         Network Museum. Every royalty wallet whose fee share is not zero names the fee
+///         recipient as a fixed payee for good,
 ///         and the museum keeps every unbid work it receives, so neither may be an address whose
 ///         loss strands what it holds. The vault receives ETH, ERC-20s, ERC-721s and ERC-1155s,
 ///         and moves them only to its `destination`, which the network sets. Anyone may push its
-///         holdings there and release its split-wallet shares to it. The network moves the
+///         holdings there and release its split-vault shares to it. The network moves the
 ///         vault's escrow credits itself (`IRevenueEscrow.recover`, without consent, because the
 ///         vault answers to the same authority).
 /// @dev Holds no other authority: it grants no approval and cannot change what it is owed. A
 ///      caller names the token or ledger a call goes to; that call carries no ETH and is a
-///      `balanceOf` of the vault, or a `transfer`, `safeTransferFrom` or `releaseTo` whose
-///      recipient is the destination. Its governance is the stock `AccessManaged` authority,
-///      so it follows the rest of the protocol through any handover.
+///      `balanceOf` of the vault or of the destination, or a `transfer`, `safeTransferFrom` or
+///      `releaseTo` whose recipient is the destination. Its governance is the stock `AccessManaged`
+///      authority, so it follows the rest of the protocol through any handover.
 interface IGovernedVault {
     /// @notice The destination changed from `previous` to `next`; `revision` counts changes.
     /// @param previous The former destination.
@@ -60,8 +61,11 @@ interface IGovernedVault {
     /// @notice Sets the destination, compare-and-set on its revision.
     /// @dev Restricted: the AccessManager's role map sets each vault's role and delay
     ///      (docs/audit/roles.md); this contract enforces none. Reverts with OpenZeppelin's
-    ///      `AccessManagedUnauthorized` for a caller the authority refuses, {RevisionMismatch}
-    ///      for a stale revision, and {InvalidDestination} for zero or the vault.
+    ///      `AccessManagedUnauthorized` for a caller the authority refuses, or the authority's
+    ///      own error (`AccessManagerNotScheduled`, `AccessManagerNotReady`,
+    ///      `AccessManagerExpired`) for a delayed caller whose call is not scheduled and ready,
+    ///      {RevisionMismatch} for a stale revision, and {InvalidDestination} for zero or the
+    ///      vault.
     /// @param expectedRevision The revision the change was written against.
     /// @param next The new destination; not zero or the vault.
     function setDestination(uint64 expectedRevision, address next) external;
@@ -80,9 +84,10 @@ interface IGovernedVault {
     /// @notice Moves ERC-721 `tokenId` of `token` to the destination with `safeTransferFrom`,
     ///         so a destination contract that does not accept ERC-721s (a split vault, a plain
     ///         contract) refuses the move and the work stays in the vault. Anyone may call: the
-    ///         vault holds no key, and the destination, which the network sets with a delay, is
-    ///         the decision. Setting a museum vault's
-    ///         destination therefore lets anyone move every work it holds there.
+    ///         vault holds no key, and the destination, set only through the restricted
+    ///         `setDestination` (role and delay: docs/audit/roles.md), is the decision. Setting
+    ///         a museum vault's destination therefore lets anyone move every work it holds
+    ///         there.
     /// @dev Reverts as the token's `safeTransferFrom` does, as when the vault does not hold the
     ///      token or the destination refuses it.
     /// @param token The ERC-721 contract.
@@ -104,10 +109,10 @@ interface IGovernedVault {
     ///         `releaseTo`), for an asset that cannot be paid to the vault itself. Anyone may
     ///         call; the vault only ever names its destination. A ledger that refuses makes it
     ///         revert with the ledger's reason, or `BoundedCall.BoundedCallFailed` when that
-    ///         reason is empty or longer than 1,024 bytes; an answer that is not one word (as
-    ///         from an address without code) reverts with
-    ///         `BoundedCall.BoundedCallMalformedReturn`, and a call that ran short of gas with
-    ///         `BoundedCall.BoundedCallShortfall`.
+    ///         reason is empty or longer than 1,024 bytes, or when a successful answer is longer
+    ///         than 1,024 bytes; any other answer that is not one word (as from an address
+    ///         without code) reverts with `BoundedCall.BoundedCallMalformedReturn`, and a call
+    ///         that ran short of gas with `BoundedCall.BoundedCallShortfall`.
     /// @param ledger The split ledger that keeps the wallet.
     /// @param payees The wallet's payee list; entry `index` must be this vault.
     /// @param salt The wallet's salt.

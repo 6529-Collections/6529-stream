@@ -141,7 +141,7 @@ interface IStatementLog {
         external
         returns (bytes32 entryHash);
 
-    /// @notice Appends a statement that `signer` authorised by an EIP-712 signature; anyone may
+    /// @notice Appends a statement that `signer` authorized by an EIP-712 signature; anyone may
     ///         submit it.
     /// @param role The role `signer` speaks as; CURATOR and PLATFORM need that role with no
     ///        execution delay.

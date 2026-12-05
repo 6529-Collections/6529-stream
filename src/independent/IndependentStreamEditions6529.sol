@@ -71,6 +71,7 @@ contract IndependentStreamEditions6529 is EditionsBase, IndependentStreamMembers
     }
 
     /// @inheritdoc IERC165
+    /// @dev `IIndependentStreamMembership`, and what `EditionsBase` answers.
     function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
         return interfaceId == type(IIndependentStreamMembership).interfaceId
             || super.supportsInterface(interfaceId);

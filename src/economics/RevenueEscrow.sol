@@ -22,7 +22,7 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 /// @dev Crediting and flushing are permissionless and never consult the asset allowlist: a credit
 ///      is backed by funds that arrived by exact balance delta, and credits are isolated per asset,
 ///      so a hostile token can only affect its own credits. The governed path, {recover}, moves a
-///      split wallet's credit only to a replacement wallet with an identical payee configuration
+///      split vault's credit only to a replacement wallet with an identical payee configuration
 ///      (consent is trivially satisfied because the payees and shares are identical; ADR 0003),
 ///      the network's own credits (an account whose `authority()` is this escrow's, such as the
 ///      fee and museum vaults) wherever the network names, and any other account's credit

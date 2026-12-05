@@ -7,7 +7,7 @@ import { ISplitLedger } from "./ISplitLedger.sol";
 import { ISplitWallet } from "./ISplitWallet.sol";
 
 /// @title IClaimRouter
-/// @notice Stateless batch claims across split wallets (ADR 0001 section 7, "optional batch
+/// @notice Stateless batch claims across split vaults (ADR 0001 section 7, "optional batch
 ///         claims"). Plain items call the split ledger's `release`, which pays only a fixed
 ///         payee's own account; artist-resolved payees are pull-only, so a plain item for one
 ///         fails (and is skipped in continue mode). Signed items call

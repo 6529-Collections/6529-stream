@@ -13,7 +13,7 @@ import { SplitVault } from "./SplitVault.sol";
 import { Splits } from "./Splits.sol";
 
 /// @title ClaimRouter
-/// @notice Permissionless, stateless batch claims across split wallets (ADR 0001 section 7). Plain
+/// @notice Permissionless, stateless batch claims across split vaults (ADR 0001 section 7). Plain
 ///         items call the split ledger's `release(payees, salt, asset, index)`, which pays only
 ///         a fixed payee's own account; signed items call `releaseWithAuthorization`, which pays
 ///         only where the payee signed.

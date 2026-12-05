@@ -46,6 +46,7 @@ contract Stream6529 is StreamBase, Modules {
     }
 
     /// @inheritdoc StreamBase
+    /// @dev Also `IModules` and `IModuleSlots`.
     function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
         return interfaceId == type(IModules).interfaceId
             || interfaceId == type(IModuleSlots).interfaceId || super.supportsInterface(interfaceId);

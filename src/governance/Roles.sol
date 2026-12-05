@@ -105,7 +105,7 @@ library Roles {
         return 0;
     }
 
-    /// @notice The label emitted for `role` at configuration. `ADMIN` cannot be labelled.
+    /// @notice The label emitted for `role` at configuration. `ADMIN` cannot be labeled.
     function label(uint64 role) internal pure returns (string memory) {
         if (role == NETWORK) return "NETWORK";
         if (role == PAUSER) return "PAUSER";

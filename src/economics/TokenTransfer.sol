@@ -16,7 +16,10 @@ import { BoundedCall } from "../libraries/BoundedCall.sol";
 /// @dev Internal functions only, so nothing here is a linked library. Calls copy at most one word
 ///      of return data, so a return-data bomb costs the token, not the caller.
 library TokenTransfer {
-    /// @notice The token reverted, returned something other than `true`, or has no code.
+    /// @notice The token call reverted or returned something the caller does not accept:
+    ///         anything but one word holding `true` (in {transferExactAllowingNoReturn},
+    ///         anything but that or no data). An address without code never gets here: its
+    ///         `balanceOf` read fails with {TokenReadFailed}.
     error TokenCallFailed(address asset, bytes4 selector);
     /// @notice A balance did not move by exactly the transferred amount.
     error TokenBalanceMismatch(address asset);

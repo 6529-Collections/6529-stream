@@ -21,7 +21,7 @@ import { IUniformEditionAuctionStorage } from "./IUniformEditionAuctionStorage.s
 ///      `masterTerms`, `sweepOf` and `settlementOrderFor` are answered at the adapter's address
 ///      too. Every forwarded call is read-only (a `staticcall`), and the adapter's ERC-165 does
 ///      not advertise the lens's own views. `masterTerms` is the one call that writes: it
-///      deploys the sale's split wallets, so the adapter calls it directly, and through the
+///      deploys the sale's split vaults, so the adapter calls it directly, and through the
 ///      fallback it answers only when they exist. Call the views at the adapter: called
 ///      directly, the lens reads its caller's words.
 interface IUniformEditionAuctionLens {
@@ -32,7 +32,7 @@ interface IUniformEditionAuctionLens {
     ///        its close is counted from (the adoption plus `ADOPTED_RUN`).
     /// @param oneOfOneState The 1/1's state now: never NONE or CANCELLED (SETTLED for an adopted
     ///        sale that runs on its own).
-    /// @param seller The artist-portion split wallet the sale pays.
+    /// @param seller The artist-portion split vault the sale pays.
     /// @param feeShare The network's share of the revenue, out of 100,000.
     /// @param feeRecipient The network fee recipient now (settlement reads it again).
     /// @param royaltyReceiver The royalty receiver the edition is created with.

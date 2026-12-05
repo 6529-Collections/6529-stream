@@ -15,8 +15,8 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 
 /// @title GovernedVault
 /// @notice The network fee recipient and the 6529 Network Museum as contracts that outlive any key:
-///         a fixed payee of every royalty wallet, and the holder of every
-///         unbid work, each moving what it holds only to a destination set through
+///         a fixed payee of every royalty wallet whose fee share is not zero, and the holder
+///         of every unbid work, each moving what it holds only to a destination set through
 ///         `setDestination`, which is restricted (role and delay: docs/audit/roles.md).
 /// @dev Deliberately small and without upgrade: a bug here would be permanent for every work's fee
 ///      share. Its empty `receive` costs a few hundred gas, so it accepts a sale adapter's

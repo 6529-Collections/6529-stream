@@ -2,7 +2,7 @@
 pragma solidity 0.8.37;
 
 /// @title SplitVault
-/// @notice The split wallet's code: a minimal vault that holds ETH and ERC-20s and moves them only
+/// @notice The split vault's code: a minimal vault that holds ETH and ERC-20s and moves them only
 ///         when its deployer, the split ledger, tells it to (ADR 0001 section 7). It keeps no
 ///         state and makes no decision; every rule lives in the permanent ledger. Written in raw
 ///         EVM bytecode so that a wallet is 66 bytes (a deployment costs the code of 66 bytes,
@@ -45,13 +45,13 @@ pragma solidity 0.8.37;
 ///      the vault; the ledger copies at most one word of what the vault returns and reads a
 ///      longer answer as a failure. So a callee that answers with a large return only makes its
 ///      own instruction fail or cost more: an ETH recipient (the payee's own account, or the
-///      recipient the payee signed for) that answers with data fails that payee's release
-///      (`ETHTransferFailed`), and an ERC-20 that does fails that token's releases from the
-///      wallet (`TokenCallFailed`), as reverting would; a copy that exhausts the vault's gas
-///      reverts the release with `BoundedCall.BoundedCallShortfall`. Nothing is recorded for a
-///      failed release, and no other payee, asset or wallet is affected. Kept, rather than
-///      bounded in the vault, because the vault's bytes are its address derivation, and a bound
-///      would give no payee anything a callee cannot already take by reverting.
+///      recipient the payee signed for) that answers with more than 32 bytes fails that
+///      payee's release (`ETHTransferFailed`), and an ERC-20 that does fails that token's releases
+///      from the wallet (`TokenCallFailed`), as reverting would; a copy that exhausts the vault's
+///      gas reverts the release with `BoundedCall.BoundedCallShortfall`. Nothing is recorded for a
+///      failed release, and no other payee, asset or wallet is affected. Kept, rather than bounded
+///      in the vault, because the vault's bytes are its address derivation, and a bound would give
+///      no payee anything a callee cannot already take by reverting.
 ///
 ///      Anyone else's call with no calldata succeeds at a cost of 36 gas, so a vault accepts ETH
 ///      even within the 2,300-gas stipend of Solidity's `transfer`. Anyone else's call with
@@ -68,7 +68,7 @@ pragma solidity 0.8.37;
 ///      60 42 5f f3                           RETURN(0, 66)
 ///      ```
 library SplitVault {
-    /// @notice The init code every split wallet is created with.
+    /// @notice The init code every split vault is created with.
     bytes internal constant INIT_CODE = hex"33607360a01b1760581b5f52602d601760153960425ff3"
         hex"3314601f573660365700" hex"5b5f5f6040360380" hex"60405f375f6020355f355af1"
         hex"603a575b5f5ffd5b3d5f5f3e3d5ff3";

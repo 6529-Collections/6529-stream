@@ -36,7 +36,7 @@ import { Dependency } from "../libraries/Dependency.sol";
 
 /// @title EnglishAuction
 /// @notice The network's English auction for 1/1 works, in ETH. See {IEnglishAuction} for the
-///         behaviour; this contract adds the storage and the bounds.
+///         behavior; this contract adds the storage and the bounds.
 /// @dev Replaceable: it holds bidders' money while their sales run, and its rules for that money
 ///      are fixed in this code. One sale is one `Sale` struct (two slots from the start, a third
 ///      from the first bid, a fourth only for a recipient other than the bidder or a dispute

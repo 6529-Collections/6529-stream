@@ -51,7 +51,7 @@ interface IUniformEditionAuctionStorage {
     /// @notice A sale's payout terms, locked at open (`Space.PAYOUT`). The fee recipient is not
     ///         locked: settlement pays the one the economics resolver names then, or the
     ///         one it named at open (`Space.FEE_RECIPIENT`) when it names none.
-    /// @param seller The artist-portion split wallet.
+    /// @param seller The artist-portion split vault.
     /// @param feeShare The network fee share, out of 100,000.
     /// @param id The edition ID.
     /// @param runsOnItsOwn True for an adopted sale whose master's sale already had an outcome:

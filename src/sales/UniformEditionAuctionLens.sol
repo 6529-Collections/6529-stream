@@ -43,7 +43,7 @@ import { UniformClearing } from "./UniformClearing.sol";
 ///      `stream`) are the adapter's own. It computes where each word lives
 ///      from the adapter's storage layout (the `_SLOT_*` constants) and reads it with
 ///      `IStorage.storageAt`, and decodes the word layouts `IStorage.Space` documents; the test
-///      suite pins every slot and decoder against the adapter's behaviour. A sale's book is
+///      suite pins every slot and decoder against the adapter's behavior. A sale's book is
 ///      frozen once it closes (claims never touch live units), so the clearing it computes after
 ///      the close is the settlement's.
 ///
@@ -173,7 +173,7 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         (m.seller, m.feeShare, m.feeRecipient) = (w.seller, w.feeShare, w.feeRecipient);
         (m.royaltyReceiver, m.royaltyRate) = (w.royaltyReceiver, work.royaltyRate);
         // No payment from this sale may reach an undeployed wallet (EA-20), so no fund movement
-        // depends on the future price of deploying code: deploy the seller's split wallet now,
+        // depends on the future price of deploying code: deploy the seller's split vault now,
         // before anything is owed to it, and, for a new edition, the royalty receiver's, before
         // any copy can trade. A wallet the ledger already deployed is confirmed, not deployed
         // again. An adopted edition keeps the royalty receiver it has.
@@ -227,9 +227,9 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         ) revert ISaleAdapter.InvalidSaleTerms(token, id);
     }
 
-    /// @dev Deploys (or confirms) the split wallet of `payees` (salt zero) through `factory`,
+    /// @dev Deploys (or confirms) the split vault of `payees` (salt zero) through `factory`,
     ///      requiring the address to be `wallet` (`InvalidSaleTerms`): the terms name a wallet the
-    ///      payees and the factory do not derive otherwise. A deployed wallet is recognised by the
+    ///      payees and the factory do not derive otherwise. A deployed wallet is recognized by the
     ///      ledger's `configOf` (`createWallet` is idempotent for it), never by code at the
     ///      address, so code planted at a predicted address is never accepted.
     function _deployWallet(

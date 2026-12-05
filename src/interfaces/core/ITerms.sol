@@ -10,7 +10,8 @@ pragma solidity 0.8.37;
 ///      the network's agreement; renouncing the royalty power needs the network's approval
 ///      (ADR 0010). The receiver is always the split vault of (seller, fee
 ///      recipient) at the share in force, or the seller at a zero share, deployed before it is
-///      set. A master's edition follows its master.
+///      set. A master's edition takes its master's rate; its receiver follows the master's
+///      only while it equals the master's receiver before the change (`lowerFeeShare`).
 interface ITerms {
     /// @notice The network's share of a work's royalties was lowered.
     /// @param token The token contract.

@@ -29,7 +29,9 @@ library SSTORE2 {
     /// @notice `pointer` has no code, or its code does not start with the STOP byte.
     error SSTORE2InvalidPointer(address pointer);
     /// @notice The range `[start, end)` is reversed or ends past the `size` data bytes behind
-    ///         the pointer.
+    ///         the pointer. From {copyInto}: the bytes do not fit the destination, and the
+    ///         values are the destination offset, that offset plus the data length, and the
+    ///         destination's length.
     error SSTORE2OutOfBounds(uint256 start, uint256 end, uint256 size);
     /// @notice The data behind `pointer` does not hash (keccak256) to the expected hash.
     error SSTORE2HashMismatch(address pointer);

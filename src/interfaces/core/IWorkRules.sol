@@ -78,7 +78,8 @@ interface IWorkRules {
     /// @param expectedStateHash The state the artist saw (not checked for a due notice).
     function finalize(address token, uint256 tokenId, bytes32 expectedStateHash) external;
 
-    /// @notice Replaces the license with every party's consent. The network only.
+    /// @notice Replaces the license with every party's consent. Restricted (role and delay:
+    ///         docs/audit/roles.md).
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param next The new license.
@@ -96,8 +97,9 @@ interface IWorkRules {
         bytes[] calldata partySignatures
     ) external;
 
-    /// @notice Changes the royalty rate with every party's consent (through `ITerms`). The
-    ///         network only. The token logs `RoyaltySet`; no ERC-4906 update is emitted.
+    /// @notice Changes the royalty rate with every party's consent (through `ITerms`).
+    ///         Restricted (role and delay: docs/audit/roles.md). The token logs `RoyaltySet`;
+    ///         no ERC-4906 update is emitted.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param rate The new rate, out of 100,000.
@@ -115,7 +117,8 @@ interface IWorkRules {
         bytes[] calldata partySignatures
     ) external;
 
-    /// @notice Replaces a finalized work's renderer. The network only.
+    /// @notice Replaces a finalized work's renderer. Restricted (role and delay:
+    ///         docs/audit/roles.md).
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param renderer The new renderer.
@@ -144,7 +147,8 @@ interface IWorkRules {
         bytes calldata artistSignature
     ) external;
 
-    /// @notice Replaces the delivery contract. The network only. The new contract must name this
+    /// @notice Replaces the delivery contract. Restricted (role and delay:
+    ///         docs/audit/roles.md). The new contract must name this
     ///         module and the record contract; that it serves its predecessor's locators is the
     ///         network's check before the call (`IWorkDelivery`).
     /// @param expected The current contract.

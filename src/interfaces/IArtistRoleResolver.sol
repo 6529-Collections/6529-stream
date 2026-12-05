@@ -13,12 +13,12 @@ import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol
 ///
 ///      Trust. The log trusts this contract's answers completely: ARTIST authority is no stronger
 ///      than the resolver. The log pins a code hash at install, which binds bytecode, not
-///      behaviour, so an implementation that forwards to a mutable backend is only as trustworthy
+///      behavior, so an implementation that forwards to a mutable backend is only as trustworthy
 ///      as whoever controls that backend. An implementation must therefore be immutable, or be
 ///      governed by the network, with every change public. A withholding (an answer made false,
 ///      never redirected) is allowed.
 interface IArtistRoleResolver is IERC165 {
-    /// @notice Returns whether `account` is currently an artist (or authorised artist key) of
+    /// @notice Returns whether `account` is currently an artist (or authorized artist key) of
     ///         the subject `(token, id)`.
     /// @dev Should return false, not revert, for a subject it does not know. The log calls this
     ///      with `staticcall`, so it cannot change state.

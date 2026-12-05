@@ -63,7 +63,7 @@ contract StreamAccessManager is AccessManager {
     error NotPendingNetwork(address caller);
     /// @notice The caller is not the brake.
     error NotBrake(address caller);
-    /// @notice `operationId` is not scheduled (never, cancelled, executed or expired); an
+    /// @notice `operationId` is not scheduled (never, canceled, executed or expired); an
     ///         action with no delay is never scheduled.
     error NotBrakeable(bytes32 operationId);
     /// @notice The brake already delayed `operationId`; the mark lasts until it runs.
@@ -112,7 +112,7 @@ contract StreamAccessManager is AccessManager {
 
     /// @notice Makes the scheduled operation `operationId` wait until its ready time plus
     ///         `Roles.BRAKE_DELAY`. The brake only, once per operation: the mark stays until
-    ///         the operation runs, so cancelling and scheduling it again does not clear it.
+    ///         the operation runs, so canceling and scheduling it again does not clear it.
     /// @dev Reverts with `NotBrake` for any other caller, with `AlreadyBraked` if the operation
     ///      carries a mark, and with `NotBrakeable` if it is not scheduled.
     /// @param operationId The scheduled operation (`hashOperation(caller, target, data)`).

@@ -30,7 +30,7 @@ import { JsonScan } from "./JsonScan.sol";
 /// @notice Builds the metadata of 6529 Stream works and the editions of 6529 Stream Editions
 ///         (ADR 0001 section 8 "`tokenURI` size"). Immutable and stateless: it only reads.
 /// @dev `tokenURI(token, id)` reads the token it is asked about (a Stream token, or an editions
-///      token, which it recognises by ERC-165 and follows to its master through
+///      token, which it recognizes by ERC-165 and follows to its master through
 ///      `IEditions.stream()`; an edition's ID is its master's token ID) only through plain
 ///      views: `IStream.workOf` and `collectionOf`, the work's permanent record in
 ///      `IWorkFacts.factsOf` (once), the shared content store, the preferred locators of the

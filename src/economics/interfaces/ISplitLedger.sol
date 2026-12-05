@@ -7,7 +7,7 @@ import { ISplitWallet } from "./ISplitWallet.sol";
 
 /// @title ISplitLedger
 /// @notice The one permanent split contract (ADR 0001 section 7): it predicts and deploys every
-///         split wallet ({ISplitFactory}), keeps every wallet's accounting and executes its
+///         split vault ({ISplitFactory}), keeps every wallet's accounting and executes its
 ///         releases ({ISplitWallet}), and verifies signed releases ({IReleaseVerifier}). A wallet
 ///         is a minimal vault that only the ledger can command, so withdrawing depends on no
 ///         deployment beyond the vault's 66 bytes of code, once per wallet.
@@ -23,7 +23,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     /// @notice Anyone marked payee `payee`'s share of `asset` in `wallet`: unless the payee's
     ///         released total reaches `target` before the unclaimed period in force has passed
     ///         since `markedAt`, the rest of it may go to the network.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param payee The payee's index.
     /// @param target The released total the payee must reach: its entitlement when marked.
@@ -37,7 +37,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     );
     /// @notice `amount` of payee `payee`'s marked share of `asset` in `wallet` went to the network
     ///         (also reported, as for any release, by a `Released` event naming the network).
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param payee The payee's index.
     /// @param amount The amount paid to the network, counted as released for the payee.
@@ -89,7 +89,8 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     ///      `ObservedDecreased`, `TokenTransfer.TokenReadFailed` when an ERC-20 does not answer
     ///      `balanceOf` with one word, `NothingToRelease` when the payee has nothing releasable,
     ///      {MarkPending} while its earlier mark runs, and OpenZeppelin's
-    ///      `SafeCast.SafeCastOverflowedUintDowncast` for a level of 2^208 or more.
+    ///      `SafeCast.SafeCastOverflowedUintDowncast` for a level of 2^208 or more. Arithmetic
+    ///      on a token's inconsistent `balanceOf` answers can also revert with a panic.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt.
     /// @param asset The asset (ETH is `address(0)`).
@@ -104,7 +105,8 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     /// @dev Reverts with `ReentrancyGuardReentrantCall` during a release or forfeit of the
     ///      wallet, `UnknownPayee`, {MarkNotDue} when there is no mark or it has not matured, and
     ///      `NothingToRelease` when the payee reached its mark or can release nothing now. It
-    ///      also reverts, and the money stays, if the resolver does not answer the period, and
+    ///      also reverts, and the money stays, if the resolver does not answer the period, with
+    ///      an arithmetic panic while the mark's time plus the period passes 2^48 seconds, and
     ///      as {ISplitWallet.release} does for the balances and the payment, whose recipient is
     ///      the network fee vault. Like a release, it also pays the network its own share.
     /// @param payees The wallet's payee list.
@@ -117,7 +119,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
         returns (uint256 amount);
 
     /// @notice Payee `index`'s mark in `wallet` for `asset`.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param index The payee's index.
     /// @return target The released total the payee must reach; zero when there is no mark.

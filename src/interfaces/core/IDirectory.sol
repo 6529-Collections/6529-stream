@@ -26,8 +26,11 @@ interface IDirectory is IModuleSlots {
     /// @return The period, in seconds.
     function unclaimedPeriod() external view returns (uint48);
 
-    /// @notice Sets `unclaimedPeriod`, at once. The network only (the caller check of
-    ///         `IModuleSlots`). Zero is allowed.
+    /// @notice Sets `unclaimedPeriod`; the new value applies at once. Restricted (role and
+    ///         delay: docs/audit/roles.md; the caller check of `IModuleSlots`). Zero is
+    ///         allowed. A period that takes a mark's time plus the period past 2^48 seconds
+    ///         makes `ISplitLedger.forfeit` of that mark revert with an arithmetic panic until
+    ///         the period is lowered.
     /// @param next The new period, in seconds.
     function setUnclaimedPeriod(uint48 next) external;
 

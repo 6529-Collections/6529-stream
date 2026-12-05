@@ -57,7 +57,7 @@ interface IMintPolicy {
         returns (MintFacts memory facts, MintTerms memory terms);
 
     /// @notice Releases a burned token's content for `beneficiary`'s items and bars the burned
-    ///         item for good. The network only.
+    ///         item for good. Restricted (role and delay: docs/audit/roles.md).
     /// @param token The token contract.
     /// @param tokenId A burned token.
     /// @param contentHash The burned token's content hash (`tokenOfContent` must name it).

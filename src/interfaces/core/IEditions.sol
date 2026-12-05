@@ -13,11 +13,16 @@ import { Edition } from "./CoreTypes.sol";
 ///      its only minter, until the network rebinds the edition; it mints within the maximum and
 ///      seals the supply once. A sealed maximum never grows. The TERMS module sets royalties.
 ///      No module can move a copy.
-///      Caller checks. Where a function is for the network or the contract's admin only, any
-///      other caller reverts: on 6529 Stream Editions as OpenZeppelin's `AccessManaged` does
-///      (`AccessManagedUnauthorized`, or the AccessManager's own error for a delayed call that
-///      is not scheduled, not ready or expired); on an Independent Stream editions contract
-///      with `IIndependentStreamMembership.NotNetwork` or `NotArtist`.
+///      Caller checks. On 6529 Stream Editions every function "for the network only" or "for
+///      the contract's admin only" is restricted (role and delay: docs/audit/roles.md): it
+///      reverts with OpenZeppelin's `AccessManagedUnauthorized` for a caller the authority
+///      refuses, or the authority's own error (`AccessManagerNotScheduled`,
+///      `AccessManagerNotReady`, `AccessManagerExpired`) for a delayed caller whose call is not
+///      scheduled and ready. On an Independent Stream editions contract the network's
+///      functions take a direct call by an account the directory's AccessManager lets call
+///      the same function on the directory with no delay
+///      (`IIndependentStreamMembership.NotNetwork` otherwise), and the admin's functions a
+///      call by a wallet of the artist's account (`NotArtist` otherwise).
 interface IEditions is IERC1155, IERC2981 {
     /// @notice An edition was created.
     /// @param editionId The edition (its master's token ID).
@@ -118,7 +123,7 @@ interface IEditions is IERC1155, IERC2981 {
     ///         becomes the edition's only minter. An edition ID is used once: the master's
     ///         token ID can never get a second edition, so whichever active minter creates it
     ///         first holds it (until a rebind), and a seal at zero closes that master's edition
-    ///         for ever.
+    ///         forever.
     /// @dev Reverts with `IModules.NotMinter` unless the caller may mint now, then as the
     ///      master contract's `ownerOf` does for a token that is burned or was never minted
     ///      (`ERC721NonexistentToken`), then with `EditionExists`, then `InvalidRoyalty`.
@@ -135,7 +140,7 @@ interface IEditions is IERC1155, IERC2981 {
 
     /// @notice Mints copies within the maximum. The edition's minter only; a removed minter
     ///         mints only an edition it sealed before its removal. The master is not read here:
-    ///         an edition whose master was burned (its sale cancelled) can still be minted by its
+    ///         an edition whose master was burned (its sale canceled) can still be minted by its
     ///         minter. Burning the master does not by itself stop `uri`: the burned master's
     ///         renderer draws the edition from the record the master keeps, and `uri` reverts
     ///         only where it would for a live master (no renderer, a failing one, or a pinned one

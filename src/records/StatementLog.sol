@@ -44,7 +44,7 @@ import { StatementKinds } from "../interfaces/types/StatementKinds.sol";
 ///      roles never consult the AccessManager. But ARTIST authority is exactly as strong as the
 ///      resolver's code, whatever governs the resolver's answers, {setArtistResolver}, and the
 ///      AccessManager that can call it or replace this contract's authority. The code-hash pin
-///      binds bytecode, not behaviour; it is checked again at every ARTIST authorization. So
+///      binds bytecode, not behavior; it is checked again at every ARTIST authorization. So
 ///      {setArtistResolver} needs a delay in the role map (docs/audit/roles.md), which this
 ///      contract cannot enforce, and every ARTIST entry records the
 ///      resolver that vouched for it, in its hash and its event, so a swap can never pass
@@ -269,7 +269,7 @@ contract StatementLog is IStatementLog, AccessManaged, EIP712 {
 
     /// @notice Returns the EIP-712 digest `signer` must sign for {appendSigned}.
     /// @param role The role `signer` speaks as.
-    /// @param statement The statement to authorise.
+    /// @param statement The statement to authorize.
     /// @param signer The account that signs.
     /// @param nonce The relay nonce the entry will spend.
     /// @param deadline The Unix time in seconds after which the signature is expired.

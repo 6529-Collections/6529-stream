@@ -63,9 +63,8 @@ pragma solidity 0.8.37;
 ///      the EIP-8037 draft a transaction whose gas limit exceeds 2^24 carries a state-gas
 ///      reservoir that passes through a fixed-gas call, so the allowance does not cap the state
 ///      gas a callee spends creating storage or accounts, and whether a state-writing callee
-///      succeeds can depend on the caller's gas limit. This follows the draft; it has not been
-///      reproduced on Sepolia, which has only shown that transactions above the cap are
-///      accepted. Keepers should send at most 16,777,216 (2^24) gas, which leaves no reservoir.
+///      succeeds can depend on the caller's gas limit. This follows the draft (LIM-GAS-2).
+///      Keepers should send at most 16,777,216 (2^24) gas, which leaves no reservoir.
 ///      {tryRead}'s STATICCALL creates no state and is unaffected. See
 ///      docs/audit/known-limitations.md, LIM-GAS-2.
 library BoundedCall {
@@ -117,7 +116,8 @@ library BoundedCall {
 
     /// @notice CALLs `target` with `value` and `input`, forwarding all the gas EIP-150 allows.
     /// @dev The outcomes of {tryReadAll}. A CALL whose `value` exceeds this contract's balance
-    ///      fails at once with its gas unspent: a refusal, never a shortfall.
+    ///      fails at once with the forwarded gas unspent: a refusal, unless the caller held so
+    ///      little gas that the CALL's own charges left it at most 1/8 of it.
     /// @param target The contract or account to call.
     /// @param value The wei to send.
     /// @param input The calldata.
@@ -163,8 +163,9 @@ library BoundedCall {
     }
 
     /// @notice ERC-165 detection: whether `account` answers true for `IERC165` and false for
-    ///         `0xffffffff`. The answers of OpenZeppelin `ERC165Checker.supportsERC165`, except
-    ///         that a shortfall reverts with {BoundedCallShortfall}.
+    ///         `0xffffffff`. The rule of OpenZeppelin `ERC165Checker.supportsERC165`, except
+    ///         that each probe forwards all the gas EIP-150 allows where OpenZeppelin gives it
+    ///         30,000, and a shortfall reverts with {BoundedCallShortfall}.
     /// @dev `supportsInterface(account, type(IERC165).interfaceId)`: one probe more than needed,
     ///      which keeps a single probe loop in every contract.
     /// @param account The address to probe.
@@ -173,9 +174,11 @@ library BoundedCall {
         return _erc165(account, 0x01ffc9a7, 3);
     }
 
-    /// @notice Whether `account` implements ERC-165 and declares `interfaceId`. The answers of
-    ///         OpenZeppelin `ERC165Checker.supportsInterface`, except that a shortfall reverts
-    ///         with {BoundedCallShortfall}: running short never reads as "not supported".
+    /// @notice Whether `account` implements ERC-165 and declares `interfaceId`. The rule of
+    ///         OpenZeppelin `ERC165Checker.supportsInterface`, except that each probe forwards
+    ///         all the gas EIP-150 allows where OpenZeppelin gives it 30,000, and a shortfall
+    ///         reverts with {BoundedCallShortfall}: running short never reads as "not
+    ///         supported".
     /// @param account The address to probe.
     /// @param interfaceId The ERC-165 interface ID.
     /// @return Whether `account` declares `interfaceId`.

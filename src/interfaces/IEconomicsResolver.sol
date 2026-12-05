@@ -12,7 +12,7 @@ import { ProductEconomics, WorkTerms } from "./types/EconomicsTypes.sol";
 ///         each product's default license.
 /// @dev Products are `PRODUCT_STREAM`, `PRODUCT_EDITIONS` and `PRODUCT_INDEPENDENT`. Sales are
 ///      in ETH; the opening bid and increment floor live in the `IAssetAllowlist`, which this
-///      resolver names; split wallet addresses come from
+///      resolver names; split vault addresses come from
 ///      its `ISplitFactory`. Changes apply to works and sales that start afterwards only: works
 ///      lock their terms at mint and sales lock their currency at start. Every setter is
 ///      governed, non-payable and compare-and-set on a revision counter that each change to the

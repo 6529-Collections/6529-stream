@@ -78,7 +78,8 @@ interface IWorkFacts {
     error RecordNotOpen(address token, uint256 tokenId);
     /// @notice At open, the item or media do not match the token: the item hash, the media
     ///         hash, the content hash, a file's declared SHA-256, a file count of zero or above
-    ///         `Limits.MAX_MEDIA_FILES`, or a role of 0 (primary) anywhere but first. At
+    ///         `Limits.MAX_MEDIA_FILES`, a first file whose role is not 0 (primary), or a role
+    ///         of 0 on any later file. At
     ///         finalize, the record file is not one complete chunk stored as it is with a
     ///         SHA-256 digest, or the license ID is not a valid SPDX identifier (`SpdxId`).
     error InvalidRecord(address token, uint256 tokenId);

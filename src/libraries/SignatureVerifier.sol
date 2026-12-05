@@ -31,7 +31,7 @@ import { DelegatedEOA } from "./DelegatedEOA.sol";
 ///      transaction's gas, so a future repricing or a heavier account cannot be locked out.
 library SignatureVerifier {
     /// @notice The largest signature, in bytes, that is considered at all: 64 KiB. A safety
-    ///         bound against unbounded memory work, not a policy: it is above every standardised
+    ///         bound against unbounded memory work, not a policy: it is above every standardized
     ///         signature, including the largest post-quantum one (SLH-DSA, FIPS 205, at most
     ///         49,856 bytes) with room for an ERC-1271 wallet's own wrapping, and it bounds the
     ///         memory a check copies (the signature twice, about 45,000 gas) whatever the

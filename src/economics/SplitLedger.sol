@@ -31,9 +31,9 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///      `delegatecall`; the only way money leaves a wallet other than to a payee, or to the
 ///      recipient a payee names, is the unclaimed-share rule ({mark}, {forfeit}), which pays
 ///      the network. Funds stay in each wallet (never pooled), so a token that blocks one wallet
-///      blocks only that wallet. The ledger stores one word per wallet, its payee hash
-///      (`configOf`), and takes the payee list in calldata wherever it needs it, so deploying a
-///      wallet writes one slot whatever its payee count.
+///      blocks only that wallet. Of a wallet's configuration the ledger stores one word, its
+///      payee hash (`configOf`), and takes the payee list in calldata wherever it needs it, so
+///      deploying a wallet writes one slot whatever its payee count.
 ///      Every ERC-20 release is checked by exact balance deltas on both sides, so a token that
 ///      charges fees, rebases with rounding or returns `false` fails closed for its own releases
 ///      only. A token that returns nothing from `transfer` releases normally, because the deltas
@@ -462,10 +462,11 @@ contract SplitLedger is ISplitLedger, EIP712 {
     /// @dev Reverts if an ERC-20's receipts fell below the recorded high-water mark. Otherwise
     ///      `current` is at least the receipts every earlier release of a payee recorded (for
     ///      ETH always, as its receipts never fall), so the cumulative entitlement is at least
-    ///      what those releases paid. The network's own payment (`_payNetwork`) records no
-    ///      high-water mark: if a token's receipts rose during a release and later fall back
-    ///      below what that payment was computed from, the subtraction underflows for the
-    ///      network's index and the call reverts with a panic.
+    ///      what those releases paid. The network's share (`_payNetwork`) is paid from a
+    ///      balance read after the payee's transfer, and the recorded reading is the one taken
+    ///      before it, so a token whose `balanceOf` answers inconsistently can leave a later
+    ///      subtraction here to underflow; that asset's releases from that wallet then revert
+    ///      with a panic until its receipts return to the earlier level.
     function _due(address wallet, address asset, uint256 index, uint32 share, uint256 current)
         private
         view

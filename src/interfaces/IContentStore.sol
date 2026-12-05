@@ -211,7 +211,8 @@ interface IContentStore is IChunkStore {
     ///         uploaded, with a SHA-256 digest (digest kind 0). Anyone may call this.
     ///         Registering a manifest again is a no-op. A manifest whose chunks cannot exist,
     ///         such as a zero chunk hash, or whose chunk lengths break the layout rule, is
-    ///         accepted but never completes and never reads. It stores one slot per chunk hash,
+    ///         accepted but never completes, and every read that touches a missing or
+    ///         wrong-length chunk reverts. It stores one slot per chunk hash,
     ///         so a large manifest is registered in pieces with {registerManifestList} instead.
     /// @dev Reverts with `ContentChunkCountInvalid` unless there are 1 to `MAX_CHUNKS` hashes,
     ///      `ContentLengthInvalid` when `length` does not fit them, `ContentDigestMissing` for
@@ -326,7 +327,8 @@ interface IContentStore is IChunkStore {
     ///         {IChunkStore.chunkData} with all the gas the call may forward and at most one
     ///         chunk's ABI encoding of return data copied, and counts only when its keccak256
     ///         hash and length are the manifest's; a source that refuses (reverts, or answers
-    ///         more or other than that encoding) does not serve the chunk, and a read that
+    ///         more than that encoding or other than its offset, length and bytes; the padding
+    ///         after the bytes is not checked) does not serve the chunk, and a read that
     ///         fails and leaves at most 1/8 of the gas held before it reverts with
     ///         `BoundedCall.BoundedCallShortfall`. The caller picks the range: against this
     ///         store the cost grows only with the range, and another `source` spends what its

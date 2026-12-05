@@ -67,7 +67,7 @@ import { IVRFV2PlusWrapper } from "./IVRFV2PlusWrapper.sol";
 ///      earlier request late, and a delivery for any outstanding request of the current
 ///      coordinator is accepted.
 ///      The first delivery fixes the seed; every later delivery for the content is a silent no-op
-///      (it must not revert, so the oracle's fulfilment succeeds). Superseding the old request
+///      (it must not revert, so the oracle's fulfillment succeeds). Superseding the old request
 ///      would let an observer who sees a disliked late delivery pending in the mempool front-run
 ///      a repeat to discard it. Residual risk: while several requests are outstanding at once,
 ///      whoever can withhold or order their deliveries (the oracle, a searcher or a block builder)
@@ -407,10 +407,10 @@ contract VrfEntropyModule is IEntropyModule, AccessManaged, ERC165 {
     /// @dev Only the coordinator, or the wrapper for an Independent Stream request, may call it,
     ///      for a request ID it issued to this module. Any outstanding request of an undelivered
     ///      content delivers, and the first delivery is final: a later delivery for the same
-    ///      content is a silent no-op that does not revert, so the oracle's fulfilment succeeds and
-    ///      nothing can be re-drawn. The seed is the random word unchanged, so anyone can check it
-    ///      against the oracle's proof. A malformed delivery, or code at the coordinator's address
-    ///      that no longer has the pinned hash, reverts and is absorbed by the coordinator.
+    ///      content is a silent no-op that does not revert, so the oracle's fulfillment succeeds
+    ///      and nothing can be re-drawn. The seed is the random word unchanged, so anyone can check
+    ///      it against the oracle's proof. A malformed delivery, or code at the coordinator's
+    ///      address that no longer has the pinned hash, reverts and is absorbed by the coordinator.
     ///      Reverts with `OnlyCoordinatorCanFulfill` for any other caller,
     ///      `Dependency.DependencyCodeChanged` when the caller's code is not the pinned code,
     ///      `UnknownRequest` for an ID the caller never issued here, and `InvalidRandomWords` for

@@ -2,12 +2,12 @@
 pragma solidity 0.8.37;
 
 /// @title ISplitWallet
-/// @notice The split-wallet operations the split ledger serves for every wallet (ADR 0001 section
-///         7). A split wallet is a minimal vault at a CREATE2 address that holds ETH and ERC-20s
-///         and moves them only when the ledger instructs it; the ledger keeps the accounting.
-///         Each payee is entitled to `floor(observed * share / 100,000)` of every asset, where
-///         `observed` is the wallet's balance plus everything already released. ETH is
-///         `address(0)`.
+/// @notice The split-vault operations the split ledger serves for every wallet (ADR 0001 section
+///         7). "Wallet", in the names and comments here, is a split vault. A split vault is a
+///         minimal vault at a CREATE2 address that holds ETH and ERC-20s and moves them only when
+///         the ledger instructs it; the ledger keeps the accounting. Each payee is entitled to
+///         `floor(observed * share / 100,000)` of every asset, where `observed` is the wallet's
+///         balance plus everything already released. ETH is `address(0)`.
 /// @dev Fixed payees may be paid by anyone (push to their own account). Artist-resolved payees
 ///      are pull-only: only their current payout address may release, directly or by signature,
 ///      so a lost key cannot be paid before recovery redirects it (ADR 0001 section 11). A split
@@ -35,7 +35,7 @@ interface ISplitWallet {
     /// @notice `amount` of `asset` owed to payee `payee` of `wallet` (payout address `account`)
     ///         was paid to `recipient`; `observed` is the wallet's cumulative receipts of `asset`
     ///         at that time.
-    /// @param wallet The split wallet the funds left.
+    /// @param wallet The split vault the funds left.
     /// @param asset The asset released (ETH is `address(0)`).
     /// @param recipient The account that received the funds.
     /// @param payee The payee's index in the wallet's payee list.
@@ -67,7 +67,8 @@ interface ISplitWallet {
     /// @notice The shares add up to `total` instead of 100,000.
     error SharesDoNotSum(uint256 total);
     /// @notice No wallet is deployed at `wallet`, the address of the payee list and salt given,
-    ///         so nothing can move from it yet (anyone may deploy it with `createWallet`).
+    ///         so nothing can move from it yet (anyone may deploy it with `createWallet` if
+    ///         the list is canonical; for any other list no wallet can be deployed).
     error WalletNotDeployed(address wallet);
     /// @notice The signed release names `named`, but the payee list and salt given are those of
     ///         `wallet`.
@@ -101,7 +102,7 @@ interface ISplitWallet {
     /// @dev Reverts with {ReentrancyGuardReentrantCall} during a release or forfeit of `wallet`,
     ///      and with `TokenTransfer.TokenReadFailed` when an ERC-20 does not answer `balanceOf`
     ///      with one word.
-    /// @param wallet The split wallet, deployed or not.
+    /// @param wallet The split vault, deployed or not.
     /// @param asset The asset to look up (ETH is `address(0)`).
     /// @return The cumulative receipts, in the asset's base units.
     function observed(address wallet, address asset) external view returns (uint256);
@@ -110,14 +111,14 @@ interface ISplitWallet {
     ///         release. Always zero for ETH (`address(0)`), whose receipts can never fall:
     ///         nothing but a payment the ledger makes takes ETH out of a wallet, and each is
     ///         counted as released before the wallet's lock opens.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset to look up.
     /// @return The recorded high-water mark, in the asset's base units; zero until a release of
     ///        the asset.
     function recordedObserved(address wallet, address asset) external view returns (uint256);
 
     /// @notice The amount of `asset` released for payee `index` of `wallet`.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset to look up (ETH is `address(0)`).
     /// @param index The payee's index.
     /// @return The cumulative amount released for the payee, in the asset's base units.
@@ -127,7 +128,7 @@ interface ISplitWallet {
     function released(address wallet, address asset, uint256 index) external view returns (uint256);
 
     /// @notice The amount of `asset` released from `wallet` for all payees.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset to look up (ETH is `address(0)`).
     /// @return The cumulative amount released, in the asset's base units.
     /// @dev A raw counter. Inside a release (a token's or recipient's callback during the move)
@@ -139,8 +140,9 @@ interface ISplitWallet {
     ///         release now.
     /// @dev Reverts with {ReentrancyGuardReentrantCall} during a release or forfeit of the
     ///      wallet, {UnknownPayee}, {ObservedDecreased}, and `TokenTransfer.TokenReadFailed` when
-    ///      an ERC-20 does not answer `balanceOf` with one word. It does not check that the
-    ///      wallet is deployed or that the list is canonical.
+    ///      an ERC-20 does not answer `balanceOf` with one word. Arithmetic on a token's
+    ///      inconsistent `balanceOf` answers can also revert with a panic. It does not check
+    ///      that the wallet is deployed or that the list is canonical.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt (zero for the wallets sale adapters pay).
     /// @param asset The asset to look up (ETH is `address(0)`).

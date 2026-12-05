@@ -8,8 +8,9 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 /// @title RevenuePayment
 /// @notice How sale adapters pay a wallet (ADR 0001 section 5, "wallet payments fall back to
 ///         escrow"): pay the wallet directly in ETH, and if the wallet refuses, credit the
-///         revenue escrow for that wallet instead. A refusal therefore cannot block a settlement,
-///         and the funds still reach only that wallet.
+///         revenue escrow for that wallet instead. A wallet's refusal therefore does not block
+///         a settlement unless the escrow's own `depositETH` reverts, and the funds still reach
+///         only that wallet.
 /// @dev Internal functions only, compiled into each payer. Only an ETH call that fails routes to
 ///      escrow. The wallet always gets its full gas allowance, so a caller cannot force the
 ///      escrow route by starving the call. A zero amount is a no-op, so a zero-price sale or a

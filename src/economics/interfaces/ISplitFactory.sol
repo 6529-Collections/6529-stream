@@ -5,7 +5,7 @@ import { IArtistPayoutResolver } from "./IArtistPayoutResolver.sol";
 import { ISplitWallet } from "./ISplitWallet.sol";
 
 /// @title ISplitFactory
-/// @notice Predicts and deploys split wallets at CREATE2 addresses that commit to the payee list
+/// @notice Predicts and deploys split vaults at CREATE2 addresses that commit to the payee list
 ///         and a salt. Sale adapters use salt zero, so a payee list maps to one wallet, before or
 ///         after deployment. Another salt gives an equivalent replacement wallet, which the
 ///         revenue escrow can recover credits to when a token blocks the original. The split

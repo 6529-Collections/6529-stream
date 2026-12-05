@@ -90,9 +90,9 @@ import { SpdxId } from "../stream/SpdxId.sol";
 ///      every package that signer approved before the kill.
 ///
 ///      Terms. Every work locks the 6529 Stream economics in force at its start
-///      (`IEconomicsResolver.newWorkTerms`): the seller (the split wallet of the item's payees,
+///      (`IEconomicsResolver.newWorkTerms`): the seller (the split vault of the item's payees,
 ///      salt zero), the network's fee recipient and share, the royalty receiver (the seller
-///      when the share is zero, else the split wallet of `Splits.royaltyPayees(seller,
+///      when the share is zero, else the split vault of `Splits.royaltyPayees(seller,
 ///      feeRecipient, feeShare)`, salt zero) and the royalty rate. The rate is the network's
 ///      default at the start; no party signs it.
 contract PackageRegistry is

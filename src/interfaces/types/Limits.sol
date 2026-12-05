@@ -6,7 +6,7 @@ pragma solidity 0.8.37;
 ///         the worst-case transaction well inside the EIP-7825 (Fusaka) cap of 16,777,216 gas
 ///         per transaction, and keeps loops over user data bounded (ADR 0001 engineering rules).
 /// @dev Constants only; nothing here is linked bytecode. Content-store bounds (`CHUNK_SIZE`,
-///      `MAX_CHUNKS`) are defined by `IContentStore`, and the split-wallet payee bound by
+///      `MAX_CHUNKS`) are defined by `IContentStore`, and the split-vault payee bound by
 ///      `Splits.MAX_PAYEES`. Worst cases, at 22,100 gas per new storage word:
 ///      - `PackageRegistry.authorize`: one `acceptedAs` read per party and one check per payee
 ///        (at most one payee per party), so at most 16 cold reads of acceptances on the start
@@ -31,8 +31,9 @@ library Limits {
     ///         of at most 66 bytes (`Locator`), well inside it. The statement log has its own
     ///         bound (`StatementLog.MAX_URI_BYTES`).
     uint256 internal constant MAX_URI_BYTES = 2_048;
-    /// @notice Bytes of a descriptive record file (12 KiB, half of a content-store chunk, so one
-    ///         chunk always holds it): the renderer's cost per byte of a record is bounded by it.
+    /// @notice Bytes of a descriptive record file (12 KiB, about half of a content-store chunk,
+    ///         so one chunk always holds it): the renderer's cost per byte of a record is
+    ///         bounded by it.
     uint256 internal constant MAX_RECORD_BYTES = 12_288;
     /// @notice Artists listed in a descriptive record.
     uint256 internal constant MAX_ARTISTS = 16;

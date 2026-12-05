@@ -78,7 +78,7 @@ import { UniformClearing } from "./UniformClearing.sol";
 ///      `open` hands its token-specific data to the lens (`masterTerms`), which checks the
 ///      package item against the master token and the 1/1, computes the economics and returns
 ///      what to lock, so no package-item codec is compiled here (EIP-170). The lens also deploys
-///      the seller's and royalty receiver's split wallets before any money is owed to them,
+///      the seller's and royalty receiver's split vaults before any money is owed to them,
 ///      which is why `open` calls it rather than reading it. `open` then creates the edition
 ///      (`IEditions.create`), which makes this adapter its only minter. The lens is deployed in
 ///      its own transaction,
@@ -118,7 +118,7 @@ abstract contract UniformEditionAuctionBase is
     uint256 private constant _MAX_SOFT_WINDOW = 1 hours;
     uint256 private constant _MIN_MAX_EXTENSION = 1 hours;
     uint256 private constant _MAX_MAX_EXTENSION = 7 days;
-    /// @dev `setLimits` bounds: the payout gas fits a split wallet's or a Safe's receive at its
+    /// @dev `setLimits` bounds: the payout gas fits a split vault's or a Safe's receive at its
     ///      floor, and keeps a settle call's two payouts far inside the 16,777,216 transaction
     ///      cap at its ceiling.
     uint256 private constant _MIN_PAYOUT_GAS = 30_000;

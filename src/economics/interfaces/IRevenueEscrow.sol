@@ -7,7 +7,7 @@ import { ISplitFactory } from "./ISplitFactory.sol";
 /// @title IRevenueEscrow
 /// @notice Holds payments a payer could not deliver to a wallet (ADR 0001 sections 5 and 7), keyed
 ///         by `(wallet, asset)`. Anyone may flush a credit to its wallet. The network may move a
-///         split wallet's credit only to an equivalent replacement wallet (same factory,
+///         split vault's credit only to an equivalent replacement wallet (same factory,
 ///         identical payees), its own credits (the fee and museum vaults') to any account but
 ///         zero, the escrow and the vault itself, and any other account's credit only to the
 ///         replacement that account itself named (its consent). No amount credited can move to
@@ -49,7 +49,7 @@ interface IRevenueEscrow is IERC165 {
     /// @param amount The amount moved: the wallet's whole credit in the asset.
     /// @param owed The replacement's whole credit in the asset after the move.
     /// @param consentUsed Whether the move used (and so cleared) the wallet's recovery consent
-    ///        (`recoveryConsent` is zero after it); false for an equivalent split wallet or the
+    ///        (`recoveryConsent` is zero after it); false for an equivalent split vault or the
     ///        network's own credit.
     event Recovered(
         address indexed wallet,
@@ -73,7 +73,7 @@ interface IRevenueEscrow is IERC165 {
     /// @param wallet The account whose credit moved.
     /// @param asset The asset of the credit (ETH is `address(0)`).
     /// @param network The network fee vault credited.
-    /// @param amount The amount moved: the wallet's expirable part (`aged`, after ageing to this
+    /// @param amount The amount moved: the wallet's expirable part (`aged`, after aging to this
     ///        block); the rest of its credit stays.
     /// @param owed The network's whole credit in the asset after the move.
     event Expired(
@@ -230,7 +230,7 @@ interface IRevenueEscrow is IERC165 {
     ///         asset, consumes it, so the caller consents again for each further asset or later
     ///         credit. The caller can change it, or withdraw it with zero, until then.
     /// @dev For accounts that can act: the consent ADR 0001 section 7 requires for terminal
-    ///      recovery. Split wallets cannot call it; their credits follow the identical-payees
+    ///      recovery. Split vaults cannot call it; their credits follow the identical-payees
     ///      rule instead, and the network's own accounts need no consent.
     ///      Reverts with {InvalidWallet} for the escrow itself or the caller.
     /// @param replacement The account to receive the caller's credit, or zero to withdraw.
@@ -253,7 +253,9 @@ interface IRevenueEscrow is IERC165 {
     ///      holds is added to, never overwritten.
     ///      Reverts with {NotEquivalentWallet}, {InvalidWallet} or {RecoveryNotConsented} for a
     ///      replacement the rules above refuse, {NothingOwed} when there is no credit,
-    ///      OpenZeppelin's `AccessManagedUnauthorized` for a caller the authority refuses and
+    ///      OpenZeppelin's `AccessManagedUnauthorized` for a caller the authority refuses, or
+    ///      the authority's own error (`AccessManagerNotScheduled`, `AccessManagerNotReady`,
+    ///      `AccessManagerExpired`) for a delayed caller whose call is not scheduled and ready,
     ///      `ReentrancyGuardReentrantCall` inside another guarded call,
     ///      `BoundedCall.BoundedCallShortfall` when the read of `wallet`'s `authority()` ran
     ///      short of gas, and if the split factory or its resolver does not answer.
@@ -277,9 +279,11 @@ interface IRevenueEscrow is IERC165 {
     ///      Reverts with {InvalidWallet} for a zero recipient or the escrow, {NothingToSweep}
     ///      when the escrow holds no more than it owes, {ETHTransferFailed} when the recipient
     ///      refuses ETH, `TokenTransfer.TokenCallFailed`, `TokenBalanceMismatch` or
-    ///      `TokenReadFailed` when the ERC-20 move is not exact, and OpenZeppelin's
-    ///      `AccessManagedUnauthorized` for a caller the authority refuses and
-    ///      `ReentrancyGuardReentrantCall` inside another guarded call.
+    ///      `TokenReadFailed` when the ERC-20 move is not exact, OpenZeppelin's
+    ///      `AccessManagedUnauthorized` for a caller the authority refuses, or the authority's
+    ///      own error (`AccessManagerNotScheduled`, `AccessManagerNotReady`,
+    ///      `AccessManagerExpired`) for a delayed caller whose call is not scheduled and ready,
+    ///      and `ReentrancyGuardReentrantCall` inside another guarded call.
     /// @param asset The asset to sweep (ETH is `address(0)`).
     /// @param recipient The account to pay; not zero or the escrow.
     /// @return amount The amount swept.

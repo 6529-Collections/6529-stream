@@ -2,7 +2,7 @@
 pragma solidity 0.8.37;
 
 /// @title IReleaseVerifier
-/// @notice Signed split-wallet releases (ADR 0001 section 7, "signed release authorization"). The
+/// @notice Signed split-vault releases (ADR 0001 section 7, "signed release authorization"). The
 ///         split ledger implements it for every wallet, so the EIP-712, ERC-1271 and EIP-7702
 ///         logic and the nonces live once, in the contract that also executes the release.
 interface IReleaseVerifier {

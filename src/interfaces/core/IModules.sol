@@ -8,12 +8,16 @@ import { Minter, PendingModule } from "./CoreTypes.sol";
 ///         module after a waiting period it sets (7 days at launch), and removes one at once.
 ///         An Independent Stream token holds one slot itself, RENDERER, which its artist
 ///         announces and removes; the wait is the network's setting there too.
-/// @dev Caller checks. A function for the network only reverts for any other caller as
-///      OpenZeppelin's `AccessManaged` does (`AccessManagedUnauthorized`, or the AccessManager's
-///      own error for a delayed call that is not scheduled, not ready or expired). On an
-///      Independent Stream token `setModuleDelay` reverts with
-///      `IIndependentStreamMembership.NotNetwork`, the artist's functions (`proposeModule`,
-///      `cancelModule`, `removeModule`) with `IIndependentStreamMembership.NotArtist`, and
+/// @dev Caller checks. On 6529 Stream, 6529 Stream Editions and the directory every function
+///      "for the network only" is restricted (role and delay: docs/audit/roles.md): it reverts
+///      with OpenZeppelin's `AccessManagedUnauthorized` for a caller the authority refuses, or
+///      the authority's own error (`AccessManagerNotScheduled`, `AccessManagerNotReady`,
+///      `AccessManagerExpired`) for a delayed caller whose call is not scheduled and ready. On
+///      an Independent Stream token `setModuleDelay` takes a direct call by an account the
+///      directory's AccessManager lets call it on the directory with no delay
+///      (`IIndependentStreamMembership.NotNetwork` otherwise), the artist's functions
+///      (`proposeModule`, `cancelModule`, `removeModule`) a call by a wallet of the artist's
+///      account (`IIndependentStreamMembership.NotArtist` otherwise), and
 ///      those three and `activateModule` with `IIndependentStream.NotLocalSlot` for a slot
 ///      other than RENDERER.
 interface IModuleSlots {

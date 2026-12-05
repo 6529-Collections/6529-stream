@@ -18,12 +18,16 @@ import { Collection, MintFacts, Outcome, Work } from "./CoreTypes.sol";
 ///      has code. `royaltyInfo` reads only this contract's storage. The contract compiles no
 ///      gas number, and its own code catches no failed call (the acceptance check is
 ///      OpenZeppelin's, which catches the receiver's).
-///      Caller checks. Where a function is for the network or the contract's admin only, any
-///      other caller reverts: on 6529 Stream as OpenZeppelin's `AccessManaged` does
-///      (`AccessManagedUnauthorized`, or the AccessManager's own error for a delayed call that
-///      is not scheduled, not ready or expired); on an Independent Stream token with
-///      `IIndependentStreamMembership.NotNetwork` or `NotArtist`. Where a function is for the
-///      TERMS module only, any other caller reverts with `IModuleSlots.NotModule`.
+///      Caller checks. On 6529 Stream every function "for the network only" or "for the
+///      contract's admin only" is restricted (role and delay: docs/audit/roles.md): it reverts
+///      with OpenZeppelin's `AccessManagedUnauthorized` for a caller the authority refuses, or
+///      the authority's own error (`AccessManagerNotScheduled`, `AccessManagerNotReady`,
+///      `AccessManagerExpired`) for a delayed caller whose call is not scheduled and ready. On
+///      an Independent Stream token the network's functions take a direct call by an account
+///      the directory's AccessManager lets call the same function on the directory with no
+///      delay (`IIndependentStreamMembership.NotNetwork` otherwise), and the admin's functions
+///      a call by a wallet of the artist's account (`NotArtist` otherwise). Where a function is
+///      for the TERMS module only, any other caller reverts with `IModuleSlots.NotModule`.
 interface IStream is IERC4906, IERC2981 {
     /// @notice A work was minted. Carries every fact the minter stated.
     /// @param tokenId The new token.
@@ -131,10 +135,10 @@ interface IStream is IERC4906, IERC2981 {
     ///      leaves it: a token minted to anyone else is left with no outcome, so an account that
     ///      may finish a sale here and later holds it may record or burn it, and the network
     ///      may rescue it from a removed minter.
-    ///      Reverts with `IModules.NotMinter` unless the caller may mint now, then with
-    ///      `InvalidMint`, `ContentAlreadyMinted`, `UnknownCollection`, and OpenZeppelin's
-    ///      `ERC721InvalidReceiver` for a zero `to`; and with an arithmetic panic at the 2^32nd
-    ///      work of one collection. No receiver callback is made.
+    ///      Reverts, in this order, with `IModules.NotMinter` unless the caller may mint now,
+    ///      `InvalidMint`, `ContentAlreadyMinted`, `UnknownCollection`, an arithmetic panic at
+    ///      the 2^32nd work of one collection, and OpenZeppelin's `ERC721InvalidReceiver` for a
+    ///      zero `to`. No receiver callback is made.
     /// @param to The first holder (the sale contract itself, while the sale runs).
     /// @param f The work's facts.
     /// @return tokenId The new token ID: the next in one sequence from 1, never reused.

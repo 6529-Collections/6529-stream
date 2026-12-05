@@ -18,8 +18,9 @@ import { Base64Validator } from "./Base64Validator.sol";
 ///      overwrite or block another. Chunks are shared across files by hash.
 ///
 ///      Layout rule: every chunk except the last is exactly `CHUNK_SIZE` bytes. Offsets then map
-///      to chunks by division, and a manifest whose chunk lengths break the rule never completes
-///      and never reads (it reverts, it does not return wrong bytes).
+///      to chunks by division, and a manifest whose chunk lengths break the rule never
+///      completes, and every read that touches a missing or wrong-length chunk reverts (it
+///      never returns wrong bytes).
 ///
 ///      Linked chunks: a chunk can also be held as the concatenation of whole chunks (parts) of
 ///      any size, so the layout never needs one large contract creation; if a future fork
@@ -34,8 +35,9 @@ import { Base64Validator } from "./Base64Validator.sol";
 ///      same keccak256 over the same fields.
 ///
 ///      Base64 attestation: uploads are never inspected, so a file declared `Base64` could hold
-///      anything, and renderers copy such text verbatim into JSON. {attestBase64} reads the chunks
-///      once, checks them against the strict alphabet and records the result; renderers embed
+///      anything, and renderers copy such text verbatim into JSON. {attestBase64} reads the
+///      chunks (the last one or two again for the padding), checks them against the strict
+///      alphabet and records the result; renderers embed
 ///      the file only when it is attested.
 ///
 ///      Completeness attestation: {isComplete} walks the chunks a file has not had attested;
@@ -572,8 +574,9 @@ contract ContentStore is IContentStore {
             abi.encodeCall(IChunkStore.chunkData, (hash)),
             0x40 + ((expected + 31) & ~uint256(31))
         );
-        // The answer must be `abi.encode(bytes)` of the expected length: offset 0x20, the
-        // length, then the bytes, which must hash to the chunk's hash.
+        // The answer must start as `abi.encode(bytes)` of the expected length does: offset
+        // 0x20, the length, then the bytes, which must hash to the chunk's hash. The padding
+        // after the bytes is not checked.
         ok = ok && data.length >= 0x40 + expected;
         assembly ("memory-safe") {
             if ok {

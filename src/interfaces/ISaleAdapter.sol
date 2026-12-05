@@ -10,7 +10,7 @@ import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol
 ///         ETH. The English auction does not implement it; `IEnglishAuction` declares its own
 ///         events with the same signatures.
 /// @dev An adapter mints through `IEditions.mint` and locks its sale's terms when the sale
-///      opens. Proceeds are pushed to the seller's split wallet (the edition auction deploys it,
+///      opens. Proceeds are pushed to the seller's split vault (the edition auction deploys it,
 ///      and the royalty wallet, at open, so it never pays an undeployed wallet, EA-20) and to
 ///      the fee recipient; a push that fails is deposited in the revenue escrow instead
 ///      (`RevenuePayment.payETH`). A refund claimed for a bidder (`claimBidFor`) is credited
@@ -53,7 +53,7 @@ interface ISaleAdapter is IERC165 {
     /// @param quantity The copies sold (an edition auction's count, possibly zero).
     /// @param currency The locked currency, zero for ETH.
     /// @param price The realized total price, equal to `sellerProceeds + fee`.
-    /// @param seller The seller split wallet.
+    /// @param seller The seller split vault.
     /// @param sellerProceeds The seller's share of the price, `price - fee`: `price` times the
     ///        seller's share out of 100,000, rounded down.
     /// @param feeRecipient The network fee recipient paid, or zero when the fee is zero.
@@ -149,7 +149,7 @@ interface ISaleAdapter is IERC165 {
     ///         terms of another sale kind or currency or with sale parameters, an item its
     ///         package registry no longer approves, no seller, the revenue escrow as seller or
     ///         fee recipient, no fee recipient for a nonzero fee share, a fee share above the
-    ///         denominator, a split wallet the factory derives at another address, an ID or a
+    ///         denominator, a split vault the factory derives at another address, an ID or a
     ///         time of 2^32 or more, or an edition `adopt` cannot take.
     error InvalidSaleTerms(address token, uint256 id);
 

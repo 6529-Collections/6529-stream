@@ -14,7 +14,8 @@ import { IndependentStreamMembership } from "./IndependentStreamMembership.sol";
 /// @notice An Independent Stream artist's own ERC-721 of 1/1s: the same plain permanent token as
 ///         6529 Stream (`StreamBase`) with a different gate (ADR 0010). Permanent once deployed: a
 ///         full contract, never behind a proxy or a clone.
-/// @dev What differs from 6529 Stream, all through the hooks of `StreamBase`:
+/// @dev What differs from 6529 Stream, through the hooks of `StreamBase` and one `_update`
+///      override that records who minted:
 ///      - Minters: whoever the Independent Stream module the directory names says may mint for this
 ///        token (`IIndependentStreamGate.canMint`). A delisted artist's token stops minting at
 ///        once. An empty INDEPENDENT_STREAM slot stops minting here, and more elsewhere: the
@@ -149,6 +150,8 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
     }
 
     /// @inheritdoc IERC165
+    /// @dev `IModuleSlots`, `IIndependentStream`, `IIndependentStreamMembership`, and what
+    ///      `StreamBase` answers.
     function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
         return interfaceId == type(IModuleSlots).interfaceId
             || interfaceId == type(IIndependentStream).interfaceId

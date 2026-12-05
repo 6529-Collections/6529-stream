@@ -28,7 +28,7 @@ import { ISaleAdapter } from "./ISaleAdapter.sol";
 ///      The edition contract is permanent and holds only the supply; this adapter holds the
 ///      edition creation rules: at `open` it checks the master's item against the master token
 ///      (`IStream.itemHashOf`, `IStream.workOf(id).kind == 1`), computes the seller, the fee
-///      share and the royalty receiver from the economics resolver, deploys the split wallets,
+///      share and the royalty receiver from the economics resolver, deploys the split vaults,
 ///      and creates the edition with the master's royalty rate. It stores the seller and the fee
 ///      share itself. If the network removes this adapter, the winners of a sale it sealed
 ///      before the removal still claim (a removed minter mints only editions it sealed before
@@ -139,7 +139,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param status The derived status.
     /// @param maxCount The creator's cap, locked at open; zero for none.
     /// @param terms The parameters locked at open.
-    /// @param seller The artist-portion split wallet, locked at open.
+    /// @param seller The artist-portion split vault, locked at open.
     /// @param feeRecipient The network fee recipient settlement would pay now: the economics
     ///        resolver's, or the one it named at open when it names none.
     /// @param feeShare The network share of revenue, out of 100,000, locked at open.
@@ -498,7 +498,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///        `abi.encode(PackageItem item)`. The edition terms must name
     ///        `SaleKind.UNIFORM_AUCTION` and `CURRENCY_ETH`, their `maxCount` is the cap, and their
     ///        params are empty. Before locking anything, `open` deploys the seller's and the
-    ///        royalty receiver's split wallets if they have no code (`ISplitFactory.createWallet`),
+    ///        royalty receiver's split vaults if they have no code (`ISplitFactory.createWallet`),
     ///        so no payment from this sale, and no royalty on its copies, can reach an undeployed
     ///        wallet.
     /// @return saleId `saleIdOf(token, id)`.
@@ -508,7 +508,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         (`IEditions.rebind`): one whose minter is this adapter, with no copies and no
     ///         seal. The network only (an AccessManager role), so the network chooses when the
     ///         moved sale runs. Checks the item and locks the cap, the configuration and the
-    ///         economics as `open` does, and deploys the seller's split wallet; the edition's
+    ///         economics as `open` does, and deploys the seller's split vault; the edition's
     ///         royalty receiver and rate stay as they are (the TERMS module's). If the master's
     ///         sale is still running, the sale follows the 1/1 as an opened one does; once the
     ///         master's sale has an outcome (`IStream.workOf(id).outcome` is not NONE), the sale

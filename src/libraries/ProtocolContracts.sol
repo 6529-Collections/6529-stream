@@ -12,7 +12,7 @@ import { ISaleAdapter } from "../interfaces/ISaleAdapter.sol";
 import { BoundedCall } from "./BoundedCall.sol";
 
 /// @title ProtocolContracts
-/// @notice Recognises the protocol contracts that can neither pull a split-wallet payout nor
+/// @notice Recognises the protocol contracts that can neither pull a split-vault payout nor
 ///         accept an ETH payment: the revenue escrow, the claim router, every sale adapter
 ///         and the English auction, every token contract of the core (`IStream`, `IEditions`:
 ///         6529 Stream, 6529 Stream Editions and the Independent Stream tokens), the accounts

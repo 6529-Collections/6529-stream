@@ -45,6 +45,7 @@ contract StreamEditions6529 is EditionsBase, Modules {
     }
 
     /// @inheritdoc EditionsBase
+    /// @dev Also `IModules` and `IModuleSlots`.
     function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
         return interfaceId == type(IModules).interfaceId
             || interfaceId == type(IModuleSlots).interfaceId || super.supportsInterface(interfaceId);
