@@ -35,7 +35,7 @@ changes at once.
 
 | Key | Contents |
 | --- | --- |
-| `network` | The single authority: one address, today a Safe with a threshold of at least 2 |
+| `network` | The single authority: one address, a 2-of-n Safe today |
 | `roles` | Every role in `Roles.sol`, with its ID, execution class and delay, grant delay, and `network` (true for the roles only the network holds) |
 | `holders` | Operational keys only: three pausers, two curation signers, and one key each for storage, platform and curator |
 | `peers` | Ungoverned addresses that wiring passes as arguments, including the manager (the epoch-0 manifest's subject) |

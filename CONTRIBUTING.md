@@ -32,7 +32,7 @@
    - gas checks where the budgets apply.
 5. `forge build` and `forge test` must pass and the CI budgets must hold. A PR merges only with
    the `Contracts` and `Static analysis` checks green. The [quickstart](docs/quickstart.md) has
-   the commands and a local run that sells one work.
+   the commands and a local run of the whole system.
 6. Map a new or changed `restricted` function in
    [`config/genesis.core.example.json`](config/genesis.core.example.json) in the same PR;
    `tools/check_genesis.py` fails otherwise. Then regenerate the

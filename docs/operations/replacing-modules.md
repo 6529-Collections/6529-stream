@@ -6,15 +6,15 @@ Tokens, the facts of finished works and money already owed do not depend on any 
 replacement never changes them.
 
 The [runbook](../../script/README.md#modules-and-minters) has the calls and their timing, and
-the [governance spec](../spec/governance.md) has the rules. The contracts do not enforce this
-checklist.
+the [governance spec](../spec/governance.md) has the rules. The contracts do not enforce these
+steps.
 
 ## Every module
 
 1. **Deploy the new instance** with the same constructor arguments as the one it replaces,
    unless a change is the point of the replacement. The accounts module and the mint policy
    take one more argument, `previous`: the instance being replaced, or zero for the first
-   one of a deployment. Their sections say what each inherits through it.
+   one of a deployment.
 2. **Map its roles before it takes effect.** A new instance is a new address, so the role map
    has no entries for it. Until the network maps them, each of its restricted functions
    belongs to `ADMIN` (the network, 7 days). For each restricted function, call
@@ -41,11 +41,11 @@ the module it replaces (`Wiring.previous`), and:
   - A module that has been replaced changes no more, for the network and for every wallet, so
     the record its successor reads stands still.
   - During the wait, act in the module in force. After activation, act in the new one.
-- **Never name a replaced module again.** The slot only moves forward. To undo a
+- **Never name a replaced module again.** Move the slot only forward. To undo a
   replacement, deploy a new module whose `previous` is the module in force. Never propose
   a module that was replaced, and never activate one that was replaced and then passed
   over. Nothing in the contracts stops it, and two records then disagree
-  ([LIM-ID-28](../audit/known-limitations.md#identity-and-recovery)):
+  ([`LIM-ID-28`](../audit/known-limitations.md#identity-and-recovery)):
     - Going back alone drops what the successor recorded: an artist registered there is
       unknown, a root replaced there acts again, a freeze placed there is not in force.
     - Named again, the replaced module writes again. If its successor, or a module that reads
@@ -74,7 +74,7 @@ the module it replaces (`Wiring.previous`), and:
   becomes another account's root. It can still become the root of the account it was
   reserved for. Only an address that agreed to be the new root is affected. Settle or
   cancel pending root changes before activating where possible
-  ([LIM-ID-29](../audit/known-limitations.md#identity-and-recovery)).
+  ([`LIM-ID-29`](../audit/known-limitations.md#identity-and-recovery)).
 - **The first change copies the account.** The first time a function of the new module changes
   an inherited account, it copies the record there, with its freeze and its pending change. It
   emits `AccountInherited`, and `ChangeStaged` for the pending change. The functions are `freeze`,
@@ -104,13 +104,15 @@ the module it replaces (`Wiring.previous`), and:
   address by this list and by nothing else. Its other payout rules apply to an address
   named in the new module, not to one read or copied from the old module.
 - **What a read of the old module costs.** A start whose artist the new module has not
-  copied pays for those reads. Measured over a whole start, one replacement back, they add
-  about 5,600 gas when the root signed the move and about 12,800 when another wallet did. A
+  copied pays for those reads. One replacement back, they add about 5,600 gas when the root
+  signed the move and about 12,800 when another wallet did.
+  The Forge test [`SuccessorStartGas.t.sol`](../../test/integration/SuccessorStartGas.t.sol)
+  measures them in Prague gas, over a whole start transaction with every contract cold. A
   copied account starts for what it cost before the replacement. The ceilings of the
-  [gas table](../adr/0004-gas-budgets-under-glamsterdam.md#the-table), which are in Prague
-  gas, hold for copied accounts. A start signed by a consolidated wallet of an account not yet
-  copied passes the 370,000 ceiling. So copy the accounts after activation, with
-  `copyAccounts`.
+  [gas table](../adr/0004-gas-budgets-under-glamsterdam.md#the-table) are budgets of a first
+  deployment, and they hold for copied accounts. A start signed by a consolidated wallet of an
+  account not yet copied passes the 370,000 ceiling. So copy the accounts after activation,
+  with `copyAccounts`.
 - **A chain of replacements** works the same way: each module asks the one it replaced. Each
   generation adds reads for accounts no later module recorded.
 - **If the old module stops answering**, its accounts have nobody acting and their payout
@@ -184,9 +186,11 @@ registry on the same verifier would therefore take any attestation the first too
   in the old policy stops only the roots that signer registered in the old policy. A root
   it registered only in the new policy needs the kill there. A chain of replacements works
   the same way.
-- **What the read costs.** The read costs each start under the new policy about 8,000 gas.
+- **What the read costs.** The read costs each start under the new policy about 8,000 gas,
+  measured by [`SuccessorStartGas.t.sol`](../../test/integration/SuccessorStartGas.t.sol) in
+  the same way as the accounts figures.
   That takes a start signed by a consolidated wallet past the gas table's 370,000 ceiling. A
-  root-signed start stays well inside it.
+  root-signed start stays inside it.
 - **What it does not inherit.**
   - Approvals. A root that was approved and never revoked is registered again in the new
     policy, by anyone, with the attestation it already has.
@@ -207,12 +211,13 @@ registry on the same verifier would therefore take any attestation the first too
 - **If the old policy stops answering**, every root is refused in the new one. A read that
   runs short of gas reverts.
 
-**The other way: a new verifier and no predecessor.** A policy deployed with `previous` zero
+**A policy with no predecessor, on a new verifier.** A policy deployed with `previous` zero
 inherits nothing. Deploy one only on a new `Eip712CurationVerifier` instance. The domain of a
 new verifier is new, so no earlier attestation verifies. The curation signers then attest
 again every root that is to carry over, including the roots of edition masters whose 1/1 is
-running. Use this way when the old policy itself is what must be left behind, or when it does
-not declare `IRevokedRoots`: an instance of earlier code cannot be named as `previous`. Never
+running. Deploy a policy with no predecessor when the old policy itself is what must be left
+behind, or when it does not declare `IRevokedRoots`: an instance of earlier code cannot be
+named as `previous`. Never
 deploy a policy with no predecessor on a verifier that has attested before: it would take any
 attestation an earlier policy took, and it would inherit none of the revocations.
 
@@ -221,8 +226,8 @@ Before switching the sale contracts to a new mint policy, run
 `PackageRevoked` and every root registered by a signer named in `SignerApprovalsKilled`. Take
 them from the events of the old policy and of every policy before it. Each root the old policy
 reports as revoked must be revoked in the candidate. A root left off the list is not checked.
-[`MintPolicySuccessor.t.sol`](../../test/integration/MintPolicySuccessor.t.sol) shows both
-ways on the deployed stack.
+[`MintPolicySuccessor.t.sol`](../../test/integration/MintPolicySuccessor.t.sol) shows a
+replacement with a predecessor and one without, on the deployed stack.
 
 ## Independent Stream module (`IndependentStreamRegistry`)
 
@@ -234,10 +239,11 @@ While the slot is empty, nothing new happens on an Independent Stream token:
 
 - no token is minted, no edition is created and none is sealed (the editions contract reads
   every sale contract as removed);
-- `rescue` and `rebind` are refused;
-- an edition sale that is open then is voided with full refunds, and its edition stays without
-  a seal. Once a module is in the slot again, the network can rebind such an edition after
-  removing its sale contract.
+- `rescue` and `rebind` are refused.
+
+An edition sale that is open then is voided with full refunds, and its edition stays without
+a seal. Once a module is in the slot again, the network can rebind such an edition after
+removing its sale contract.
 
 Transfers, and the minting of an edition that was sealed before, do not depend on the slot.
 
@@ -245,7 +251,7 @@ Transfers, and the minting of an edition that was sealed before, do not depend o
 answers calls. An artist can still list a contract in it (`register` needs no role), and the
 successor serves that listing by reading through. A listing or template version that the
 successor has written once is its own copy from then, and no longer follows the replaced module
-([LIM-IND-10](../audit/known-limitations.md#independent-stream)). So:
+([`LIM-IND-10`](../audit/known-limitations.md#independent-stream)). So:
 
 1. **Write nothing in the successor before it is active.** A listing copied early (`setStatus`,
    `lowerFeeShare`, a registration of its partner) misses what the current module records for
@@ -274,7 +280,7 @@ successor has written once is its own copy from then, and no longer follows the 
 
 The edition auction enforces one rule whether or not these steps were taken: it opens a sale
 only for the editions contract that its master's entry names
-([IND-78](../spec/independent-stream.md#rules-and-invariants)). A second editions contract
+([`IND-78`](../spec/independent-stream.md#rules-and-invariants)). A second editions contract
 listed for a master through the replaced module opens no sale and is never minted by the
 auction. A later sale contract for editions needs the same check.
 
@@ -305,13 +311,13 @@ tokens), check in its code that:
   custody, on every path: a sale, an unsold work sent to the museum, a refund;
 - it closes a sale whose work the network rescued with refunds, reading the outcome the token
   recorded, as the English auction does
-  ([AUC-36, AUC-56](../spec/stream-and-auctions.md#rules-and-invariants)).
+  ([`AUC-36`, `AUC-56`](../spec/stream-and-auctions.md#rules-and-invariants)).
 
 `rescue` reaches any token that a removed minter holds with no outcome recorded, and the token
 contract keeps no custody history. A token that left its sale contract with no outcome would
 stay within reach at any address with code that is later added and removed as a minter
-([LIM-SAL-14](../audit/known-limitations.md#sales-and-auctions)). The English auction keeps these
-rules ([AUC-57](../spec/stream-and-auctions.md#rules-and-invariants)).
+([`LIM-SAL-14`](../audit/known-limitations.md#sales-and-auctions)). The English auction keeps these
+rules ([`AUC-57`](../spec/stream-and-auctions.md#rules-and-invariants)).
 
 For Independent Stream tokens, the Independent Stream module's
 `setAdapter(adapter, form, admitted)` admits a sale contract for one token form (ERC-721 or

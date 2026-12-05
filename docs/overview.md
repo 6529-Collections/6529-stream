@@ -22,13 +22,14 @@ Beside them, **6529 Independent Stream** and **6529 Independent Stream Editions*
 own token pair, built from the same code and listed by the network without the curation vote.
 
 Sales are in ETH. Anyone may start an approved work's English auction, and anyone may settle it.
-Money moves by pull. Proceeds and royalties collect in split vaults, whose payee lists never
-change, and each payee's share is released from its vault. A payment that fails waits in an
-escrow for its owner. Content is addressed by hash and stored on Arweave and IPFS, and anyone
+Proceeds and royalties collect in split vaults, whose payee lists never change. A release pays
+a payee's share from its vault. Anyone may release a fixed payee's share to that payee's own
+account. Only an artist's current payout address releases an artist's share, directly or by a
+signature the ledger checks. A payment that fails waits in an escrow for its owner. Content is addressed by hash and stored on Arweave and IPFS, and anyone
 can put a work's files on-chain.
 
-The **network** is one address: a 2-of-n Safe today, and the TDH-governed account once the TDH
-bridge exists. It is the authority over everything that is not fixed. It chooses the modules,
+The **network** is one address: a 2-of-n Safe today, and the account governed by
+[TDH](glossary.md#tdh) once the TDH bridge exists. It is the authority over everything that is not fixed. It chooses the modules,
 the sale contracts and the settings.
 
 ## 2. The permanent core and its promise
@@ -52,7 +53,8 @@ assembly, no hand-written decoders, no gas numbers. The ledger, the escrow and t
 store do use assembly, for three jobs: the ledger's transient lock, low-level token calls, and
 reading chunks from contract code.
 
-[ADR 0010](adr/0010-plain-permanent-core.md) states what "permanent" promises:
+The decision record [ADR 0010, a plain permanent core](adr/0010-plain-permanent-core.md),
+states what "permanent" promises:
 
 1. Your token is yours. Once you hold it, nobody can move, freeze or burn it: the network
    cannot, and no module can. A transfer never depends on any other contract working.
@@ -101,8 +103,8 @@ counts the wait itself. One slot is not the network's: an Independent Stream art
 their own token's RENDERER module, after that token's `moduleDelay`, which the network sets.
 
 **Waiting periods.** Every wait in a permanent contract is a stored value with a launch value.
-The network changes it at once, with no floor and zero allowed, and the event carries the old
-and the new value.
+The network changes it at once, with no floor and zero allowed, and each change emits an event
+that carries the old and the new value.
 
 | Setting | Where | Launch value | What a change does to what is already running |
 | --- | --- | --- | --- |
@@ -153,8 +155,8 @@ The [specification](spec/README.md) states the rule behind each step, by rule ID
 4. Anyone calls `settle` after the end. The auction records the sale on `Stream6529` (the price
    is logged), delivers the token, and pays the seller's split vault and the network. An unsold
    token goes to the museum the network names.
-5. Payees release their shares from the split vault. Royalties on later sales arrive at the
-   receiver `Stream6529` stores.
+5. A release pays each payee's share from the split vault. Royalties on later sales arrive at
+   the receiver `Stream6529` stores.
 
 **An edition.** When the master's sale is open, the edition auction calls
 `StreamEditions6529.create` once with the maximum and royalty and takes bids at one clearing

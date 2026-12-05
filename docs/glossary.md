@@ -117,17 +117,18 @@ See [disputes and statements](spec/disputes-and-statements.md).
 
 A contract that holds the money owed to one fixed list of payees, at an address the split
 ledger derives from that list and a salt. Anyone may release a fixed payee's share to that
-payee's account. Only an artist's current payout address releases the artist's share. The code
-and some pages call it a split wallet (`walletFor`, `createWallet`). See
+payee's account. Only an artist's current payout address releases the artist's share, directly
+or by a signature the ledger checks. The code calls it a split wallet (`walletFor`,
+`createWallet`). See
 [economics and payouts](spec/economics-and-payouts.md).
 
 ## Network and settings
 
 ### network
 
-The one address with authority over everything that is not fixed: it chooses the modules, the
-sale contracts and the settings. It acts through the AccessManager. It is a 2-of-n Safe until
-the TDH bridge exists. See [governance](spec/governance.md).
+The one address that chooses the modules, the sale contracts and the settings. It acts through
+the AccessManager. It is a 2-of-n Safe until the TDH bridge exists. See
+[governance](spec/governance.md).
 
 ### TDH
 
