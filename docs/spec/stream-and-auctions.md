@@ -5,8 +5,8 @@ plain: it keeps who owns each token, the facts fixed at mint and how the first s
 has no proxy, so the code at its address does not change
 ([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Rendering, royalty terms and record edits are in replaceable modules, and sales are in
 replaceable minters. The network changes the modules, the minters and Stream's two waiting
-periods. It also creates collections, sets the marketplace owner and the contract URI, and can
-[`rescue`](#rescue) a token that a removed minter still holds unsold. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
+periods, sets the marketplace owner and the contract URI, and can [`rescue`](#rescue) a token
+that a removed minter still holds unsold. The holder of the `PLATFORM` role creates collections. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
 Stream lists as a minter. Payments are in ETH only.
 
 > The contracts have not been audited ([project status](../../README.md#status)).
@@ -161,8 +161,8 @@ for a pending delivery.
 
 `rescue` reverts unless the caller is the network, the token is live, and the recipient is
 neither the zero address nor the token contract itself. To decide whether the token can be
-rescued it reads three things: the token's recorded outcome, when its holder was removed as a
-minter, and `rescueDelay`. `Stream6529` does not store who minted a token or where the
+rescued, it reads the token's recorded outcome, when its holder was removed as a minter, and
+`rescueDelay`. `Stream6529` does not store who minted a token or where the
 token has been. A later sale contract's works are out of a rescue's reach only if that
 contract also records each outcome before the work leaves it. The network checks this when it
 admits a sale contract
@@ -202,7 +202,7 @@ when the share is zero.
 | AUC-16 | The first bid is at least the largest of the opening bid, the amount of a withdrawn bid (the reserve) and 1 wei. A later bid adds at least the larger of the increment share and the floor. | `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Bid_ZeroIsNeverABid`, `testFuzz_Bid_IncrementRule` |
 | AUC-17 | A bid in the last window moves the end to the bid's time plus the window; no bid is accepted at or after the end. | `test_Bid_InTheLastWindowExtendsTheEnd`, `test_Bid_BeforeTheWindowDoesNotExtend`, `test_Bid_RefusedAfterTheEnd` |
 | AUC-18 | Outbid bids are credited to their payer, never pushed; only that account claims them. | `test_Bid_AnOutbidBidIsCreditedNotPushed`, `test_Claim_OnlyTheCreditedAccountClaimsItsCredit`, `test_Claim_SendsTheWholeCredit` |
-| AUC-20 | The auction holds exactly its live high bids plus its credits; every sale ends at most once. | `test_Balance_EqualsStandingBidsPlusCredits`, `invariant_BalanceIsStandingBidsPlusCredits`, `test_Settle_RefusedBeforeTheEndAndOnce`, `test_Cancel_ThenNothingSettles` |
+| AUC-20 | The auction holds exactly its live high bids plus its credits; a sale is settled or cancelled at most once after each start or `restart`. | `test_Balance_EqualsStandingBidsPlusCredits`, `invariant_BalanceIsStandingBidsPlusCredits`, `test_Settle_RefusedBeforeTheEndAndOnce`, `test_Cancel_ThenNothingSettles` |
 | AUC-21 | Settlement never depends on the recipient accepting the token: a failed delivery leaves a pending delivery. | `test_Settle_ARecipientThatRefusesLeavesAPendingDelivery`, `test_Settle_ARecipientThatBurnsGasLeavesAPendingDelivery` |
 | AUC-22 | A settler that does not forward the delivery and payout gas is refused. | `test_Settle_RefusesASettlerThatWithholdsThePayoutOrDeliveryGas` |
 | AUC-23 | A refused payout goes to the escrow for that wallet. | `test_Settle_ASellerThatRefusesIsPaidThroughTheEscrow`, `test_HostileFeeRecipient_IsPaidThroughTheEscrow` |
@@ -212,7 +212,7 @@ when the share is zero.
 | AUC-28 | An Independent Stream token sells only while the Independent Stream module reports it active; an unsold Independent Stream work stays in the auction and can be started again there for the same item. | `test_Independent_AnUnlistedTokenCannotStart`, `test_Delisted_RefusesBidsAndEndsUnsoldWithARefund`, `test_Independent_AnUnsoldWorkStaysInCustodyWithNoOutcome`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt` |
 | AUC-29 | The auction refuses every safe transfer into it except its own mint. | `test_OnERC721Received_RefusesEverySafeTransferIn`, `test_OnERC721Received_AcceptsOnlyItsOwnMintDuringAStart` |
 | AUC-30 | Governed auction parameters stay within bounds and are compare-and-set. | `test_SetConfig_WithinBoundsAndCompareAndSet`, `test_SetStreamPolicy_CompareAndSetAndChecked` |
-| AUC-31 | No reentrant call reaches a value-moving function. | `test_HostilePolicy_CannotReenter`, `test_HostileToken_CannotReenterFromItsMint`, `test_HostileRecipient_ReenteringOnDeliveryChangesNothing`, `test_ExpireCredit_AReentrantClaimIsBlocked` |
+| AUC-31 | Every function of the auction that moves ETH or a token runs under the auction's reentrancy guard, so a reentrant call into one reverts. `settleOrRefund` reverts while that guard or the escrow's is held. | `test_HostilePolicy_CannotReenter`, `test_HostileToken_CannotReenterFromItsMint`, `test_HostileRecipient_ReenteringOnDeliveryChangesNothing`, `test_ExpireCredit_AReentrantClaimIsBlocked` |
 | AUC-32 | Starts and the first bid stay within test budgets for gas and new storage slots. Forge tests assert the budgets, and no contract enforces them. | `test_Gas_Start_SteadyState`, `test_Gas_StartWithBid_TwoPartyWork`, `test_Gas_StartWithBid_VrfWork`, `test_Gas_StartWithBid_ArtistsFirstWork_TwoParty_Vrf_MaxParams`, `test_Gas_Start_FirstWorkInANewCollection`, `test_Gas_Start_FirstWorkEver`, `test_Gas_StartWithBid_FirstBid`, `test_Gas_SaleStarter_Start` |
 | AUC-33 | An unsold 6529 Stream work is never a pending delivery: the auction moves it with a plain transfer, no receiver callback. | `test_Settle_AnUnsoldStreamWorkIsMovedWithoutAskingTheMuseum` |
 | AUC-35 | The network can `rescue` a token only while a removed minter holds it with no outcome, once `rescueDelay` has passed since the removal; re-adding the minter clears the removal. | `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `testFuzz_Rescue_RefusedBeforeThePeriodInForce` |
@@ -222,7 +222,7 @@ when the share is zero.
 | AUC-40 | `supportsInterface` answers ERC-165, ERC-721, ERC-721 Metadata, ERC-2981, ERC-4906, `IStream`, `IModules` and `IModuleSlots`, and nothing else. | `StreamTest.test_SupportsInterface`, `testFuzz_SupportsInterface_NothingElse` |
 | AUC-41 | `rescueDelay` is the network's setting (14 days at launch), changed at once, zero allowed, with old and new in `RescueDelaySet`. | `test_RescueDelay_FourteenDaysAtDeploymentOnlyTheNetworkSetsIt`, `testFuzz_Rescue_RefusedBeforeThePeriodInForce` |
 | AUC-42 | `tokenURI` of a finalized work uses the renderer pinned in `StreamWorkFacts6529`; otherwise the RENDERER module. A missing, failing or changed renderer reverts; there is no fallback. | `test_RendererOf_PinnedThenModuleThenNone`, `test_RendererOf_AFailingReadFailsClosed`, `test_RendererOf_ShortGasNeverServesAnotherRenderer`, `test_Hostile_AsRenderer` |
-| AUC-43 | `WorkMinted` carries the whole `MintFacts`; Stream's state is rebuilt from its logs alone. | `test_Mint_EmitsTransferAndWorkMintedWithEveryFact`, `test_Stream_EveryEventReplaysToTheSameState`, `test_Stream_ReplayFailsOnADroppedLog` |
+| AUC-43 | `WorkMinted` carries the whole `MintFacts`; Stream's state can be rebuilt from its logs alone. | `test_Mint_EmitsTransferAndWorkMintedWithEveryFact`, `test_Stream_EveryEventReplaysToTheSameState`, `test_Stream_ReplayFailsOnADroppedLog` |
 | AUC-44 | One live token per content hash: a content mints again only after the token it names is burned, and then only as the mint policy allows. | `test_Mint_OnlyAMinterAndOneLiveTokenPerContent` |
 | AUC-45 | `settleOrRefund` is for Independent Stream sales only, from 2 days after the end; a failed attempt closes the sale with the bid credited back. | `test_SettleOrRefund_OnlyIndependentAndOnlyAfterTheDelay`, `test_SettleOrRefund_ClosesWithARefundWhenTheTokenRefuses`, `test_SettleOrRefund_SettlesWhenTheTokenCooperates` |
 | AUC-46 | The refusal delay is 2 days, compiled in the auction. | `test_SettleOrRefund_OpensAtTheEndPlusTheCompiledRefusalDelay`, `test_SettleOrRefund_OnlyIndependentAndOnlyAfterTheDelay` |
@@ -258,7 +258,9 @@ when `settleOrRefund` is called. `restart` reads the duration and the fee share 
 
 AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. Every steady-state start,
 with or without a bid, costs at most 370,000 gas and writes at most 8 new slots. A start with a
-bid of a VRF work also writes the seed: at most 395,000 gas and 9 new slots. Three other cases
+bid of a VRF work also writes the seed. It costs at most 395,000 gas and writes at most 9 new
+slots. The ceilings are constants of
+[`GasReport.t.sol`](../../test/integration/GasReport.t.sol). Three other cases
 have regression ceilings of their own:
 
 | Case | Gas ceiling | New slots |
@@ -305,12 +307,12 @@ A retired ID is not reused.
 
 ## Events
 
-The [events page](../integrators/events-and-indexing.md) gives each signature and topic. Stream
-emits
+Stream emits
 `WorkMinted`, `PrimarySale` (outcome, buyer, price), `WorkRescued`, `RoyaltySet`,
 `RoyaltyRateLocked`, `CollectionCreated`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`,
 `ModuleSet`, `ModuleCancelled`, `ModuleDelaySet`, `RescueDelaySet`, `OwnershipTransferred`,
-`ContractURISet`, `ContractURIUpdated`, and the ERC-721 and ERC-4906 events.
+`ContractURISet`, `ContractURIUpdated`, and the ERC-721 and ERC-4906 events
+([signatures and topics](../integrators/events-and-indexing.md)).
 
 ## Failure modes and recovery
 

@@ -23,12 +23,12 @@ work in `StreamWorkFacts6529`.
   (`IWorkFacts.rendererOf`). If its code is no longer the code that was pinned, the call reverts.
 - An **unfinalized** work is drawn by the token's RENDERER module. If no module is installed, or
   it reverts or runs out of gas, `tokenURI` reverts.
-- There is no fallback to another renderer, so `tokenURI` never shows another renderer's picture.
+- `tokenURI` never falls back to another renderer.
 - An edition is drawn by its master's renderer (`IEditions.stream()` is the master's token
   contract; the work ID is the edition ID).
-- The network installs a new RENDERER module after `moduleDelay` (7 days at launch) and removes
-  one at once. It can repin a finalized work through the RECORDS module until the artist locks
-  the pin.
+- The network announces a new RENDERER module, and anyone installs it once `moduleDelay`
+  (7 days at launch) has passed. The network removes a module at once. It can repin a
+  finalized work through the RECORDS module until the artist locks the pin.
 
 ## Inside the renderer
 
@@ -186,16 +186,17 @@ core-only work and for a primary it cannot inline under those limits. Call it on
 
 `fullTokenURI` has no gas budget. In Forge tests on the Prague EVM, a `Base64` primary of 1 MiB
 costs about 30M gas and one of 512 KiB about 8.4M. The tests are `test_FullForm_1MiB` and
-`test_FullForm_512KiB` in [`RendererGas.t.sol`](../../test/content/renderer/RendererGas.t.sol),
-and they log the figure without asserting a ceiling.
+`test_FullForm_512KiB` in [`RendererGas.t.sol`](../../test/content/renderer/RendererGas.t.sol).
+They log the figure and assert no ceiling. The renderer's NatSpec repeats the 1 MiB figure. No
+file in the repository records the 512 KiB figure, so run the test to reproduce it.
 
 ### License fields
 
 - `license` is `IWorkFacts.factsOf(token, id).licenseId` as stored, always present in full
   metadata. The renderer substitutes no default: an empty stored identifier is written as `""`.
-- `license_url` is `https://spdx.org/licenses/<id>.html`, in the identifier's own case, for an
-  identifier made only of `A-Z a-z 0-9 . + -` that is not a `LicenseRef-` expression in any
-  case. Otherwise it is the preferred locator of the license text file, if the work lists that
+- `license_url` is `https://spdx.org/licenses/<id>.html`, in the identifier's own case, for a
+  non-empty identifier made only of `A-Z a-z 0-9 . + -` that is not a `LicenseRef-` expression
+  in any case. Otherwise it is the preferred locator of the license text file, if the work lists that
   file among its media, else left out.
 - `license_text_file` is the license text file ID whenever the license has one.
 
@@ -262,8 +263,8 @@ The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 even
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| No RENDERER module, or it fails | Unfinalized works revert | The network installs one (after `moduleDelay`). Finalize then pins the installed module, and reverts with `NoRenderer` while the slot is empty. |
-| A pinned renderer's code changed | That work reverts with `RendererCodeChanged` | The network repins, unless the pin is locked. |
+| No RENDERER module, or it fails | `tokenURI` of every unfinalized work reverts | The network announces one, and anyone installs it once `moduleDelay` has passed. Finalize then pins the installed module, and reverts with `NoRenderer` while the slot is empty. |
+| A pinned renderer's code changed | `tokenURI` of that work reverts with `RendererCodeChanged` | The network repins, unless the pin is locked. |
 | The record is not open, incomplete or not acceptable | Core-only metadata | Anyone opens it or uploads chunks; the artist sets a new record before finalize. |
 | The primary is not inlineable | Served by locator, with a preview if the work lists a `PREVIEW` image | Upload, attest, or add a locator. |
 

@@ -13,10 +13,10 @@ owner. `WorkDelivery`, which the network can replace, lists the other places tha
 
 | Contract | Kind | What it does |
 | --- | --- | --- |
-| [`StreamWorkFacts6529`](../../src/core/StreamWorkFacts6529.sol) ([`IWorkFacts`](../../src/interfaces/core/IWorkFacts.sol)) | permanent, unowned | Media, descriptive record, license, finalize flag, pinned renderer, locks, on-chain-complete flag. Anyone opens a record and marks it on-chain complete. Every other change comes only from the token's RECORDS module, within the limits this contract enforces. |
-| `WorkRules` ([`IWorkRules`](../../src/interfaces/core/IWorkRules.sol)) | module (RECORDS) | The rules for editing, finalizing, relicensing, repinning and renouncing, with the state hash, the added stores and the delivery pointer. 6529 Stream has one instance, and Independent Stream tokens share the one in the directory's `INDEPENDENT_RECORDS` slot. |
+| [`StreamWorkFacts6529`](../../src/core/StreamWorkFacts6529.sol) ([`IWorkFacts`](../../src/interfaces/core/IWorkFacts.sol)) | no owner, no setting | Media, descriptive record, license, finalize flag, pinned renderer, locks, on-chain-complete flag. Anyone opens a record and marks it on-chain complete. Every other change comes only from the token's RECORDS module, within the limits this contract enforces. |
+| `WorkRules` ([`IWorkRules`](../../src/interfaces/core/IWorkRules.sol)) | module (RECORDS) | The rules for editing, finalizing, relicensing, repinning and renouncing, with the state hash, the added stores and the delivery pointer. It serves every token whose RECORDS slot names it: 6529 Stream, and Independent Stream tokens through the directory's `INDEPENDENT_RECORDS` slot. |
 | [`WorkDelivery`](../../src/stream/WorkDelivery.sol) ([`ILocators`](../../src/interfaces/core/ILocators.sol)) | delivery contract, replaced through `IWorkRules.setDelivery` | Locators (Arweave and IPFS addresses) and the preferred location of each file. |
-| [`ContentStore`](../../src/content/ContentStore.sol) | permanent, unowned | Chunks, manifests, file IDs, verified reads, base64 attestation, completeness attestation. |
+| [`ContentStore`](../../src/content/ContentStore.sol) | no owner, no governance | Chunks, manifests, file IDs, verified reads, base64 attestation, completeness attestation. |
 | [`DependencyRegistry`](../../src/content/DependencyRegistry.sol) | module | Names and versions of script libraries, each one complete file. |
 
 ## Concepts
@@ -44,7 +44,7 @@ owner. `WorkDelivery`, which the network can replace, lists the other places tha
 - Any wallet of the lead artist's account, as the accounts module answers, sets the record and
   finalizes, against the current state hash. Once the first sale has an outcome, anyone can
   record a finalize notice and finalize 14 days later (`FINALIZE_NOTICE`, a compiled constant of
-  this module). A notice never holds the artist back.
+  this module). The artist can still finalize at any time while a notice runs.
 - A relicense and a royalty-rate change each need the network's call and every party's
   signature, counted by account, before a deadline and bound to the state hash. CC0 is never
   left. A rate change goes through the TERMS module to the token.

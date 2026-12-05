@@ -29,10 +29,11 @@ stored value with a launch value. The network changes it through the `NETWORK` r
 delay on the change and no floor, zero included, and the contract emits the old and the new
 value.
 
-An Independent Stream token has no mapping of its own in the manager. Its setters ask the
-AccessManager of `StreamDirectory6529` whether the caller can call the same selector on the
-directory at once. The genesis configuration maps `setModuleDelay`, `setRescueDelay`,
-`setRebindDelay` and `rescue` to `NETWORK` on the directory for that purpose.
+An Independent Stream token has no mapping of its own in the manager. Its `rescue`, `rebind`
+and delay setters ask the AccessManager of `StreamDirectory6529` whether the caller can call
+the same selector on the directory at once. The genesis configuration maps `setModuleDelay`,
+`setRescueDelay`, `setRebindDelay`, `rescue` and `rebind` to `NETWORK` on the directory for
+that purpose.
 
 | Setting | Contract | Launch value | Rule for what is already running |
 | --- | --- | --- | --- |
@@ -49,7 +50,7 @@ install an announced module once its time has come.
 | Role | ID | Held by | Delay at genesis | Used for |
 | --- | --- | --- | --- | --- |
 | `ADMIN` | 0 | The network | 7 days | The manager's own administration (remaps, closing targets, `updateAuthority`, `transferNetwork`, `setBrake`) and every unmapped selector |
-| `NETWORK` | 1 | The network | none | Powers used at once, including every module, minter and setting function of the permanent contracts |
+| `NETWORK` | 1 | The network | none | Powers used at once, including the module, minter and setting functions that GV-25 maps to it |
 | `PAUSER` | 2 | Operational keys | none | `pause` selectors |
 | (unused) | 3 | | | |
 | `CURATION_SIGNER` | 4 | Operational keys | none | Nothing mapped: the curation verifier reads membership |
@@ -173,9 +174,9 @@ Rule IDs use the prefix `GV`.
 | GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
 | GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | Per module: `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`, `test_setVerifier_rejectsBadVerifier`, `test_setEntropyModule`, `test_SetCoordinator_RejectsStaleAndCodelessValues`, `test_SetCoordinator_PinsTheCodeHash`, `test_SetWrapper_RefusesAnAccountWithoutCode`, `test_SetWrapper_RefusesADelegatedAccount`, `test_SetWrapper_IsGovernedCompareAndSetAndPinned`, `test_SetConsolidationSource_SwapsTheSourceWithItsPin`, `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`, `test_SetArtistResolver_RejectsUnsuitableResolvers`, `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_Stores_TheNetworkAddsAndRetires`, `test_SetStreamPolicy_CompareAndSetAndChecked`, `test_SetAdapter_Refusals`, `test_CheckUnchanged_RefusesCodeOnEitherSideOfThePin`, `test_SetEntropyModule_RefusesAnAddressWithoutCode`, `test_SetEntropyModule_SetsAndLogs` |
 | GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
-| GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. A zero setting installs at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
+| GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. Zero allows it at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
 | GV-24 | A rescue or a rebind is refused until the setting in force at the attempt has passed since the minter's removal. Zero allows it at once. Only the network changes the settings. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
-| GV-25 | Every module, minter and setting function of `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` maps to `NETWORK`, and nobody else can call them. An Independent Stream token follows the directory's mapping. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
+| GV-25 | Except `activateModule`, which anyone can call, every module, minter and setting function of `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` maps to `NETWORK`, and nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
 
 ### Notes on the rules
 
@@ -230,6 +231,9 @@ GV-18. The other tests of GV-18:
 - `test_Register_ResolvesWithManifestFlags`
 - `test_Deprecate_IsAFlagOnly`
 - `test_Replacement_LogsAndAppliesTheWholeIdentity`
+
+GV-25. On an Independent Stream token, the network's functions follow the directory's mapping,
+and the artist's account administers the RENDERER slot (IND-77).
 
 GV-20. Most setters check through `Dependency`, which also refuses an EIP-7702 delegated account
 and, where the setter names an interface, requires it through ERC-165.

@@ -18,7 +18,7 @@ the network's fee share, item approval, consent and delisting.
 | [`IndependentStream6529`](../../src/independent/IndependentStream6529.sol), [`IndependentStreamEditions6529`](../../src/independent/IndependentStreamEditions6529.sol) | permanent (per artist) | The artist's 1/1 token and editions token. Each inherits a plain token base (`StreamBase`, `EditionsBase`). The 1/1 contract creates its one collection in its constructor. |
 | [`IndependentStreamDeployer`](../../src/independent/IndependentStreamDeployer.sol) | permanent, ownerless | Deploys copies of the approved token code and records each copy. |
 | [`IndependentStreamRegistry`](../../src/independent/IndependentStreamRegistry.sol) ([`IIndependentStreamGate`](../../src/interfaces/core/IIndependentStreamGate.sol), [`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol)) | module (the `INDEPENDENT_STREAM` slot of `StreamDirectory6529`) | The per-token directory, delisting, fee shares, the list of Independent Stream sale contracts, item approval with the royalty rate, and collaborator consent. Its `authorize` checks each Independent Stream mint and deploys the vaults. |
-| `EnglishAuction`, [`IndependentEditionAuction`](../../src/independent/IndependentEditionAuction.sol) | modules (Independent Stream sale contracts) | Sell Independent Stream 1/1s and editions. |
+| `EnglishAuction`, [`IndependentEditionAuction`](../../src/independent/IndependentEditionAuction.sol) | replaceable (Independent Stream sale contracts) | Sell Independent Stream 1/1s and editions. |
 
 ## How an Independent Stream token differs from 6529 Stream
 
@@ -53,7 +53,7 @@ the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (
 
 | ID | Rule | Tests |
 | --- | --- | --- |
-| IND-1 | A copy is genuine only if the approved deployer recorded it (IND-64); its code is the approved code. | `test_Deploy_ACopyRunsTheApprovedCode`, `test_Register_RefusesATokenTheDeployerDidNotRecord`, `test_Register_RefusesAnUnapprovedDeployer` |
+| IND-1 | The Independent Stream module lists a copy only if the approved deployer recorded it (IND-64); its code is the approved code. | `test_Deploy_ACopyRunsTheApprovedCode`, `test_Register_RefusesATokenTheDeployerDidNotRecord`, `test_Register_RefusesAnUnapprovedDeployer` |
 | IND-3 | Every artist power on the token asks the accounts module, through `StreamDirectory6529`, whether the caller is a wallet of the artist's account now. No wallet passes while the account is frozen or being replaced. | `test_ArtistPowers_AnyWalletOfTheAccountAndNoneWhileFrozen`, `test_ArtistPowers_AWalletNoLongerOfTheAccountIsRefusedAtOnce`, `test_ProposeModule_OnlyAWalletOfTheArtist`, `test_Admin_RefusedForOthersAndForAnEmptyAccountsSlot` |
 | IND-4 | The network acts on an Independent Stream token in three ways only: as a caller that the AccessManager of `StreamDirectory6529` admits, through the shared modules the directory names, and through the Independent Stream module. | `test_Network_IsTheDirectorysAuthorityForTheSameSelectorAtOnce`, `test_Network_ACallRelayedThroughTheManagerIsRefused`, `test_ModuleOf_SharedSlotsAreTheDirectorysAndFollowIt`, `test_Flow_ReplacingTheIndependentStreamModuleChangesEveryTokensGateAtOnce` |
 | IND-6 | A token is listed through the Independent Stream module with a consent signed by a wallet of the artist's account (IND-65). | `test_Register_StreamOfANewArtistCreatesItsIdentity`, `test_Register_AConsolidatedWalletOfANewArtistMayConsent`, `test_Register_RefusesAConsentByANonWallet`, `test_IndependentPair_ListedWithTheArtistsConsent` |
@@ -221,7 +221,7 @@ Independent Stream rules: the code meets them, and no rule or test states them.
 | 4 | Settlement runs no code of the buyer or the recipient | `recordPrimarySale` calls no other contract. A recipient that refuses the delivery leaves a pending delivery (AUC-21). No numbered rule for the token |
 | 5 | A sold settlement depends on no identity state | `recordPrimarySale` reads only the token's own storage. No numbered rule |
 | 6 | The payees are fixed for the sale | The sale stores its seller and fee share at start (AUC-15, IND-52, IND-54) |
-| 7 | `ownerOf` and the transfer are honest | A copy runs the approved code (IND-1, IND-64), which is OpenZeppelin's ERC-721. No numbered rule |
+| 7 | `ownerOf` and the transfer are honest | A copy runs the approved code (IND-1, IND-64). Its `ownerOf`, approvals and transfers are OpenZeppelin's ERC-721, unchanged. No numbered rule states this |
 | 8 | Only the minting sale contract settles, once | AUC-8. An unsold work stays in the sale contract (IND-17) |
 | 9 | The code is fixed | IND-1, IND-64 |
 
@@ -229,8 +229,8 @@ Independent Stream rules: the code meets them, and no rule or test states them.
 
 ## Sales that pay the network nothing
 
-Marketplaces that ignore ERC-2981, a 0% royalty rate, and private sales outside the sale
-contracts pay the network nothing. The Independent Stream module cannot see them.
+A marketplace that ignores ERC-2981, a royalty at a 0% rate, and a private sale outside the sale
+contracts pay the network nothing. The Independent Stream module cannot see these sales.
 
 ## Waits and limits
 

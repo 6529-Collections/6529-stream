@@ -50,8 +50,8 @@ contested replacement that has lapsed no longer counts as pending.
 
 A contract of the network cannot call `release`. A share whose payout address named one would
 stay in the vault until another caller triggered the release, which would pay the contract. The
-module refuses each of them as a payout address. It checks when
-the address is set and again when the change takes effect. It refuses:
+module checks a payout address when it is set and again when the change takes effect. It
+refuses:
 
 - the module's wiring, including its AccessManager and its consolidation source;
 - the contracts listed at its deployment;
@@ -59,9 +59,12 @@ the address is set and again when the change takes effect. It refuses:
 - every contract that declares a network contract's interface through ERC-165;
 - every contract the AccessManager governs.
 
-It accepts an account with no code. It accepts a contract, such as a smart account, a
-multi-signature wallet or an artist's own split contract outside the network, that declares no
-network contract's interface and is not governed by the AccessManager. `isPayoutAllowed(address)` answers the check.
+Of the addresses it does not refuse by address, it accepts every account with no code. It also
+accepts a contract that declares no network contract's interface and is not governed by the
+AccessManager, such as a smart account, a multi-signature wallet or an artist's own split
+contract outside the network. A contract of the deployment that fits that description is
+refused only if the deployer lists it at deployment. `isPayoutAllowed(address)` answers the
+check.
 
 ### Replacing the accounts module
 
@@ -185,7 +188,7 @@ The Independent Stream listing rules (ID-12 to ID-14) are on the
 ### Retired rule IDs
 
 ID-18 to ID-41 are retired and not reused. They were the rules of the earlier artist registry:
-its wallet snapshot, its dormancy clock, its governed timers and its bindings. The accounts
+its snapshot of wallets, its dormancy clock, its governed timers and its bindings. The accounts
 module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rules in force.
 
 ## Failure modes and recovery
