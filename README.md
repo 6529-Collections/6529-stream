@@ -2,43 +2,52 @@
 
 [![CI](https://github.com/6529-Collections/6529-stream/actions/workflows/ci.yml/badge.svg)](https://github.com/6529-Collections/6529-stream/actions/workflows/ci.yml)
 
-6529 Stream is the 6529 network's art protocol and the family of contracts that runs it. Its
-curated 1/1 contract is one shared ERC-721 for curated 1/1 artworks, and **6529 Stream Editions**
-is one shared ERC-1155 whose editions are each anchored by a Stream work. **6529 Independent Stream** and **6529 Independent Stream Editions**
-are an artist's own pair of contracts, built from the same code. Sales are in ETH: a 1/1 sells
-in an English auction and an edition in a uniform-price auction, and anyone may start and
-settle them. Money moves by pull through immutable split vaults.
+6529 Stream is the 6529 network's art protocol on Ethereum and the family of contracts that
+runs it. It has four token contracts:
 
-A small set of **permanent** contracts holds only who owns which token, the facts of each
-finished work and money already owed. Everything that is a rule lives in **replaceable
-modules**, which the network adds (after a waiting period that is the network's own setting,
-7 days at launch) and removes at once ([ADR 0010](docs/adr/0010-plain-permanent-core.md)).
+| Contract | Standard | What it holds |
+| --- | --- | --- |
+| 6529 Stream | One shared ERC-721 | Curated 1/1 artworks |
+| 6529 Stream Editions | One shared ERC-1155 | Editions, each anchored by a Stream work |
+| 6529 Independent Stream and 6529 Independent Stream Editions | An artist's own ERC-721 and ERC-1155 | That artist's 1/1s and editions, built from the same code |
 
-**Start with the [three-page overview](docs/overview.md).**
+Sales are in ETH. A 1/1 sells in an English auction and an edition in a uniform-price auction,
+and anyone may start a sale and settle it. Money moves by pull: proceeds collect in a split
+vault whose payee list never changes, and each payee's share is released from it. A share left
+unclaimed can go to the network after a wait the network sets, 180 days at launch.
 
-> **Status: pre-audit.** Do not use this code to custody value. It has been reviewed only by AI
-> agents; no external audit has taken place. There is no mainnet deployment.
+A small set of **permanent** contracts is deployed once and never replaced. They hold only who
+owns which token, the facts of each finished work and money already owed. Every rule lives in a
+**replaceable module**. The network, one address that is a 2-of-n Safe today, adds a module
+after a waiting period and removes one at once. The waiting period is the network's own
+setting, 7 days at launch. [ADR 0010](docs/adr/0010-plain-permanent-core.md) records the design,
+and the [three-page overview](docs/overview.md) explains it.
+
+> **Status:** pre-audit, on Sepolia only. Do not use this code to custody value.
 
 ## Status
 
 | | |
 | --- | --- |
-| Maturity | **Pre-audit.** Not production-ready. |
-| Release | **[v1.0.0-rc.3](docs/releases/v1.0.0-rc.3.md)**, 23 November 2026. Its contracts and deploy and verify scripts are the code Sepolia r8 runs (`961bc956`). The earlier candidates, `v1.0.0-rc.1` and `v1.0.0-rc.2`, are the code before the restructuring. |
-| Code | The permanent contracts are in [`src/core/`](src/core/), the modules beside them ([ADR 0010](docs/adr/0010-plain-permanent-core.md)). |
-| Tests | Counts of one full pass: the [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md). Gaps: [what is not tested](docs/testing/README.md#what-is-not-tested). |
-| Testnet | Five Sepolia instances of the plain core, with throwaway signers. r10, the current instance, deployed on 28 November 2026 from `main` at `c6d49658`, is the first under the name 6529 Stream and is open to any wallet: a test-only contract, the [open gate](script/sepolia/open-gate.md), removes the curation step there and is never deployed on mainnet ([deployment record](deployments/11155111/README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate)). r9, deployed earlier that day from `main` at `355a7a71` under the earlier name, is open in the same way ([deployment record](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate)). The other three were deployed on 23 November 2026: r8, from `main` at `961bc956`, with that commit's module fixes and its governance as genesis installed it ([deployment record](deployments/11155111/README.md#sepolia-r8-23-november-2026-earlier-instance)); r7, the reference instance from `main` at `5de6abaa`, without those fixes, its governance also as installed ([deployment record](deployments/11155111/README.md#sepolia-r7-23-november-2026-clean-reference-instance)); and r6, from `main` at `2aac8579`, kept with a renderer proposal pending for a module-swap test ([deployment record](deployments/11155111/README.md#sepolia-r6-23-november-2026-module-swap-test-instance)). Earlier rehearsals (up to r5) ran the code before the restructuring. |
+| Maturity | **Pre-audit.** AI agents have reviewed the code. No external audit has taken place. |
+| Release | [`v1.0.0-rc.3`](docs/releases/v1.0.0-rc.3.md), 23 November 2026. Its contracts and its deploy and verify scripts are the code that Sepolia instance r8 runs (`961bc956`). |
 | Mainnet | Not deployed. |
+| Testnet | Five [Sepolia instances](#sepolia-instances), with throwaway signers. The current one, r10, is open to any wallet. |
+| Tests | The [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) counts one pass of every test layer. [What is not tested](docs/testing/README.md#what-is-not-tested) lists the gaps. |
 | Known limits | [Known limitations](docs/audit/known-limitations.md) |
 
-Records dated before 28 November 2026 (deployment records, validation records, the release
-notes, earlier changelog entries and the ADRs) use the protocol's earlier name, "6529 Works",
-and the Sepolia instances deployed before that date keep it in their contracts.
+The two earlier release candidates, `v1.0.0-rc.1` and `v1.0.0-rc.2`, are the code before the
+restructuring that [ADR 0010](docs/adr/0010-plain-permanent-core.md) records.
+
+The protocol was named "6529 Works" until 28 November 2026. Records dated before that day keep
+the earlier name: the deployment records, the validation records, the release notes, the
+earlier changelog entries and the ADRs. The Sepolia instances deployed before that day keep it
+in their contracts.
 
 ## Quickstart
 
-You need [Foundry](https://book.getfoundry.sh/) v1.7.1 and Python 3.12 or later (standard
-library only).
+You need [Foundry](https://book.getfoundry.sh/) v1.7.1 and Python 3.12 or later. The Python
+tools use the standard library only.
 
 ```bash
 git clone --recurse-submodules https://github.com/6529-Collections/6529-stream.git
@@ -47,7 +56,25 @@ forge build
 forge test --no-match-test "^invariant"
 ```
 
-The [quickstart](docs/quickstart.md) explains each step.
+The second `forge` command runs every test except the stateful invariant campaigns. The
+[quickstart](docs/quickstart.md) explains each step, runs the CI checks and sells one work on a
+local node.
+
+## Sepolia instances
+
+Each instance is a separate deployment of the whole system, from `main` at the commit shown.
+
+| Instance | Deployed | Commit | What it is |
+| --- | --- | --- | --- |
+| [r10](deployments/11155111/README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) | 2026-11-28 | `c6d49658` | The current instance, the first under the name 6529 Stream, with an open gate |
+| [r9](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `355a7a71` | Deployed earlier that day under the earlier name, with an open gate |
+| [r8](deployments/11155111/README.md#sepolia-r8-23-november-2026-earlier-instance) | 2026-11-23 | `961bc956` | The code of `v1.0.0-rc.3`, with that commit's module fixes and its governance as genesis installed it |
+| [r7](deployments/11155111/README.md#sepolia-r7-23-november-2026-clean-reference-instance) | 2026-11-23 | `5de6abaa` | The reference instance without those fixes, its governance also as installed |
+| [r6](deployments/11155111/README.md#sepolia-r6-23-november-2026-module-swap-test-instance) | 2026-11-23 | `2aac8579` | Kept with a renderer proposal pending, for a module-swap test |
+
+The [open gate](script/sepolia/open-gate.md) is a test-only contract that removes the curation
+step, so any wallet can use r10 and r9. It is never deployed on mainnet. The rehearsals before
+r6 ran the code before the restructuring.
 
 ## Where to go next
 
@@ -59,12 +86,13 @@ The [quickstart](docs/quickstart.md) explains each step.
 | Deploy | The [deploy runbook](script/README.md) and the [genesis configuration](config/README.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md); automated agents read [AGENTS.md](AGENTS.md) |
 | Know why a decision was made | The [ADRs](docs/adr/README.md) |
+| Look up a term | The [glossary](docs/glossary.md) |
 
 ## Repository layout
 
 ```
-src/core/    the permanent contracts: Stream6529, StreamEditions6529, StreamWorkFacts6529, StreamDirectory6529, Modules
-src/         the modules, the money contracts and shared libraries, one folder per area
+src/core/    the four permanent token and record contracts, and Modules
+src/         the modules, the permanent money and content contracts, shared libraries
 test/        unit, fuzz, invariant, integration, fork, symbolic and log-replay tests
 script/      the deploy library, deploy and verify scripts, Sepolia tools
 config/      the genesis policy and the Sepolia instances' copies
@@ -74,14 +102,20 @@ docs/        overview, specification, auditor pack, integrator guide, glossary, 
 lib/         OpenZeppelin Contracts 5.7.0 and forge-std 1.17.0
 ```
 
+The four contracts in `src/core/` are `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529`
+and `StreamDirectory6529`. The other permanent contracts are `SplitLedger` and its vaults and
+`RevenueEscrow` in `src/economics/`, and `ContentStore` in `src/content/`.
+
 ## Security
 
-Report vulnerabilities privately through
-[GitHub private vulnerability reporting](https://github.com/6529-Collections/6529-stream/security/advisories/new)
-([SECURITY.md](SECURITY.md)). Never include keys or secrets.
+Report a vulnerability through
+[GitHub private vulnerability reporting](https://github.com/6529-Collections/6529-stream/security/advisories/new),
+never in a public issue, and never include keys or secrets. [SECURITY.md](SECURITY.md) has the
+policy and the scope.
 
 ## License
 
 The code is licensed under the Apache License, Version 2.0 ([LICENSE](LICENSE),
-[NOTICE](NOTICE)). The libraries under `lib/` keep their own licences. Artworks minted on
-6529 Stream and 6529 Stream Editions default to CC0 ([ADR 0001 §8](docs/adr/0001-v1-scope.md#8-works-content-and-storage)).
+[NOTICE](NOTICE)). The libraries under `lib/` keep their own licenses. Artworks minted on
+6529 Stream and 6529 Stream Editions default to CC0, as
+[ADR 0001 sets out under works, content and storage](docs/adr/0001-v1-scope.md#8-works-content-and-storage).

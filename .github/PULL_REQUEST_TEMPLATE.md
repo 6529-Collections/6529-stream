@@ -12,6 +12,7 @@
 ## Security consequence
 
 <!-- External calls, value flows, signatures and replay, roles, storage layout, and any CI
-     check or gate the change weakens. "None" only when there is none. Do not describe an exploitable vulnerability here: see
-     SECURITY.md. No keys, RPC credentials or unredacted broadcasts, and no claim of audit,
-     beta or production readiness. -->
+     check or gate the change weakens. Write "None" only when there is none. Do not describe
+     an exploitable vulnerability here: report it as SECURITY.md says. Include no keys, RPC
+     credentials or unredacted broadcasts, and no claim of audit, beta or production
+     readiness. -->
