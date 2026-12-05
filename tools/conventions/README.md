@@ -7,9 +7,9 @@ work's fact sheet, the control-proof verifier and the custody-attestation reader
 end, a venue or the curation signer's tooling can copy them, or test its own implementation
 against them.
 
-They need Python 3.12 and use the standard library only. They make no network call and hold no
-key: you gather every chain read and every fetched file at one block, and pass them in as
-input. The one exception is signature recovery, which by default runs Foundry's `cast`
+They need Python 3.12. They make no network call and hold no key: you gather every chain read
+and every fetched file at one block, and pass them in as input. They use the standard library
+only, except for signature recovery, which by default runs Foundry's `cast`
 ([Signatures](#signatures)). The tools are pre-audit software, like the contracts. Where a
 tool and the spec page disagree, the spec page wins.
 
@@ -24,23 +24,25 @@ python -m tools.conventions custody digest attestation.json
 python -m tools.conventions custody check custody-input.json
 ```
 
-Run the commands from the repository root. They exit with `0` when the input passes, `1` when
-it is refused or invalid, and `2` on bad input. Each command prints JSON.
+Run the commands from the repository root. `validate`, `floor` and `control-proof verify` exit
+with `1` when the input is invalid or refused. Every command exits with `2` on bad input, with
+the error on standard error, and with `0` otherwise. Each command prints JSON, except the two
+`digest` commands, which print the digest as `0x` hex.
 
 ## Modules
 
 | Module | Does | Rules |
 | --- | --- | --- |
-| [`schema.py`](schema.py) | Validates a document against the committed schema in [`docs/spec/schemas/`](../../docs/spec/schemas/), interpreting the schema itself | DCL-1, DCL-2 step 4 |
-| [`jcs.py`](jcs.py) | RFC 8785 canonical JSON and a strict I-JSON parser | DCL-1 |
-| [`floor.py`](floor.py) | `check_floor(package, policy, contents, observed)`: the signer's `CHECK_FLOOR`; `floor_result` turns a passing result into the published floor-result.v1 object; `dependency_label` is the bytes32 `DependencyRegistry` takes | DCL-3 to DCL-5, DCL-7, DCL-33 |
-| [`fact_sheet.py`](fact_sheet.py) | `build_fact_sheet(inputs)`: a work's fact sheet from the reads at one block | DCL-3, DCL-8, DCL-26 to DCL-28, DCL-33 |
-| [`eip712.py`](eip712.py) | The two typed-data digests and `verify_signature`, as `SignatureVerifier` | DCL-19, DCL-20, DCL-23, DCL-24 step 3 |
-| [`control_proof.py`](control_proof.py) | `issue_challenge` and `verify_response` | DCL-23 to DCL-25 |
-| [`custody.py`](custody.py) | `evaluate_custody(declarations, attestations, now, work=...)` | DCL-20 to DCL-22 |
+| [`schema.py`](schema.py) | Validates a document against the committed schema in [`docs/spec/schemas/`](../../docs/spec/schemas/), interpreting the schema itself | `DCL-1`, `DCL-2` step 4 |
+| [`jcs.py`](jcs.py) | RFC 8785 canonical JSON and a strict I-JSON parser | `DCL-1` |
+| [`floor.py`](floor.py) | `check_floor(package, policy, contents, observed)`: the signer's `CHECK_FLOOR`; `floor_result` turns a passing result into the published floor-result.v1 object; `dependency_label` is the bytes32 `DependencyRegistry` takes | `DCL-3` to `DCL-5`, `DCL-7`, `DCL-33` |
+| [`fact_sheet.py`](fact_sheet.py) | `build_fact_sheet(inputs)`: a work's fact sheet from the reads at one block | `DCL-3`, `DCL-8`, `DCL-26` to `DCL-28`, `DCL-33` |
+| [`eip712.py`](eip712.py) | The two typed-data digests and `verify_signature`, as `SignatureVerifier` | `DCL-19`, `DCL-20`, `DCL-23`, `DCL-24` step 3 |
+| [`control_proof.py`](control_proof.py) | `issue_challenge` and `verify_response` | `DCL-23` to `DCL-25` |
+| [`custody.py`](custody.py) | `evaluate_custody(declarations, attestations, now, work=...)` | `DCL-20` to `DCL-22` |
 
-`schema.py` raises, when the schemas load, on any keyword it does not implement anywhere in a
-schema. It checks `format: uint256` values (0 to 2<sup>256</sup> − 1). Each module's docstring
+When the schemas load, `schema.py` raises on any schema keyword it does not implement. It
+checks `format: uint256` values (0 to 2<sup>256</sup> − 1). Each module's docstring
 gives its exact input shapes.
 
 ## Commands
@@ -49,11 +51,11 @@ gives its exact input shapes.
 
 `SCHEMA` is the schema's short name, such as `declarations`, `fact-sheet` or `control-proof`.
 The command prints every violation as a JSON pointer and a message. `--canonical` also requires
-the bytes to be RFC 8785 canonical, as DCL-1 requires of every convention document.
+the bytes to be RFC 8785 canonical, as `DCL-1` requires of every convention document.
 
 ### `floor INPUT`
 
-Runs `CHECK_FLOOR` of DCL-5. `INPUT` holds four members:
+Runs `CHECK_FLOOR` of `DCL-5`. `INPUT` holds four members:
 
 - `package`: the item, the ordered media list and `ContentStore.fileInfo` for each file,
   including the license text file.
@@ -65,16 +67,17 @@ Runs `CHECK_FLOOR` of DCL-5. `INPUT` holds four members:
   receipt, the dimensions the tooling measured by decoding each image or video, the default
   renderer and its code hash, and each dependency's resolution.
 
-An observation at a storage receipt takes one of three forms:
+An observation at a storage receipt is the fetched bytes, a hash or `null`:
 
-- `{"file": path}` names the fetched bytes, which the tool checks as the receipt's `form` says.
+- `{"file": path}` or `{"hex": "0x…"}` gives the fetched bytes, which the tool checks as the
+  receipt's `form` says.
   A `stored` copy is `fileInfo.length` bytes whose chunks reproduce the file ID (the committed
   chunk hashes) and that decode to the file's SHA-256. A `decoded` copy hashes to that SHA-256.
 - `{"sha256": "0x…"}` gives the hash of the decoded media. It is allowed for a `decoded`
   receipt only, because a `stored` receipt always needs the bytes.
 - `null` records that the fetch failed.
 
-No contract recomputes a file's declared SHA-256 (WS-30). Storage is therefore met only when
+No contract recomputes a file's declared SHA-256 (`WS-30`). Storage is therefore met only when
 something ties every file to its committed chunks: a `stored` receipt checked by its bytes, or
 the file's content-store bytes in `contents`, which the tool decodes and hashes. With only
 hash-observed `decoded` receipts, the check refuses.
@@ -85,7 +88,7 @@ tell whether the work is generative, and the check refuses.
 The result lists every failure with the fact it belongs to, and each fact's state: `met`,
 `waived` (with its reason), `unmet`, `not_applicable` or `failed`. `ok` is false on any
 refusal, and the signer then does not attest. For a passing result,
-`floor.floor_result(result, itemHash)` is the floor-result.v1 object DCL-33 puts into the
+`floor.floor_result(result, itemHash)` is the floor-result.v1 object `DCL-33` puts into the
 curation evidence.
 
 ### `fact-sheet INPUT [--notes]`
@@ -99,34 +102,36 @@ reader has:
 
 - a declarations copy fetched from a locator;
 - the published floor result, a floor-result.v1 object. The sheet uses it only when it names
-  the work's item hash and declarations file (DCL-33);
-- custody attestations, counted only when they are about this work (DCL-20);
+  the work's item hash and declarations file (`DCL-33`);
+- custody attestations, counted only when they are about this work (`DCL-20`);
 - the winning display change;
 - the `roles` rows, which are required. You compose them from the
-  [role matrix](../../docs/audit/roles.md), and the tool applies DCL-27's row rules to them.
+  [role matrix](../../docs/audit/roles.md), and the tool applies `DCL-27`'s row rules to them.
 
-[`fact_sheet.py`](fact_sheet.py) gives the full shape.
+The docstring of [`fact_sheet.py`](fact_sheet.py) gives the full shape. It names the token's
+reads `Stream`, but `build_fact_sheet` reads the member `Stream6529`, so use `Stream6529`.
 
 The tool does not make the reads itself. The sheet needs reads from several contracts at one
 block, so you fetch them and pin every `eth_call` to the same block hash. The chain tooling in
 this repository reaches a node over JSON-RPC with `urllib`
 ([`tools/content/rpc.py`](../content/rpc.py)) and does not shell out to `cast call`.
 
-`IWorkPowers` is an optional member of `reads`, for a deployment whose records module does not
-report it. (The tool's input names the records reads `WorkRecords`.) When `IWorkPowers` is
-absent, the sheet says `"available": false`. When it is present, it is
-`renouncedMask`, the `renouncedPowers(tokenId)` read. The names default to `ROYALTY_RATE`
+`IWorkPowers` is an optional member of `reads`. Leave it out when `WorkRecords`, the tool's
+name for the records reads, does not report the powers. When `IWorkPowers` is absent, the
+sheet says `"available": false`. When `IWorkPowers` is present, it holds `renouncedMask`, the
+`renouncedPowers(tokenId)` read, as `0x` hex. The names default to `ROYALTY_RATE`
 (bit 0), `RELICENSE` (bit 1) and `RENDERER_REPIN` (bit 2). The covered rows default to
-`royalty_rate`, `license` and `renderer` (DCL-8, DCL-27). You can give `powers` and `covers`
+`royalty_rate`, `license` and `renderer` (`DCL-8`, `DCL-27`). You can give `powers` and `covers`
 explicitly, but the sheet schema accepts only the `WorkPowers` names.
 
-`--notes` also prints why the declarations and custody states were chosen.
+`--notes` also prints why the declarations and custody states were chosen, and why the
+conservation-floor states fell back to `unmet` when they did.
 
 ### `control-proof digest FILE` and `control-proof verify FILE --context CONTEXT`
 
 `digest` prints the EIP-712 digest of a control-proof document.
 
-`verify` runs DCL-24 steps 2 to 6 and DCL-25. The response must equal a challenge the venue
+`verify` runs `DCL-24` steps 2 to 6 and `DCL-25`. The response must equal a challenge the venue
 issued, and the tool builds the digest from that challenge with the venue's own chain ID.
 `CONTEXT` holds:
 
@@ -144,13 +149,13 @@ callable.
 
 That store has one operation, `claim(nonce)`, which must be atomic. It returns the outstanding
 challenge at most once and marks it used. The verifier calls it before any other check
-(DCL-24 steps 2 and 6).
+(`DCL-24` steps 2 and 6).
 
 ### `custody digest FILE` and `custody check INPUT`
 
 `digest` prints the EIP-712 digest of a custody attestation.
 
-`check` applies DCL-20 to DCL-22 to a list of attestations about the work `INPUT` names in
+`check` applies `DCL-20` to `DCL-22` to a list of attestations about the work `INPUT` names in
 `work`, as `{chainId, contract, tokenId}`. It discards an attestation about another work. For
 each object and custodian it says which attestation counts, whether the custodian is
 recognized, and whether the attestation is stale. The tool checks an attestation without

@@ -6,9 +6,12 @@ events, and sends it ordinary transactions. If the system is new to you, read th
 
 > Pre-audit. See the [project status](../../README.md#status).
 
-There is no mainnet deployment, and an audit can still change the interfaces. Five Sepolia
-instances run this design, r6 to r10. Build against r10, the current instance: a test-only gate
-opens it to any wallet, with no curation step. Each of the other four serves a narrower test
+6529 Stream is not deployed on mainnet, and an audit can still change the interfaces. Five
+Sepolia instances, r6 to r10, run the design the integrator pages describe. Build against r10,
+the current instance. A test-only gate, `SepoliaOpenGate`, lets any wallet register a package
+and create a collection there, with no curation step. r9 is open in the same way under the
+protocol's earlier name, "6529 Works". r8 runs the curated path as it is governed, r7 shows
+the behavior before r8's module fixes, and r6 is kept for a module swap
 ([Addresses](addresses.md)).
 
 ## The pages
@@ -21,7 +24,7 @@ opens it to any wallet, with no curation step. Each of the other four serves a n
 | [ABIs and interface IDs](abis-and-interface-ids.md) | Get the ABIs, detect contracts with ERC-165, recompute digests and hashes |
 | [Addresses](addresses.md) | Find the deployed contracts |
 
-The repository also holds code you can run:
+The repository also holds the ABIs and code you can run:
 
 - [`abi/`](../../abi/): the exported ABIs.
 - [`examples/`](../../examples/README.md): short Foundry examples of the common jobs.
@@ -30,18 +33,22 @@ The repository also holds code you can run:
 
 ## Five things to know first
 
-1. **One permanent contract per product.** Every Stream work is a token of one ERC-721. Every
-   edition is a token of one ERC-1155 and has its master's token ID. Ownership and transfers
-   never depend on any other contract.
-2. **Facts are plain views.** `workOf` on the token and `factsOf` on `StreamWorkFacts6529` give
-   everything fixed about a work. `royaltyInfo` is two storage reads.
-3. **Metadata is on-chain JSON**, built by a renderer. A finalized work's renderer is pinned.
-   Call `tokenURI` with `gas` unset, or with at least 10,000,000
+1. Each product is one token contract, deployed once and never replaced. Every 6529 Stream
+   work is a token of one ERC-721, `Stream6529`. Every edition is a token of one ERC-1155,
+   `StreamEditions6529`, and has its master's token ID. The token contracts take a transfer
+   from the owner or an approved operator, as ERC-721 and ERC-1155 set out. The one exception
+   is `rescue`: the network can move a work that a removed minter still holds with no sale
+   outcome, once `rescueDelay` has passed since the removal.
+2. `workOf` on the token and `factsOf` on `StreamWorkFacts6529` are view functions that return
+   everything fixed about a work. `royaltyInfo` reads the token's own storage and calls no
+   other contract.
+3. A renderer builds each token's metadata on-chain, as JSON. A finalized work's renderer is
+   pinned. Call `tokenURI` with `gas` unset, or with at least 10,000,000
    ([Supply enough gas](reading-a-work.md#supply-enough-gas)).
-4. **Most actions are permissionless**: start, bid, settle, open a record, upload content, flush
-   the escrow, release a fixed payee.
-5. **Money moves by pull.** An outbid bidder gets a credit to claim. A winner whose wallet
-   refuses the NFT gets a pending delivery to claim.
+4. Any wallet can start an auction, bid, settle, open a record, upload content, flush the
+   escrow or release a fixed payee's share.
+5. The contracts hold what they owe until someone claims it. An outbid bidder gets a credit to
+   claim. A winner whose wallet refuses the NFT gets a pending delivery to claim.
 
 ## Conventions
 

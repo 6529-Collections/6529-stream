@@ -6,22 +6,24 @@ claiming what is owed, and reading royalties.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
-The sale contracts are replaceable modules. A replacement keeps the flow described here, and can
-change a function signature or an error, so take those from the exported ABIs
-([`abi/`](../../abi)). The rules behind each step have IDs in the specification:
-`AUC-n` in [Stream and auctions](../spec/stream-and-auctions.md#rules-and-invariants), and
-`ED-n` and `EA-n` in [Editions and sales](../spec/editions-and-sales.md#rules-and-invariants).
-The payout rules are `ECO-n` in
-[Economics and payouts](../spec/economics-and-payouts.md#rules-and-invariants).
-[Events and indexing](events-and-indexing.md) lists what each step logs.
+The sale contracts are replaceable modules, and a replacement can change a function signature
+or an error. Take both from the exported ABIs ([`abi/`](../../abi)), which describe the code on
+`main`. Each rule has an ID in the specification: `AUC-n` in
+[Stream and auctions](../spec/stream-and-auctions.md#rules-and-invariants), `ED-n` and `EA-n`
+in [Editions and sales](../spec/editions-and-sales.md#rules-and-invariants), and `ECO-n` for
+payouts in [Economics and payouts](../spec/economics-and-payouts.md#rules-and-invariants).
+Each specification page names the Foundry tests beside the rule they cover. Sales also ran on
+Sepolia. The log of each run lists every transaction and what did not run:
+[r7](../../deployments/11155111/flows-r7.md), [r8](../../deployments/11155111/flows-r8.md)
+and [r10](../../deployments/11155111/flows-r10.md).
 
 ## Contracts you call
 
 | Contract | You call it to |
 | --- | --- |
 | `EnglishAuction` | start, bid, settle, claim credits, claim a pending delivery |
-| `UniformEditionAuction` | open an edition's sale, bid, raise, settle, abandon, claim |
-| `SaleStarter` | start a 1/1 with its payout vaults and record in one transaction (the network's keeper uses it) |
+| `UniformEditionAuction` | open an edition's sale, bid, raise, settle, abandon, claim. It forwards its views to `UniformEditionAuctionLens`, so call them on the auction's address with `abi/full/UniformEditionAuction.json` |
+| `SaleStarter` | start a 1/1, deploy its payout vaults and open its record in one transaction; the reference keeper uses it |
 | `Stream6529` ([`IStream`](../../src/interfaces/core/IStream.sol)) | read works (`workOf`, `ownerOf`), `royaltyInfo`, check minters (`isMinter`) |
 | `StreamEditions6529` ([`IEditions`](../../src/interfaces/core/IEditions.sol)) | read editions (`editionOf`), `royaltyInfo` |
 | `PackageRegistry` ([`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol)) | check approvals, acceptances and move nonces; `preview` a start; get the move digest |
@@ -97,7 +99,7 @@ at the start:
   reserved after a burn, passes the preview and is refused at the start. Read
   `Stream6529.tokenOfContent` and `PackageRegistry.releasedTo`;
 - that a VRF item's seed is delivered;
-- the media files, which the record checks when it is opened.
+- the media files, which `StreamWorkFacts6529.open` checks against the item's `mediaHash`.
 
 ### The move signature
 
@@ -108,66 +110,101 @@ in order from 0. Any wallet of the account revokes an unused nonce with `revokeM
 
 ## Bidding
 
-- The first bid is at least the opening bid (0.05 ETH at launch). Each later bid adds at least
-  the larger of 5% of the high bid and 0.001 ETH. Read `minimumBid(saleId)`.
-- A bid in the last 15 minutes moves the end to 15 minutes after the bid.
-- An outbid bid is credited to its payer. Claim it with `claim`. Credits are never pushed.
-- During a dispute pause the auction refuses bids, and the high bid stays.
+- The first bid is at least the opening bid, and at least the reserve a withdrawn bid left.
+  Each later bid adds at least the larger of a share of the high bid and a floor.
+  `minimumBid(saleId)` returns the smallest bid the auction accepts now, and a lower bid
+  reverts with `BidTooLow`.
+- A bid in the last `extensionWindow` seconds moves the end to `extensionWindow` seconds after
+  the bid. Read the window from `config()`.
+- The auction credits an outbid bid to its payer and does not send it. The payer calls
+  `claim(to)`.
+- The network can pause a live auction once for a dispute, for at most 3 days. During the
+  pause the auction refuses bids. The high bid stays unless the high bidder calls
+  `withdrawBid(saleId)`: the auction then credits the bid back, and the amount stays as a
+  reserve the next bid must reach.
+
+The opening bid, the increment share, the increment floor and the window are governed
+settings, read when each bid is placed. At launch they are 0.05 ETH, 5%, 0.001 ETH and
+15 minutes.
 
 ## Settling
 
 Anyone settles after the end, with `settle(saleId)`.
 
-- **With a bid**, the work goes to the winner, and the auction pays the seller and the network.
-  If the recipient's wallet refuses the work, it waits as a pending delivery, claimed with
-  `claimDelivery`. A payment a wallet refuses goes to the escrow.
-- **With no bid**, a 6529 Stream work goes to the museum. An unsold Independent Stream work
-  stays in the auction, and anyone can offer it again with `restart(saleId)` from 15 minutes
-  after the sale's end.
+- With a bid, the auction pays the seller and the network, and delivers the work to the bid's
+  recipient. If the recipient's wallet refuses the work, it waits as a pending delivery. The
+  winning bidder can call `claimDelivery(saleId, to)` with any `to` at any time. The recipient
+  can claim to itself at any time, and to another address only from 14 days after the
+  auction's end. A payment a wallet refuses goes to the revenue escrow.
+- With no bid, a 6529 Stream work goes to the museum. An unsold Independent Stream work stays
+  in the auction, and anyone can offer it again with `restart(saleId)` from 15 minutes after
+  the sale's end. An earlier call reverts with `RestartTooEarly`.
 
 ### Gas the caller must forward
 
-Take the gas limit from `eth_estimateGas`. The auction refuses a settler that does not forward
-the delivery gas (300,000) and the payout gas (100,000 per wallet).
+`settle` reverts with `DeliveryInsufficientGas` when the caller does not forward the delivery
+gas (300,000) in full, and with `PaymentInsufficientGas` when it does not forward the payout
+gas (100,000 per wallet). Both figures are constants of `EnglishAuction` on `main`.
 
-An Independent Stream token that refuses to settle can be closed with `settleOrRefund(saleId)`
-from 2 days after the end. The bid is credited back.
+### A sale whose token refuses to settle
+
+From 2 days after the sale's end, anyone can call `settleOrRefund(saleId)` on an Independent
+Stream sale. Forward the refusal gas (`config().refusalGas`) in full. The call attempts the
+settlement. If the attempt fails, the sale closes and the auction credits the bid back. An
+earlier call reverts with `RefusalTooEarly`, and a call for a 6529 Stream sale reverts with
+`SaleNotRefusable`.
 
 ### Keeper checklist
 
 - Settle every ended sale.
-- Flush escrow credits to their wallets.
-- Deploy vaults before they are named (the policy does this at start).
+- Flush each `RevenueEscrow` credit to the wallet it is owed to.
+- After a start that did not go through `SaleStarter`, create each missing vault with
+  `SplitFactory.createWallet` and open the record with `StreamWorkFacts6529.open`.
 - Expire only credits that have waited the unclaimed period in force.
+
+The [reference keeper](../../keeper/README.md) lists every step it takes and when each is due.
 
 ## Edition auctions
 
-- **Open** (anyone) from the 1/1's start until its close. The keeper batches it with the start.
-  Opening creates the edition.
-- **Bid** on a step of the price ladder with a quantity, and pay exactly
-  `quantity × stepPrice`.
-  `quote` and `lowestWinningStep` say what a new bid would win. **Raise** moves a whole bid up for
-  the difference. Bids cannot be lowered or withdrawn.
-- **Close** 15 minutes after the 1/1's final end, plus any soft-close extension.
-- **Settle** after the 1/1 settles or is cancelled. A capped sale with holes can take several
-  calls: pass the departure order `settlementOrderFor` returns.
-- **Claim** each bid with `claimBid`, or let anyone claim it for you with `claimBidFor`. The
-  claim mints the copies won and refunds the rest.
-- A cancelled 1/1 voids its edition sale and refunds every bid. A 1/1 sale that closed because
-  the network rescued its work (`RescuedSaleClosed`) reads as cancelled too.
+1. Open the sale. Anyone can call `open(token, id, data)` from the 1/1's start until the
+   edition sale's close. `token` is the edition contract and `id` is the master's token ID.
+   For 6529 Stream Editions, `data` is
+   `abi.encode(PackageItem item, bytes32 packageRoot, bytes32[] proof)`: the master's item and
+   the package it was approved in, which must still be approved. Opening creates the edition.
+   A second `open` reverts with `AuctionExists`, and one after the close reverts with
+   `BiddingClosed`.
+2. Bid a quantity on a step of the price ladder, and pay exactly
+   `quantity × stepPrice(saleId, step)` as `msg.value`. `quote` and `lowestWinningStep` say
+   what a new bid would win. `raise` moves a whole bid to a higher step for the difference.
+   Bids cannot be lowered or withdrawn.
+3. Wait for the close. The sale closes 15 minutes after the 1/1's final end, or at the end of
+   a soft-close extension if that is later. `endTimes(saleId)` returns both.
+4. Settle. Anyone can call `settle(saleId, order)` once the sale has closed and the 1/1 is
+   settled or cancelled. Settlement can take several calls, so call until `settle` returns
+   `true`. Pass an empty `order` unless the sale is rationed, which
+   `clearing(saleId).rationed` says. In a rationed sale, pass `settlementOrder(saleId)` on your
+   first call. On each later call, pass what `settlementOrderFor(saleId, settler)` returns for
+   your address.
+5. Claim each bid. `claimBid(saleId, bidId, to)` mints the copies won to `to` and sends the
+   refund there. Anyone can call `claimBidFor(saleId, bidId)` in the bidder's place: it mints
+   the copies to the bidder and credits the refund to the bidder.
+
+A cancelled 1/1 voids its edition sale, and every bid is refunded in full. A 1/1 sale that
+closed because the network rescued its work (`RescuedSaleClosed`) counts as cancelled too.
 
 ## Claiming
 
 | What | How |
 | --- | --- |
-| Auction credits | `claim(...)` by the account |
-| Escrow credits | anyone flushes a credit to its own wallet |
+| Auction credits | the credited account calls `claim(to)` on the auction |
+| Escrow credits | anyone calls `flush(wallet, asset)`; the escrow pays only `wallet` |
 | A fixed payee's vault share | anyone calls `release` for it; it pays only that payee |
-| An artist's vault share | the artist's current payout address calls `release`, `releaseTo`, or signs a release someone else submits |
-| Batches | `ClaimRouter` |
+| An artist's vault share | the artist's current payout address calls `release` or `releaseTo`, or signs a release someone else submits |
+| Several vault shares in one transaction | call `ClaimRouter` |
 
-Anyone can send the network money that has waited unclaimed longer than the unclaimed period
-in force (180 days at launch). Only the part that has itself waited that long moves.
+Anyone can call `expireCredit` on an auction to send the network's fee recipient a credit that
+has waited longer than the unclaimed period in force (180 days at launch). Only the part that
+has itself waited that long moves.
 
 ## Royalties for marketplaces
 

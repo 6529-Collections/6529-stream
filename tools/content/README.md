@@ -37,9 +37,9 @@ JSON manifest.
 
 1. Applies the encoding (gzip with the [fixed profile](#gzip-profile), base64
    with the RFC 4648 section 4 alphabet, `=` padding and no line breaks).
-2. **Proves the encoding reproduces:** the stored stream is decoded and the
-   result encoded again, and the two streams must be identical, or no plan is
-   made.
+2. Decodes the stored stream and encodes the result again. For media, the two
+   streams must be identical, or `plan` makes no plan. With `--already-encoded`,
+   a difference is recorded as `"reproducible": false`.
 3. Cuts the stream into chunks of exactly `CHUNK_SIZE` (24,575) bytes, the last
    one shorter, and rejects a stream that is empty or needs more than
    `MAX_CHUNKS` (4,096) chunks. The input file size is checked first, so an
@@ -53,8 +53,10 @@ JSON manifest.
    `attestBase64` would revert on, before any transaction pays for it.
 
 `plan` writes the manifest to `<FILE>.content.json`, or to the path `-o` names.
-Unless the stream is the input file itself, it also writes the exact stored
-bytes to `<manifest>.stored` beside the manifest.
+It also writes the exact stored bytes beside the manifest, under the manifest's
+name with `.json` replaced by `.stored` (`art.png.content.stored`). It skips
+that copy when the stream is the input file itself and the file is in the
+manifest's directory.
 
 **For a gzip or base64 encoding, publish that `.stored` stream to Arweave or
 IPFS as a locator next to the decoded media.** The file ID commits to those
@@ -78,28 +80,28 @@ stream that another compressor made.
 
 ### `calls MANIFEST --store ADDRESS`
 
-Emits the ordered transactions, **without broadcasting anything**. It names
-them `writeChunk`, `writeListChunk`, `writePart` and so on. The store has no
-`writeListChunk` or `writePart` function: both names label ordinary
-`writeChunk` calls.
+Emits the ordered transactions and sends none. Two of the names it gives them,
+`writeListChunk` and `writePart`, are not functions of the store: both label
+ordinary `writeChunk` calls.
 
-1. **The registration**, first by default. `--register last` puts it after the
+1. The registration, first by default. `--register last` puts it after the
    chunks. For a manifest of up to 16 chunks it is one `registerManifest`. For
    a larger one, `calls` writes the chunk-hash list as list chunks
    (`writeListChunk`, 767 hashes each) and registers the same file ID with one
    small `registerManifestList`. `--manifest one|list` forces either form. One
-   call stores a slot per hash and stops fitting a transaction at a few hundred
-   chunks. List chunks always fit, and cost less from a few chunks up.
-2. **The chunks**: one `writeChunk` per distinct chunk. A file that repeats a
+   call stores a slot per hash, so it grows with the file: for 512 chunks the
+   model gives 12.1M gas under Prague, 72% of the transaction cap, against 4.2M
+   as a list.
+2. The chunks: one `writeChunk` per distinct chunk. A file that repeats a
    chunk needs it stored once. With `--part-size BYTES`, `calls` writes each
    chunk longer than BYTES as parts of that size (`writePart`) and one
    `linkChunk`, which stores the same chunk with the same hash. BYTES is 8,192
    to 24,575, and 8,192 when `--part-size` has no value. A full chunk is then
-   at most 3 parts, the most the default renderer reads in one chunk (RND-26).
+   at most 3 parts, the most the default renderer reads in one chunk (`RND-26`).
    Parts keep every transaction small if code deposits are ever repriced or
    capped per transaction. With 8,192-byte parts they cost about 6% more gas
    under Prague and about 3% more under Glamsterdam.
-3. **The attestation**, for a `Base64` or `GzipBase64` file: `ceil(chunks / N)`
+3. The attestation, for a `Base64` or `GzipBase64` file: `ceil(chunks / N)`
    calls to `attestBase64(fileId, N)`, where `--attest-chunks N` defaults
    to 48. They come last, after the manifest is registered and every chunk is
    stored, because [attestation](#base64-attestation) reads the chunks.
@@ -120,15 +122,16 @@ Gas options (see [Gas](#gas-schedules-the-cap-and-quotes)):
 
 - `--schedule prague|glamsterdam` prices every transaction and sets its gas
   limit. `prague` is the default. Use `glamsterdam` on a chain that runs it, such
-  as Sepolia. With `--rpc` on Sepolia, `prague` is refused.
+  as Sepolia. With `--only-missing` or `--gas-limits rpc`, `calls` asks the endpoint for its
+  chain ID and refuses `prague` on Sepolia.
 - `--gas-limits rpc` (needs `--rpc`) takes each gas limit from the node's
   `eth_estimateGas` plus 10 percent, in place of the model's. A call the node
   cannot estimate keeps the model's limit, with a warning. Two kinds of call
-  cannot be estimated: the attest calls revert until every chunk is stored, and
-  a node with the default 50M RPC gas cap refuses a larger call. The quotes
+  cannot be estimated: an attest call reverts until every chunk it reads is
+  stored, and a node with the default 50M RPC gas cap refuses a larger call. The quotes
   always come from the model.
-- `--block-gas GAS` is the target chain's block gas limit. The default,
-  60,000,000, is a low assumption on purpose. Under `glamsterdam` no gas limit
+- `--block-gas GAS` is the target chain's block gas limit. The default is
+  60,000,000. Sepolia's blocks were 200M on 11 October 2026. Under `glamsterdam` no gas limit
   is set above it, and a transaction that would not fit a block is flagged.
 - `--gwei PRICE` is the gas price for the cost quote (default 1).
 
@@ -139,8 +142,9 @@ refuses a manifest whose `fileId` is not the hash of its own fields.
 `--only-missing --rpc URL` asks the chain and drops what it already has:
 
 - a registered manifest;
-- any chunk the store already holds, whole or linked. Once the manifest is
-  registered, `calls` finds these with `firstMissing` over ranges of 256 chunks;
+- any chunk the store already holds. Once the manifest is registered, `calls`
+  finds these, whole or linked, with `firstMissing` over ranges of 256 chunks.
+  Before that it finds only the chunks stored whole, by their pointers;
 - any part or list chunk already written;
 - the attest calls, if `isBase64Attested` is already true.
 
@@ -173,14 +177,14 @@ recomputes each one from the bytes it reads:
 
 - checks there is a contract at the address and that its `CHUNK_SIZE` and
   `MAX_CHUNKS` are the ones this tool hashes with;
-- reads `fileInfo` and every `chunkHash`, **recomputes the file ID** from them
+- reads `fileInfo` and every `chunkHash`, recomputes the file ID from them
   and compares it with the one you asked for;
-- asks `missingChunks` and **reports which chunks are missing**, then reads each
+- asks `missingChunks` and reports which chunks are missing, then reads each
   present chunk with `readChunk` and re-hashes it;
 - once complete, checks the length, decodes the stored bytes and compares the
   SHA-256 with the declared one, and reports whether this tool's encoder
   reproduces the stored stream (informational);
-- for a `Base64` or `GzipBase64` file, **reports whether it is base64-attested**
+- for a `Base64` or `GzipBase64` file, reports whether it is base64-attested
   (`isBase64Attested`) and how many `attestBase64` calls it still needs, and
   checks the stored text against the attestation rule. A complete, correct file
   that is not attested yet still verifies, because its bytes are right, but
@@ -228,7 +232,8 @@ a locator. The command repeats these warnings on stderr, and `-q` silences them.
 base64 encoding the locator names the stored stream, so run `cid` on `plan`'s `.stored` file.
 
 `--json` prints the CID, the locator, the size, the number of chunks, the root's kind and depth,
-and `locatorAccepted`: whether the locator passes the tool's copy of the `WorkDelivery` rule.
+the kubo command, and `locatorAccepted`: whether the locator passes the tool's copy of the
+`WorkDelivery` rule.
 
 `test_cid.py` checks the command against:
 
@@ -251,7 +256,7 @@ golden CIDs into Foundry. There `CidGolden.t.sol` adds each as a locator on a de
 | Chunk size | `CHUNK_SIZE = SSTORE2.MAX_CHUNK_LENGTH = 24_575` | `plan.CHUNK_SIZE` |
 | Chunk count | 1 to `MAX_CHUNKS = 4096` | `plan.check_stored_length` |
 | Parts of a linked chunk | 1 to `MAX_PARTS = 256`, any sizes | `plan.split_parts` |
-| Parts the renderer reads | at most 3 a chunk (`Renderer.MAX_PARTS_PER_CHUNK`, RND-26), so a part is 8,192 to 24,575 bytes; `--part-size` alone means 8,192 | `plan.check_part_size`, `RENDERED_MAX_PARTS`, `DEFAULT_PART_SIZE` |
+| Parts the renderer reads | at most 3 a chunk (`Renderer.MAX_PARTS_PER_CHUNK`, `RND-26`), so a part is 8,192 to 24,575 bytes; `--part-size` alone means 8,192 | `plan.check_part_size`, `RENDERED_MAX_PARTS`, `DEFAULT_PART_SIZE` |
 | Hashes per list chunk | 767 (`CHUNK_SIZE // 32`) | `plan.list_chunks` |
 | Layout | every chunk but the last is full | `plan.split_chunks` |
 | Chunk hash | `keccak256(chunk)` | `keccak.keccak256` (pure Python, not `hashlib.sha3_256`) |
@@ -267,7 +272,7 @@ encoding of the same media.
 
 ## Gzip profile
 
-Fixed, so a stream is reproducible from its media with this tool:
+The profile is fixed, so this tool reproduces a stream from its media:
 
 - header `1f 8b 08 00 00000000 02 ff`: deflate, no flags (no file name, no extra
   field, no comment), **MTIME 0**, XFL 2, OS 255 (unknown), written by hand
@@ -280,7 +285,7 @@ bytes, output of at most 512 MiB, canonical base64 only. You can still store a
 gzip stream another compressor made (`plan --already-encoded`). This tool
 cannot reproduce it from the media.
 
-The profile has a limit: the deflate bytes depend on the zlib implementation.
+The deflate bytes depend on the zlib implementation.
 Stock zlib has produced the same bytes for these settings across releases, but
 zlib forks such as zlib-ng differ. So `plan` checks reproduction again on the
 machine it runs on, the manifest records the zlib version, and you must keep
@@ -290,7 +295,7 @@ and publish the encoded stream itself.
 
 A renderer copies the stored text of a `Base64` or `GzipBase64` file verbatim
 into token JSON and `data:` URIs. The store never looks at bytes while chunks
-are uploaded, so such a file is only a claim until
+are uploaded, so such a file is known to be base64 only after
 `ContentStore.attestBase64(fileId, count)` has validated it. Anyone can call it.
 Each call validates up to `count` chunks, a number the caller chooses, and you
 repeat it until it returns true. The store keeps no way to undo an attestation,
@@ -308,28 +313,26 @@ revert with `ContentBase64Invalid(fileId, chunk)` or
 `ContentBase64LengthInvalid`: the URL-safe `-` and `_`, whitespace, a quote, a
 backslash, a byte of `0x80` or more, or `=` in the middle.
 
-What the tooling does about it:
-
-- **Before anything is emitted**, `plan --already-encoded` and `calls` run the
+- Before they emit anything, `plan --already-encoded` and `calls` run the
   rule on the stored text. They refuse a stream that fails on chain, and name
   the chunk the contract reports. Text this tool encodes itself always passes.
-- **`calls`** appends the attest calls, `ceil(chunks / 48)` of them by default:
+- `calls` appends the attest calls, `ceil(chunks / 48)` of them by default:
   1 for up to 48 chunks (about 1.18 MB), 2 for 49 to 96, and 86 for the
   4,096-chunk maximum. Each is the same 68 bytes of calldata,
   `attestBase64(fileId, 48)`, and each carries its own gas estimate.
-- **`verify`** reports whether the file is attested.
+- `verify` reports whether the file is attested.
 
-The attest calls come last because each call reads the chunks it validates. The
-call that reaches the end of the file also reads the last chunk to find the
-padding, so it cannot succeed before the manifest is registered and every
-chunk is stored. Earlier calls on a file of more than 48 chunks do not need the
-end of the file. The tool still sends every attest call last, so that every
-upload has one order. A call on a file that is already attested
+The attest calls come last because each call reads the chunks it validates. A
+call that reaches the file's last two chunks also reads the end of the file to
+find the padding. It cannot succeed before the manifest is registered and the
+last one or two chunks are stored. A call that stops before the last two chunks does not
+need the end of the file. The tool still sends every attest call last, so that
+every upload has one order. A call on a file that is already attested
 changes nothing and returns true.
 
 Whoever calls `attestBase64` pays for it. Measured with Foundry under Prague
 rules, it costs about 175,000 gas per chunk. A full call of 48 distinct chunks
-is then about 8.5M gas, about half the Fusaka cap of 16,777,216 on a
+is then about 8.5M gas, about half the EIP-7825 cap of 16,777,216 gas on a
 transaction. A 512-chunk file costs about 90M gas, and a 4,096-chunk file
 about 720M.
 Attestation only reads chunks, so Glamsterdam adds only the new slot that
@@ -337,8 +340,8 @@ records it: about 89,000 gas once per file.
 
 ## Manifest JSON
 
-`schema` is `6529-stream/content-plan/v1`. Deterministic (no timestamps), fixed key
-order:
+`schema` is `6529-stream/content-plan/v1`. The manifest is deterministic: it has no
+timestamps, and its keys come in a fixed order.
 
 ```json
 {
@@ -362,7 +365,9 @@ order:
 
 Gzip encodings add an `encoder` block with the profile and the zlib version.
 `calls` re-derives the file ID from the fields and rejects a manifest where it
-differs, so editing a manifest cannot change what gets sent. `storedFile` must
+differs, so it refuses a manifest edited without its `fileId`. It also checks
+the stored stream against the manifest's length, chunk hashes and SHA-256. A
+manifest edited together with its `fileId` names a different file. `storedFile` must
 be a plain file name beside the manifest: a manifest from someone else cannot
 point the tool at an arbitrary local file.
 
@@ -385,28 +390,30 @@ percent, never above the cap.
 | --- | --- | --- | --- |
 | `writeChunk`, new 24,575-byte chunk | 5,107,875 | 5,020,261 | about 5.5M (33% of the cap) |
 | `registerManifest`, 512 chunks, `text/html` | 11,777,200 | 11,638,687 | about 12.1M (72%) |
-| `writeChunk`, 8,192-byte part | 1,749,360 | 1,710,142 | about 1.86M (11%) |
-| `linkChunk`, 3 parts, 24,575 bytes | 153,575 | 114,196 to 130,196 | about 0.15M (1%) |
-| `registerManifestList`, 4,096 chunks in 6 list chunks, 64-byte MIME | 2,808,200 | 2,414,947 | about 2.4M (14%) |
+| `writeChunk`, 8,192-byte part | 1,749,360 | 1,710,142 | about 1.9M (11%) |
+| `linkChunk`, 3 parts, 24,575 bytes | 153,575 | 114,196 to 130,196 | about 0.18M (1%) |
+| `registerManifestList`, 4,096 chunks in 6 list chunks, 64-byte MIME | 2,808,200 | 2,414,947 | about 2.8M (17%) |
 | `attestBase64`, the worst call (48 cold chunks, then the last chunk for the padding) | 8,790,000 | about 8,500,000 | about 8.8M (53%) |
 
 The model prices `writeChunk` as a new chunk, the worst case. A chunk the store
 already holds costs about 16,000. It prices `attestBase64` at 150,000 plus
 180,000 per chunk validated. The worst call checks 48 chunks and then reads the
-file's last chunk for the padding, which only the call that reaches the end of
-the file does. That call measured about 8.50M against the model's 8.79M.
+file's last chunk for the padding, which a call does only when it reaches the
+file's last two chunks. That call measured about 8.50M against the model's
+8.79M.
 
 The model constants (`gas.py`) are upper bounds fitted to measurements, and two
 Foundry tests assert that measured gas never exceeds the model:
 
 - `UploaderGolden.t.sol` fuzzes `writeChunk` and `registerManifest` on a
   deployed `ContentStore`.
-- `UploaderAttest.t.sol` measures `attestBase64` for 1, 11 and 48 chunks, for
-  the worst call (the first call of a 49-chunk file) and for the second call of
-  that file.
+- `UploaderAttest.t.sol` measures `attestBase64` for 1, 11 and 48 chunks, and
+  for both calls of a 49-chunk file. The first of those is the worst call: it
+  checks 48 chunks, which reaches the second-to-last chunk, so it also reads
+  the last chunk for the padding.
 
-A whole 12.58 MB file is 513 transactions and about 2.84 billion gas, about 2.8
-ETH at 1 gwei. If you batch chunks, for example with Multicall3, three full
+A whole 12.58 MB file of 512 chunks is 514 transactions and about 2.83 billion
+gas, about 2.8 ETH at 1 gwei: 512 chunks, one list chunk and the registration. If you batch chunks, for example with Multicall3, three full
 chunks in one transaction come to 97% to 99% of the cap, with no room for
 repricing. Two per transaction (about 49 KB) come to about 66%.
 
@@ -428,8 +435,8 @@ of new code and per new slot. The surcharges are the measured increases over
 Prague. `writeChunk` receipts for 191 to 24,572 bytes rise by 247,459 plus
 1,330.2 per byte over their Prague replays, within 20 gas. Each chunk hash a
 manifest stores costs 88,400 to 89,300 more. The model uses 1,331 per code byte,
-89,400 per new slot and 157,000 per new contract, at or above every
-measurement. Against the receipts:
+89,400 per new slot and 157,000 per new contract. Its totals are at or above
+every receipt:
 
 | Transaction | Model | Sepolia |
 | --- | ---: | ---: |
@@ -442,68 +449,69 @@ measurement. Against the receipts:
 | `registerManifest`, 512 chunks | 58,191,604 | about 57.6M |
 
 `test_glamsterdam.py` holds these receipts and fails if the model drops below
-any of them or drifts more than a few percent above.
+any of them, or rises above a `registerManifest` receipt by more than 2 to 4
+percent, depending on the case.
 
-**The transaction cap, as observed.** On Sepolia, EIP-7825's 16,777,216 cap
-bounds a transaction's **regular** gas only: Sepolia accepts transactions above
+On Sepolia, EIP-7825's 16,777,216 cap bounds only a transaction's regular gas: Sepolia accepts transactions above
 the cap when the excess is state-creation gas. A full chunk costs about 38.4M
 and a 512-chunk manifest about 57.6M. So under `glamsterdam` the model splits
 each estimate in two:
 
-- **Regular gas**, bounded by the Prague estimate, which still counts state
+- Regular gas is bounded by the Prague estimate, which still counts state
   creation at its Prague price. Sepolia shows it to be an upper bound: reads
   and other execution cost there what they cost on Prague, or slightly less.
   This is an observation of Sepolia. It is not derived from the final EIP
   text, and mainnet has yet to confirm it. `calls` refuses a transaction whose regular gas is
   above the cap and warns above three quarters of it. A full chunk is about
-  5.5M regular, and a 512-chunk manifest about 11.9M.
-- **State gas**, the surcharge, which the cap does not count.
+  5.5M regular, and a 512-chunk manifest in one call about 12.1M.
+- State gas is the surcharge, which the cap does not count.
 
-The gas limit is the whole estimate plus 10 percent, and the cap does **not**
+The gas limit is the whole estimate plus 10 percent, and the cap does not
 clamp it: a full chunk gets 42,328,000. The limit stays at or below the assumed
 block gas limit (`--block-gas`, default 60M), except for a transaction too
 large to fit a block at all.
 
-**Batching.** Batch only while the regular gas still fits.
+Batch only while the regular gas still fits.
 `gas.chunks_per_transaction` adds a chunk to a transaction only while the
-batch's regular gas keeps the quarter reserve. Under Glamsterdam the batch must
+batch's regular gas stays within three quarters of the cap. Under Glamsterdam the batch must
 also stay within 50M and the block gas limit. That allows one full chunk per
 transaction under Glamsterdam, since two come to about 77M. `calls` always emits
 one chunk per transaction, and prints the batching limit for anyone who batches
 them with another tool.
 
-**Warnings.** `calls` warns when a transaction needs more than 50,000,000 gas,
+`calls` warns when a transaction needs more than 50,000,000 gas,
 and when it needs more than the block gas assumption.
 
-- **The 50M estimate cap.** The public Sepolia RPC caps estimates and
+- The public Sepolia RPC caps estimates and
   simulations at 50M gas, and so do geth and reth by default (`--rpc.gascap`).
   Under Glamsterdam a one-call registration above about **439 chunks**
   (about 10.8 MB) costs more than that, so such a node cannot estimate it; the
   default registration from list chunks never does. Use the offline model's
   limit (the default, and the fallback of `--gas-limits rpc`) or a self-hosted
   node with a raised cap.
-- **The block.** A transaction has to fit in one block. Sepolia's blocks were
+- A transaction has to fit in one block. Sepolia's blocks were
   200M on 11 October 2026; the default assumption is 60M.
 
-**`MAX_CHUNKS` is 4,096 (about 100.66 MB), and no transaction grows with the
-file.** The tool sends a one-call registration for manifests of up to 16 chunks
-only. That call costs about 22,800 gas per hash under Prague and about 111,000
+`MAX_CHUNKS` is 4,096 (about 100.66 MB). By default the tool sends a one-call
+registration only for manifests of up to 16 chunks. That call costs about 22,800 gas per hash under Prague and about 111,000
 under Glamsterdam. Above 16 chunks the tool writes the hash list as list chunks
 and registers with one `registerManifestList`. The model's figures:
 
 | Registration | Prague | Glamsterdam |
 | --- | ---: | ---: |
-| One list chunk (at most 767 hashes) | about 5.4M | about 38M |
-| `registerManifestList` at 4,096 chunks | about 2.8M | about 3.7M |
+| One list chunk (at most 767 hashes) | about 5.5M | about 38M |
+| `registerManifestList` at 4,096 chunks | about 2.8M | about 3.9M |
 | 512 chunks, as a list: two transactions | about 4.2M | about 26.7M |
 | 512 chunks, in one call | 12.1M | 58.2M |
 | 4,096 chunks, as a list: seven transactions | about 32M | about 209M |
 
-Each of the seven transactions for 4,096 chunks stays inside the cap with its
-quarter reserve, and under the estimate limit of a 50M-capped node. The tool
+Each of the seven transactions for 4,096 chunks keeps the gas the cap counts
+within three quarters of the cap, and stays under the estimate limit of a
+50M-capped node. The tool
 writes chunks and parts one per transaction, so no transaction needs more than
-one chunk's code. ADR 0004 (gas budgets under Glamsterdam) records the
-repository's budgets.
+one chunk's code.
+[ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md) records the
+repository's gas budgets under Glamsterdam.
 
 ### Cost quotes
 
@@ -516,11 +524,11 @@ attestation; the gas price includes the base fee):
 | File | Prague | at 1 gwei | Glamsterdam | at 1 gwei |
 | --- | ---: | ---: | ---: | ---: |
 | 256 KiB as `Base64` (11 chunks) | 61M | 0.061 ETH | 415M | 0.41 ETH |
-| 1 MiB as `Base64` (43 chunks) | 245M | 0.24 ETH | 1,655M | 1.65 ETH |
-| 12.58 MB (512 chunks, no attestation) | 2,839M | 2.84 ETH | 19,759M | 19.8 ETH |
+| 1 MiB as `Base64` (43 chunks) | 244M | 0.24 ETH | 1,653M | 1.65 ETH |
+| 12.58 MB (512 chunks, no attestation) | 2,831M | 2.83 ETH | 19,728M | 19.7 ETH |
 
-Storage is about 7 times dearer under Glamsterdam: about 1.65 ETH per MiB at 1
-gwei, against about 0.24 ETH under Prague.
+Storage costs about 7 times as much under Glamsterdam: about 1.65 ETH per MiB
+at 1 gwei, against about 0.24 ETH under Prague.
 
 ## Cross-language agreement
 
@@ -528,7 +536,7 @@ This package implements Keccak-256, the ABI encoding, the file ID formula and
 the chunk layout a second time, in Python. The tests therefore check each of
 them against the contract:
 
-- **Golden vectors** in [`golden/vectors.json`](golden/vectors.json) hold, for
+- Golden vectors in [`golden/vectors.json`](golden/vectors.json) hold, for
   each file, its file ID, chunk hashes, SHA-256 and `registerManifest`
   calldata. The files are one small sample per encoding
   ([`golden/samples`](golden/samples), with the stored gzip streams), the
@@ -536,13 +544,13 @@ them against the contract:
   every encoding. Large media is generated by
   `keccak256(abi.encode(seed, offset))`, the same generator as
   `ContentBase._data` in the Foundry tests.
-- **Attestation cases** in [`golden_attest.py`](golden_attest.py) list base64
+- Attestation cases in [`golden_attest.py`](golden_attest.py) list base64
   texts the store must accept and refuse, with the error and chunk each one
   gives. They cover valid padding, every kind of bad byte, the bytes next to
   the alphabet's ranges, padding that straddles chunks, a bad byte in the
   second and third chunk, and wrong lengths. Two bitmaps say which of the 256
   byte values are accepted first and last.
-- **Foundry:** [`UploaderGolden.t.sol`](../../test/content/tooling/UploaderGolden.t.sol)
+- [`UploaderGolden.t.sol`](../../test/content/tooling/UploaderGolden.t.sol)
   loads the same vectors through the generated `UploaderGoldenData.sol`. On a
   deployed `ContentStore` it asserts identical file IDs, chunk hashes and media
   SHA-256, and byte-equal `abi.encodeCall` output for both functions. It also
@@ -550,20 +558,19 @@ them against the contract:
   back complete, and that the gas model holds. Solidity cannot gzip, so the
   test checks large gzip vectors from their hashes and file ID only, and the
   small ones from their committed stored bytes.
-- **Foundry, attestation:**
-  [`UploaderAttest.t.sol`](../../test/content/tooling/UploaderAttest.t.sol) runs
+- [`UploaderAttest.t.sol`](../../test/content/tooling/UploaderAttest.t.sol) runs
   every golden attestation case under both base64 encodings. The store attests
   the text or reverts with the error and chunk Python predicted. For every byte
   value, first and last, the store's verdict equals the Python bitmap.
-- **Python:** the `test_*.py` files here assert the same vectors,
+- The `test_*.py` files here assert the same vectors,
   `cast`-derived keccak and ABI values, RFC 4648 and strict-decoder cases, and
   the command line flows against a fake store.
-- **Anvil:** `test_anvil.py` sends the emitted calldata, with the recommended
+- `test_anvil.py` sends the emitted calldata, with the recommended
   gas limits, to the compiled contract on a local Anvil node. It verifies and
   rebuilds the files, runs the attest calls (including a file that needs two)
   and checks `isBase64Attested`. It also confirms that the contract refuses the
   texts the tool refuses, with the error and chunk predicted.
-- **Renderer oracles** in [`oracles.py`](oracles.py) are differential vectors
+- Renderer oracles in [`oracles.py`](oracles.py) are differential vectors
   for the renderer's text checks, decided outside Solidity:
   - CPython's strict `json` for `JsonScan`;
   - CPython's strict UTF-8 decoder for `Utf8`;
@@ -587,9 +594,9 @@ forge fmt test/content/tooling
 python -m tools.content golden --check   # fails if anything committed is stale
 ```
 
-New vectors go in `SPECS` in [`golden.py`](golden.py). If this machine's gzip no
-longer reproduces a committed stream (`GzipReproductionTest`), the committed
-stream is the truth, because the file ID commits to it.
+New vectors go in `SPECS` in [`golden.py`](golden.py). If your machine's gzip no
+longer reproduces a committed stream (`GzipReproductionTest`), keep the
+committed stream, because the file ID commits to it.
 
 ## Tests
 
@@ -604,11 +611,12 @@ of the parts behind the required Contracts check.
 
 ## Performance and limits
 
-- Pure-Python keccak costs about 25 ms per full chunk. A 512-chunk file
-  (12.58 MB) takes about 14 seconds to plan and again to emit calls; the
-  4,096-chunk maximum (100.66 MB) about eight times as long.
+- Hashing is slow, because keccak is pure Python. With CPython 3.12.10 on a
+  cloud x86-64 server, on 5 December 2026, `plan` took 13 seconds for a
+  512-chunk file (12.58 MB), about 25 ms per chunk, and `calls` took 15
+  seconds. The 4,096-chunk maximum (100.66 MB) has eight times as many chunks.
 - `verify` and `rebuild` make about two RPC calls per chunk; the whole file
   and its decoded form are held in memory (at most 100.66 MB stored).
-- The tooling does not sign or send, by design. It does not build Multicall3
-  batches, though it prints the batching limit. It does not publish to Arweave
+- The tooling does not build Multicall3 batches, though it prints the batching
+  limit. It does not publish to Arweave
   or IPFS. For gas estimates against live chain state, use `--gas-limits rpc`.

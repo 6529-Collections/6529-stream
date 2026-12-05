@@ -8,13 +8,10 @@ recompute off-chain. Every value here describes the code on `main`.
 
 ## Where ABIs come from
 
-### The exported ABIs
-
-[`abi/`](../../abi/) holds the ABIs of the code on this commit.
+[`abi/`](../../abi/) holds the ABIs of the code on `main`.
 [`tools/export_abis.py`](../../tools/export_abis.py) exports them from the build, and its
-`--check` fails when the committed files differ from the build. They are the ABIs of `main`.
-A deployed instance runs the commit its record names ([Addresses](addresses.md)), so build
-that commit to get its ABIs.
+`--check` fails when the committed files differ from the build. A deployed instance runs the
+commit its record names ([Addresses](addresses.md)), so build that commit to get its ABIs.
 
 `abi/manifest.json` lists each file with its kind, source path and hash, and each interface
 with its interface ID. One entry is not part of the protocol: `SepoliaOpenGate`, a Sepolia test
@@ -36,12 +33,14 @@ contract's ABI with the views, events and errors the lens serves.
 ## ERC-165 interface IDs
 
 An interface ID is the XOR of the selectors the interface itself declares. Inherited functions
-do not count. The first table holds the frozen interfaces in
-[`src/interfaces/core/`](../../src/interfaces/core).
+do not count.
 
-The last column says whether the contract answers `supportsInterface` for the ID. A contract
-marked "no" implements the interface without declaring it, so detect it by its address in the
-deployment record or by the module slot that names it.
+A contract marked "no" implements the interface and does not answer `supportsInterface` for
+its ID. Detect it by its address in the deployment record or by the module slot that names it.
+
+### Frozen interfaces and token standards
+
+The interfaces in [`src/interfaces/core/`](../../src/interfaces/core) are frozen.
 
 | Interface | ID | Implemented by | Answers `supportsInterface` |
 | --- | --- | --- | --- |
@@ -62,10 +61,13 @@ deployment record or by the module slot that names it.
 | ERC-2981 | `0x2a55205a` | all four token contracts | yes |
 | ERC-4906 | `0x49064906` | all four token contracts | yes |
 
-The second table holds the module interfaces. `test_interfaceIds` in
-`test/interfaces/InterfacesCompile.t.sol` pins most of the IDs in the two tables, and `abi/manifest.json` holds
-the ID of every exported interface. The edition auctions forward `supportsInterface` to their
-lens, which answers for both of their interfaces.
+### Module interfaces
+
+`test_interfaceIds` in `test/interfaces/InterfacesCompile.t.sol` pins 25 IDs: all 22 module
+interfaces, and `IStream`, `IEditions` and `IAccounts` among the frozen ones. That test does
+not pin the other nine frozen IDs. `abi/manifest.json` holds the ID of every exported interface. The
+edition auctions forward `supportsInterface` to their lens, which answers for both of their
+interfaces.
 
 | Interface | ID | Implemented by | Answers `supportsInterface` |
 | --- | --- | --- | --- |
@@ -116,7 +118,7 @@ The `Typehashes` constants are in
 
 ### Signed payloads
 
-The type strings are exactly as in the code. `test_signedPayloadTypehashes` in
+`test_signedPayloadTypehashes` in
 [`test/interfaces/Typehashes.t.sol`](../../test/interfaces/Typehashes.t.sol) pins the typehashes
 of the `Typehashes` constants. The three `WorkRules` values are public constants of the RECORDS
 module, pinned by `test_Typehashes_Golden` in
@@ -128,9 +130,9 @@ contract as well as the token ID.
 | `Typehashes.MOVE_TO_STREAM` | `MoveToStream(bytes32 packageRoot,bytes32 itemHash,uint256 nonce,uint64 deadline)` | `0xe193fedc71b458003faf3a90795989683ea6a572f7cae0f6729d1219894814f8` | Package registry; any wallet of the lead artist's account |
 | `Typehashes.PACKAGE_ACCEPTANCE` | `PackageAcceptance(bytes32 packageRoot,address account,bytes32 profileId,bytes32 profileDocHash,uint64 deadline)` | `0x557d83fa1b5c5123a734c14182eab668ea8678f09c42986018a05d2be5aa362f` | Package registry; any wallet of the party's account |
 | `Typehashes.PACKAGE_APPROVAL` | `PackageApproval(bytes32 packageRoot,bytes32 evidenceHash,uint256 signerEpoch)` | `0xbf131d47e2ddcf4bd120061a8a3c2841ef379caa26b7eec0881120e1d8a43cdd` | Curation verifier; a curation signer, at its current `signerEpoch` |
-| `WorkRules.RELICENSE_TYPEHASH` | `Relicense(address token,uint256 tokenId,bytes32 licenseKey,bytes32 textFileId,bytes32 stateHash,uint64 deadline)` | `0x931a811e6b684375c33ff9dd19f465f9b0029f067114a85c36e70a2515a9214a` | Records module; every party of the item, in order, all with the same `deadline` |
-| `WorkRules.ROYALTY_RATE_TYPEHASH` | `RoyaltyRateChange(address token,uint256 tokenId,uint24 rate,bytes32 stateHash,uint64 deadline)` | `0xce5d0f43a86dedd7a3ef97fdc2aa082a7da4503c38bcc5d69a37918796836df2` | Records module; every party of the item, in order, all with the same `deadline` |
-| `WorkRules.RENOUNCE_POWERS_TYPEHASH` | `RenouncePowers(address token,uint256 tokenId,uint16 powers,bytes32 stateHash,uint64 deadline)` | `0x51c2848ada45e48191946c63376efc2c3cbcc5c0465555da04b4041af793cb8c` | Records module; any wallet of the lead artist's account (with the network for `ROYALTY_RATE` or `RELICENSE`) |
+| `WorkRules.RELICENSE_TYPEHASH` | `Relicense(address token,uint256 tokenId,bytes32 licenseKey,bytes32 textFileId,bytes32 stateHash,uint64 deadline)` | `0x931a811e6b684375c33ff9dd19f465f9b0029f067114a85c36e70a2515a9214a` | RECORDS module; every party of the item, in order, all with the same `deadline` |
+| `WorkRules.ROYALTY_RATE_TYPEHASH` | `RoyaltyRateChange(address token,uint256 tokenId,uint24 rate,bytes32 stateHash,uint64 deadline)` | `0xce5d0f43a86dedd7a3ef97fdc2aa082a7da4503c38bcc5d69a37918796836df2` | RECORDS module; every party of the item, in order, all with the same `deadline` |
+| `WorkRules.RENOUNCE_POWERS_TYPEHASH` | `RenouncePowers(address token,uint256 tokenId,uint16 powers,bytes32 stateHash,uint64 deadline)` | `0x51c2848ada45e48191946c63376efc2c3cbcc5c0465555da04b4041af793cb8c` | RECORDS module; any wallet of the lead artist's account. Renouncing `ROYALTY_RATE` or `RELICENSE` also needs the network's call |
 | `Typehashes.IDENTITY_CHANGE` | `IdentityChange(uint256 artistId,address root,address payout,bytes32 profileId,bytes32 profileDocHash,uint256 nonce,uint64 deadline)` | `0x861dd247b7856a4fbd738106b59a20eabf86c787bcc7c5c77f8bf506b24e4495` | Accounts module; any wallet of the account (the account's own change) |
 | `Typehashes.REPLACEMENT_ACCEPTANCE` | `ReplacementAcceptance(uint256 artistId,address root,address payout,bytes32 profileId,bytes32 profileDocHash,bytes32 evidenceHash,uint64 deadline)` | `0xa0e556173f6123b1243ffd400cc5066b72e9f63a185f7c223a7a9761be52aeff` | Accounts module; the new root of a network replacement (a raw signature, used once) |
 | `Typehashes.ACCOUNT_CONSENT` | `Consent(address subject,bytes32 what)` | `0x698c989ad77f65b3786711063b64ef5589a2f9efc6261c97a73e4eee803af539` | Accounts module; any wallet of the account, for the contract `subject` only (`requireConsent`; an Independent Stream collaborator's consent to an item) |
@@ -157,9 +159,9 @@ ABI-encoded as a 32-byte word:
 | MoveToStream | `keccak256(abi.encode(MOVE_TO_STREAM, packageRoot, itemHash, nonce, deadline))` | `PackageRegistry.moveDigest` |
 | PackageAcceptance | `keccak256(abi.encode(PACKAGE_ACCEPTANCE, packageRoot, account, profileId, profileDocHash, deadline))` | `PackageRegistry.acceptanceDigest` |
 | PackageApproval | `keccak256(abi.encode(PACKAGE_APPROVAL, packageRoot, evidenceHash, signerEpoch))` | `Eip712CurationVerifier.approvalDigest` |
-| Relicense | `keccak256(abi.encode(RELICENSE_TYPEHASH, token, tokenId, licenseKey, textFileId, stateHash, deadline))`, `licenseKey` of the new license | none; use the records module's domain (`WorkRules.domainSeparator`) |
-| RoyaltyRateChange | `keccak256(abi.encode(ROYALTY_RATE_TYPEHASH, token, tokenId, rate, stateHash, deadline))`, `rate` a `uint24` | none; use the records module's domain |
-| RenouncePowers | `keccak256(abi.encode(RENOUNCE_POWERS_TYPEHASH, token, tokenId, powers, stateHash, deadline))`, `powers` a `uint16` mask of `WorkPowers` bits | none; use the records module's domain |
+| Relicense | `keccak256(abi.encode(RELICENSE_TYPEHASH, token, tokenId, licenseKey, textFileId, stateHash, deadline))`, `licenseKey` of the new license | none; use the RECORDS module's domain (`WorkRules.domainSeparator`) |
+| RoyaltyRateChange | `keccak256(abi.encode(ROYALTY_RATE_TYPEHASH, token, tokenId, rate, stateHash, deadline))`, `rate` a `uint24` | none; use the RECORDS module's domain |
+| RenouncePowers | `keccak256(abi.encode(RENOUNCE_POWERS_TYPEHASH, token, tokenId, powers, stateHash, deadline))`, `powers` a `uint16` mask of `WorkPowers` bits | none; use the RECORDS module's domain |
 | IdentityChange | `keccak256(abi.encode(IDENTITY_CHANGE, artistId, root, payout, profileId, profileDocHash, nonce, deadline))` | `Accounts.changeDigest` |
 | ReplacementAcceptance | `keccak256(abi.encode(REPLACEMENT_ACCEPTANCE, artistId, root, payout, profileId, profileDocHash, evidenceHash, deadline))` | `Accounts.replacementDigest` |
 | Consent | `keccak256(abi.encode(ACCOUNT_CONSENT, subject, what))` | `Accounts.consentDigest` |
@@ -198,7 +200,8 @@ therefore has the same item hashes and root on every chain
 
 ### Item hash, leaf and package root
 
-From [`StreamHashing.sol`](../../src/interfaces/types/StreamHashing.sol):
+[`StreamHashing.sol`](../../src/interfaces/types/StreamHashing.sol) defines the domain label,
+the item hash and the leaf.
 
 ```text
 PACKAGE_ITEM_DOMAIN = keccak256("6529STREAM_PACKAGE_ITEM_V1")
@@ -247,9 +250,9 @@ fully decoded primary media, `media[0].sha256Hash`.
 
 ### Independent Stream collaborator consent
 
-From `Core.independentConsent` in [`CoreTypes.sol`](../../src/interfaces/core/CoreTypes.sol):
-the `what` a collaborator of an Independent Stream work consents to, signed as a `Consent`
-whose `subject` is the token contract (`Accounts.consentDigest(token, what)`).
+A collaborator of an Independent Stream work signs a `Consent` whose `subject` is the token
+contract (`Accounts.consentDigest(token, what)`). `Core.independentConsent` in
+[`CoreTypes.sol`](../../src/interfaces/core/CoreTypes.sol) defines its `what`.
 
 ```text
 INDEPENDENT_CONSENT_DOMAIN = keccak256("6529STREAM_INDEPENDENT_CONSENT_V1")
@@ -260,7 +263,8 @@ what = keccak256(abi.encode(INDEPENDENT_CONSENT_DOMAIN, itemHash, royaltyRate))
 
 ### File ID and chunk hash
 
-From [`IContentStore.sol`](../../src/interfaces/IContentStore.sol) (`manifestId`):
+[`IContentStore.sol`](../../src/interfaces/IContentStore.sol) gives the formula at
+`manifestId`.
 
 ```text
 chunkHash_i = keccak256(chunk_i)       // every chunk is CHUNK_SIZE = 24,575 bytes, except the last
@@ -279,7 +283,7 @@ computes the chunk hashes and the file ID.
 
 ### Statement entry hash and chain head
 
-From [`StatementLog.sol`](../../src/records/StatementLog.sol):
+[`StatementLog.sol`](../../src/records/StatementLog.sol) builds these hashes.
 
 ```text
 subjectKey    = keccak256(abi.encode(token, id))
@@ -339,8 +343,8 @@ an input; a renunciation moves the state hash through the version it bumps.
 | Curation signer epoch | `since << 128 \| salt << 64 \| changes`; read `signerEpoch(signer)` | `Eip712CurationVerifier.signerEpoch` |
 | AccessManager operation ID | `keccak256(abi.encode(caller, target, data))` | OpenZeppelin `AccessManager.hashOperation` |
 
-## References
+## Golden tests
 
-Golden-vector tests pin the type strings, domain labels and hashes: `test/interfaces/`,
-`test/records/StatementLogGolden.t.sol`, `test/economics/ReleaseVerifier.t.sol` and
-`test/content/tooling/UploaderGolden.t.sol`.
+The golden-vector tests in `test/interfaces/`, `test/records/StatementLogGolden.t.sol`,
+`test/economics/ReleaseVerifier.t.sol` and `test/content/tooling/UploaderGolden.t.sol` pin the
+type strings, the domain labels and the hashes, except the hex value of the release typehash.
