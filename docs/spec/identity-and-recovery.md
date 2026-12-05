@@ -50,9 +50,10 @@ account is frozen, or while a replacement is pending and has not lapsed.
 the account is frozen or a pending change would move it, and the share then stays in the vault.
 A contested replacement that has lapsed no longer counts as pending.
 
-Only the payout address itself can release an artist's share: `release` and `releaseTo` revert
-with `NotPayoutAddress` for any other caller. A contract of the network cannot make that call,
-so a share whose payout address named one would never be released. A share that stays in a
+Only the payout address can release an artist's share. `release` and `releaseTo` revert with
+`NotPayoutAddress` for any other caller, and `releaseWithAuthorization` needs a signature of the
+payout address. A contract of the network cannot call `release` or `releaseTo`, so a
+share whose payout address named one would never be released. A share that stays in a
 vault is not held for the artist without limit. Anyone can mark it (`mark`), and once the
 unclaimed period has passed since the mark, anyone can send it to the network (`forfeit`).
 Neither call asks for the payout address, so a freeze, a pending change or a missing accounts
@@ -71,8 +72,8 @@ refuses:
 Of the addresses it does not refuse by address, it accepts every account with no code. It also
 accepts a contract that declares no network contract's interface and is not governed by the
 AccessManager, such as a smart account, a multi-signature wallet or an artist's own split
-contract outside the network. Apart from the module's wiring, a contract of the deployment that fits that
-description is refused only if the deployer lists it at deployment. `isPayoutAllowed(address)` answers the
+contract outside the network. Apart from the module's wiring and the split ledger's vaults, a contract of the
+deployment that fits that description is refused only if the deployer lists it at deployment. `isPayoutAllowed(address)` answers the
 check.
 
 ### Replacing the accounts module
@@ -162,8 +163,8 @@ a later accounts module can carry other values.
 
 ### Notes on the rules
 
-ID-9. The reads are of the consolidation source, of the replaced module, a payout candidate's
-ERC-165 probes and an ERC-1271 signature check.
+ID-9. The reads are of the consolidation source, of the replaced module, of a payout candidate
+(its ERC-165 probes and its `authority()` answer) and of a signer's ERC-1271 check.
 
 ID-10. The module refuses its wiring and the split ledger's vaults by address. Any other
 contract of the deployment that neither declares a network interface nor is governed by the
@@ -215,7 +216,7 @@ module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rule
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| A root key is stolen | The thief can stage an own change of root or payout, which waits 2 days | Any wallet cancels the thief's change until the account is frozen. The network freezes the account at once, which holds the change, and cancels the change at once. A new root takes a replacement: 24 hours to stage, then 14 days' notice. |
+| A root key is stolen | The thief can stage an own change of root or payout, which waits 2 days | Any wallet cancels the change until the account is frozen. The network freezes the account, which holds the change, and cancels it, both at once. A new root takes a replacement: 24 hours to stage, then 14 days' notice. |
 | The consolidation source fails | Only roots act | The network replaces the source with `setConsolidationSource`, at the 7-day class. |
 | The accounts module is missing or fails | `StreamDirectory6529.payoutAddress` reverts, so no artist's share is released. A share that was marked can still be forfeited to the network after the unclaimed period | The network installs a module in `StreamDirectory6529` (after `moduleDelay`). |
-| A replaced accounts module stops answering its successor | The accounts only it holds have nobody acting and their payout held. A marked share can still be forfeited. No new artist registers. Accounts the new module recorded keep acting, being paid and being frozen, but none can name a new root. | The network installs another module (after `moduleDelay`). |
+| A replaced accounts module stops answering its successor | Accounts only it holds have nobody acting and their payout held. A marked share can still be forfeited. No new artist registers. Accounts the new module recorded keep acting, being paid and being frozen, but none names a new root. | The network installs another module (after `moduleDelay`). |

@@ -54,12 +54,12 @@ install an announced module once its time has come.
 | `PAUSER` | 2 | Operational keys | none | `pause` selectors |
 | (unused) | 3 | | | |
 | `CURATION_SIGNER` | 4 | Operational keys | none | Nothing mapped: the curation verifier reads membership |
-| `STORAGE_OPERATOR` | 5 | Operational key | none | Preferred-location setters |
+| `STORAGE_OPERATOR` | 5 | Operational key | none | Preferred-location setters, `markLocatorDead` and `setFileStore` |
 | `MINTER`, `KEEPER` | 6, 7 | Nobody | none | Unused: each token's minter list gates minting, and every upkeep call is permissionless |
 | `PLATFORM` | 8 | Operational key | none | Collections, locators, platform statements |
-| `PARAMETER_SETTER` | 9 | The network | 24 hours | Sale parameters, defaults for new works, staging and resolving a root replacement, delisting and template status, content release, lowering a fee share, `WorkRules.renounce`, retiring a store, registering a dependency and `setContractURI` |
-| `FUNDS_SETTER` | 10 | The network | 3 days | Fee terms, the museum, vault destinations, the escrow's `recover` and `sweepExcess`, relicense and royalty-rate changes of a work, `setOwner` |
-| `SUCCESSOR_SETTER` | 11 | The network | 7 days | Swaps of pinned dependencies on managed contracts, `setAdapter`, `repinRenderer`, `enableSigner`, `addStore`, `setDelivery`, `appendGovernanceManifest` and `lowerCallbackGasLimit` |
+| `PARAMETER_SETTER` | 9 | The network | 24 hours | Sale parameters, defaults for new works, staging and resolving the replacement of an account's root, delisting and template status, content release, lowering a fee share, `WorkRules.renounce`, retiring a store, registering a dependency and `setContractURI` |
+| `FUNDS_SETTER` | 10 | The network | 3 days | Fee terms, the museum, the fee recipient vault's destination, the escrow's `recover` and `sweepExcess`, relicense and royalty-rate changes of a work, `setOwner` |
+| `SUCCESSOR_SETTER` | 11 | The network | 7 days | Swaps of pinned dependencies on managed contracts, the museum vault's destination, `setAdapter`, `repinRenderer`, `enableSigner`, `addStore`, `setDelivery`, `appendGovernanceManifest` and `lowerCallbackGasLimit` |
 | `CURATOR` | 12 | Operational key | none | Curator statements |
 
 `GovernanceConfig.validate` rejects a configuration that maps a selector to `PUBLIC`. The
@@ -237,10 +237,10 @@ GV-18. The other tests:
 
 GV-20. A setter that checks through `Dependency` also refuses an EIP-7702 delegated account
 and, where it names an interface, requires that interface through ERC-165.
-`IndependentStreamRegistry.setEntropyModule` also refuses an address without code, and accepts
+`IndependentStreamRegistry.setEntropyModule` refuses a nonzero address without code and accepts
 zero, for no module. It is not compare-and-set.
 
-The other tests, per module:
+The other tests:
 
 - `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`
 - `test_setVerifier_rejectsBadVerifier`

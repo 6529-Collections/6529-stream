@@ -75,7 +75,7 @@ member is left out when it has no value.
 | `media_url` | optional | never | The primary file's preferred locator, when the primary is not inlined |
 | `record_status` | never | always | `not_open`, `incomplete` or `invalid` |
 | `content_type` | always | never | The primary file's MIME type from the store |
-| `content_hash` | always | never | The primary's SHA-256 of the decoded media, `0x` and 64 hex digits |
+| `content_hash` | always | never | The SHA-256 the store declares for the primary's decoded media, `0x` and 64 hex digits. The store does not recompute it on-chain |
 | `license` | always | never | The license's SPDX identifier as stored, in its original case |
 | `license_url` | optional | never | See [License fields](#license-fields) |
 | `license_text_file` | optional | never | The license text's content-store file ID, `0x` and 64 hex digits |
@@ -205,13 +205,13 @@ and assert no ceiling. `forge test --match-contract RendererGas -vv` prints the 
 | --- | --- | --- |
 | RND-1 | A finalized work is drawn by its pinned renderer, an unfinalized one by the RENDERER module; never by any other. | `test_RendererOf_PinnedThenModuleThenNone`, `test_RendererOf_UnfinalizedServesTheModule`, `test_Record_PinnedRendererRepinBeforeLockThenFixed` |
 | RND-2 | A pinned renderer whose code changed is refused; `tokenURI` and `uri` revert instead of falling back. | `test_RendererOf_RefusesAPinnedRendererWhoseCodeChanged`, `test_RendererOf_RefusesMovedCodeEitherWay`, `test_Uri_AndTokenURIRevertWhenThePinnedRendererCodeChanged` |
-| RND-3 | Finalize pins the token's current RENDERER module with its code hash; an address is pinned with one code hash. | `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheArtistAtAnyTimePinsTheRenderer`, `test_Finalize_RefusesADelegatedRendererModule` |
+| RND-3 | Finalize pins the token's current RENDERER module and stores the code hash that address has at that moment. | `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheArtistAtAnyTimePinsTheRenderer`, `test_Finalize_RefusesADelegatedRendererModule` |
 | RND-4 | A new RENDERER module is installed only after `moduleDelay`, announced by `ModuleProposed`. | `testFuzz_Activate_NeverBeforeTheWait` |
 | RND-5 | The network repins a finalized work through the RECORDS module, at the 7-day class, until the pin is locked. | `test_RepinRenderer_TheNetworkAloneAfterFinalize`, `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Record_PinnedRendererRepinBeforeLockThenFixed` |
 | RND-6 | Every read forwards all the gas it can, with its own return cap. A failed read reverts with `RendererReadFailed`, except the ERC-165 read of the token, the locator reads (RND-20), the collection name and the record file's store entry (RND-9). | `test_Token_ReturnDataBombsAndGasBurnersFailClosed`, `test_FailsClosed_EveryReadOfTheStreamAndRecords` |
 | RND-7 | A read that runs short of gas reverts with `BoundedCallShortfall`; an answer is always the full answer. | `test_NotEnoughGasRevertsInsteadOfMisreporting` |
 | RND-8 | A store chunk must have the layout length, or the call reverts. | `test_Store_ChunksOfTheWrongLengthRevert` |
-| RND-9 | A record that is not open, not complete or not acceptable gives core-only metadata with `record_status`, never a revert. | `test_CoreOnly_UntilTheRecordIsOpen`, `test_CoreOnly_WhenTheRecordFileIsNotCompleteYet` |
+| RND-9 | In `tokenURI`, a record that is not open, not complete or not acceptable gives core-only metadata with `record_status`, never a revert. `fullTokenURI` reverts for such a work (RND-21). | `test_CoreOnly_UntilTheRecordIsOpen`, `test_CoreOnly_WhenTheRecordFileIsNotCompleteYet` |
 | RND-10 | A record is acceptable only if `Identity`, at most 12,288 bytes, valid UTF-8, within the escape cap, and a strict JSON object. | `test_Record_MustBeAnIdentityFileWithinTheSizeLimit`, `testFuzz_AgreesWithSerdeJson` |
 | RND-11 | `name` is a non-empty string. `description`, `medium` and `dimensions`, when present, are strings. `artists` holds at most 16 non-empty strings. `year` is an integer of at most six digits. | `test_Record_WrongTypesAndMissingNameAreRejected` |
 | RND-12 | `attributes` is at most 32 objects with only the four allowed keys. Each has a `trait_type` and a `value` that is a string or a number. | `test_Record_AtMostTheCapOfAttributes` |

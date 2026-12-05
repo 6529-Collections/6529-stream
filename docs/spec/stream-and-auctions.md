@@ -127,8 +127,8 @@ The revenue escrow ([Economics and payouts](economics-and-payouts.md)) also send
 network only after it has itself waited the period, by another rule. It groups credits in windows that stay open for one period and expire a period
 after their last credit. A deposit into an open window can move the window's due time later, to less than two periods
 after the window's first credit. An amount in the escrow stays its account's for at least one
-period after it was credited. While the period stays the same, it can move to the network from a
-time less than two periods after that credit. Its due time can be computed without anyone
+period after it was credited. While the period stays the same, it becomes due less than two
+periods after that credit, and from then it can move to the network. Its due time can be computed without anyone
 calling `expire`.
 
 The auctions' credits are refunds that their owner can claim at once. A later credit starts
@@ -164,7 +164,7 @@ If the network removes a minter that still holds a token with no outcome, the ne
 
 Re-adding a removed minter does not let its running sales finish at once. `addMinter` clears
 the removal and makes the minter active only after `moduleDelay`. Until then the minter can
-neither record an outcome nor burn for a token it holds (`NotInPrimarySale`), and no rescue
+neither record the outcome of a token it holds nor burn it (`NotInPrimarySale`), and no rescue
 reaches that token, because the minter no longer reads as removed. A zero `moduleDelay` removes
 the wait.
 
@@ -214,7 +214,7 @@ when the share is zero.
 | AUC-16 | The first bid is at least the largest of the opening bid, the amount of a withdrawn bid (the reserve) and 1 wei. A later bid adds at least the larger of the increment share and the floor. | `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Bid_ZeroIsNeverABid`, `testFuzz_Bid_IncrementRule` |
 | AUC-17 | A bid in the last window moves the end to the bid's time plus the window; no bid is accepted at or after the end. | `test_Bid_InTheLastWindowExtendsTheEnd`, `test_Bid_BeforeTheWindowDoesNotExtend`, `test_Bid_RefusedAfterTheEnd` |
 | AUC-18 | Outbid bids are credited to their payer, never pushed; only that account claims them. | `test_Bid_AnOutbidBidIsCreditedNotPushed`, `test_Claim_OnlyTheCreditedAccountClaimsItsCredit`, `test_Claim_SendsTheWholeCredit` |
-| AUC-20 | The auction holds exactly its live high bids plus its credits; a sale is settled or cancelled at most once after each start or `restart`. | `test_Balance_EqualsStandingBidsPlusCredits`, `invariant_BalanceIsStandingBidsPlusCredits`, `test_Settle_RefusedBeforeTheEndAndOnce`, `test_Cancel_ThenNothingSettles` |
+| AUC-20 | The auction's ETH balance equals the standing bids of its sales that are not settled or cancelled plus every account's credit; a sale is settled or cancelled at most once after each start or `restart`. | `test_Balance_EqualsStandingBidsPlusCredits`, `invariant_BalanceIsStandingBidsPlusCredits`, `test_Settle_RefusedBeforeTheEndAndOnce`, `test_Cancel_ThenNothingSettles` |
 | AUC-21 | Settlement never depends on the recipient accepting the token: a failed delivery leaves a pending delivery. | `test_Settle_ARecipientThatRefusesLeavesAPendingDelivery`, `test_Settle_ARecipientThatBurnsGasLeavesAPendingDelivery` |
 | AUC-22 | A settler that does not forward the delivery and payout gas is refused. | `test_Settle_RefusesASettlerThatWithholdsThePayoutOrDeliveryGas` |
 | AUC-23 | A refused payout goes to the escrow for that wallet. | `test_Settle_ASellerThatRefusesIsPaidThroughTheEscrow`, `test_HostileFeeRecipient_IsPaidThroughTheEscrow` |
@@ -242,7 +242,7 @@ when the share is zero.
 | AUC-48 | An Independent Stream sale's fee share is the Independent Stream module's, stored in the sale at start and read again at each `restart`; the fee goes to the recipient the economics resolver names. | `test_Independent_TheFeeShareIsTheModulesKeptFromTheStart`, `test_Independent_SoldPaysTheIndependentFeeRecipient`, `test_Restart_TakesTheLoweredShare` |
 | AUC-50 | The TERMS module can lower a work's fee share and never raise it, and it deploys the new split wallet before naming it. | `test_LowerFeeShare_DeploysTheNewVaultFirstAndKeepsTheRate`, `testFuzz_LowerFeeShare_LowerOnlyNeverAnUndeployedReceiver`, `testFuzz_LowerFeeShare_TheFeeVaultsShareNeverRises` |
 | AUC-51 | Only money that has itself waited the unclaimed period in force goes from a credit to the network. A later credit neither shortens nor postpones a running wait. A change of the period applies to running waits. | `test_Expire_TakesOnlyTheMoneyThatWaitedThePeriod`, `test_AThirdPartyCanNeitherShortenNorPostponeAWait`, `testFuzz_NeverTakesMoneyYoungerThanThePeriod` |
-| AUC-53 | Removing a minter is immediate: it mints nothing new but still records outcomes and burns for tokens it holds. | `test_RemoveMinter_AtOnceKeepsItsRecord` |
+| AUC-53 | Removing a minter is immediate: it mints nothing new but still records the outcome of a token it holds, or burns it. | `test_RemoveMinter_AtOnceKeepsItsRecord` |
 | AUC-54 | `moduleDelay` is the network's setting (7 days at launch), changed at once, zero allowed; a pending addition keeps its time. | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `test_SetDelay_PendingAdditionsKeepTheirTime`, `test_SetDelay_ZeroIsAllowed` |
 | AUC-55 | An unsold Independent Stream work is offered again (`restart`) only from 15 minutes after its last sale's end, with no later limit. Before that, `restart` reverts with `RestartTooEarly`. | `test_Restart_RefusedBeforeTheRestartDelay`, `test_Restart_RefusedUntilTheEditionCloseOffsetAfterTheEnd`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt` |
 | AUC-56 | The auction knows a rescue by the outcome the token recorded, wherever the work is. A rescued work in its custody at settlement goes to the museum, and the sale is never offered again. | `test_Settle_AWorkRescuedToTheAuctionItselfClosesWithRefunds`, `test_Settle_ARescuedWorkSentBackClosesWithRefunds`, `test_Settle_ARescuedWorkBackInCustodyWithNoBidGoesToTheMuseum`, `test_RescuedSale_RescuedToTheAuctionItself_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_SentBackToTheAuction_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_BackInCustodyWithNoBid_ClosesAndTheWorkGoesToTheMuseum`, `test_RescuedSale_ClosesTheSameAfterTheAuctionIsAddedAgain`, `test_Rescued_ToTheAuctionItselfClosesAtOnceAndNeverRestarts`, `test_Rescued_SentBackWithNoBidClosesAndGoesToTheMuseum`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_ClosesAtTheEnd`, `test_RescuedIndependentSale_SentBackWithNoBid_ClosesAndGoesToTheMuseum` |

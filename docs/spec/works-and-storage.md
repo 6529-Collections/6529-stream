@@ -7,10 +7,11 @@ of it is reserved for the network. The **rules** for changing a work live in the
 when, and with whose consent. The bytes of a work live in `ContentStore`, which also has no
 owner. `WorkDelivery`, which the network can replace, lists the other places that serve copies.
 
-Neither contract can be replaced for a token. A token stores the address of its facts contract
-as an immutable, and `StreamWorkFacts6529` stores the address of the content store and the CC0
-text as immutables. Neither has an upgrade path. What the network can still change is the
-RECORDS module, within the limits `StreamWorkFacts6529` enforces (WS-55).
+`StreamWorkFacts6529` and `ContentStore` cannot be replaced for a token. A token stores the
+address of its facts contract as an immutable, and `StreamWorkFacts6529` stores the address of
+the content store and the file ID of the CC0 text as immutables. Neither contract has an
+upgrade path. The network can still replace the RECORDS module, which changes a work only
+within the limits `StreamWorkFacts6529` enforces (WS-55).
 
 > The contracts have not been audited ([project status](../../README.md#status)).
 
@@ -64,9 +65,9 @@ RECORDS module, within the limits `StreamWorkFacts6529` enforces (WS-55).
 - Every applied change to a work's record, license, royalty rate, renderer or powers bumps the
   version, which changes the state hash, so no signature applies twice. Choosing a file's store
   bumps nothing. A successor module starts every work at a new state hash.
-- The network's calls wait their class. A relicense and a royalty-rate change wait 3 days. Its
-  part in a renounce and retiring a store wait 24 hours. A repin, a new store and a new delivery
-  contract wait 7 days.
+- Each call the network makes waits the delay of its class. A relicense and a royalty-rate
+  change wait 3 days. The network's part in a renounce waits 24 hours, and so does retiring a
+  store. A repin, a new store and a new delivery contract wait 7 days.
 - The network adds stores, each pinned by its code hash, and retires them. The list is
   append-only and holds at most 15 stores (`MAX_STORES`). The network also replaces the delivery
   contract.
@@ -185,8 +186,9 @@ end of the order also needs an on-chain complete work. A preferred index that na
 locator is passed over.
 
 WS-23. `StreamWorkFacts6529` itself emits nothing on the token for `setRecord`, `setLicense`,
-`finalize`, `repin` and `lock`. Today's `WorkRules` sends the refresh after it makes those calls,
-so a successor RECORDS module that sent none would change them with no ERC-4906 event. The calls that emit ERC-4906 through the token are opening a record, marking it on-chain
+`finalize`, `repin` and `lock`. Today's `WorkRules` sends the refresh after `setRecord`,
+`setLicense`, `finalize` and `repin`, and sends none after `lock`. A successor RECORDS module
+that sent none would make those changes with no ERC-4906 event. The calls that emit ERC-4906 through the token are opening a record, marking it on-chain
 complete, setting the record, finalizing, relicensing, repinning, choosing a file's store, and
 every change in the delivery contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a
 rate change the token emits `RoyaltySet`. For a renounced royalty-rate power the token emits

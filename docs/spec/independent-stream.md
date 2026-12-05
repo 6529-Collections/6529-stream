@@ -36,8 +36,8 @@ A change of who can mint Independent Stream tokens waits. The network adds or re
 contract with `setAdapter`, which genesis maps to the 7-day class. It delists or relists a
 contract or an account with `setStatus` or `setAccountDelisted`, at the 24-hour class. A new
 Independent Stream module in `StreamDirectory6529` waits the directory's `moduleDelay` (7 days
-at deployment). The one stop with no wait is `removeModule` on the directory, which empties the
-slot (IND-30).
+at deployment). Of these calls, only `removeModule` on the directory has no wait. It empties
+the slot (IND-30).
 
 ## How an Independent Stream sale flows
 
@@ -81,7 +81,7 @@ slot (IND-30).
 | IND-52 | On every Independent Stream sale that sells, the network receives exactly the fee share stored in the sale. On every other outcome it receives nothing. | `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`, `test_Settle_TheNetworkReceivesNothingWhenTheSaleDoesNotSell`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
 | IND-53 | The Independent Stream edition auction sells an editions contract that the Independent Stream module serves and that its master's entry names (IND-78); its master is the contract's partner. | `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted`, `test_Open_CreatesTheEditionWithTheIndependentStreamModulesShare`, `test_Open_RefusedUnlessTheModuleLetsThisAuctionMint` |
 | IND-54 | The fee of an Independent Stream edition sale is the Independent Stream module's share, stored when the sale opens. The auction does not ask the token for it. | `test_Open_TheStoredShareIsNotMovedByLaterAnswers`, `test_Open_CreatesTheEditionWithTheIndependentStreamModulesShare` |
-| IND-55 | A sale of a contract the module stops serving is void with full refunds; bidding closes at the delisting. | `test_Delisted_BidsRefusedAndTheSaleVoidsWithAZeroSeal`, `test_Delisted_ARaiseIsRefused`, `test_Delisted_DuringTheScanVoids`, `test_DelistedMaster_VoidsTheEditionSale` |
+| IND-55 | A sale that has paid nothing, of a contract the module stops serving, is void with full refunds; bidding closes at the delisting. | `test_Delisted_BidsRefusedAndTheSaleVoidsWithAZeroSeal`, `test_Delisted_ARaiseIsRefused`, `test_Delisted_DuringTheScanVoids`, `test_DelistedMaster_VoidsTheEditionSale` |
 | IND-56 | An Independent Stream edition sale follows only the 1/1 sale it was opened in. A restart alone voids nothing, and a clearing that has paid stands. `abandon` follows EA-19. | `test_Restart_AnEditionSaleKeepsItsCloseWhenItsOneOfOneIsOfferedAgain`, `test_Restart_RepeatedRestartsNeverMoveTheEditionSalesClose`, `test_Restart_ASettlementInSeveralCallsSpansARestart`, `test_Restart_AfterARefusedSettlementWithABid`, and the tests listed in the note on IND-56 |
 | IND-57 | The Independent Stream edition auction follows every other rule of the shared edition auction base, from EA-1 onward. | `test_Sale_SettlesPaysAndTheWinnersClaim`, `test_Adopted_ASaleThatRunsOnItsOwnSettlesWhileListed`, `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted` |
 | IND-58 | Once the module stops serving a sale's contract or its master's, the sale's views report its 1/1 as cancelled and bidding as closed, as bids and settlement treat it. The 1/1's own auction still answers for the 1/1. | `test_Delisted_TheSalesViewsReportTheOneOfOneCancelled`, `test_Delisted_BidsRefusedAndTheSaleVoidsWithAZeroSeal` |
@@ -95,7 +95,7 @@ slot (IND-30).
 | IND-72 | A VRF item mints only once its seed is delivered; the seed is stored in the token at mint. | `test_Authorize_VrfNeedsADeliveredSeed`, `test_RequestIndependentSeed_AnArtistWalletPaysTheQuoteAndTheWrapperDelivers` |
 | IND-73 | The share in force is the Independent Stream module's `feeShareOf(token)`, recorded at listing and only ever lowered. | `test_Register_ShareIsTheEconomicsShareAtListing`, `test_FeeShare_LaterEconomicsChangeLeavesListingAlone`, `testFuzz_LowerFeeShare_NeverRaises`, `test_Restart_TakesTheLoweredShare` |
 | IND-74 | The network can reinstate a revoked template. | `test_Templates_TransitionsAndTheirRefusals`, `test_RevokedVersion_ARunningSaleEndsUnsoldWithARefundUntilReinstated`, `test_Register_RefusesASuspendedOrRevokedDeployer` |
-| IND-75 | An account delisting reports every contract of the account DELISTED, with no batch. | `test_SetAccountDelisted_DelistsEveryContractOfTheAccount`, `test_Flow_AccountDelistingStopsEveryContractOfTheAccount` |
+| IND-75 | An account delisting reports every contract of the account DELISTED in one call. | `test_SetAccountDelisted_DelistsEveryContractOfTheAccount`, `test_Flow_AccountDelistingStopsEveryContractOfTheAccount` |
 | IND-76 | A hostile Independent Stream module can mint junk into an Independent Stream token. It cannot move, burn or re-record a token another account holds or one that is sold. | `test_LyingGate_MintsJunkButReachesNoHeldToken`, `test_LyingGate_EditionsMintJunkButNeverPastASealOrAnothersCopies`, `test_Rescue_ALyingGateCannotMakeACollectorRescuable` |
 | IND-77 | A wallet of the artist's account proposes a module for an Independent Stream token's RENDERER slot, and anyone activates it once the token's own `moduleDelay` has passed. | `test_ProposeModule_TheArtistAnnouncesARendererThatAnyoneInstallsAfterTheWait`, `testFuzz_ModuleDelay_AnActivationBeforeThePeriodIsRefused`, `test_ProposeModule_OnlyAWalletOfTheArtist` |
 | IND-78 | The Independent Stream edition auction opens a sale only for the editions contract that its master's entry names (`entry(master).partner`). The auction sells one editions contract per master, whichever module listed its editions contracts. | `test_OnePair_ASecondEditionsContractListedThroughTheReplacedModuleOpensNoSale`, `test_Open_RefusedUnlessTheMasterNamesThisEditionsContract`, `test_OnePair_TheOrdinaryPairSells`, `test_OnePair_APairListedBeforeAReplacementStillSells`, `test_OnePair_APairListedThroughASuccessorSells`, `test_OnePair_AFirstEditionsContractListedThroughTheReplacedModuleSells`, `test_OnePair_ARetiredModuleTakesNoMoreListings`, `test_OnePair_RetiringKeepsASuspendedAndARevokedVersionAsTheyWere` |
@@ -111,8 +111,8 @@ work, no new edition and no mint of an edition with no seal.
 IND-30. While the `INDEPENDENT_STREAM` slot is empty, `canMint` is false for every contract, so
 no new work is minted and no edition is created or sealed. Copies of an edition sealed before
 still mint. A rescue waits and no edition is rebound. The sale contracts treat an empty
-slot as a delisting (AUC-28, IND-55). A module that is installed and fails reverts each call
-that asks it.
+slot as a delisting (AUC-28, IND-55). When an installed module fails, each call that asks it
+reverts.
 
 IND-42. `canMint(token, minter)` is true when all of these hold. The minter is a listed sale
 contract of the token's form and has not been removed. The token is listed ACTIVE, its account
@@ -192,7 +192,7 @@ A retired ID is not reused. IND-37 to IND-40 were never assigned.
 | IND-25 | Retired: records live in `StreamWorkFacts6529` (WS rules). | |
 | IND-26 | Retired: the renderer reads plain views ([Rendering and tokenURI](rendering-and-tokenuri.md)). | |
 | IND-27 | Retired: locators live in the delivery module (WS-18 to WS-22). | |
-| IND-28 | Retired: on-chain completeness is `StreamWorkFacts6529` (WS-17). | |
+| IND-28 | Retired: on-chain completeness is recorded in `StreamWorkFacts6529` (WS-17). | |
 | IND-29 | Retired: an editions contract names its partner at construction. | |
 | IND-31 | Retired: the edition sale contract creates the edition (ED-1). | |
 | IND-32 | Retired: the same token code as Editions (ED-5). | |
