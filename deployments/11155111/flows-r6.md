@@ -1,91 +1,164 @@
 # Sepolia r6: the flows on the plain core (23 November 2026)
 
-On 23 November 2026 the flows below ran on **r6**
-([README](README.md#sepolia-r6-23-november-2026-module-swap-test-instance)), the first Sepolia rehearsal of the
-plain permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), `main` at
-`2aac8579`, record [`core-1795412520.json`](core-1795412520.json). Earlier rounds are in
-[flows.md](flows.md); their contracts are an earlier design.
+On 23 November 2026 the sale flows ran on **r6**
+([README](README.md#sepolia-r6-23-november-2026-module-swap-test-instance)), the first Sepolia
+rehearsal of the plain permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). r6
+was deployed from `main` at `2aac8579`, and its deployment record is
+[`core-1795412520.json`](core-1795412520.json). The earlier instances ran an earlier design of the
+contracts, and [flows.md](flows.md) records their flows.
 
-This is a testnet rehearsal with throwaway keys, and the code is pre-audit. The figures are
-Sepolia receipts: Sepolia reprices state creation (Glamsterdam), so they are not the Prague
-figures the gas budgets are written in. The last table gives both: the Sepolia receipt and
-the same transaction replayed on its parent block's state at Prague prices
-(`flows.ps1 -Step prague`, which runs `cast run --quick --evm-version prague`). The starts
-here are first starts (a new collection, the artist's first works), which
-[ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md) measures apart from its
-steady-state rows. (Note, 23 November 2026: ADR 0004 now compares each of them with its row.
-`startWithBid-0` was the deployment's first start and the auction's first bid in one
-transaction, which no row measures; `startWithBid-6` is the row of a VRF work started with a
-bid. [r7](flows-r7.md) ran each start as its own row.)
+r6 is a testnet rehearsal with throwaway keys, and the code has not been audited. The table gives two
+gas figures for each transaction. The first is the Sepolia receipt. Sepolia runs Glamsterdam, which
+reprices state creation, so a receipt is not the Prague figure the gas budgets are written in. The
+second is the same transaction replayed on its parent block's state at Prague prices by `flows.ps1
+-Step prague`, which runs `cast run --quick --evm-version prague`.
 
-Every transaction was planned by [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol)
-against the live chain and sent by [`script/sepolia/flows.ps1`](../../script/sepolia/flows.ps1)
-with `cast send`; the state file is [`flows/r6.json`](flows/r6.json). Accounts: `any` is the
-keeper key (no role), `platform`, `curator`, `artist` and the four bidders are r5's throwaway
-keys, and calls of the network go through its Safe with two owner signatures.
+The starts on r6 are first starts: a new collection and the artist's first works. The gas budget
+record ([ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md)) measures first starts
+apart from its steady-state rows. Its amendment of 23 November 2026 sets each r6 start beside its
+row, where a row exists. `startWithBid-0` was the deployment's first start and the auction's first
+bid in one transaction, which no row measures. `startWithBid-6` is the row of a VRF work started
+with a bid. [r7](flows-r7.md) ran each start as its own row.
+
+[`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) planned every transaction against
+the live chain. [`script/sepolia/flows.ps1`](../../script/sepolia/flows.ps1) sent each one with
+`cast send`. The state file is [`flows/r6.json`](flows/r6.json).
+
+In the table, `any` is the keeper key, which holds no role. `platform`, `curator`, `artist` and
+the four bidders are r5's throwaway keys. The network's calls go through its Safe with two owner
+signatures, and the keeper key sends them.
 
 ## What ran
 
-**Genesis.** The network Safe accepted ([`0x8429ff17…`](https://sepolia.etherscan.io/tx/0x8429ff17229bb9b8f8392e9730fa67daa1a12a9a695bba3a947e95c732be2f22)); the deployer added r6's entropy
-module to the VRF subscription ([`0x8b3d8ccd…`](https://sepolia.etherscan.io/tx/0x8b3d8ccd85dc65098de20b7915c001f5c412e3343e373343e79ac592f8aa3b30)).
+### Genesis
 
-**Content, collections, package.** 36 uploads to `ContentStore` (three base64 files of 1,024,
-8,192 and 24,572 stored bytes with their attestations, ten records, seven registered-only
-media manifests); the platform key created two collections; the package of ten works was
-registered with curation signer 1's approval ([`0xd9f2e4b4…`](https://sepolia.etherscan.io/tx/0xd9f2e4b4c79ececb2a23126f5abc469d4eacd063cce8824782a4280f724208a9)), the curator appended
-the evidence statement ([`0x1ae75d34…`](https://sepolia.etherscan.io/tx/0x1ae75d34ce6c428686eee33c2e7b5cef3773a1d6a99dfb309248e975513138b9)) and the artist accepted, which created its
-account ([`0xfa7b2512…`](https://sepolia.etherscan.io/tx/0xfa7b2512ea4d37a88db88ce53eb17f9c6068ecb0d70246dc178afe47308db2c2)).
+The network Safe called `acceptNetwork`
+([`0x8429ff17…`](https://sepolia.etherscan.io/tx/0x8429ff17229bb9b8f8392e9730fa67daa1a12a9a695bba3a947e95c732be2f22)),
+and the deployer added r6's entropy module to the VRF subscription
+([`0x8b3d8ccd…`](https://sepolia.etherscan.io/tx/0x8b3d8ccd85dc65098de20b7915c001f5c412e3343e373343e79ac592f8aa3b30)).
 
-**A curated 1/1 (token 1).** Bidder 1 started the auction with a 0.05 ETH bid
-([`0xb8298fb4…`](https://sepolia.etherscan.io/tx/0xb8298fb46e6520496b693c5b11961548e3d02ca8e5ae797e3ccbc1e5c5596c1e)); bidder 2 outbid it at 0.0525 ETH ([`0xe56334a7…`](https://sepolia.etherscan.io/tx/0xe56334a73e7082180454735f5278e066b107281f8144bd68021723141b1d164b)), which
-credited bidder 1's 0.05 ETH, and bidder 1 claimed the refund ([`0x0fca05dd…`](https://sepolia.etherscan.io/tx/0x0fca05ddc08b15f14db7e169c988e5d717e78b2a2297b88115dfd39f091512d0)). The
-record was opened in `StreamWorkFacts6529` ([`0x667f6f7f…`](https://sepolia.etherscan.io/tx/0x667f6f7f07a333ee76b8847763d24e1e72c69ca83a054eeb8b3227bbd875c1f8)). After the hour the keeper
-settled it ([`0xa30f5526…`](https://sepolia.etherscan.io/tx/0xa30f5526766bc1b5c13c7381f300d5f9da6a6b75639106c8f1acded78d161d25)): `ownerOf(1)` is bidder 2. Anyone marked its media complete on
-chain ([`0xaec9a5b0…`](https://sepolia.etherscan.io/tx/0xaec9a5b0e5dc36685d5dd3e5ebad644087e58a96e30f6399aa815336fc453db5)) and the artist finalized the record
-([`0x3879969a…`](https://sepolia.etherscan.io/tx/0x3879969a77562efb922407e0c028fcafdc28cb7e9a5bae56b04b1599fd5acc13)), which pinned the genesis renderer. `tokenURI(1)` then answered
-1,734 bytes: a `data:application/json;utf8` document that names the work, its
-content hash and licence and carries the stored image inline as base64.
+### Content, collections and the package
 
-**An edition master with its edition auction (token 2).** The keeper started it through
-`SaleStarter` (auction, seller and royalty vaults and record in one transaction,
-[`0x897f2a38…`](https://sepolia.etherscan.io/tx/0x897f2a38a6b1a875c9559818997fead8290f739a3a9dec3ba66fdafebee921f5)); bidder 3 bid 0.05 ETH on the 1/1 ([`0xee1dfc8c…`](https://sepolia.etherscan.io/tx/0xee1dfc8c1e294c047911ab25e3d40dc3f2bc222120229453b68c9fa90fe7ceee)); the keeper opened the
-uniform-price edition auction beside it ([`0x71fc4045…`](https://sepolia.etherscan.io/tx/0x71fc4045b554ea0375536accd075748eed6d6b25786f5ce509b14a2f484caf38)). Three edition bids followed:
-bidder 1, 2 copies at step 20; bidder 4, 3 copies at step 25; bidder 2, 1 copy at step 10. The
-1/1 settled to bidder 3 ([`0x6d80189e…`](https://sepolia.etherscan.io/tx/0x6d80189e47c215fea3f5da984562a81ec7b38c3330f8ecac9642ef7d061a8629)), and after the edition's close the keeper settled the
-edition ([`0x93837520…`](https://sepolia.etherscan.io/tx/0x938375207eb2ecac6ab64fc59ffc3fae26ab15dca89f08e2f6ea806d4b0b9e6e)): 5 copies cleared at step 20, 0.000261 ETH each (0.001305 ETH in all). Each bidder then claimed
-([`0x52811889…`](https://sepolia.etherscan.io/tx/0x528118890df172dc4a7a3b219a29788637371ef18a9ab72e627ea01acb5dc2a6), [`0xae1fdff3…`](https://sepolia.etherscan.io/tx/0xae1fdff34ca54df333ef27bfde9088c49c9325675c6fd3bdc0b70b0498d7d17e), [`0x243a2ced…`](https://sepolia.etherscan.io/tx/0x243a2ced1ac2af4dad2e54798fae25eff520de63766cf95218eee311b4a5159c)): bidder 1 received 2 copies, bidder 4 received 3 copies and a refund of 0.000213 ETH (its step-25 escrow less the clearing price), and bidder 2, below the clearing step, received its whole 0.000162 ETH back and no copy.
+The keeper key sent 36 uploads to `ContentStore`: three base64 files of 1,024, 8,192 and 24,572
+stored bytes with their attestations, ten records and seven registered-only media manifests. The
+platform key created two collections. The keeper key registered the package of ten works with curation signer
+1's approval
+([`0xd9f2e4b4…`](https://sepolia.etherscan.io/tx/0xd9f2e4b4c79ececb2a23126f5abc469d4eacd063cce8824782a4280f724208a9)).
+The curator appended the evidence statement
+([`0x1ae75d34…`](https://sepolia.etherscan.io/tx/0x1ae75d34ce6c428686eee33c2e7b5cef3773a1d6a99dfb309248e975513138b9)),
+and the keeper key sent the artist's acceptance, which created the artist's account
+([`0xfa7b2512…`](https://sepolia.etherscan.io/tx/0xfa7b2512ea4d37a88db88ce53eb17f9c6068ecb0d70246dc178afe47308db2c2)).
 
-**A VRF-seeded work (token 3).** `requestSeed` for the VRF item ([`0x7896c90f…`](https://sepolia.etherscan.io/tx/0x7896c90fcb2e8da3fef347ef33b65251fe85451a1c7a3816f76d3a8ae89bb251)) was
-fulfilled by the Chainlink node four blocks later ([`0x3f02efaa…`](https://sepolia.etherscan.io/tx/0x3f02efaaac545f4d095bf176b4788861dcbd300323e41e66a8815c20224418c4)); bidder 1 then
-started the work with a bid ([`0xfdd6aeb5…`](https://sepolia.etherscan.io/tx/0xfdd6aeb53b84155097b66d397f29b02c00b20cc47b3dbb57b72f5599a2f54cc5)), and the keeper settled it after the hour
-([`0xc2be041e…`](https://sepolia.etherscan.io/tx/0xc2be041ec9fe977bfc6073586ec6a939d9154533a3769855f5053be28d5015ed)). The token stores the delivered seed: `workOf(3).seed` is `0xd5b4a023…1e02`, the value in the module's `SeedDelivered` log.
+### A curated 1/1 (token 1)
 
-**An Independent Stream collection.** After the work's two files were stored, the artist key
-deployed its own 1/1 contract from the approved template
-([`0xFc8BA4f8A0E40A977A6eB746F0E313E6eD07013C`](https://sepolia.etherscan.io/address/0xFc8BA4f8A0E40A977A6eB746F0E313E6eD07013C), [`0x999ffe28…`](https://sepolia.etherscan.io/tx/0x999ffe28a5590475beff3ffe0d23c7a30abeea4606441ed2b17e472cf7f642a8),
-22,953,329 gas on Sepolia), listed it in the Independent Stream module with one consent
-signature ([`0x406f947b…`](https://sepolia.etherscan.io/tx/0x406f947bad4d8358eedbb2788da2b13320090d0ee6bc961e5558288fc7aab739)) and approved one work at a 5% royalty
-([`0xadf7111b…`](https://sepolia.etherscan.io/tx/0xadf7111b20407064711f7d23a876360bd7c0924a135c5e290017d90b8da2cd3e)). Bidder 4 started its sale on the shared English auction with
-a 0.05 ETH bid ([`0xd867f892…`](https://sepolia.etherscan.io/tx/0xd867f892068eea2def80c45c0976c66918b9ec44d0d501634409406805ec8cbd)); the keeper settled it after the hour
-([`0x181c6e4b…`](https://sepolia.etherscan.io/tx/0x181c6e4b1d3f73a08d4ccfd96d335734cbdb757b3ff161336bea98c569dae7b7)), and the token's `ownerOf(1)` is bidder 4. Its record was opened
-([`0xd44c5f77…`](https://sepolia.etherscan.io/tx/0xd44c5f774f134e62f529bb3635e2ad0489562e376cd6225df21df6003e927163)), its media marked complete on chain
-([`0x7519132f…`](https://sepolia.etherscan.io/tx/0x7519132fad0ef95e5aa5254b27dd7034b6e42da43ce556274c851f1e63c13781)) and the record finalized by the artist
-([`0x45290989…`](https://sepolia.etherscan.io/tx/0x4529098965e873ca7a12ca62372446b476b4ddc54864e6c6c6bfed03802ff165)); its `tokenURI(1)` answered 781 bytes, with the
-SVG inline.
+Bidder 1 started the auction with a 0.05 ETH bid
+([`0xb8298fb4…`](https://sepolia.etherscan.io/tx/0xb8298fb46e6520496b693c5b11961548e3d02ca8e5ae797e3ccbc1e5c5596c1e)).
+Bidder 2 outbid it at 0.0525 ETH
+([`0xe56334a7…`](https://sepolia.etherscan.io/tx/0xe56334a73e7082180454735f5278e066b107281f8144bd68021723141b1d164b)),
+which credited bidder 1's 0.05 ETH, and bidder 1 claimed the refund
+([`0x0fca05dd…`](https://sepolia.etherscan.io/tx/0x0fca05ddc08b15f14db7e169c988e5d717e78b2a2297b88115dfd39f091512d0)).
+The keeper key opened the record in `StreamWorkFacts6529`
+([`0x667f6f7f…`](https://sepolia.etherscan.io/tx/0x667f6f7f07a333ee76b8847763d24e1e72c69ca83a054eeb8b3227bbd875c1f8)).
+After the hour the keeper key settled the sale
+([`0xa30f5526…`](https://sepolia.etherscan.io/tx/0xa30f5526766bc1b5c13c7381f300d5f9da6a6b75639106c8f1acded78d161d25)),
+and `ownerOf(1)` is bidder 2. The keeper key marked the work's media complete on chain
+([`0xaec9a5b0…`](https://sepolia.etherscan.io/tx/0xaec9a5b0e5dc36685d5dd3e5ebad644087e58a96e30f6399aa815336fc453db5)),
+and the artist finalized the record
+([`0x3879969a…`](https://sepolia.etherscan.io/tx/0x3879969a77562efb922407e0c028fcafdc28cb7e9a5bae56b04b1599fd5acc13)),
+which pinned the genesis renderer. `tokenURI(1)` then answered 1,734 bytes: a
+`data:application/json;utf8` document that names the work, its content hash and its license, and
+carries the stored image inline as base64.
 
-**A renderer proposal.** The keeper deployed a second instance of the renderer
-([`0xf88a87cc…`](https://sepolia.etherscan.io/tx/0xf88a87cc1125d38fa1b1cc8c89c45ae9dc25c1b7030ac158903114951add1543), 37,411,462 gas) and the network Safe announced it for `Stream6529`'s
-`RENDERER` slot ([`0x4303443b…`](https://sepolia.etherscan.io/tx/0x4303443b573fe5be40257338c12095972752b4ada73a5ea6244378edc0fa63d7)). It is ready on 30 November 2026 at 06:18:12
-UTC (`moduleDelay`, 7 days) and was not activated; the slot still holds the genesis renderer.
+### An edition master with its edition auction (token 2)
 
-**Payouts.** The artist released its share of the seller vault ([`0xbaf0605f…`](https://sepolia.etherscan.io/tx/0xbaf0605fdd851c503327daa8628d09639d2beafef9d1bf786aba6e4ff8aa1663)): 0.121875 ETH, the three sales settled by then (0.0525, 0.05 and 0.05 ETH) less the network fee. The network fee vault forwarded its 0.030625 ETH to the network Safe ([`0xa85b266d…`](https://sepolia.etherscan.io/tx/0xa85b266dbcea1bacfa445c99e5304d71ae4a5b59cc6580a849b1f28cf59d5ee1)). The proceeds of token 3 and of the edition sale, settled afterwards, are still in their vaults.
+The keeper key started the work through `SaleStarter`, which created the auction, the seller and royalty
+vaults and the record in one transaction
+([`0x897f2a38…`](https://sepolia.etherscan.io/tx/0x897f2a38a6b1a875c9559818997fead8290f739a3a9dec3ba66fdafebee921f5)).
+Bidder 3 bid 0.05 ETH on the 1/1
+([`0xee1dfc8c…`](https://sepolia.etherscan.io/tx/0xee1dfc8c1e294c047911ab25e3d40dc3f2bc222120229453b68c9fa90fe7ceee)),
+and the keeper key opened the uniform-price edition auction beside it
+([`0x71fc4045…`](https://sepolia.etherscan.io/tx/0x71fc4045b554ea0375536accd075748eed6d6b25786f5ce509b14a2f484caf38)).
+Three edition bids followed: bidder 1, 2 copies at step 20; bidder 4, 3 copies at step 25; bidder 2,
+1 copy at step 10.
+
+The 1/1 settled to bidder 3
+([`0x6d80189e…`](https://sepolia.etherscan.io/tx/0x6d80189e47c215fea3f5da984562a81ec7b38c3330f8ecac9642ef7d061a8629)).
+After the edition's close the keeper key settled the edition
+([`0x93837520…`](https://sepolia.etherscan.io/tx/0x938375207eb2ecac6ab64fc59ffc3fae26ab15dca89f08e2f6ea806d4b0b9e6e)):
+5 copies cleared at step 20, 0.000261 ETH each (0.001305 ETH in all). Each bidder then claimed
+([`0x52811889…`](https://sepolia.etherscan.io/tx/0x528118890df172dc4a7a3b219a29788637371ef18a9ab72e627ea01acb5dc2a6),
+[`0xae1fdff3…`](https://sepolia.etherscan.io/tx/0xae1fdff34ca54df333ef27bfde9088c49c9325675c6fd3bdc0b70b0498d7d17e),
+[`0x243a2ced…`](https://sepolia.etherscan.io/tx/0x243a2ced1ac2af4dad2e54798fae25eff520de63766cf95218eee311b4a5159c)).
+Bidder 1 received 2 copies. Bidder 4 received 3 copies and a refund of 0.000213 ETH, its step-25
+escrow less the clearing price. Bidder 2 had bid below the clearing step and received its whole
+0.000162 ETH back and no copy.
+
+### A VRF-seeded work (token 3)
+
+The keeper key sent `requestSeed` for the VRF item
+([`0x7896c90f…`](https://sepolia.etherscan.io/tx/0x7896c90fcb2e8da3fef347ef33b65251fe85451a1c7a3816f76d3a8ae89bb251)),
+and the Chainlink node fulfilled it four blocks later
+([`0x3f02efaa…`](https://sepolia.etherscan.io/tx/0x3f02efaaac545f4d095bf176b4788861dcbd300323e41e66a8815c20224418c4)).
+Bidder 1 then started the work with a bid
+([`0xfdd6aeb5…`](https://sepolia.etherscan.io/tx/0xfdd6aeb53b84155097b66d397f29b02c00b20cc47b3dbb57b72f5599a2f54cc5)),
+and the keeper key settled it after the hour
+([`0xc2be041e…`](https://sepolia.etherscan.io/tx/0xc2be041ec9fe977bfc6073586ec6a939d9154533a3769855f5053be28d5015ed)).
+The token stores the delivered seed: `workOf(3).seed` is `0xd5b4a023…1e02`, the value in the
+module's `SeedDelivered` log.
+
+### An Independent Stream collection
+
+After the work's two files were stored, the artist key deployed its own 1/1 contract from the
+approved template
+([`0xFc8BA4f8A0E40A977A6eB746F0E313E6eD07013C`](https://sepolia.etherscan.io/address/0xFc8BA4f8A0E40A977A6eB746F0E313E6eD07013C),
+[`0x999ffe28…`](https://sepolia.etherscan.io/tx/0x999ffe28a5590475beff3ffe0d23c7a30abeea4606441ed2b17e472cf7f642a8),
+22,953,329 gas on Sepolia). It listed the contract in the Independent Stream module with one consent
+signature
+([`0x406f947b…`](https://sepolia.etherscan.io/tx/0x406f947bad4d8358eedbb2788da2b13320090d0ee6bc961e5558288fc7aab739))
+and approved one work at a 5% royalty
+([`0xadf7111b…`](https://sepolia.etherscan.io/tx/0xadf7111b20407064711f7d23a876360bd7c0924a135c5e290017d90b8da2cd3e)).
+Bidder 4 started the work's sale on the shared English auction with a 0.05 ETH bid
+([`0xd867f892…`](https://sepolia.etherscan.io/tx/0xd867f892068eea2def80c45c0976c66918b9ec44d0d501634409406805ec8cbd)).
+The keeper key settled it after the hour
+([`0x181c6e4b…`](https://sepolia.etherscan.io/tx/0x181c6e4b1d3f73a08d4ccfd96d335734cbdb757b3ff161336bea98c569dae7b7)),
+and the token's `ownerOf(1)` is bidder 4. The keeper key opened the work's record
+([`0xd44c5f77…`](https://sepolia.etherscan.io/tx/0xd44c5f774f134e62f529bb3635e2ad0489562e376cd6225df21df6003e927163))
+and marked its media complete on chain
+([`0x7519132f…`](https://sepolia.etherscan.io/tx/0x7519132fad0ef95e5aa5254b27dd7034b6e42da43ce556274c851f1e63c13781)),
+and the artist finalized the record
+([`0x45290989…`](https://sepolia.etherscan.io/tx/0x4529098965e873ca7a12ca62372446b476b4ddc54864e6c6c6bfed03802ff165)).
+Its `tokenURI(1)` answered 781 bytes, with the SVG inline.
+
+### A renderer proposal
+
+The keeper key deployed a second instance of the renderer
+([`0xf88a87cc…`](https://sepolia.etherscan.io/tx/0xf88a87cc1125d38fa1b1cc8c89c45ae9dc25c1b7030ac158903114951add1543),
+37,411,462 gas on Sepolia), and the network Safe announced it for `Stream6529`'s `RENDERER` slot
+([`0x4303443b…`](https://sepolia.etherscan.io/tx/0x4303443b573fe5be40257338c12095972752b4ada73a5ea6244378edc0fa63d7)).
+The proposal is ready from 30 November 2026 at 06:18:12 UTC, 7 days (`moduleDelay`) after the
+announcement. The flows did not activate it, and the slot held the genesis renderer when they ended.
+
+### Payouts
+
+The artist released its share of the seller vault
+([`0xbaf0605f…`](https://sepolia.etherscan.io/tx/0xbaf0605fdd851c503327daa8628d09639d2beafef9d1bf786aba6e4ff8aa1663)):
+0.121875 ETH, which is the three sales settled by then (0.0525, 0.05 and 0.05 ETH) less the network
+fee. The network fee vault forwarded its 0.030625 ETH to the network Safe
+([`0xa85b266d…`](https://sepolia.etherscan.io/tx/0xa85b266dbcea1bacfa445c99e5304d71ae4a5b59cc6580a849b1f28cf59d5ee1)).
+Token 3 and the edition sale settled afterwards, and their proceeds were in their vaults when the
+flows ended.
 
 ## Not run on r6
 
-The dispute pause and cancel, the cut step and per-settler sweep of a capped edition, a
-consolidated wallet's move signature, the anti-snipe extension, `expireCredit` and `forfeit`
-(180 days), a module activation (7 days), `rescue` and `rebind` (14 days), an Independent
-Stream edition sale, and the reference keeper sending transactions on r6.
+- the dispute pause and cancel;
+- the cut step and per-settler sweep of a capped edition;
+- a consolidated wallet's move signature;
+- the anti-snipe extension;
+- `expireCredit` and `forfeit`, which wait 180 days;
+- a module activation, which waits 7 days;
+- `rescue` and `rebind`, which wait 14 days;
+- an Independent Stream edition sale;
+- the reference keeper sending transactions on r6.
 
 ## Every transaction
 
@@ -173,4 +246,5 @@ Stream edition sale, and the reference keeper sending transactions on r6.
 | 80 | `claimBid-2-2` | bidder4 | 12,194,189 | 173,525 | 81,021 | [`0xae1fdff3…`](https://sepolia.etherscan.io/tx/0xae1fdff34ca54df333ef27bfde9088c49c9325675c6fd3bdc0b70b0498d7d17e) |
 | 81 | `claimBid-2-3` | bidder2 | 12,194,190 | 40,670 | 42,537 | [`0x243a2ced…`](https://sepolia.etherscan.io/tx/0x243a2ced1ac2af4dad2e54798fae25eff520de63766cf95218eee311b4a5159c) |
 
-81 transactions: 151,543,664 gas on Sepolia, 27,207,145 replayed at Prague prices.
+The 81 transactions used 151,543,664 gas on Sepolia and 27,207,145 gas when replayed at
+Prague prices.
