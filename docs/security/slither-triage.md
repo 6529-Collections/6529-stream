@@ -9,8 +9,8 @@ The gate ignores findings whose files are all under `lib/`, `test/` or `script/`
 on the repository-relative path, and fails if Slither did not analyze every
 `src/**/*.sol` file. It does not use the path filter in
 [`slither.config.json`](../../slither.config.json). Slither matches that filter against
-absolute paths, so a checkout under a directory such as `content-attest/`, whose name
-contains `test/`, hid every finding. The filter in the config file is for a hand-run `slither .`.
+absolute paths, so it hides every finding in a checkout under a directory such as
+`content-attest/`, whose name contains `test/`. The filter in the config file is for a hand-run `slither .`.
 
 The hash-locked [`requirements-tools.lock`](../../requirements-tools.lock) pins Slither's
 version. A version bump can change what a detector reports, so run the job again and triage
@@ -30,7 +30,7 @@ Each disposition is one table row of four cells: `detector`, `location`, `dispos
 - `disposition` is `false-positive` (the detector is wrong here) or `accepted` (the
   detector is right, the behavior is intended, and the reason says why it does no harm).
 - `reason` says why in sentences a reviewer can check. Where a test or a section of an
-  architecture decision record (ADR) covers the reason, the reason names it. It must not contain a pipe character. A reason
+  architecture decision record (ADR) covers the reason, the reason names it. A reason must not contain a pipe character. A reason
   that needs more than 40 words continues under [Longer reasons](#longer-reasons).
 
 A real finding is fixed in code and gets no row. Use the narrowest location: a file-wide
@@ -60,10 +60,10 @@ job log prints a `note` line that ends "matches no finding". Remove the row.
 | `divide-before-multiply` | `src/interfaces/types/StepLadder.sol:StepLadder.price` | false-positive | The two divisions before the product are index arithmetic: the stride into the mantissa table and the decade. The only division of a price, by `MANTISSA_SCALE`, comes last. `test/interfaces/StepLadder.t.sol` pins the prices to vectors computed in exact integers. |
 | `divide-before-multiply` | `src/interfaces/types/StepLadder.sol:StepLadder.mantissa` | false-positive | `q = j / 24` picks the packed word and `(j - q * 24) * 10` is the bit offset of field `j % 24` inside it: index arithmetic on an integer below 192. `test_MantissasMatchTheGoldenVector` in `test/interfaces/StepLadder.t.sol` pins all 192 mantissas. |
 | `divide-before-multiply` | `src/sales/UniformClearing.sol:UniformClearing._scan` | false-positive | Two of the divisions are index arithmetic. The third, `scale * mantissa / MANTISSA_SCALE`, is the step's price, floored exactly as `StepLadder.price` floors it. `testFuzz_Clear_MatchesTheBruteForceOverUnits` in `test/sales/uniform/UniformClearing.t.sol` checks the result. |
-| `divide-before-multiply` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._price` | false-positive | As `StepLadder.price`: `(step % N) * (192 / N)` is a table index (192 / N exact for the allowed ladders), and `10 ** (step / N)` is the step's decade; the price itself divides last. `test_StepPrices_MatchStepLadder` compares every step of every ladder with `StepLadder.price`. |
-| `divide-before-multiply` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._scan` | false-positive | `((cursor << 3) - 1) / N * N` is the first step of the decade the scan resumes in, an intended floor, and `basePrice * 10 ** decade` its scale. `test_Settlement_AtTheNumericLimits`, on a 512-step ladder, and `testFuzz_Settlement_EqualsTheLibraryClearing`, on random books, compare the settlement with `UniformClearing.clear`. |
+| `divide-before-multiply` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._price` | false-positive | As `StepLadder.price`: `(step % N) * (192 / N)` is a table index and `10 ** (step / N)` is the step's decade. The price itself divides last. `test_StepPrices_MatchStepLadder` compares every step of every ladder with `StepLadder.price`. |
+| `divide-before-multiply` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._scan` | false-positive | `((cursor << 3) - 1) / N * N` is the first step of the decade the scan resumes in, an intended floor, and `basePrice * 10 ** decade` its scale. `test_Settlement_AtTheNumericLimits` and `testFuzz_Settlement_EqualsTheLibraryClearing` compare the settlement with `UniformClearing.clear`. |
 | `divide-before-multiply` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._scanWords` | false-positive | `div(scale, 10)` lowers the decade scale by one decade while the decade is at least 1, so it is exact. `div(mul(scale, mantissa), 100)` is the step's price, floored as `StepLadder.price` floors it. `UniformEditionAuctionVectors.t.sol` and `testFuzz_Settlement_EqualsTheLibraryClearing` check both. |
-| `incorrect-equality` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase` | false-positive | Every flagged strict equality compares an enum or a counter the adapter writes itself, never a balance or a timestamp. The unit tests in `test/sales/edition/` cover each branch. |
+| `incorrect-equality` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase` | false-positive | Every flagged strict equality compares an enum or a counter the adapter writes itself, never a balance or a timestamp. The enums are the sale's status (`_requireStatus`) and the 1/1's state (`_begin`, `_extend`). The counters are the sale's live units (`bid`: an empty book resets its step bounds) and the fee-recipient interning index and count (`_feeRecipientId`). The unit tests cover each branch. |
 | `unused-return` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._pay` | false-positive | As for `EnglishAuction._pay`: the ignored value is `RevenuePayment.payETH`'s `escrowed` flag. Either route completes the payment to that wallet, and any other outcome reverts. `test_Settle_RefusedPayoutsGoToTheEscrow` and `test_RefusingAndReentrantWalletsAreEscrowed` cover the escrow route. |
 | `unused-return` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._liveClock` | false-positive | The sale reads the 1/1's state, its end and when it was last offered again from `auctionClock`. The third value, the dispute-pause start, is not needed: the state shows a pause. `test_Window_FifteenMinutesAfterTheOneOfOne` and `test_Restarted_TheSaleReadsItsOneOfOneAsSettledAndKeepsItsClose` cover the values read. |
 | `unused-return` | `src/independent/IndependentEditionAuction.sol:IndependentEditionAuction._liveClock` | false-positive | As for `UniformEditionAuctionBase._liveClock`: the lens's `clock` passes `auctionClock`'s four values on, and the sale does not need the dispute-pause start. `test_Restart_AnEditionSaleKeepsItsCloseWhenItsOneOfOneIsOfferedAgain` covers the values read. |
@@ -73,13 +73,13 @@ job log prints a `note` line that ends "matches no finding". Remove the row.
 | `incorrect-equality` | `src/economics/GovernedVault.sol:GovernedVault.forward` | false-positive | The comparisons are `sent == type(uint256).max` (the caller asks for the whole balance) and `sent == 0` (nothing to forward), neither a balance compared for equality; the vault only ever pays its destination. `GovernedVault.t.sol` (`test_AnyoneForwardsETHToTheDestinationOnly`, `test_ARefusingDestinationKeepsTheFunds`) covers it. |
 | `uninitialized-local` | `src/content/ContentStore.sol:ContentStore.linkChunk` | false-positive | `total` and `filled` are running sums that start at zero by Solidity's default; the link is re-verified on every read. `ContentStorePermanence.t.sol` (`test_Link_IsTheSameChunkAsAWholeWrite`, `testFuzz_Link_AnySplitGivesTheSameChunk`, `test_Link_ReadsDetectTamperedParts`) covers it. |
 | `uninitialized-local` | `src/content/ContentStore.sol:ContentStore._load` | false-positive | `filled` is the copy offset into the linked chunk's buffer, starting at zero by default. `ContentStorePermanence.t.sol` (`test_Gas_ReadLinkedFromMaxParts`, `test_Link_MaxPartsBuildAFullChunk`) covers it. |
-| `uninitialized-local` | `src/economics/Splits.sol:Splits.validate` | false-positive | `lastId` and `lastAccount` hold the previous payee for the strictly-increasing order check and start at zero by default, below any valid payee. `SplitFactory.t.sol` (`test_RejectsUnsortedAndDuplicatePayees`, `test_RejectsEmptyAndOversizedPayeeLists`) covers it. |
+| `uninitialized-local` | `src/economics/Splits.sol:Splits.validate` | false-positive | `lastId` and `lastAccount` hold the previous payee for the strictly ascending order check and start at zero by default, below any valid payee. `SplitFactory.t.sol` (`test_RejectsUnsortedAndDuplicatePayees`, `test_RejectsEmptyAndOversizedPayeeLists`) covers it. |
 | `uninitialized-local` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._claim` | false-positive | `unitPrice` is zero unless the bid won units, and only a bid with units mints (`unitsWon != 0`), passing the clearing price it was set to. The edition-auction integration tests (`EditionAuction.t.sol`) cover it. |
 | `uninitialized-local` | `src/curation/Eip712CurationVerifier.sol:Eip712CurationVerifier.signerEpoch` | false-positive | `grants` is the manager's grant count. It stays zero when the manager refuses the read: a stock AccessManager has no counter. An answer that is not one word, or exceeds `uint32`, reverts. `test/integration/CurationSignerPorted.t.sol` and the tests on `test/curation/CurationBase.sol` cover it. |
 | `uninitialized-local` | `src/economics/RevenueEscrow.sol:RevenueEscrow.recover` | false-positive | `consentUsed` is false by default and set only on the path that spends a recorded consent; it is then emitted in `Recovered`. `test/economics/RevenueEscrow.t.sol` and `test/integration/EscrowRecovery.t.sol` assert the event on both paths. |
 | `uninitialized-state` | `src/stream/WorkDelivery.sol:WorkDelivery` | false-positive | `_locators` is a mapping of arrays written only through a storage pointer, which the detector does not follow: `Locator[] storage list = _locators[token][tokenId][fileId]`, then `list.push(...)` in `addLocator`. `WorkDelivery.t.sol` adds, reads and prefers locators through it. |
 | `uninitialized-local` | `src/sales/UniformEditionAuctionLens.sol:UniformEditionAuctionLensBase` | false-positive | `nested` in `_slotOf` and `e` in `abandonable` start at zero by Solidity's default and are assigned on every path that reads them: a slot offset that is zero for flat spaces, and the 1/1's end. `test_StorageWord_TheLensFollowsTheAdaptersLayout` and `UniformEditionAuctionAbandon.t.sol` cover them. |
-| `unused-return` | `src/independent/IndependentStreamRegistry.sol:IndependentStreamRegistry` | false-positive | `independentListing` and `independentStreamTerms` return tuples. Each reader keeps what it needs: the status for `isActive` and `canMint`, the fee share and partner for `entry`. `registerIndependent` returns the account's address-derived ID, which the registry already has. `IndependentStreamGovernance.t.sol` covers each. |
+| `unused-return` | `src/independent/IndependentStreamRegistry.sol:IndependentStreamRegistry` | false-positive | `independentListing` and `independentStreamTerms` return tuples of which each reader keeps what it needs (the status for `isActive` and `canMint`; the fee share and partner for `entry`); `registerIndependent`'s returned ID is the account's address-derived ID the registry already has. `IndependentStreamGovernance.t.sol` covers each. |
 | `incorrect-equality` | `src/economics/SplitLedger.sol:SplitLedger.mark` | false-positive | `configOf[wallet] == bytes32(0)` refuses an undeployed wallet and `due == 0` refuses an empty mark; neither compares a balance or an amount someone else can move. `NetworkShare.t.sol` covers marks. |
 | `incorrect-equality` | `src/economics/SplitLedger.sol:SplitLedger._payNetwork` | false-positive | `due == 0` skips an empty push, and `_balance(wallet, asset) != balance` is the intended exact check after a refused push: a refusal that moved funds anyway reverts. `NetworkShare.t.sol` (`test_ATokenRefusingTheVaultDoesNotBlockTheRelease`) covers it. |
 | `uninitialized-local` | `src/sales/UniformEditionAuction.sol:UniformEditionAuctionBase._pay` | false-positive | `feeRecipient` is zero exactly when the fee is zero (nothing is paid to anyone) and is the lens's answer otherwise; the event reports it as such. `test_Settle_PaysTheFeeRecipientCurrentAtSettlement` covers it. |
@@ -189,6 +189,13 @@ product. `testFuzz_Clear_MatchesTheBruteForceOverUnits` and
 that are not multiples of 100. `test_Clear_MatchesTheGoldenVectors` checks them against the
 golden vectors.
 
+`divide-before-multiply` in `UniformEditionAuctionBase._price`. `192 / N` is exact for the
+allowed ladders.
+
+`divide-before-multiply` in `UniformEditionAuctionBase._scan`.
+`test_Settlement_AtTheNumericLimits` runs a 512-step ladder, and
+`testFuzz_Settlement_EqualsTheLibraryClearing` runs random books.
+
 `divide-before-multiply` in `UniformEditionAuctionBase._scanWords`. The decade scale is
 `basePrice * 10 ** decade`. The revenue is a count times the floored price, as in the per-unit
 definition of revenue in the edition auction's decision record,
@@ -196,10 +203,10 @@ definition of revenue in the edition auction's decision record,
 `testFuzz_Settlement_EqualsTheLibraryClearing` compares the settlement with
 `UniformClearing.clear`, and the nightly `deep` profile runs it 10,000 times.
 
-`incorrect-equality` in `UniformEditionAuctionBase`. The enums are the sale's status
-(`_requireStatus`) and the 1/1's state (`_begin`, `_extend`). The counters are the sale's live
-units (in `bid`, an empty book resets its step bounds) and the count of stored terms records
-(`_intern`).
+`incorrect-equality` in `UniformEditionAuctionBase` and `unused-return` in
+`IndependentStreamRegistry`. Both reasons name code that no longer exists: `_feeRecipientId`,
+`independentListing`, `independentStreamTerms` and `IndependentStreamGovernance.t.sol`. Each
+row needs a new reason, written against the current Slither report.
 
 `incorrect-equality` in `SplitLedger._release`. A call to an address without code succeeds and
 moves nothing, so the balance check reverts it, as it reverts any other balance change during
