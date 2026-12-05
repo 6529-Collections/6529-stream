@@ -1,15 +1,12 @@
 # Invariants
 
-Stateful Foundry campaigns, assertions inside their handlers, and fuzz and unit tests check
-6529 Stream's invariants. Each invariant is worded as its assertion checks it.
+Stateful Foundry campaigns, assertions inside their handlers, and fuzz, unit and replay tests
+check 6529 Stream's invariants.
 
-> Pre-audit. See the [project status](../../README.md#status).
+> The contracts have not been audited ([project status](../../README.md#status)).
 
-The decision to build a plain permanent core, [ADR 0010](../adr/0010-plain-permanent-core.md), replaced the earlier `Stream6529`,
-`StreamEditions6529`, `WorkRecords` and Independent Stream templates with a small permanent
-core. The current `Stream6529` and `StreamEditions6529` are that core's contracts. Some
-invariants that campaigns checked on the earlier contracts have no stateful campaign on the
-current ones. Unit, fuzz or replay tests cover them, and each is a [gap](#gaps).
+Some invariants have no stateful campaign on `Stream6529` and `StreamEditions6529`. Unit, fuzz
+or replay tests cover them ([Gaps](#gaps)).
 
 ## The permanent core
 
@@ -19,22 +16,27 @@ The Stream campaign
 ([`StreamCoreInvariant.t.sol`](../../test/core/invariant/StreamCoreInvariant.t.sol), handler
 [`StreamCoreHandler`](../../test/core/invariant/StreamCoreHandler.sol)) runs the real
 `Stream6529` with three stand-in minters and a TERMS stand-in, over six content hashes and three
-collectors.
+collectors. The handler keeps a model of what each call must do. It makes a call the model
+allows directly, so a refusal fails the campaign. It makes a call the model refuses as a
+low-level call, and records a violation if the call succeeds.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
 | INV-CORE-1 | At most one live token per content hash. | `invariant_OneLiveTokenPerContent` | mint, burn, transfer |
-| INV-CORE-2 | A token's outcome leaves `NONE` once and never changes after. | `invariant_OutcomeIsRecordedOnce` | record a sale, burn, rescue |
-| INV-CORE-3 | Token IDs run from 1 to `totalMinted` with no gap, and none exists past it. `totalSupply == totalMinted - totalBurned`. Owners and balances match the model. | `invariant_IdsAndSupply`, `invariant_OwnersMatchTheModel` | mint, burn, transfer |
-| INV-CORE-4 | No call by a module or minter moves a token it does not hold, and a sold token is never burned. No call the model refuses succeeds. | `invariant_SoldTokensStayLive`, `invariant_NoRefusedCallSucceeded` | every action |
+| INV-CORE-2 | A token's outcome leaves `NONE` once and never changes after. | `invariant_OutcomeIsRecordedOnce` | record an outcome, burn, rescue |
+| INV-CORE-3 | Token IDs run from 1 to `totalMinted` with no gap, and none exists past it. `totalSupply == totalMinted - totalBurned`. Every live token's owner matches the model, and balances add up to `totalSupply`. | `invariant_IdsAndSupply`, `invariant_OwnersMatchTheModel` | mint, burn, transfer |
+| INV-CORE-4 | No call by a module or minter moves a token it does not hold, and a sold token is never burned. No call the model refuses succeeds. | `invariant_OwnersMatchTheModel`, `invariant_SoldTokensStayLive`, `invariant_NoRefusedCallSucceeded` | every action |
 | INV-CORE-5 | `itemHash`, `artistId`, `collectionId`, `serial`, `kind`, `seedPolicy` and `seed` never change after mint. | `invariant_FactsNeverChange` | every action |
 | INV-CORE-6 | A locked royalty rate never changes. | `invariant_LockedRateNeverChanges` | set royalty, lock |
 
-The same campaign runs on an Independent Stream 1/1 token
-([`IndependentStreamInvariant.t.sol`](../../test/independent/invariant/IndependentStreamInvariant.t.sol)),
-whose minters are the Independent Stream module's answer, with one more check:
-`invariant_HasMintedMatchesTheModel`. `test_HandlerReachesEveryState` is the
-[non-vacuity test](#campaign-settings) of both campaigns, in `StreamCoreInvariantTest` and in `IndependentStreamInvariantTest`.
+The same invariants run on an Independent Stream 1/1 token
+([`IndependentStreamInvariant.t.sol`](../../test/independent/invariant/IndependentStreamInvariant.t.sol),
+handler [`IndependentStreamHandler`](../../test/independent/invariant/IndependentStreamHandler.sol)).
+An Independent Stream gate that the handler controls admits the token's sale contracts. In the
+handler's `gateLies` action the gate reports a collector as a sale contract that was removed
+long ago. The campaign adds one check, `invariant_HasMintedMatchesTheModel`.
+`test_HandlerReachesEveryState` is the [non-vacuity test](#campaign-settings) of both
+campaigns, in `StreamCoreInvariantTest` and in `IndependentStreamInvariantTest`.
 
 The Editions campaign ([`EditionsInvariant.t.sol`](../../test/core/EditionsInvariant.t.sol),
 handler [`EditionsHandler`](../../test/core/EditionsHandler.sol)) runs the real
@@ -43,29 +45,31 @@ handler [`EditionsHandler`](../../test/core/EditionsHandler.sol)) runs the real
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
 | INV-CORE-8 | `minted <= maxSupply` always; a sealed `maxSupply` never changes. | `invariant_MintedNeverPassesTheMaximum`, `invariant_ASealedMaximumNeverChanges` | create, mint, seal |
-| INV-CORE-9 | `minter` changes only by `rebind`, only with nothing minted and unsealed, once the `rebindDelay` in force has passed since the minter's removal. | `invariant_TheMinterChangesOnlyByItsRules` | rebind, remove minter, warp |
+| INV-CORE-9 | `minter` changes only by `rebind`, only while the maximum is unsealed, only to an active minter, and once the `rebindDelay` in force has passed since the minter's removal. | `invariant_TheMinterChangesOnlyByItsRules` | rebind, remove minter, warp |
 | INV-CORE-10 | The sum of balances plus burned copies equals `minted`. | `invariant_BalancesPlusBurnedEqualMinted` | mint, burn, transfer |
 
 The WorkFacts campaign ([`WorkFactsInvariant.t.sol`](../../test/core/WorkFactsInvariant.t.sol))
-runs the real `StreamWorkFacts6529` with the records fixture.
+runs the real `StreamWorkFacts6529` with the records fixture. Its handler, `WorkFactsHandler`,
+is installed as a hostile RECORDS module, and `setUp` opens the works.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
-| INV-CORE-11 | Media never change after open. `recordFileId` never changes after `finalized`. `finalized`, `licenseLocked`, `repinLocked` and `onChainComplete` never go back to false. A CC0 work stays CC0. `renderer` changes only by finalize or `repin`, never past the lock. | `invariant_TheFactsHold` | open, set record, set license, finalize, repin, lock |
+| INV-CORE-11 | Media never change after open. `recordFileId` never changes after `finalized`. `finalized`, `licenseLocked`, `repinLocked` and `onChainComplete` never go back to false. A CC0 work stays CC0. `renderer` changes only by finalize or `repin`, never past the lock. | `invariant_TheFactsHold` | set record, set license, finalize, repin, lock, mark on-chain complete, swap renderer |
 
-No stateful campaign checks these four as stated.
+No stateful campaign checks the whole of INV-CORE-7, INV-CORE-14, INV-CORE-15 or INV-CORE-16.
 
 - INV-CORE-7: Stream's state is rebuilt exactly from its logs (log replay). The replay tests in
   [`test/replay/`](../../test/replay) run scripted scenarios on the deployed stack, where a
   campaign would run random call sequences.
 - INV-CORE-14: only the network changes `moduleDelay`, `rescueDelay`, `rebindDelay` and
   `unclaimedPeriod`, and each change emits the old and new values. An action is refused before
-  the period in force has elapsed, zero is allowed, and an addition already announced keeps its
-  time. Campaigns check the waits while the settings change (INV-CORE-9, INV-LIF-6, INV-LIF-9,
-  INV-LIF-14, INV-LIF-15, INV-AUC-14). Unit and fuzz tests check who can change a setting and
+  the period in force has elapsed. A period of zero is allowed. A minter or a module already
+  announced keeps the time it was given when it was announced. Campaigns check the waits
+  while the settings change (INV-CORE-9, INV-LIF-6, INV-LIF-9, INV-LIF-14, INV-LIF-15,
+  INV-AUC-14). Unit and fuzz tests check who can change a setting and
   the events ([`StreamSettings.t.sol`](../../test/core/StreamSettings.t.sol)).
 - INV-CORE-15: expiry or forfeit never takes money that has waited less than the unclaimed
-  period in force, and never money that arrived after a mark or after a credit aged. The rule
+  period in force. It never takes money that arrived after a mark or after a credit aged. The rule
   holds in the ledger, the escrow and both auctions, which share one `AgedCredits` rule.
   Campaigns check it in the English auction (INV-AUC-14, INV-LIF-9) and for the ledger's marks
   (INV-ECO-14), whose handler also predicts every escrow expiry. Credit expiry in the edition
@@ -73,9 +77,13 @@ No stateful campaign checks these four as stated.
 - INV-CORE-16: a module that lies, reverts, burns all its gas or re-enters moves no token,
   changes no fact and moves no balance, and `ownerOf` and transfers still work. This holds for
   a module in each of these positions: minter, TERMS, RENDERER, RECORDS, accounts and the
-  Independent Stream gate. Only unit tests check it (`test/core/*Hostile*.t.sol`, `WorkRulesHostile.t.sol`,
-  `IndependentHostile.t.sol`). The lifecycle campaign's hostile party is a bidder and
-  recipient, and no campaign runs a hostile module.
+  Independent Stream gate. Campaigns check part of it. The WorkFacts campaign runs a hostile
+  RECORDS module (INV-CORE-11). The Independent Stream campaign runs a gate that lies. In both
+  Stream campaigns each of the three stand-in minters tries to burn, re-record and move a token
+  a collector or the museum holds, and the TERMS stand-in tries to move it (INV-CORE-4). Unit tests run a hostile module in each
+  position (`test/core/*Hostile*.t.sol`, `WorkRulesHostile.t.sol`, `IndependentHostile.t.sol`).
+  In [the lifecycle campaign](#the-deployed-stack) the hostile party is a bidder and recipient,
+  so that campaign adds nothing here.
 
 ## The deployed stack
 
@@ -88,10 +96,10 @@ the invariant function reports it.
 The lifecycle campaign
 ([`StreamLifecycleInvariant.t.sol`](../../test/integration/invariant/StreamLifecycleInvariant.t.sol),
 handler [`StreamLifecycleHandler`](../../test/integration/invariant/StreamLifecycleHandler.sol))
-runs the real token, package registry, `StreamWorkFacts6529` with `WorkRules`, delivery
-contract, English auction and accounts module. Its actors are three artists with six works
-each, three bidders, and a contract that reverts, burns its gas or re-enters when it is paid or
-handed a work.
+runs 6529 Stream, the package registry, `StreamWorkFacts6529` with `WorkRules`, the delivery
+contract, the English auction and the accounts module, none of them mocked. Its actors include three artists with six
+works each, a collaborator credited on some works, three bidders, and a contract that reverts,
+burns its gas or re-enters when it is paid or handed a work.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
@@ -100,14 +108,17 @@ handed a work.
 | INV-LIF-3 | The facts fixed at mint never change, and the outcome is `NONE` until the sale records it, then `SOLD` or `UNSOLD` for good. | `invariant_streamLifecycle` | every action |
 | INV-LIF-4 | A content hash is held by at most one live work; a burned work holds it until it is released; a released item is barred, and only the release's beneficiary mints the content again. | `invariant_streamLifecycle` | `start`, `resolveDispute`, `releaseContent` |
 | INV-LIF-5 | A record's media never change. Its record file is the opened one or the artist's last `setRecord`, fixed at finalize. A finalized work keeps its pinned renderer and code hash. A CC0 work stays CC0 with the pinned text. | `invariant_streamLifecycle`; handler check: `addLocator` | `openRecord`, `setRecord`, `finalize`, `relicense`, `addLocator` |
-| INV-LIF-6 | The RENDERER module is the one the network last activated; a pending module keeps the time it was given whatever the module delay becomes; a finalized work is drawn by its pinned renderer, an unfinalized one by the module. | `invariant_streamLifecycle` | `swapRenderer`, `finalize` |
+| INV-LIF-6 | The RENDERER module is the last one activated; a pending module keeps the time it was given whatever the module delay becomes; a finalized work is drawn by its pinned renderer, an unfinalized one by the module. | `invariant_streamLifecycle` | `swapRenderer`, `finalize` |
 | INV-LIF-7 | An account has no active authority exactly while it is frozen or being replaced, and nothing its keys try as the artist goes through. | `invariant_streamLifecycle`; handler check: `restrainedAct` | `stageRecovery`, `endRecovery`, `freezeAccount`, `restrainedAct` |
-| INV-LIF-8 | The auction's ETH balance is what was paid in less what was paid out, and equals the live high bids plus the credits. | `invariant_streamLifecycle` | `bid`, `hostileBid`, `settle`, `claimCredit`, `hostileClaim`, `expireCredit` |
+| INV-LIF-8 | The auction's ETH balance is what was paid in less what was paid out, and equals the live high bids plus the credits. | `invariant_streamLifecycle` | `start`, `bid`, `hostileBid`, `settle`, `claimCredit`, `hostileClaim`, `expireCredit` |
 | INV-LIF-9 | A credit is everything credited and not claimed or expired. It expires one unclaimed period, as the period stands, after its money started to wait. An expiry sends exactly that money to the network's fee recipient. | `invariant_streamLifecycle`; handler check: `expireCredit` | `expireCredit`, `setUnclaimedPeriod`, `claimCredit` |
 | INV-LIF-10 | A work settled without a bid is held by the museum, whatever its artist's standing, and the museum holds nothing else. | `invariant_streamLifecycle` | `settle` |
 
-INV-LIF-5 also checks, in the `addLocator` action, that locators only append, within each
-side's quota. INV-LIF-9 also checks that an expiry never sends money younger than the period.
+INV-LIF-5 also checks that locators only append: the invariant function compares each work's
+stored locators with the ones the handler added. The `addLocator` action predicts three
+rules: each side's quota of 8 locators per file before finalize, the quota of 16 for both sides
+together after it, and the refusal of a URI with a path. It records a locator added against a
+rule, and a valid one refused. INV-LIF-9 also checks that an expiry never sends money younger than the period.
 `StreamLifecycleInvariantTest.test_EveryActionRuns` is the non-vacuity test.
 
 The states campaign
@@ -120,9 +131,9 @@ and reports, burns, transfers and rescues works. One function checks all five in
 | --- | --- | --- | --- |
 | INV-LIF-11 | A work's state changes only in these ways. Never minted goes to in sale. In sale goes to out of custody, cancelled, sold, unsold or rescued. Out of custody goes back to in sale. The rest are final. | `invariant_streamStatesFollowTheTables` | every action |
 | INV-LIF-12 | A recorded outcome never changes. | `invariant_streamStatesFollowTheTables` | every action |
-| INV-LIF-13 | A minter's state changes only in these ways. Never added goes to pending or active. Pending goes to active or removed. Active goes to removed. Removed goes to pending or active. A change that would change nothing is refused. | `invariant_streamStatesFollowTheTables` | add and remove a minter |
-| INV-LIF-14 | An added minter is active from the time it was given when added, whatever the module delay becomes. | `invariant_streamStatesFollowTheTables` | add a minter, change the module delay, warp |
-| INV-LIF-15 | A report, burn or rescue goes through exactly when the rules allow it. | `invariant_streamStatesFollowTheTables` | report, burn, rescue, change the rescue delay |
+| INV-LIF-13 | A minter's state changes only in these ways. Never added goes to pending or active. Pending goes to active or removed. Active goes to removed. Removed goes to pending or active. A change that would change nothing is refused. | `invariant_streamStatesFollowTheTables` | `toggleAdmission`, `unchangedAdmission`, `warp` |
+| INV-LIF-14 | An added minter is active from the time it was given when added, whatever the module delay becomes. | `invariant_streamStatesFollowTheTables` | `toggleAdmission`, `setDelay`, `warp` |
+| INV-LIF-15 | A report, burn or rescue goes through exactly when the rules allow it. | `invariant_streamStatesFollowTheTables` | `settle`, `burn`, `rescue`, `setDelay` |
 
 Under INV-LIF-15, a minter, active or removed, that holds a token with no outcome reports once
 or burns. The network rescues only a token a removed minter holds unsold, once the rescue
@@ -140,8 +151,9 @@ and 256 times at depth 128 under `deep`. No other `/// forge-config:` comment ch
 invariant campaign's runs or depth.
 
 Three campaigns, whose checks read many contracts, check their invariant after every fourth
-call (`check_interval = 4`) and after every call in the `deep` profile: the content store, the
-Stream lifecycle and the edition auction. Each of their actions still checks its own effects.
+call (`check_interval = 4`) and after the last call of each run. In the `deep` profile they
+check it after every call. They are the content store, the Stream lifecycle and the edition
+auction. Each of their actions still checks its own effects.
 
 Fuzz tests run 256 times (`[profile.default.fuzz] runs`), and 10,000 times under `deep`. Two
 `/// forge-config:` comments under `test/` set fuzz runs.
@@ -156,27 +168,35 @@ The comment on `testFuzz_Settlement_EqualsTheLibraryClearing` repeats the `deep`
   expected revert itself (`try`/`catch` or `vm.expectRevert`), so a wrong prediction fails the
   campaign.
 - A campaign row is a stateful invariant: an `invariant_*` function, checked after every call
-  of every run, or after every fourth call in the three campaigns that set
-  `check_interval = 4`. A row checked another way says so in its Test cell. A **handler check** is an assertion
-  inside a handler action, which fails the campaign through `fail_on_revert`. An
-  **after-campaign** check is an `afterInvariant` hook, checked at the end of every run.
+  of every run unless the campaign sets `check_interval`. A row checked another way says so in
+  its Test cell. A **handler check** is a check inside a handler action. A failed check either
+  reverts the action, which fails the campaign through `fail_on_revert`, or is recorded, and
+  the invariant function then fails the campaign. An **after-campaign** check is an
+  `afterInvariant` hook, checked at the end of every run.
 - A non-vacuity test is a handler self-test: it fails unless the handler's actions reach the
-  states and refusals the invariants are about. The economics campaign's is
-  `test_HandlerReachesEveryPath`, the Stream and Independent Stream campaigns' is
-  `test_HandlerReachesEveryState`, and the states campaign's is
-  `test_EveryTransitionIsReached`. The lifecycle, edition auction and content store campaigns
-  have `test_EveryActionRuns`. The governed vault, curation signer, curation, identity,
-  statement, entropy and governance campaigns have `test_HandlerPathsReachState`, built on
-  [`HandlerReach`](../../test/helpers/HandlerReach.sol). That helper calls every targeted
-  handler action with mixed-width arguments and reads each call's state diff. The test names
-  one expected result for each action: it changed a contract under test, a contract under test
-  refused it, or it moved the clock. The helper fails unless every action had its named
-  result. It then checks every invariant on the state those calls left. The test
-  files of the Editions, WorkFacts and English auction campaigns hold no such test.
+  states and refusals the invariants are about. The test files of the Editions, WorkFacts and
+  English auction campaigns hold no such test.
 - Every row's Test cell must name a function that exists under `test/`.
   [`tools/check_rules.py`](../../tools/check_rules.py) checks that in CI.
-- `forge test --match-contract Invariant` runs the campaigns. The
-  [testing guide](../testing/README.md) has the other commands and the CI jobs.
+- `forge test --match-contract Invariant` runs the campaigns. The nightly job runs them under
+  the `deep` profile with `FOUNDRY_PROFILE=deep forge test --match-test "^invariant"`
+  ([testing guide](../testing/README.md)).
+
+| Non-vacuity test | Campaigns |
+| --- | --- |
+| `test_HandlerReachesEveryPath` | economics |
+| `test_HandlerReachesEveryState` | Stream, Independent Stream |
+| `test_EveryTransitionIsReached` | states |
+| `test_EveryActionRuns` | lifecycle, edition auction, content store |
+| `test_HandlerPathsReachState` | governed vault, curation signer, curation, identity, statement, entropy, governance |
+
+`test_HandlerPathsReachState` is built on
+[`HandlerReach`](../../test/helpers/HandlerReach.sol). That helper calls every targeted handler
+action many times, with arguments of mixed widths, and reads each call's state diff. The test
+names the results each action must reach, from four: the call changed a contract under test, a
+contract under test refused it, it moved the clock, or it reached a contract under test and
+returned. The helper fails unless every action reached each of its named results at least
+once. The test then checks every invariant on the state those calls left.
 
 ## Work records modules
 
@@ -215,10 +235,19 @@ swapped. No campaign compares `tokenURI` output.
 INV-LIF-5 checks that locators only append, within the quotas, on one delivery contract. No
 stateful campaign marks a locator dead, reads the preferred locator or installs a successor.
 
-- INV-WD-1: In every real delivery contract ever installed, each file's locators are exactly those appended, in order, at most 16. The artist added at most 8 and only before finalize. The platform added at most 8 before finalize and at most the artist's unused slots more after. The counts, the artist mask and the dead mask agree with the locators appended and marked, and a dead mark never clears ([WS-19, WS-20](../spec/works-and-storage.md#rules-and-invariants)).
-- INV-WD-2: Every real delivery contract ever installed resolves each file's preferred locator in the order of WS-21: the live file index, the collection kind, the global kind, the first live locator, the implicit ONCHAIN copy of a synced work, else none. A dead locator is never served ([WS-21, WS-22](../spec/works-and-storage.md#rules-and-invariants)).
-- INV-WD-3: `WorkRecords.delivery` is the contract installed last, and each installed contract names its predecessor. `preferredLocator` serves the current contract's answer only when it is well formed: a real successor's own resolution, a hostile one's well-formed answer, else the work's own, which is ONCHAIN when synced and otherwise none ([WS-39, WS-40](../spec/works-and-storage.md#rules-and-invariants)).
-- INV-WD-4: The delivery contract refuses strangers, the artist after finalize, duplicate and malformed URIs, a full quota, a dead or missing index, an unknown collection, a stale compare-and-set value and a stranger's replacement. Every other call succeeds.
+- INV-WD-1: In every real delivery contract ever installed, each file's locators are exactly those appended, in order, at most 16. The artist added at most 8 and only before finalize. The platform added at most 8 before finalize. After finalize the platform's count and the artist's count together are at most 16, so the platform can use the slots the artist left. The counts, the artist mask and the dead mask agree with the locators appended and marked, and a dead mark never clears ([WS-19, WS-20](../spec/works-and-storage.md#rules-and-invariants)).
+- INV-WD-2: Every real delivery contract ever installed resolves each file's preferred locator in the order of WS-21: the file's preferred index when that locator is live, the collection's preferred kind, the token's preferred kind, the first live locator, the on-chain copy of an on-chain complete work, else none. A dead locator is never served ([WS-21, WS-22](../spec/works-and-storage.md#rules-and-invariants)).
+- INV-WD-3: `WorkRules.delivery()` names the delivery contract, and `setDelivery` replaces it,
+  compare-and-set. A delivery contract names no predecessor, and `preferredLocator` is a view
+  of `WorkDelivery` itself. A hostile delivery contract changes no fact, and the renderer
+  treats a badly formed answer as no locator ([WS-39, WS-40](../spec/works-and-storage.md#rules-and-invariants)).
+  `test_HostileDeliveryAgainstAFinalizedWork` in `RendererCore.t.sol` checks that a finalized
+  work still renders, without the locator, when its delivery contract lies or reverts.
+- INV-WD-4: The delivery contract refuses a call for a work whose record is not open
+  (`RecordNotOpen`), a file that is not one of the work's media (`FileNotInWork`), strangers,
+  the artist after finalize, duplicate and malformed URIs, a full quota, a dead or missing
+  index and an unknown collection. `WorkRules.setDelivery` refuses a stale compare-and-set
+  value and a caller without its role.
 
 ## The governed vault
 
@@ -227,8 +256,8 @@ handler `GovernedVaultHandler` in the same file, runs the real network fee vault
 `GovernedVault`, the `SplitLedger`'s network and a fixed 25% payee of a royalty wallet. It
 receives ETH, a plain ERC-20, a no-return token, a blocklist token, a fee-on-transfer token,
 ERC-721 works and ERC-1155 copies. Its destinations include a contract that refuses ETH when
-closed and `ReenteringDestination`. Whenever the vault pays it ETH, that contract tries to make
-itself the destination and to pull the rest of the vault's ETH.
+closed and `ReenteringDestination`. Whenever the vault pays `ReenteringDestination` ETH, it
+tries to make itself the destination and to pull the rest of the vault's ETH.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
@@ -296,78 +325,100 @@ registered or revoked root must fail, and every root's status must equal the mod
 handler [`EconomicsHandler`](../../test/economics/invariant/EconomicsHandler.sol), runs the real
 `SplitLedger` and its 66-byte `SplitVault` wallets, `RevenueEscrow`, `ClaimRouter`,
 OpenZeppelin `AccessManager`, and `RevenuePayment` in a `PaymentHarness`. The artist resolver
-is the mock `MockArtistResolver`. There are three payee sets, each at two salts so that a
+is the mock `MockArtistResolver`. There are five payee sets, each at two salts so that a
 replacement wallet exists, and the ledger also verifies signed releases. The assets are ETH, a
-USDC-style blocklist token, a fee-on-transfer token and a rebasing token. The handler predicts
+USDC-style blocklist token, a fee-on-transfer token, a rebasing token and a token whose
+`transfer` returns nothing. The last is used in wallets only, never in payments, deposits or
+flushes. The handler predicts
 outcomes from its own ghost state, never from `releasable`, and measures releases by balance
 deltas.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
-| INV-ECO-1 | Per wallet and asset, payee releases sum to `totalReleased`, and (except for the rebasing token) `totalReleased` plus the balance equals everything received. | `invariant_WalletConservesValue` | `release`, `releaseTo`, `releaseSigned`, `claimBatch`, `pay`, `receiveDirect`, `flush` |
-| INV-ECO-2 | Each payee's `released` equals what its recipients measurably received. It is at most `floor(receipts × share / 100,000)`, with receipts taken at the payee's last release: the wallet's mark for an ERC-20, the model's for ETH. | `invariant_ReleasedWithinEntitlement` | release actions |
-| INV-ECO-3 | Per asset, total released across wallets equals what recipients measurably received, and (except for the rebasing token) the actors hold exactly that. | `invariant_RecipientsReceivedEverythingReleased` | release actions |
+| INV-ECO-1 | Per wallet and asset, payee releases sum to `totalReleased`, and (except for the rebasing token) `totalReleased` plus the balance equals everything received. | `invariant_WalletConservesValue` | `release`, `releaseTo`, `releaseSigned`, `claimBatch`, `forfeit`, `pay`, `receiveDirect`, `flush` |
+| INV-ECO-2 | Each payee's `released` equals what its recipients measurably received. It is at most `floor(receipts × share / 100,000)`, with receipts as the wallet's last release saw them: the wallet's recorded mark for an ERC-20, the model's for ETH. | `invariant_ReleasedWithinEntitlement` | release actions |
+| INV-ECO-3 | Per asset, total released across wallets equals what recipients measurably received. Except for the rebasing token, the actors and the network vault together hold exactly that, once the vault's receipts from payments and flushes are subtracted. | `invariant_RecipientsReceivedEverythingReleased` | release actions |
 | INV-ECO-4 | Recorded ERC-20 receipts equal the model's high-water mark (never decreasing and, except for the rebasing token, never above live receipts); ETH records no mark, and live ETH receipts never fall below the model's. | `invariant_ObservedNeverDecreases` | `rebaseTo`, `toggleFee`, release actions |
-| INV-ECO-5 | Unreleasable dust per wallet and asset (ETH, the blocklist and fee tokens) is at most the payee count minus one. | `invariant_DustIsBounded` | all |
-| INV-ECO-6 | Every escrow credit equals the model, credits sum to `totalOwed` per asset, and the escrow's balance is at least `totalOwed`. | `invariant_EscrowIsSolventAndMatchesTheModel` | `pay`, `deposit`, `flush`, `recover`, `consentToggle`, `expire` |
-| INV-ECO-7 | The claim router holds nothing, and the payer holds no ETH, no allowance to the escrow, and only the tokens of payments the model expected to revert. | `invariant_IntermediariesHoldNothing` | `claimBatch`, `pay` |
-| INV-ECO-8 | Every release, signed release, batch item, payment, deposit, flush and recovery reverts with exactly the predicted error data or moves exactly the predicted amount. | handler check: every action (`release`, `releaseTo`, `releaseSigned`, `claimBatch`, `pay`, `deposit`, `flush`, `recover`) | all |
-| INV-ECO-9 | A replayed signed release fails with `NonceAlreadyUsed`, or with `NotPayoutAddress` once the artist's payout changed. | handler check: `replaySigned` | `releaseSigned`, `revokeNonce`, `setArtistPayout` |
-| INV-ECO-10 | Governed recovery moves a split wallet's credit only to its equivalent replacement (same payees, another salt). It moves another account's credit only to the replacement that account consented to, consuming the consent. It moves the network's own credits without consent. | handler check: `recover`, `consentToggle` | as named |
-| INV-ECO-11 | A claim batch pays each item its predicted amount, and the recipients' balances rise by exactly the batch total. | handler check: `claimBatch` | as named |
-| INV-ECO-12 | Per wallet and asset, what was released plus what is still releasable equals what the wallet received (the ledger's accounting matches the vault's balances). | `invariant_ReleasedPlusReleasableMatchesReceived` | release actions, `pay`, `receiveDirect` |
-| INV-ECO-13 | The escrow's excess over `totalOwed` is exactly what `sweepExcess` may move, and for every asset the handler uses (ETH and single-address, non-rebasing tokens) a sweep never reduces a credit's backing ([ECO-40](../spec/economics-and-payouts.md#rules-and-invariants)). | `invariant_EscrowExcessIsExactlyTheUnowed` | `pay`, `deposit`, `flush`, `recover`, `sweep` |
-| INV-ECO-14 | A running mark never exceeds what the payee was entitled to when marked. A forfeit pays the network at most the marked level less what the payee released, and only 180 days after the mark. | `invariant_MarksWithinEntitlement`; handler check: `mark`, `forfeit`, `expire` | `mark`, `forfeit`, `expire`, `warp`, release actions |
+| INV-ECO-5 | Unreleasable dust per wallet and asset (every asset except the rebasing token) is at most the payee count minus one. | `invariant_DustIsBounded` | all |
+| INV-ECO-6 | For ETH, the blocklist token and the fee-on-transfer token, every escrow credit equals the model, credits sum to `totalOwed`, and the escrow's balance is at least `totalOwed`. | `invariant_EscrowIsSolventAndMatchesTheModel` | `pay`, `deposit`, `flush`, `recover`, `consentToggle`, `expire` |
+| INV-ECO-7 | The claim router holds none of the five assets. The payer holds no ETH, none of the blocklist token or the fee-on-transfer token, and no allowance of either to the escrow. | `invariant_IntermediariesHoldNothing` | `claimBatch`, `pay` |
+| INV-ECO-8 | Every release, signed release, deposit, flush and recovery reverts with exactly the predicted error data or succeeds; a release or flush then returns the predicted amount. A batch item returns its predicted amount, and a payment takes its predicted route. | handler check: `release`, `releaseTo`, `releaseSigned`, `claimBatch`, `pay`, `deposit`, `flush`, `recover` | all |
+| INV-ECO-9 | A replayed signed release fails with `NotPayoutAddress` once the artist's payout changed. Otherwise it fails with `SignatureExpired` after its deadline, and with `NonceAlreadyUsed` at or before it. | handler check: `replaySigned` | `releaseSigned`, `revokeNonce`, `setArtistPayout`, `warp` |
+| INV-ECO-10 | Governed recovery moves a split wallet's credit only to its equivalent replacement (same payees, another salt). It moves another account's credit only to the replacement that account consented to, consuming the consent. It moves the network's own credits without consent. | handler check: `recover`, `consentToggle` | `recover`, `consentToggle` |
+| INV-ECO-11 | A claim batch pays each item its predicted amount, and the recipients' balances rise by exactly the batch total. | handler check: `claimBatch` | `claimBatch` |
+| INV-ECO-12 | Per wallet and asset (except for the rebasing token), what was released plus what is still releasable is at most what the wallet received, and falls short of it by at most the payee count minus one. | `invariant_ReleasedPlusReleasableMatchesReceived` | release actions, `forfeit`, `pay`, `receiveDirect`, `flush` |
+| INV-ECO-13 | For ETH, the blocklist token and the fee-on-transfer token, the escrow's excess over `totalOwed` is exactly what reached it without a deposit and has not been swept. `sweepExcess` moves exactly that excess and never reduces a credit's backing ([ECO-40](../spec/economics-and-payouts.md#rules-and-invariants)). | `invariant_EscrowExcessIsExactlyTheUnowed`; handler check: `sweep` | `pay`, `deposit`, `flush`, `recover`, `strayToken`, `forceETH`, `sweep` |
+| INV-ECO-14 | A running mark never exceeds what the payee was entitled to when marked. A forfeit pays the network at most the marked level less what the payee released, and only 180 days after the mark. | `invariant_MarksWithinEntitlement`; handler check: `mark`, `forfeit` | `mark`, `forfeit`, `warp`, release actions |
 
 INV-ECO-13 does not cover two-address and rebasing tokens, which
-[LIM-ECO-8](known-limitations.md#economics-and-payouts) describes. INV-ECO-14 also checks that
-every release from a wallet naming the network fee vault pays the vault its due share, or
-leaves it due when the vault's token refuses. The 180 days are the
-handler's unclaimed period (`UNCLAIMED`).
+[LIM-ECO-8](known-limitations.md#economics-and-payouts) describes.
+
+The handler's `release`, `releaseTo`, `releaseSigned` and `forfeit` checks cover every release
+the campaign makes from a wallet that names the network fee vault. Such a release pays the
+vault its due share, leaves the share due when the token refuses the transfer to the vault, or
+reverts whole on any other failure. `claimBatch` uses only wallets that do not name the
+network, so no batch claim exercises this payment.
+
+The handler's `expire` check covers escrow credits. `expire` moves to the network the part
+of a credit whose window has matured, in which every unit is at least 180 days old, and leaves
+the rest. The escrow refuses it for the network's own credit, with nothing owed, and while no
+window has matured. `invariant_EscrowIsSolventAndMatchesTheModel` also checks
+that the amount that can expire matches the model, includes no unit younger than 180 days and
+includes every unit 360 days old. The 180 days are the handler's unclaimed period
+(`UNCLAIMED`).
 
 ## English auction
 
 [`AuctionInvariant.t.sol`](../../test/sales/auction/invariant/AuctionInvariant.t.sol), with
 handler `AuctionHandler` in the same file, runs the real `EnglishAuction` on the real
 `Stream6529` and `StreamDirectory6529` (`AuctionFixture`), with the real split ledger, escrow,
-asset allowlist and economics resolver. The mint policy, the Independent Stream policy, the
-Independent Stream token and the statement log are stand-ins. The handler starts curated and
-Independent Stream sales with and without a bid. It bids, moves the clock, settles, refuses
-settlement, restarts, claims, expires credits, pauses for a dispute, withdraws, cancels and
+asset allowlist and economics resolver. The mint policy, the Independent Stream module, the
+Independent Stream token and the statement log are mocks. The handler starts 6529 Stream and
+Independent Stream sales with and without a bid. It bids, moves the clock, calls `settle` and
+`settleOrRefund`, restarts, claims, expires credits, pauses for a dispute, withdraws, cancels and
 changes the unclaimed period. It keeps a model of every credit's money with the time each part
 arrived.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
-| INV-AUC-1 | The auction's ETH balance equals its standing high bids plus every account's credits. | `invariant_BalanceIsStandingBidsPlusCredits` | all |
-| INV-AUC-14 | `expireCredit` never sends the network money that has waited less than the unclaimed period in force when the expiry is attempted, whatever credits arrived meanwhile and whatever the period was set to. | `invariant_NeverTakesMoneyYoungerThanThePeriod` | `expire`, `setPeriod`, `bid`, `cancel`, `withdraw` |
+| INV-AUC-1 | The auction's ETH balance equals the standing bids of its sales that are neither settled nor cancelled, plus the credits of the handler's three accounts. | `invariant_BalanceIsStandingBidsPlusCredits` | all |
+| INV-AUC-14 | `expireCredit` never sends the network money that has waited less than the unclaimed period in force when the expiry is attempted, whatever credits arrived meanwhile. The handler sets the period anywhere from 0 to 200 days. | `invariant_NeverTakesMoneyYoungerThanThePeriod` | `expire`, `setPeriod`, `bid`, `cancel`, `withdraw`, `warp` |
 
-No stateful campaign checks INV-AUC-2 to INV-AUC-13 as stated. On the deployed stack, the
-lifecycle and states campaigns check a sale's custody and single outcome (INV-AUC-3, through
-INV-LIF-1, INV-LIF-3, INV-LIF-11 and INV-LIF-12). They check that the museum holds exactly the
-works settled without a bid (INV-LIF-10), and their handlers check that a second dispute pause
-is refused. Only unit and integration tests check the money's path to the seller and the
-network, the minimum bid, liquidation, and Independent Stream sales on a hostile token.
+No stateful campaign checks INV-AUC-2 to INV-AUC-13 as stated. On
+[the deployed stack](#the-deployed-stack), the lifecycle and states campaigns check a sale's
+custody and single outcome (INV-AUC-3, through INV-LIF-1, INV-LIF-3, INV-LIF-11 and
+INV-LIF-12). They check that the museum holds exactly the works settled without a bid
+(INV-LIF-10), and their handlers check that a second dispute pause is refused. Only unit and
+integration tests, in `test/sales/auction/` and `test/integration/`, check the money's path to
+the seller and the network, the minimum bid, and Independent Stream sales on a hostile token.
+The same holds for INV-AUC-6: that settling every sale and claiming every delivery and credit
+leaves the auction no funds.
 
 - INV-AUC-2: Every unit deposited as a bid is held by the auction, paid to the seller or network wallet, credited to one of them in the escrow, or claimed.
-- INV-AUC-3: Each sale has at most one outcome and exact custody. A cancelled sale's token is burned, with no bidder. A settled sale holds its token only while delivery is pending. An open sale holds its token.
-- INV-AUC-4: Each sale keeps its token and token ID, even after a withdrawal, and a live sale names its high bid's recipient. With no bidder, `minimumBid` is `max(openingBid, the withdrawn bid kept as reserve, 1)`. With a bidder, it is the bid plus `max(ceil(bid × share / 100,000), floor)`.
-- INV-AUC-5: Every sale, ended or not, keeps in storage the seller and fee share written at its start, whatever governance changed. The opening bid, increment share, increment floor and anti-snipe window are not stored per sale and are read when a bid is placed (AUC-15).
-- INV-AUC-6: After 30 days, settling every sale and claiming every delivery and credit leaves no funds and no token, with every deposit accounted for.
-- INV-AUC-7: Once the token stops blocking, every sale ends settled or cancelled, leaving no funds and no token.
-- INV-AUC-8: A bid extends the end to at least `now` plus the governed window in force at that bid. Settlement delivers the token, or leaves it pending, to the high bid's recipient, or to the museum if there is none. A second dispute pause reverts (`PauseExhausted`), a withdrawal leaves the sale paused, and the network's `resume` lands at any moment of the pause.
-- INV-AUC-9: An unended sale refuses `settle`; settlement after the end delivers or leaves a pending delivery.
-- INV-AUC-10: With hostile tokens, the auction's balance equals the actors' credits plus the live high bids. Every deposited bid is held, claimed, or paid to the seller, the network or the escrow for them.
-- INV-AUC-11: The network receives exactly the fee on every sold sale, paid to the recipient
-  current at settlement, and nothing on a refused, rescued or unsold one. The fee follows the
-  listed terms or, for an Independent Stream sale, the registry's share locked at start.
-- INV-AUC-12: Once 2 days have passed after each sale's end,
-  `settleOrRefund` brings every unsettled Independent Stream sale to SETTLED whatever its
-  token does. `settle` does the same for the stand-in token's sales. No standing bid is left, and
-  INV-AUC-10, INV-AUC-11 and INV-AUC-13 still hold.
-- INV-AUC-13: A bidder holds a sale's work, by the token's own ledger, only if that sale is
-  SETTLED with it as the winning bidder. It therefore paid, and INV-AUC-11 counts the network's
-  fee on it.
+- INV-AUC-3: Each sale has at most one outcome and exact custody. A sale that `cancel` closed has its token burned and no bidder. A sale that `settle` closed as CANCELLED after a rescue has no bidder, and a work found in custody goes to the museum. A settled sale holds its token while delivery is pending, or when it is an Independent Stream sale that ended unsold, whose work stays in custody for `restart`. An open sale holds its token unless the network rescued the work.
+- INV-AUC-4: Each sale keeps its token and token ID, even after a withdrawal, and a live sale names its high bid's recipient. With no bidder, `minimumBid` is `max(openingBid, the withdrawn bid kept as reserve, 1)`. With a bidder, it is the bid plus `max(ceil(bid × increment share / 100,000), increment floor)`.
+- INV-AUC-5: Every sale, ended or not, keeps in storage the seller written at its start, whatever governance changed. It keeps the fee share written at its start or, for a work offered again, at its latest `restart`. The opening bid, increment share, increment floor and anti-snipe window are not stored per sale and are read when a bid is placed ([AUC-15](../spec/stream-and-auctions.md#rules-and-invariants)).
+- INV-AUC-6: Once every sale has ended, settling every sale and claiming every delivery and credit leaves no funds, with every deposit accounted for. It leaves no token except the unsold Independent Stream works, which stay in custody for `restart`.
+- INV-AUC-7: Once a token that blocked settlement stops blocking it, every sale ends settled or cancelled. The auction is left with no funds, and with no token except the unsold Independent Stream works.
+- INV-AUC-8: A bid extends the end to at least `now` plus the anti-snipe window in force at that bid. Settlement delivers the token, or leaves it pending, to the high bid's recipient. With no bid, a 6529 Stream work goes to the museum and an Independent Stream work stays in custody for `restart`. An active sale that has used its dispute pause refuses another (`PauseExhausted`), and `restart` clears that for the work's next sale. A withdrawal leaves the sale paused, and the network's `resume` succeeds at any moment of the pause.
+- INV-AUC-9: An unended sale refuses `settle`. Settlement of a sold sale after the end delivers the work or leaves a pending delivery.
+- INV-AUC-10: With hostile tokens, the auction's balance equals every account's credit plus the live high bids. Every deposited bid is held, claimed, or paid to the seller, the network or the escrow for them.
+- INV-AUC-11: On every sold sale the network receives exactly the fee, which is the price less
+  the seller's part, `floor(price × (100,000 − fee share) / 100,000)`. The fee is paid to the
+  recipient current at settlement. The network receives nothing on a sale whose settlement was
+  refused, whose work the network rescued, or that had no bid. The fee share is the one the
+  sale stored at its start: the mint policy's answer for a 6529 Stream work, the Independent
+  Stream module's share for an Independent Stream work. A work offered again takes the
+  module's share at its latest `restart`.
+- INV-AUC-12: Once every sale's end and its refusal delay have passed, every sale still open
+  can be closed.
+  `settleOrRefund` closes each Independent Stream sale, whatever its token does, and `settle`
+  closes each sale of the 6529 Stream token. Every sale then closes, SETTLED or after a rescue CANCELLED, with no standing
+  bid, and INV-AUC-10, INV-AUC-11 and INV-AUC-13 still hold.
+- INV-AUC-13: When the token's `ownerOf` for a sale's work is one of the bidding accounts, that
+  sale is SETTLED and the owner is its winning bidder. That bidder therefore paid, and
+  INV-AUC-11 covers the network's fee on that sale. The rule does not cover a work the winner
+  had delivered to another address, through a bid's recipient or `claimDelivery`.
 
 ## Edition sales
 
@@ -378,33 +429,38 @@ The edition auction runs on mocks in the unit suites. Its campaign runs on the d
 [`EditionAuctionInvariant.t.sol`](../../test/integration/invariant/EditionAuctionInvariant.t.sol),
 with handler
 [`EditionAuctionHandler`](../../test/integration/invariant/EditionAuctionHandler.sol), runs the
-stack `script/DeployCore.sol` deploys with the committed genesis: the real
-`StreamEditions6529`, the uniform-price edition auction and its lens, each sale beside its
-master's 1/1 in the real English auction. One artist has six masters with creator caps of none,
-none, 4, none, 6 and 2. The other actors are five edition bidders, two 1/1 collectors, two
-keepers and a settler that submits bad orders. The network also rescues the work of a 1/1 that
-is not settled, with the token's waits at zero. The campaign compares clearing with the
+stack `script/DeployCore.sol` deploys with the committed genesis. No contract in it is a mock.
+It includes `StreamEditions6529`, the uniform-price edition auction and its lens. Each edition
+auction runs beside its master's 1/1 in the English auction. One artist has six masters with creator caps of none,
+none, 4, none, 6 and 2. The other actors are five edition bidders, two 1/1 collectors, a pauser, two
+keepers, a settler that submits bad orders and a settler whose first call on a wide book only
+scans. The network also rescues the work of a 1/1 that
+is not settled. The handler's setup sets the token's module delay and rescue delay to zero
+(`setModuleDelay`, `setRescueDelay`), so one handler call removes the English auction as a
+minter, rescues the work and adds the auction again. The campaign compares clearing with the
 per-unit brute-force reference
-[`UniformClearingReference`](../../test/helpers/UniformClearingReference.sol). One function
-asserts the state after every fourth call (`check_interval = 4`) and after every call in the
-`deep` profile. A handler check fails the campaign through the same function.
+[`UniformClearingReference`](../../test/helpers/UniformClearingReference.sol). `invariant_editionAuction` asserts the state after every fourth call (`check_interval = 4`) and
+after the last call of each run. In the `deep` profile it asserts the state after every call. A
+handler check in the table is an action's prediction of its own outcome. The action records any
+disagreement in `violations`, and `invariant_editionAuction` reverts on the first one recorded,
+which fails the campaign.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
-| INV-EA-1 | No unsold or extra copies: an edition's minted supply equals the units its claims minted, never exceeds the clearing count `k`, and equals `k` once every winning bid is claimed. | `invariant_editionAuction` | `open`, `settle`, `claim` |
-| INV-EA-2 | ETH conservation: the auction's balance is what bidders paid in minus refunds, revenue and credits paid out. It equals exactly what is owed: every unclaimed bid's escrow, less its won units at the clearing price once settled, plus the credits. | `invariant_editionAuction` | all |
-| INV-EA-3 | Clearing optimality and the breadth rule: before settlement the live count, price and best revenue equal the per-unit reference's. At settlement the stored count and price equal it too, and the revenue is within the margin of the best revenue. | `invariant_editionAuction`; handler check: `settle` | `bid`, `raise`, `settle` |
+| INV-EA-1 | No unsold or extra copies: the copies an edition has minted equal the units its claimed bids won, never exceed the clearing count `k`, and equal `k` once every bid is claimed. | `invariant_editionAuction` | `open`, `settle`, `claim` |
+| INV-EA-2 | ETH conservation: the edition auction's balance is what bidders paid in minus refunds, revenue and credits paid out. It equals what it owes: every unclaimed bid's escrow, less its won units at the clearing price once settled, plus the credits. | `invariant_editionAuction` | all |
+| INV-EA-3 | Clearing optimality and the breadth rule: before settlement the live count, price and best revenue equal the per-unit reference's. At settlement the stored count and price equal it, and revenue is within the margin of the best. | `invariant_editionAuction`; handler check: `settle` | `bid`, `raise`, `settle` |
 | INV-EA-4 | The cap: the count never exceeds a nonzero creator cap. | `invariant_editionAuction`; handler check: `settle` | `bid`, `fifoHole`, `settle` |
-| INV-EA-5 | FIFO at the cut step: every claim mints exactly the reference's fill. The units the clearing step sells are filled in arrival order, the marginal bid is filled in part, and `bidOutcome` agrees with the claim. | handler check: `claim`, `settle`; `invariant_editionAuction` | `fifoHole`, `raise`, `settle`, `claim` |
+| INV-EA-5 | FIFO at the cut step: every claim mints exactly the reference's fill. Units at the cut step are filled in arrival order, so a bid there can win fewer units than it bid, and `bidOutcome` agrees with the claim. | handler check: `claim`, `settle`; `invariant_editionAuction` | `fifoHole`, `raise`, `settle`, `claim` |
 | INV-EA-6 | The view equals settlement: the last live `clearing` before settling is the stored result, and the stored result does not change afterwards. | handler check: `settle`; `invariant_editionAuction` | `settle` |
 | INV-EA-7 | The clocks: `endTimes` reads the 1/1's end live, `closeAt` is that end plus 15 minutes, and `endTime = max(closeAt, softEnd)` is at least `closeAt` and at most the backstop. | `invariant_editionAuction` | `bid`, `raise`, `bidOneOfOne`, `disputePause`, `warp` |
-| INV-EA-8 | No settlement before the end or before the 1/1 settles. A cancelled 1/1's sale refuses a bid once the auction reads the cancellation, and settles VOID. | handler check: `settle`, `abandon` | `settle`, `abandon`, `resolveDispute` |
+| INV-EA-8 | No settlement before the end or before the 1/1 settles. The edition auction of a cancelled 1/1 refuses a bid once it reads the cancellation, and settles VOID. | handler check: `settle`, `abandon` | `settle`, `abandon`, `resolveDispute` |
 | INV-EA-9 | A void sale refunds every bid in full, mints nothing and seals its edition at zero. | `invariant_editionAuction`; handler check: `claim` | `resolveDispute`, `settle`, `abandon`, `claim` |
 | INV-EA-10 | Firm bids and single claims: the auction refuses a withdrawal at any time, including during a 1/1 dispute pause. It also refuses a stranger's raise, a payment one wei off, a late or second open and a second claim. | handler check: `withdraw`, `raise`, `bid`, `open`, `claim` | as named |
 | INV-EA-11 | Beside the 1/1: a 1/1 bid in its anti-snipe window extends the 1/1 and never moves the edition end earlier. An unbid 1/1 settles to the museum. | handler check: `bidOneOfOne`, `settleOneOfOne` | as named |
 | INV-EA-12 | Per-settler sweeps and completability: a settler's call moves only its own progress (`sweepOf`), and after any bad order a keeper settling from its own address completes settlement. | handler check: `settle` | `fifoHole`, `raise`, `settle` |
 | INV-EA-13 | No claim while SETTLING: while a sale's scan or sweep is unfinished, its bidder's claim and a pushed claim both revert with `InvalidAuctionState`. | handler check: `settle` | `wideBook`, `settle` |
-| INV-EA-14 | A rescued master: the network rescues the work of a 1/1 that is not settled. The rescue changes nothing in the 1/1 sale. Settling that sale closes it CANCELLED, and its edition sale settles VOID with every bid refunded (EA-22). | handler check: `rescueOneOfOne`, `settleOneOfOne`, `settle`; `invariant_editionAuction` | `rescueOneOfOne`, `settleOneOfOne`, `settle`, `claim` |
+| INV-EA-14 | A rescued master: the network rescues the work of a 1/1 that is not settled, and the 1/1 sale keeps its state. Settling that sale closes it CANCELLED, and its edition sale settles VOID with every bid refunded ([EA-22](../spec/editions-and-sales.md#rules-and-invariants)). | handler check: `rescueOneOfOne`, `settleOneOfOne`, `settle`; `invariant_editionAuction` | `rescueOneOfOne`, `settleOneOfOne`, `settle`, `claim` |
 
 Seven invariants have further checks.
 
@@ -412,26 +468,31 @@ Seven invariants have further checks.
   sale seals it at zero, and until then the edition holds the creator's cap.
 - INV-EA-5: `settlementOrder` equals the departure order the handler sorts, and the sweep
   completes.
-- INV-EA-7: the soft end is the handler's model (a bid or raise in the window, none while the
-  1/1 is paused), and bidding is open exactly when the rules say.
-- INV-EA-8: `abandon` goes through exactly from 21 days after the close, for a sale that paid
-  nothing and whose 1/1 was cancelled.
+- INV-EA-7: `softEnd` equals the soft end the handler expects. A bid or raise in the soft
+  window sets it, and none does while the 1/1 is paused. Bidding is open before the end and at
+  any time while the 1/1 is paused, and never once the 1/1 is cancelled.
+- INV-EA-8: `abandon` succeeds from 21 days after `closeAt`, for an edition sale that paid
+  nothing and whose 1/1 was cancelled. Every other `abandon` call is refused.
   [LIM-EA-16](known-limitations.md#the-edition-auction) covers a bid placed before the auction
   reads the cancellation.
 - INV-EA-12: an order that skips a departure is accepted but never finishes its sender's sweep,
   and a reordered one reverts with `InvalidSettlementOrder`. After the keeper completes
   settlement, a later call by another settler returns true.
-- INV-EA-13: a book wider than one call's scan (24 words) settles over several calls. The
-  first call stores scan progress and no result, and does not seal the edition.
-- INV-EA-14: the rescue goes to a holding address, to the auction itself, or to a holding
+- INV-EA-13: a book wider than one call's scan (24 words of eight steps) is scanned over two
+  calls, and the sale is SETTLING in between. The first call stores scan progress and no
+  result, and does not seal the edition.
+- INV-EA-14: the rescue goes to a holding address, to the English auction itself, or to a holding
   address that sends the work straight back. When the 1/1 sale closes CANCELLED, the standing
   bid is credited once, and the work is with the rescue's recipient or, if found in custody,
-  in the museum (AUC-36, AUC-56).
+  in the museum ([AUC-36, AUC-56](../spec/stream-and-auctions.md#rules-and-invariants)).
 
-`EditionAuctionInvariantTest.test_EveryActionRuns` is the non-vacuity test.
+`EditionAuctionInvariantTest.test_EveryActionRuns` is the handler's self-test, the
+[non-vacuity test](#campaign-settings). It replays 128 sequences of 128 calls from fixed seeds,
+asserts the invariants along the way, and fails unless each of 43 named paths is reached. It
+replays every action but `abandon`, which only the campaign runs.
 
 Three cases are outside the campaign and have unit and integration tests only. They are an
-edition sale whose 1/1 is offered again (EA-17), `abandon` for a 1/1 that gives no usable
+edition sale whose 1/1 is offered again ([EA-17](../spec/editions-and-sales.md#rules-and-invariants)), `abandon` for a 1/1 that gives no usable
 answer, and the expiry of an unclaimed credit.
 
 ## Identity and recovery
@@ -468,8 +529,10 @@ only for dormant artists. Unit tests check the contest, replacement and freeze r
 `StatementLog` with a mock artist resolver, ERC-721 and ERC-1155. Its handler,
 [`StatementLogHandler`](../../test/records/StatementLogHandler.sol), rebuilds each subject's
 chain from the emitted events with
-[`StatementModel`](../../test/records/StatementModel.sol). The AccessManager holds every role
-the mocks know, and the only entries it signs are the GOVERNANCE_MANIFEST entries of INV-DSP-4.
+[`StatementModel`](../../test/records/StatementModel.sol). The test's `setUp` grants the AccessManager on the
+initial mock resolver for every subject and gives it a balance of edition 7. It therefore
+passes the ARTIST check under that resolver and the OWNER check on edition 7. The only entries
+it signs are the GOVERNANCE_MANIFEST entries of INV-DSP-4.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
@@ -479,7 +542,7 @@ the mocks know, and the only entries it signs are the GOVERNANCE_MANIFEST entrie
 | INV-DSP-4 | Only the artist (or its wallet) signs ARTIST entries and only the owner OWNER entries. DISPUTE_OUTCOME appears only under PLATFORM and CURATION_EVIDENCE only under CURATOR. The AccessManager signs only GOVERNANCE_MANIFEST entries about itself, as PLATFORM. | `invariant_RolesAreSpokenOnlyByTheirHoldersAndReservedKindsStayReserved` | `reservedKindMisuse`, `governanceMisuse`, `appendGovernanceManifest` |
 | INV-DSP-5 | Every ARTIST entry, and no other, records the resolver active when it was written, across resolver swaps. | `invariant_ArtistEntriesBindTheActiveResolver` | `swapResolver`, `appendArtist` |
 | INV-DSP-6 | A relayed entry is followed by exactly one nonce event naming its entry, signer and nonce, and a direct entry by none. | `invariant_RelayedEntriesCarryTheirNonce` | `appendRelayed`, `appendRelayedByWallet` |
-| INV-DSP-7 | A used or revoked nonce stays spent. | `invariant_SpentNoncesStaySpent` | `revokeNonce`, relays |
+| INV-DSP-7 | A used or revoked nonce stays spent. | `invariant_SpentNoncesStaySpent` | `revokeNonce`, `appendRelayed`, `appendRelayedByWallet` |
 
 ## Entropy
 
@@ -521,10 +584,11 @@ calls.
 ## Content store
 
 [`ContentStoreInvariant.t.sol`](../../test/content/ContentStoreInvariant.t.sol) is its own
-handler and runs the real `ContentStore`. It has seven chunks, two full and five shorter, the
-last of which fits only as a file's last chunk, and seven files over them. The campaign writes chunks in any order and writes them again. It registers files again,
-registers a file with another MIME type over the same chunks, registers files over chunks that
-break the layout rule, and registers malformed manifests. It reads over random ranges. One function asserts the
+handler and runs the real `ContentStore`. Its pool holds seven chunks, two of full size and
+five shorter, and seven files over them. The layout rule gives every chunk but a file's last
+the full size, so a shorter chunk fits only as a last chunk. The campaign writes chunks in any order and writes them again. It registers files again,
+registers a file with another MIME type over the same chunks, and registers a file over chunks
+that break the layout rule. It submits malformed manifests, and the store refuses each one. It reads over random ranges. One function asserts the
 invariants after every fourth call (`check_interval = 4`) and after every call in the `deep`
 profile. Every action checks its own outcome at once.
 
@@ -553,7 +617,9 @@ Integration tests cover a pair's sales on the deployed stack
   bidder who paid.
 - INV-FSA-4: Independent Stream never touches 6529 Stream (its supply and the curated token's owner)
   or a curated artist's identity.
-- INV-FSA-5: Every sale ends: after each is refused, the auction owes only credits, and INV-FSA-1 and INV-FSA-2 still hold.
+- INV-FSA-5: Every sale ends. `settleOrRefund` closes a sale still open after the refusal
+  delay, and the auction then owes only credits. `test_SettleOrRefund_*` in
+  `EnglishAuctionIndependent.t.sol` are the unit tests of that call.
 
 ## The second fuzzer's harnesses under Forge
 
@@ -562,7 +628,7 @@ handlers and keep their own model of the rules
 ([Testing](../testing/README.md#second-fuzzer-medusa)). Forge runs each as a campaign too.
 `invariant_MedusaPropertiesHold` in `LedgerMedusaTest`, `StreamCoreMedusaTest`,
 `WorkFactsMedusaTest` and `LogMedusaTest` asserts every `property_*` function of its harness, at
-64 runs of depth 64. The properties carry no ID of their own. They restate INV-ECO, INV-CORE and
+64 runs of depth 64 in the default profile and 256 runs of depth 128 in the `deep` profile. The properties carry no ID of their own. They restate INV-ECO, INV-CORE and
 INV-DSP rows against a second model. `test_HarnessActionsReachState` in each is the
 non-vacuity test.
 
