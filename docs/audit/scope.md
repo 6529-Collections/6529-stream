@@ -101,9 +101,9 @@ Each library is compiled into the contracts that import it. None is deployed or 
 | `AgedCredits` | [`src/libraries/AgedCredits.sol`](../../src/libraries/AgedCredits.sol) | 32 | `EnglishAuction`, `UniformEditionAuction` (the one credit rule of both auctions) |
 | `JsonScan` | [`src/content/JsonScan.sol`](../../src/content/JsonScan.sol) | 444 | `Renderer` |
 | `GovernanceConfig` | [`src/governance/GovernanceConfig.sol`](../../src/governance/GovernanceConfig.sol) | 220 | `GovernanceConfigurator` |
-| `Utf8` | [`src/libraries/Utf8.sol`](../../src/libraries/Utf8.sol) | 152 | `Renderer`, `JsonScan`, `StatementLog` |
+| `Utf8` | [`src/libraries/Utf8.sol`](../../src/libraries/Utf8.sol) | 152 | `Renderer`, `StatementLog` |
 | `UniformClearing` | [`src/sales/UniformClearing.sol`](../../src/sales/UniformClearing.sol) | 149 | The edition auctions and their lenses |
-| `TokenTransfer` | [`src/economics/TokenTransfer.sol`](../../src/economics/TokenTransfer.sol) | 100 | `SplitLedger`, `RevenueEscrow`, the sale contracts |
+| `TokenTransfer` | [`src/economics/TokenTransfer.sol`](../../src/economics/TokenTransfer.sol) | 100 | `GovernedVault`, `RevenueEscrow`, `RevenuePayment`, `SplitLedger`, `UniformEditionAuction` |
 | `JsonEscape` | [`src/libraries/JsonEscape.sol`](../../src/libraries/JsonEscape.sol) | 129 | `Renderer` |
 | `BoundedCall` | [`src/libraries/BoundedCall.sol`](../../src/libraries/BoundedCall.sol) | 202 | `ContentStore`, `Renderer`, `Eip712CurationVerifier`, `PackageRegistry`, `ClaimRouter`, `GovernedVault`, `RevenueEscrow`, `RevenuePayment`, `SplitLedger`, `TokenTransfer`, `VrfEntropyModule`, `GovernanceConfig`, `Accounts`, `ConsolidationAdapter`, `Dependency`, `ProtocolContracts`, `SignatureVerifier`, `StatementLog`, `EnglishAuction`, `UniformEditionAuctionLens` |
 | `HtmlScript` | [`src/content/HtmlScript.sol`](../../src/content/HtmlScript.sol) | 84 | `Renderer` |
@@ -111,7 +111,7 @@ Each library is compiled into the contracts that import it. None is deployed or 
 | `Base64Validator` | [`src/content/Base64Validator.sol`](../../src/content/Base64Validator.sol) | 78 | `ContentStore` |
 | `SSTORE2` | [`src/libraries/SSTORE2.sol`](../../src/libraries/SSTORE2.sol) | 88 | `ContentStore`, `Renderer`, `IndependentStreamDeployer` |
 | `Roles` | [`src/governance/Roles.sol`](../../src/governance/Roles.sol) | 53 | `Eip712CurationVerifier`, `GovernanceConfig`, `GovernanceConfigurator`, `StreamAccessManager` |
-| `SignatureVerifier` | [`src/libraries/SignatureVerifier.sol`](../../src/libraries/SignatureVerifier.sol) | 49 | `PackageRegistry`, `Eip712CurationVerifier`, `Accounts`, `StatementLog`, `SplitLedger` |
+| `SignatureVerifier` | [`src/libraries/SignatureVerifier.sol`](../../src/libraries/SignatureVerifier.sol) | 49 | `Eip712CurationVerifier`, `PackageRegistry`, `SplitLedger`, `Accounts`, `IndependentStreamRegistry`, `StatementLog`, `WorkRules` |
 | `Splits` | [`src/economics/Splits.sol`](../../src/economics/Splits.sol) | 54 | `PackageRegistry`, `ClaimRouter`, `EconomicsResolver`, `SplitLedger`, `IndependentEditionAuctionLens`, `IndependentStreamRegistry`, `SaleStarter`, `UniformEditionAuction`, `UniformEditionAuctionLens`, `StreamTerms` |
 | `RevenuePayment` | [`src/economics/RevenuePayment.sol`](../../src/economics/RevenuePayment.sol) | 23 | The sale contracts |
 | `Dependency` | [`src/libraries/Dependency.sol`](../../src/libraries/Dependency.sol) | 32 | `DependencyRegistry`, `PackageRegistry`, `ClaimRouter`, `EconomicsResolver`, `RevenueEscrow`, `SplitLedger`, `VrfEntropyModule`, `Accounts`, `ConsolidationAdapter`, `StatementLog`, `EnglishAuction`, `UniformEditionAuction` |
