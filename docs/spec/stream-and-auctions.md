@@ -160,8 +160,13 @@ settlement must not depend on a reentrancy guard that a third party can hold.
 
 If the network removes a minter that still holds a token with no outcome, the network can call
 `rescue(tokenId, to)` once `rescueDelay` has passed since the removal. The outcome becomes
-`RESCUED`. Re-adding the minter clears its removal. A rescue reaches only a token with no
-outcome that the removed minter itself holds.
+`RESCUED`. A rescue reaches only a token with no outcome that the removed minter itself holds.
+
+Re-adding a removed minter does not let its running sales finish at once. `addMinter` clears
+the removal and makes the minter active only after `moduleDelay`. Until then the minter can
+neither record an outcome nor burn for a token it holds (`NotInPrimarySale`), and no rescue
+reaches that token, because the minter no longer reads as removed. A zero `moduleDelay` removes
+the wait.
 
 The English auction mints every work to itself and records its outcome before the work leaves
 it (AUC-57). A rescue therefore reaches no work the auction sold, sent to the museum or holds
@@ -222,7 +227,7 @@ when the share is zero.
 | AUC-31 | Every function of the auction that moves ETH or a token runs under the auction's reentrancy guard, so a reentrant call into one reverts. `settleOrRefund` reverts while that guard or the escrow's is held. | `test_HostilePolicy_CannotReenter`, `test_HostileToken_CannotReenterFromItsMint`, `test_HostileRecipient_ReenteringOnDeliveryChangesNothing`, `test_ExpireCredit_AReentrantClaimIsBlocked` |
 | AUC-32 | Starts and the first bid stay within test budgets for gas and new storage slots. Forge tests assert the budgets, and no contract enforces them. | `test_Gas_Start_SteadyState`, `test_Gas_StartWithBid_TwoPartyWork`, `test_Gas_StartWithBid_VrfWork`, `test_Gas_StartWithBid_ArtistsFirstWork_TwoParty_Vrf_MaxParams`, `test_Gas_Start_FirstWorkInANewCollection`, `test_Gas_Start_FirstWorkEver`, `test_Gas_StartWithBid_FirstBid`, `test_Gas_SaleStarter_Start` |
 | AUC-33 | An unsold 6529 Stream work is never a pending delivery: the auction moves it with a plain transfer, no receiver callback. | `test_Settle_AnUnsoldStreamWorkIsMovedWithoutAskingTheMuseum` |
-| AUC-35 | The network can `rescue` a token only while a removed minter holds it with no outcome, once `rescueDelay` has passed since the removal; re-adding the minter clears the removal. | `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `testFuzz_Rescue_RefusedBeforeThePeriodInForce` |
+| AUC-35 | The network can `rescue` a token only while a removed minter holds it with no outcome, once `rescueDelay` has passed since the removal. Re-adding the minter clears the removal and starts a new `moduleDelay` for it. | `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `testFuzz_Rescue_RefusedBeforeThePeriodInForce` |
 | AUC-36 | A sale whose work was rescued closes with refunds only, and ends CANCELLED: the standing bid is credited back once, and nothing is recorded, paid or delivered. | `test_Settle_ARescuedWorkClosesWithRefunds`, `test_Museum_RescueOfAWorkARemovedMinterHoldsAndTheSaleCloses`, `test_RescuedSale_WorkWithItsRecipient_TheBidIsRefunded`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheBidIsRefunded`, `test_Settle_ARescueDuringTheSaleRefundsEveryBidOnce`, `test_Settle_ARescuedSaleDoesNotRefundAWithdrawnBidAgain` |
 | AUC-37 | An outcome is NONE until recorded, then SOLD, UNSOLD or RESCUED for good. | `test_Sold_TheMinterCanDoNothingMore` |
 | AUC-38 | The mint policy decides new mints only; Stream never calls it, and no answer of it changes an existing token. | `test_MintPolicy_DecidesNewMintsOnlyAndIsNeverCalledForAnExistingToken`, `test_ModuleSwap_TheMintPolicyComesOnlyFromTheNewRegistry` |
@@ -242,7 +247,7 @@ when the share is zero.
 | AUC-55 | An unsold Independent Stream work is offered again (`restart`) only from 15 minutes after its last sale's end, with no later limit. Before that, `restart` reverts with `RestartTooEarly`. | `test_Restart_RefusedBeforeTheRestartDelay`, `test_Restart_RefusedUntilTheEditionCloseOffsetAfterTheEnd`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt` |
 | AUC-56 | The auction knows a rescue by the outcome the token recorded, wherever the work is. A rescued work in its custody at settlement goes to the museum, and the sale is never offered again. | `test_Settle_AWorkRescuedToTheAuctionItselfClosesWithRefunds`, `test_Settle_ARescuedWorkSentBackClosesWithRefunds`, `test_Settle_ARescuedWorkBackInCustodyWithNoBidGoesToTheMuseum`, `test_RescuedSale_RescuedToTheAuctionItself_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_SentBackToTheAuction_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_BackInCustodyWithNoBid_ClosesAndTheWorkGoesToTheMuseum`, `test_RescuedSale_ClosesTheSameAfterTheAuctionIsAddedAgain`, `test_Rescued_ToTheAuctionItselfClosesAtOnceAndNeverRestarts`, `test_Rescued_SentBackWithNoBidClosesAndGoesToTheMuseum`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_ClosesAtTheEnd`, `test_RescuedIndependentSale_SentBackWithNoBid_ClosesAndGoesToTheMuseum` |
 | AUC-57 | The English auction mints every work to itself and records the work's outcome before the work leaves it: SOLD before the delivery, UNSOLD before the transfer to the museum. | `test_Rescue_NeverReachesAWorkTheAuctionSold`, `test_Rescue_NeverReachesAWorkTheAuctionSentToTheMuseum`, `test_Rescue_NeverReachesAWorkWaitingForItsDelivery` |
-| AUC-58 | Anyone can send a rescued work that reaches the auction after its sale closed to the museum, with `sendRescuedToMuseum(saleId)`. Only a work whose recorded outcome is RESCUED qualifies. | `test_SendRescuedToMuseum_AWorkRescuedIntoTheAuctionAfterItsSaleClosed`, `test_SendRescuedToMuseum_ARescuedWorkSentBackAfterItsSaleClosed`, `test_SendRescuedToMuseum_OnlyARescuedWork`, `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork` |
+| AUC-58 | Anyone can send a rescued work that the auction holds to the museum, with `sendRescuedToMuseum(saleId)`. The call checks only that the sale exists and that the work's recorded outcome is RESCUED. | `test_SendRescuedToMuseum_AWorkRescuedIntoTheAuctionAfterItsSaleClosed`, `test_SendRescuedToMuseum_ARescuedWorkSentBackAfterItsSaleClosed`, `test_SendRescuedToMuseum_OnlyARescuedWork`, `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork` |
 
 ### Notes on the rules
 
@@ -265,8 +270,9 @@ when `settleOrRefund` is called. `restart` reads the duration and the fee share 
 
 AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. A steady-state start, with or without a bid, costs at most 370,000 gas and writes at most 8 new
 slots, with one exception. A start with a bid of a VRF work also writes the seed, so it costs at
-most 395,000 gas and writes at most 9 new slots. The ceilings are constants of
-[`GasReport.t.sol`](../../test/integration/GasReport.t.sol). Two one-time cases and the `SaleStarter.start` call
+most 395,000 gas and writes at most 9 new slots. The ceilings are constants of the gas tests:
+[`CoreIntegrationBase.sol`](../../test/integration/CoreIntegrationBase.sol) holds the start
+budgets and [`GasReport.t.sol`](../../test/integration/GasReport.t.sol) the regression ceilings. Two one-time cases and the `SaleStarter.start` call
 have regression ceilings of their own:
 
 | Case | Gas ceiling | New slots |
@@ -290,8 +296,8 @@ plain transfer. Adding the auction as a minter again changes nothing.
 AUC-57. A work waiting for a pending delivery stays with SOLD recorded, whatever the network
 does to the minter list.
 
-AUC-58. Such a work was rescued to the auction, or sent back, after its sale closed, so no
-settlement is left to forward it. An unsold Independent Stream work waits in the auction with
+AUC-58. The call is for a work that was rescued to the auction, or sent back, after its sale
+closed, when no settlement is left to forward it. It does not check that the sale has closed. An unsold Independent Stream work waits in the auction with
 its sale SETTLED. Because only RESCUED qualifies, a work waiting for a sale, a restart or a
 pending delivery is never moved, and no sale or credit changes.
 
@@ -317,7 +323,8 @@ Stream emits
 `WorkMinted`, `PrimarySale` (outcome, buyer, price), `WorkRescued`, `RoyaltySet`,
 `RoyaltyRateLocked`, `CollectionCreated`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`,
 `ModuleSet`, `ModuleCancelled`, `ModuleDelaySet`, `RescueDelaySet`, `OwnershipTransferred`,
-`ContractURISet`, `ContractURIUpdated`, and the ERC-721 and ERC-4906 events
+`ContractURISet`, `ContractURIUpdated`, OpenZeppelin's `AuthorityUpdated`, and the ERC-721 and
+ERC-4906 events
 ([signatures and topics](../integrators/events-and-indexing.md)).
 
 ## Failure modes and recovery
@@ -330,6 +337,6 @@ Stream emits
 | Recipient refuses the token | `DeliveryPending`; settlement completes | The winner calls `claimDelivery` with another address. |
 | A payout wallet refuses ETH | Credited in the escrow | Anyone flushes the escrow to the wallet. |
 | An Independent Stream token refuses to settle | `settle` reverts | `settleOrRefund` from 2 days after the end. |
-| The minter holding a work was removed | The minter mints nothing new. It can still record the work's outcome or burn it (AUC-53). | The minter finishes the sale, or the network re-adds the minter, or rescues after `rescueDelay`. |
+| The minter holding a work was removed | The minter mints nothing new. It can still record the work's outcome or burn it (AUC-53). | The minter finishes the sale, or the network rescues after `rescueDelay`. Re-adding the minter stops both for `moduleDelay` ([Rescue](#rescue)). |
 | The network rescued a work whose sale was not settled | `settle` closes the sale CANCELLED (`RescuedSaleClosed`): the bid is credited back, a rescued work in the auction's custody goes to the museum, and an edition sale that followed is void | Anyone calls `settle`; the bidders claim. |
 | `tokenURI`'s renderer is missing or fails | Reverts | Install a RENDERER module, or finalize to pin one. |

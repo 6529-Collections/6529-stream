@@ -24,15 +24,20 @@ the network's fee share, item approval, consent and delisting.
 
 | | 6529 Stream / Editions | Independent Stream copy |
 | --- | --- | --- |
-| Who can mint | The contract's own minter list, set by the network | The callers the current Independent Stream module admits for this contract (`canMint`). Delisting stops minting at once. |
+| Who can mint | The contract's own minter list, set by the network | The callers the current Independent Stream module admits for this contract (`canMint`). A delisting stops minting from the block in which it executes. |
 | Removed minters (for `rescue`) | The contract's own list | A sale contract that has minted on the 1/1 contract (`hasMinted`), with the removal time the Independent Stream module answers (`minterRemovedAt`) |
 | Who administers the collection page and the RENDERER slot | The network | Any wallet of the artist's account. The token asks the accounts module that `StreamDirectory6529` names. Only the 1/1 contract has a RENDERER slot. |
 | TERMS and RECORDS modules | The contract's own slots | The network's shared Independent Stream modules, read from `StreamDirectory6529` (`INDEPENDENT_TERMS`, `INDEPENDENT_RECORDS`). The editions contract answers the TERMS slot only. |
 | Records | `StreamWorkFacts6529` | The same `StreamWorkFacts6529` |
 
-The token itself has no records, items, locators, vaults, custody or fee terms. The network adds
-or removes an Independent Stream sale contract in the module at once (`setAdapter`). Replacing
-the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (7 days at deployment).
+The token itself has no records, items, locators, vaults, custody or fee terms.
+
+A change of who can mint Independent Stream tokens waits. The network adds or removes a sale
+contract with `setAdapter`, which genesis maps to the 7-day class. It delists or relists a
+contract or an account with `setStatus` or `setAccountDelisted`, at the 24-hour class. A new
+Independent Stream module in `StreamDirectory6529` waits the directory's `moduleDelay` (7 days
+at deployment). The one stop with no wait is `removeModule` on the directory, which empties the
+slot (IND-30).
 
 ## How an Independent Stream sale flows
 
@@ -61,7 +66,7 @@ the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (
 | IND-8 | A listed contract stays listed. `setStatus` sets it ACTIVE or DELISTED and refuses NONE. | `test_NoExit_ADelistedContractStaysListed`, `test_SetStatus_SkipsUnlistedAndRefusesNone` |
 | IND-10 | A work is a `PackageItem` with its media list; `itemHash` is `StreamHashing.itemHash`. | `test_Flow_MintRecordFinalizeAndRender`, `test_Authorize_MediaHashMustCommit`, `test_Authorize_MediaCountBounds` |
 | IND-11 | A wallet of the artist's account approves an item for one mint in the Independent Stream module and sets the work's royalty rate, at most 100,000 out of 100,000. `revokeItem` withdraws the approval before the mint. | `test_ApproveItem_ByAnyWalletLoggedAndBounded`, `test_Authorize_AnItemMintsOnce`, `test_RevokeItem_BeforeMintStopsIt`, `test_Authorize_NeedsAnApproval` |
-| IND-14 | The Independent Stream module deploys the seller and royalty vaults before the mint. | `test_Authorize_DeploysTheVaultsAndAnswersExactly`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
+| IND-14 | The Independent Stream module deploys the seller vault before the mint, and the royalty vault unless the contract's fee share is zero. At a zero share the seller vault is the royalty receiver. | `test_Authorize_DeploysTheVaultsAndAnswersExactly`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
 | IND-17 | An unsold Independent Stream work stays in the sale contract's custody and can be started again there for the same item; the artist cannot take it out without a sale. | `test_Unsold_TheArtistCannotTakeTheWorkOutOfTheSaleContract`, `test_Independent_AnUnsoldWorkStaysInCustodyWithNoOutcome`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt`, `test_IndependentPair_AnUnsoldWorkStaysInCustodyAndRestarts` |
 | IND-30 | On a token, a missing or failing Independent Stream module stops minting and new edition seals. Transfers do not call it, and copies of an edition sealed before still mint. | `test_Mint_AnEmptyIndependentStreamSlotStopsMintingOnly`, `test_RevertingGate_StopsMintingOnly`, `test_GasBurningGate_RevertsTheMintAndNothingElse` |
 | IND-41 | The Independent Stream module holds the per-token directory: listing, status, fee share and the Independent Stream sale contracts. | `test_Entry_FieldsOfAListedPair`, `test_SetAdapter_AddRemoveReAdd`, `test_Gate_TokensAskTheRegistry`, `test_LowerFeeShare_LowersAndLogs` |
@@ -220,7 +225,7 @@ Independent Stream rules: the code meets them, and no rule or test states them.
 | 3 | Settlement depends on no reentrancy guard a third party can hold | The same template requirement. No numbered rule |
 | 4 | Settlement runs no code of the buyer or the recipient | `recordPrimarySale` calls no other contract. A recipient that refuses the delivery leaves a pending delivery (AUC-21). No numbered rule for the token |
 | 5 | A sold settlement depends on no identity state | `recordPrimarySale` reads only the token's own storage. No numbered rule |
-| 6 | The payees are fixed for the sale | The sale stores its seller and fee share at start (AUC-15, IND-52, IND-54) |
+| 6 | The payees are fixed for the sale | The sale stores its seller and fee share at start (AUC-15, IND-52, IND-54), and `restart` stores the share in force then (AUC-48). The network's fee recipient is not stored: the auction reads it from the economics resolver at settlement |
 | 7 | `ownerOf` and the transfer are honest | A copy runs the approved code (IND-1, IND-64). Its `ownerOf`, approvals and transfers are OpenZeppelin's ERC-721, unchanged. No numbered rule states this |
 | 8 | Only the minting sale contract settles, once | AUC-8. An unsold work stays in the sale contract (IND-17) |
 | 9 | The code is fixed | IND-1, IND-64 |
@@ -239,8 +244,10 @@ contracts pay the network nothing. The Independent Stream module cannot see thes
 | Installing a new Independent Stream module in `StreamDirectory6529` | 7 days | network setting (the directory's `moduleDelay`) |
 | Activating a proposed RENDERER module on a 1/1 contract | 7 days | network setting (the token's `moduleDelay`) |
 | `settleOrRefund`, when the token refuses to settle | from 2 days after the 1/1's end | compiled in the auction |
-| `abandon` of an edition sale | from 21 days after the edition close | compiled in the auction |
+| `abandon` of an edition sale | from 21 days after the edition close, which is the stored end of the 1/1 plus 15 minutes | compiled in the auction |
 | Contracts in one `setStatus` call | at most 256 | compiled in the module (`MAX_BATCH`) |
+| `setAdapter` | 7 days | role delay (`SUCCESSOR_SETTER`) |
+| `setStatus`, `setAccountDelisted` and the template calls | 24 hours | role delay (`PARAMETER_SETTER`) |
 
 ## Failure modes and recovery
 
@@ -248,7 +255,7 @@ contracts pay the network nothing. The Independent Stream module cannot see thes
 | --- | --- | --- |
 | The Independent Stream module is missing or fails | Independent Stream tokens mint no new work. Ownership and transfers are unaffected. | The network installs a module (after `moduleDelay`). |
 | An Independent Stream token refuses to settle | `settle` reverts | `settleOrRefund` from 2 days after the end. |
-| An account is delisted | Its contracts mint nothing new; running sales end with refunds | The network relists. |
+| An account is delisted | Its contracts mint nothing new; running sales end with refunds | The network relists, at the 24-hour class. |
 
 While the `INDEPENDENT_STREAM` slot is empty, a running 1/1 sale takes no bids and settles unsold
 with its high bid refunded, an edition sale is void with refunds, and `restart` reverts.

@@ -46,18 +46,25 @@ account is frozen, or while a replacement is pending and has not lapsed.
 
 ### Payout address
 
-`payoutAddress(artistId)` is where split vaults pay the artist's share. It reads zero while the
-account is frozen or a pending change would move it, and the money then stays in the vault. A
-contested replacement that has lapsed no longer counts as pending.
+`payoutAddress(artistId)` is where the split ledger pays the artist's share. It reads zero while
+the account is frozen or a pending change would move it, and the share then stays in the vault.
+A contested replacement that has lapsed no longer counts as pending.
 
-A contract of the network cannot call `release`. A share whose payout address named one would
-stay in the vault until another caller triggered the release, which would pay the contract. The
-module checks a payout address when it is set and again when the change takes effect. It
+Only the payout address itself can release an artist's share: `release` and `releaseTo` revert
+with `NotPayoutAddress` for any other caller. A contract of the network cannot make that call,
+so a share whose payout address named one would never be released. A share that stays in a
+vault is not held for the artist without limit. Anyone can mark it (`mark`), and once the
+unclaimed period has passed since the mark, anyone can send it to the network (`forfeit`).
+Neither call asks for the payout address, so a freeze, a pending change or a missing accounts
+module does not stop that clock.
+
+The module checks a payout address when it is set and again when the change takes effect. It
 refuses:
 
 - the module's wiring, including its AccessManager and its consolidation source;
 - the contracts listed at its deployment;
-- the split ledger's vaults;
+- the split ledger's deployed vaults (a vault address that is predicted and not yet deployed
+  passes);
 - every contract that declares a network contract's interface through ERC-165;
 - every contract the AccessManager governs.
 
@@ -109,8 +116,8 @@ it. An artist who appoints a sub-delegate gives it the means to add a wallet to 
 | Action | Who | Wait (compiled in this module) | Who stops it |
 | --- | --- | --- | --- |
 | Own change of root or payout | any wallet signs; anyone relays | 2 days | any wallet, or the network, at once |
-| Replacement of the root | the network, with the new root's acceptance | 14 days' notice | the network at once; any wallet can contest during the notice |
-| Contest of a replacement | any wallet, during the notice | the replacement runs only if the network upholds it within 90 days of the contest; otherwise it lapses | the network withdraws the replacement at once |
+| Replacement of the root | the network at the 24-hour class, with the new root's acceptance | 14 days' notice | the network at once; any wallet can contest during the notice |
+| Contest of a replacement | any wallet, during the notice | the replacement runs only if the network upholds it within 90 days of the contest, at the 24-hour class; otherwise it lapses | the network withdraws the replacement at once |
 | Freeze | the network, at once | lasts 14 days per placement | the network ends it early |
 
 A freeze stops every wallet and zeroes the payout, and `executeChange` reverts while it runs. **A
@@ -119,6 +126,11 @@ a contest**: no wallet acts while frozen, so a freeze placed with a replacement 
 contest window. The network can end a freeze and place another, or place a new one when the
 first ends. The network can uphold a contested replacement during a freeze, and the freeze then
 continues for the new root.
+
+The network resolves a contest with `resolveContested(artistId, uphold, outcomeRef)`. The call
+reverts unless `outcomeRef` is the account's latest recorded dispute outcome
+(`OutcomeNotRecorded`) and differs from the outcome recorded when the contest was made
+(`OutcomePredatesContest`). An uphold also reverts before the notice ends (`ChangeNotDue`).
 
 The four waits are constants compiled into the accounts module (`OWN_CHANGE_DELAY`,
 `REPLACEMENT_NOTICE`, `CONTEST_LAPSE`, `FREEZE_PERIOD`). The network can replace that module, so
@@ -134,9 +146,9 @@ a later accounts module can carry other values.
 | ID-4 | The root never depends on the consolidation source; a failing source is "no" for every other wallet. | `test_Accounts_RootNeverDependsOnTheSource` |
 | ID-5 | An own change waits 2 days, is cancelled by any wallet or the network at once, and moves the root only to a wallet of the account. | `test_OwnChange_*`, `test_CancelOwnChange_ByTheNetwork` |
 | ID-6 | A replacement is staged only by the network with the new root's acceptance, waits 14 days, and the network can withdraw it at once. | `test_Replacement_*`, `test_CancelReplacement_ByTheNetwork` |
-| ID-7 | A wallet contests a replacement only during its notice; a contested replacement runs only if upheld within 90 days, otherwise it lapses. | `test_Contest_*` |
+| ID-7 | A wallet contests a replacement only during its notice. A contested replacement runs only if the network upholds it within 90 days, citing an outcome recorded after the contest and not before the notice ends; otherwise it lapses. | `test_Contest_*` |
 | ID-8 | A freeze lasts 14 days per placement, stops every wallet, zeroes the payout and holds pending changes. It blocks a contest, and the network can end it and place it again. An upheld contested replacement still executes during a freeze. | `test_Freeze_*`, `test_Freeze_AnUpheldContestedReplacementStillExecutes` |
-| ID-9 | Reads of the consolidation source, of the replaced module and of a payout candidate forward all gas; a shortfall reverts, never "no". `isArtist` is the exception: a token call that fails for lack of gas answers false. | `test_GasRule_*` |
+| ID-9 | Every read of another contract forwards all gas, and a shortfall reverts, never "no". `isArtist` is the exception: a token call that fails for lack of gas answers false. | `test_GasRule_*` |
 | ID-10 | A payout that cannot pull is refused when a change is staged, when it executes and at registration. `payoutAddress` is zero while frozen or while a pending change would move it. | `test_PayoutValidation_*`, `test_Payout_RefusesEveryContractOfTheDeployment`, `test_Payout_AcceptsAccountsThatCanPull`, `test_Payout_AGovernedContractDeployedWhileTheChangeWaitsIsCaughtAtExecution`, `test_GasRule_TheGovernedProbeNeverAnswersForGas` |
 | ID-11 | `isArtist` is true only for a wallet of the work's lead artist. | `test_IsArtist_AStreamWorkAnswersForEveryWalletOfTheLead`, `test_IsArtist_AnEditionAnswersThroughItsMaster`, `test_IsArtist_AFrozenAccountIsNo`, `test_IsArtist_AnythingElseIsNo` |
 | ID-15 | The network replaces the consolidation source with `setConsolidationSource(expected, next, nextCodeHash)`. The call reverts unless `expected` is the current source, and `next` must be a consolidation source whose code hash is `nextCodeHash`. | `test_SetConsolidationSource_SwapsTheSourceWithItsPin` |
@@ -146,9 +158,12 @@ a later accounts module can carry other values.
 | ID-43 | A module never registers an address the module it replaces knows as a root, a former root or a reserved root. An account's new root must be free in both modules. | `test_Successor_NeverRegistersAnAddressThePredecessorKnows`, `test_Successor_ANewRootMustBeFreeInThePredecessorToo`, `test_Successor_AnAddressNobodyKnowsIsItsOwnAccountAndRegistersHere`, `test_AccountsSuccessor_TheFirstAddressOfAMovedAccountCannotRegisterOrBePaid`, `test_Successor_TheFirstModuleReplacesNone` |
 | ID-44 | The first change a module makes to an inherited account copies its record, freeze and pending change (`AccountInherited`), and `copyAccounts` does so for a list, for anyone. From then on the module answers for the account from its own record. | `test_Successor_AFreezeHereCopiesTheAccountAndThisModuleAnswersAlone`, `test_Successor_AnOwnChangeHereIsSignedInThisModulesDomain`, `test_Successor_APendingOwnChangeIsCopiedAndCancelledHere`, `test_Successor_APendingReplacementIsCopiedAndExecutedHere`, `test_Successor_APendingReplacementIsCopiedAndWithdrawnHere`, `test_Successor_AContestedReplacementNeedsAnOutcomeRecordedAfterTheCopy`, `test_Successor_ARefusedCallCopiesNothing`, `test_Successor_AWalletRevokesItsNonceHere`, `test_Successor_ACopyNeverRemapsAnAddressRecordedHere`, `test_Successor_ACopyLeavesBehindAChangeWhoseRootIsReservedHere`, `test_Successor_CopyAccountsCopiesAListForAnyone`, `test_Successor_APayoutContractCannotStopACopyOrAFreeze`, `test_Successor_CopiesEachAccountOnItsOwn`, `test_Successor_ACopyTakesTheWholeIdentityAndMapsRootAndIdAddress`, `test_Successor_ACopiedOwnChangeLeavesTheAccountActing`, `test_Successor_AnIdWiderThanAnAddressIsNeverCopied` |
 | ID-45 | A replaced module that does not answer (a revert, no data, the wrong size) leaves the accounts only it holds with nobody acting and their payout zero, and nothing is registered or copied. | `test_Successor_APredecessorThatStopsAnsweringStopsOnlyItsOwnAccounts`, `test_Successor_AClaimByThePredecessorGivesNoPowerOverAnAccountRecordedHere`, `test_Successor_ThePredecessorMustBeAnAccountsModule`, `test_GasRule_AReadOfThePredecessorNeverAnswersForGas`, `test_GasRule_AnAccountRecordedHereNeverReadsThePredecessor` |
-| ID-46 | Only the module the directory's ACCOUNTS slot names creates or changes an account. Every other accounts module refuses such a call with `NotModule` and copies nothing. | `test_Successor_WritesNothingBeforeItIsInForce`, `test_Successor_AFreezeAndAReplacementDuringTheWaitReachIt`, `test_Successor_AReplacedModuleWritesNothing`, `test_AccountsSuccessor_AFreezePlacedDuringTheWaitIsServedAndLiftedInTheNewModule`, `test_AccountsSuccessor_AChangeInTheOldModuleDuringTheWaitIsCarried` |
+| ID-46 | Only the module the directory's ACCOUNTS slot names creates or changes an account. Every other accounts module refuses such a call and copies nothing. | `test_Successor_WritesNothingBeforeItIsInForce`, `test_Successor_AFreezeAndAReplacementDuringTheWaitReachIt`, `test_Successor_AReplacedModuleWritesNothing`, `test_AccountsSuccessor_AFreezePlacedDuringTheWaitIsServedAndLiftedInTheNewModule`, `test_AccountsSuccessor_AChangeInTheOldModuleDuringTheWaitIsCarried` |
 
 ### Notes on the rules
+
+ID-9. The reads are of the consolidation source, of the replaced module, a payout candidate's
+ERC-165 probes and an ERC-1271 signature check.
 
 ID-10. The module refuses its wiring and the split ledger's vaults by address. Any other
 contract of the deployment that neither declares a network interface nor is governed by the
@@ -180,7 +195,10 @@ that runs short of gas reverts. An address the replaced module claims for an acc
 module recorded gains nothing. The replaced module must declare the accounts interface.
 
 ID-46. A module announced and not yet activated, and a module that has been replaced, refuse
-the call from every caller, the network and the account's wallets included. A module that waits for activation
+the call from every caller, the network and the account's wallets included. An authorized caller
+gets `NotModule`. A caller the manager does not admit to a governed function gets
+`AccessManagedUnauthorized` first, and `register` from any caller but the package registry
+reverts with `UnboundCaller` first. A module that waits for activation
 reads the module in force at each use, so a freeze or a change made there during the wait holds
 in the new module.
 
@@ -197,7 +215,7 @@ module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rule
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| A root key is stolen | The thief can stage an own change of root or payout, which waits 2 days | Any wallet cancels the thief's change until the account is frozen. The network freezes the account at once, which holds the change. The network also cancels the change and replaces the root. |
-| The consolidation source fails | Only roots act | The network replaces the source. |
-| The accounts module is missing or fails | `StreamDirectory6529.payoutAddress` reverts, and the money stays in the vaults | The network installs a module in `StreamDirectory6529` (after `moduleDelay`). |
-| A replaced accounts module stops answering its successor | The accounts only it holds have nobody acting and their payout held. No new artist registers. Accounts the new module recorded keep acting, being paid and being frozen, but none can name a new root. | The network installs another module (after `moduleDelay`). |
+| A root key is stolen | The thief can stage an own change of root or payout, which waits 2 days | Any wallet cancels the thief's change until the account is frozen. The network freezes the account at once, which holds the change, and cancels the change at once. A new root takes a replacement: 24 hours to stage, then 14 days' notice. |
+| The consolidation source fails | Only roots act | The network replaces the source with `setConsolidationSource`, at the 7-day class. |
+| The accounts module is missing or fails | `StreamDirectory6529.payoutAddress` reverts, so no artist's share is released. A share that was marked can still be forfeited to the network after the unclaimed period | The network installs a module in `StreamDirectory6529` (after `moduleDelay`). |
+| A replaced accounts module stops answering its successor | The accounts only it holds have nobody acting and their payout held. A marked share can still be forfeited. No new artist registers. Accounts the new module recorded keep acting, being paid and being frozen, but none can name a new root. | The network installs another module (after `moduleDelay`). |

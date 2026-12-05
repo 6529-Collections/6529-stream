@@ -40,7 +40,7 @@ that purpose.
 | `moduleDelay` | `Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, each Independent Stream token | 7 days | An announced module or added minter keeps the time it was given |
 | `rescueDelay` | `Stream6529`, each Independent Stream token | 14 days | Read when a rescue is attempted |
 | `rebindDelay` | `StreamEditions6529`, each Independent Stream Editions token | 14 days | Read when a rebind is attempted |
-| `unclaimedPeriod` | `StreamDirectory6529` (read by `SplitLedger` and `RevenueEscrow`) | 180 days | `SplitLedger` reads it when a forfeit is attempted. `RevenueEscrow` reads it at each deposit, recovery and expiry, and an amount it already aged stays aged |
+| `unclaimedPeriod` | `StreamDirectory6529` (read by `SplitLedger`, `RevenueEscrow` and the auctions) | 180 days | `SplitLedger` reads it when a forfeit is attempted, and the English auction and the edition auctions when a credit expiry is attempted. `RevenueEscrow` reads it at each deposit, recovery and expiry, and an amount it already aged stays aged |
 
 Adding a module or a minter waits `moduleDelay`, and removing one is immediate. Anyone can
 install an announced module once its time has come.
@@ -57,9 +57,9 @@ install an announced module once its time has come.
 | `STORAGE_OPERATOR` | 5 | Operational key | none | Preferred-location setters |
 | `MINTER`, `KEEPER` | 6, 7 | Nobody | none | Unused: each token's minter list gates minting, and every upkeep call is permissionless |
 | `PLATFORM` | 8 | Operational key | none | Collections, locators, platform statements |
-| `PARAMETER_SETTER` | 9 | The network | 24 hours | Sale parameters and defaults for new works |
-| `FUNDS_SETTER` | 10 | The network | 3 days | Money and recipients |
-| `SUCCESSOR_SETTER` | 11 | The network | 7 days | Swaps of pinned dependencies on managed contracts |
+| `PARAMETER_SETTER` | 9 | The network | 24 hours | Sale parameters, defaults for new works, staging and resolving a root replacement, delisting and template status, content release, lowering a fee share, `WorkRules.renounce`, retiring a store, registering a dependency and `setContractURI` |
+| `FUNDS_SETTER` | 10 | The network | 3 days | Fee terms, the museum, vault destinations, the escrow's `recover` and `sweepExcess`, relicense and royalty-rate changes of a work, `setOwner` |
+| `SUCCESSOR_SETTER` | 11 | The network | 7 days | Swaps of pinned dependencies on managed contracts, `setAdapter`, `repinRenderer`, `enableSigner`, `addStore`, `setDelivery`, `appendGovernanceManifest` and `lowerCallbackGasLimit` |
 | `CURATOR` | 12 | Operational key | none | Curator statements |
 
 `GovernanceConfig.validate` rejects a configuration that maps a selector to `PUBLIC`. The
@@ -94,8 +94,10 @@ file, the manifest and the wiring calls, and compares them with the configurator
 
 The network schedules a delayed call, which waits its class delay and then runs by `execute`
 or a direct call. The brake can mark the operation once (`brakeOnce`), and it then runs no
-earlier than 7 days after its ready time. Cancelling and scheduling it again keeps the mark. An
-operation not run within 14 days of its ready time expires.
+earlier than 7 days after the ready time it had when it was marked. The mark is that fixed time,
+and only running the operation clears it. Cancelling and scheduling the operation again keeps
+the old time and gains no new 7 days: `brakeOnce` reverts with `AlreadyBraked`, also when the
+old time has already passed. An operation not run within 14 days of its ready time expires.
 
 ## Cancellation rules
 
@@ -155,11 +157,11 @@ Rule IDs use the prefix `GV`.
 | ID | Rule | Enforced in | Tested by |
 | --- | --- | --- | --- |
 | GV-1 | Only `network()` holds the network roles; nobody can be granted one; the installer holds them only until it renounces. | `StreamAccessManager.hasRole`, `_grantRole` | `test_NobodyCanBeGrantedANetworkRole`, `testFuzz_OnlyTheNetworkHoldsTheNetworkRoles`, `test_NoNetworkBeforeAcceptance`, `test_ConfiguratorDeploysAndOwnsAStreamAccessManager` |
-| GV-2 | The network acts through each class at the class's configured delay (genesis: none, 24 hours, 3 days, 7 days); nothing runs before the delay in force. The classes are the network's to remap with one 7-day action. | `Roles.executionDelay`, OpenZeppelin `schedule` | `test_EachClassRunsAtItsDelayAndNotBefore`, `test_ManagerAdministrationIsTheSevenDayClass`, `test_TheNetworkActsAtOnceThroughTheNetworkRole`, `test_UnmappedSelectorFallsBackToTheSevenDayClass` |
+| GV-2 | The network acts through each class at the class's delay, a compiled constant (none, 24 hours, 3 days, 7 days), and nothing runs before it. The network can remap a selector to another class with one 7-day action. | `Roles.executionDelay`, OpenZeppelin `schedule` | `test_EachClassRunsAtItsDelayAndNotBefore`, `test_ManagerAdministrationIsTheSevenDayClass`, `test_TheNetworkActsAtOnceThroughTheNetworkRole`, `test_UnmappedSelectorFallsBackToTheSevenDayClass` |
 | GV-3 | Operational keys act with no delay; the network grants and revokes them at once; a key can renounce its role. | `GovernanceConfig.install` | `test_OperationalKeysAreGrantedAndRevokedAtOnce`, `test_EveryRoleIsLabelledAndOperationalKeysAnswerToTheNetworkAtOnce` |
 | GV-4 | `transferNetwork(next)` only proposes, and `next` takes over by `acceptNetwork`. The former network then holds no network role. The handover leaves every operational role and the brake as they are until the new network revokes or replaces them. | `StreamAccessManager.transferNetwork`, `acceptNetwork` | `test_TransferNetworkTakesEffectOnlyOnAccept`, `test_TransferCanBeWithdrawnOrReplaced`, `test_OnlyTheNetworkCanStartATransfer`, `test_Handover_AnOperationalRoleOfTheFormerNetworkLastsUntilTheNewNetworkRevokesIt`, `test_Handover_KeysTheFormerNetworkGrantedToOthersStayUntilRevoked`, `test_Handover_TheBrakeStaysUntilTheNewNetworkReplacesIt`, `test_Handover_TheLogsNameEveryKeyTheNewNetworkMustReview` |
 | GV-5 | `setBrake` is the network at the 7-day class; zero means no brake. | `StreamAccessManager.setBrake` | `test_OnlyTheBrakeCanBrake`, `test_TheBrakeCanDelayItsOwnRemovalOnce`, `test_NoBrakeIsAllowed` |
-| GV-6 | Only the brake brakes, once per scheduled operation until it runs; the operation then cannot run before its ready time plus 7 days. | `StreamAccessManager.brakeOnce` | `test_TheBrakeDelaysAnOperationOnce`, `test_TheBrakeAlsoHoldsADirectDelayedCall`, `test_CancelAndRescheduleDoesNotEscapeTheBrake`, `test_AnActionWithNoDelayCannotBeBraked` |
+| GV-6 | Only the brake brakes, once per operation until it runs. The operation then cannot run before the ready time it had when braked plus 7 days, and a cancel and reschedule keeps that fixed time. | `StreamAccessManager.brakeOnce` | `test_TheBrakeDelaysAnOperationOnce`, `test_TheBrakeAlsoHoldsADirectDelayedCall`, `test_CancelAndRescheduleDoesNotEscapeTheBrake`, `test_AnActionWithNoDelayCannotBeBraked` |
 | GV-7 | A scheduled operation expires 14 days after its ready time. | `StreamAccessManager.expiration` | `test_ABrakedOperationDoesNotExpireBeforeItCanRun` |
 | GV-8 | Only the scheduler or the network can cancel an operation. | OpenZeppelin `_canCancel` | `test_CancellationIsTheSchedulerOrTheNetwork` |
 | GV-9 | The manager's own selectors cannot be remapped and the manager cannot be closed. | `StreamAccessManager._setTargetFunctionRole`, `_setTargetClosed` | `test_TheManagerCannotBeRemappedOrClosed` |
@@ -172,7 +174,7 @@ Rule IDs use the prefix `GV`.
 | GV-16 | Governed functions are non-payable. | Each target | `test_GovernedFunctionsRejectValueThroughExecute`, `test_EveryGovernedSelectorIsNonPayable` |
 | GV-17 | Module setters for funds, recipients, verifiers and sale parameters are compare-and-set. | Each setter | `test_StaleCompareAndSetOperationReverts` |
 | GV-18 | Every governed setter emits an event. The event carries the old and the new value, or the key and its new state; `setContractURI` emits the new URI alone. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
-| GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
+| GV-19 | A raise through `BoundedParameter` at most doubles the value and never passes the ceiling. The VRF callback gas limit, which uses it, can also be lowered (`lowerCallbackGasLimit`). | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
 | GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, and the tests listed in the note on GV-20 |
 | GV-21 | `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
 | GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. Zero allows it at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |

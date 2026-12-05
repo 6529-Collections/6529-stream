@@ -28,7 +28,7 @@ work in `StreamWorkFacts6529`.
   contract; the work ID is the edition ID).
 - The network announces a new RENDERER module, and anyone installs it once `moduleDelay`
   (7 days at launch) has passed. The network removes a module at once. The network can repin a
-  finalized work through the RECORDS module until the artist locks the pin.
+  finalized work through the RECORDS module, at the 7-day class, until the artist locks the pin.
 
 ## Inside the renderer
 
@@ -126,7 +126,7 @@ An `Identity` script is wrapped only if it meets four conditions:
 - it is at most 8,192 bytes (`SCRIPT_LIMIT`), a limit that `fullTokenURI` raises to its own size
   limit;
 - it is valid UTF-8;
-- it holds at most 1,024 `<` characters (`MAX_SCRIPT_LT`);
+- it holds at most 1,024 `<` characters (`MAX_SCRIPT_LT`), a limit that `fullTokenURI` keeps;
 - the record declares no `dependencies`.
 
 A preview is inlined by the same encoding rules when it is complete in the store and no chunk of
@@ -207,15 +207,15 @@ and assert no ceiling. `forge test --match-contract RendererGas -vv` prints the 
 | RND-2 | A pinned renderer whose code changed is refused; `tokenURI` and `uri` revert instead of falling back. | `test_RendererOf_RefusesAPinnedRendererWhoseCodeChanged`, `test_RendererOf_RefusesMovedCodeEitherWay`, `test_Uri_AndTokenURIRevertWhenThePinnedRendererCodeChanged` |
 | RND-3 | Finalize pins the token's current RENDERER module with its code hash; an address is pinned with one code hash. | `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheArtistAtAnyTimePinsTheRenderer`, `test_Finalize_RefusesADelegatedRendererModule` |
 | RND-4 | A new RENDERER module is installed only after `moduleDelay`, announced by `ModuleProposed`. | `testFuzz_Activate_NeverBeforeTheWait` |
-| RND-5 | The network repins a finalized work through the RECORDS module until the pin is locked. | `test_RepinRenderer_TheNetworkAloneAfterFinalize`, `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Record_PinnedRendererRepinBeforeLockThenFixed` |
+| RND-5 | The network repins a finalized work through the RECORDS module, at the 7-day class, until the pin is locked. | `test_RepinRenderer_TheNetworkAloneAfterFinalize`, `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Record_PinnedRendererRepinBeforeLockThenFixed` |
 | RND-6 | Every read forwards all the gas it can, with its own return cap. A failed read reverts with `RendererReadFailed`, except the ERC-165 read of the token, the locator reads (RND-20), the collection name and the record file's store entry (RND-9). | `test_Token_ReturnDataBombsAndGasBurnersFailClosed`, `test_FailsClosed_EveryReadOfTheStreamAndRecords` |
 | RND-7 | A read that runs short of gas reverts with `BoundedCallShortfall`; an answer is always the full answer. | `test_NotEnoughGasRevertsInsteadOfMisreporting` |
 | RND-8 | A store chunk must have the layout length, or the call reverts. | `test_Store_ChunksOfTheWrongLengthRevert` |
 | RND-9 | A record that is not open, not complete or not acceptable gives core-only metadata with `record_status`, never a revert. | `test_CoreOnly_UntilTheRecordIsOpen`, `test_CoreOnly_WhenTheRecordFileIsNotCompleteYet` |
 | RND-10 | A record is acceptable only if `Identity`, at most 12,288 bytes, valid UTF-8, within the escape cap, and a strict JSON object. | `test_Record_MustBeAnIdentityFileWithinTheSizeLimit`, `testFuzz_AgreesWithSerdeJson` |
-| RND-11 | `name` is a non-empty string. `artists` holds at most 16 entries. `year` is an integer of at most six digits. | `test_Record_WrongTypesAndMissingNameAreRejected` |
-| RND-12 | `attributes` is at most 32 objects with only the four allowed keys. | `test_Record_AtMostTheCapOfAttributes` |
-| RND-13 | A record's `trait_type` is printable ASCII with no backslash, and is not a name the renderer writes, in any case or spacing. | `test_TraitNames_ARecordCannotUseARendererTraitName` |
+| RND-11 | `name` is a non-empty string. `description`, `medium` and `dimensions`, when present, are strings. `artists` holds at most 16 non-empty strings. `year` is an integer of at most six digits. | `test_Record_WrongTypesAndMissingNameAreRejected` |
+| RND-12 | `attributes` is at most 32 objects with only the four allowed keys. Each has a `trait_type` and a `value` that is a string or a number. | `test_Record_AtMostTheCapOfAttributes` |
+| RND-13 | A record's `trait_type` is printable ASCII with no backslash and no two spaces in a row, and is not a name the renderer writes, in any case or spacing. | `test_TraitNames_ARecordCannotUseARendererTraitName` |
 | RND-14 | The renderer's traits come first; the record's attributes follow. | `test_Record_AttributesAreCopiedAfterTheRenderersOwnTraits` |
 | RND-15 | Record text is copied as validated JSON; every other string is checked as UTF-8 and escaped. | `test_InvalidUtf8_InLicenseCollectionAndLocator` |
 | RND-16 | The media list must start with a primary file, or the call reverts. | `test_FailsClosed_ThePrimaryMediaFileIsRequired` |
@@ -250,8 +250,10 @@ A retired ID is not reused.
 
 The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 event:
 
-- a new RENDERER module, which changes every unfinalized work and emits only `ModuleSet` on
-  the token;
+- a new RENDERER module, or the removal of one, which changes every unfinalized work and emits
+  only `ModuleSet` on the token;
+- a new RECORDS module, or the removal of one, which changes the delivery contract the renderer
+  asks and emits only `ModuleSet` on the token;
 - a record or preview file completing in the store;
 - a base64 attestation;
 - a chunk written whole or linked again, when that brings a record or an inlined file within
@@ -264,7 +266,7 @@ The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 even
 | Failure | Effect | Recovery |
 | --- | --- | --- |
 | No RENDERER module, or it fails | `tokenURI` of every unfinalized work reverts | The network announces one, and anyone installs it once `moduleDelay` has passed. Finalize then pins the installed module, and reverts with `NoRenderer` while the slot is empty. |
-| A pinned renderer's code changed | `tokenURI` of that work reverts with `RendererCodeChanged` | The network repins, unless the pin is locked. |
+| A pinned renderer's code changed | `tokenURI` of that work reverts with `RendererCodeChanged` | The network repins, at the 7-day class, unless the pin is locked. |
 | The record is not open, incomplete or not acceptable | Core-only metadata | Anyone opens it or uploads chunks; the artist sets a new record before finalize. |
 | The primary is not inlineable | Served by locator, with a preview if the work lists a `PREVIEW` image | Upload, attest, or add a locator. |
 
@@ -278,6 +280,7 @@ The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 even
 | `fullTokenURI` | 1,048,576 cost-weighted bytes |
 | Preview | 16,384 cost-weighted bytes |
 | Record | 12,288 bytes, 32 attributes, 16 artists, 512 `%` and `#` characters (`MAX_ESCAPES`) |
-| Script wrapped by `tokenURI` | 8,192 stored bytes, 1,024 `<` |
+| Script wrapped by `tokenURI` | 8,192 stored bytes |
+| `<` characters in a wrapped script | 1,024, in `tokenURI` and in `fullTokenURI` |
 | Stored parts per chunk of an inlined file or a record | 3 |
 | Collection name | 128 bytes |
