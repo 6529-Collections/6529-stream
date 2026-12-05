@@ -402,7 +402,7 @@ contract Eip712CurationVerifierTest is CurationBase {
         assertFalse(verifier.isSignerActive(future));
     }
 
-    function test_disableSigner_onlyGuardian() public {
+    function test_disableSigner_onlyNetwork() public {
         address[3] memory callers = [admin, successor, signer1];
         for (uint256 i; i < callers.length; ++i) {
             vm.prank(callers[i]);
@@ -436,7 +436,7 @@ contract Eip712CurationVerifierTest is CurationBase {
 
     /// @dev With the 30-day class configured, re-enabling must be scheduled and wait 30 days,
     ///      and the guardian can cancel it meanwhile.
-    function test_enableSigner_thirtyDayClass() public {
+    function test_enableSigner_sevenDayClass() public {
         vm.prank(admin);
         manager.grantRole(Roles.SUCCESSOR_SETTER, successor, 30 days);
         vm.prank(admin);
