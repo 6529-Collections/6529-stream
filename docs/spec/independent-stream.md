@@ -37,7 +37,9 @@ contract with `setAdapter`, which genesis maps to the 7-day class. It delists or
 contract or an account with `setStatus` or `setAccountDelisted`, at the 24-hour class. A new
 Independent Stream module in `StreamDirectory6529` waits the directory's `moduleDelay` (7 days
 at deployment). Of these calls, only `removeModule` on the directory has no wait. It empties
-the slot (IND-30).
+the slot (IND-30). The 7 days are a setting of the network, which changes `moduleDelay` with
+`setModuleDelay`, with no wait and zero allowed. A change applies to modules announced after
+it, and a module already announced keeps the time it was given.
 
 ## How an Independent Stream sale flows
 
@@ -78,7 +80,7 @@ the slot (IND-30).
 | IND-49 | The network lists Independent Stream sale contracts; removal stops new works; the module answers when each was added and removed (`saleContractOf`, `minterRemovedAt`). | `test_SetAdapter_AddRemoveReAdd`, `test_SetAdapter_Refusals`, `test_Authorize_CallerMustBeAnActiveSaleContract` |
 | IND-50 | A delisting or revocation never touches tokens, ownership, records, vaults or credits. | `test_Delisting_TouchesNoTokenRecordVaultOrCredit`, `test_Flow_DelistingStopsMintingAndTouchesNothingHeld` |
 | IND-51 | Independent Stream never changes 6529 Stream or a curated artist's identity. | `test_SetAccountDelisted_LeavesIdentityPayoutAndStreamAlone` |
-| IND-52 | On every Independent Stream sale that sells, the network receives exactly the fee share stored in the sale. On every other outcome it receives nothing. | `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`, `test_Settle_TheNetworkReceivesNothingWhenTheSaleDoesNotSell`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
+| IND-52 | On every Independent Stream sale that sells, the network receives the fee share stored in the sale. In the English auction the seller's part rounds down and the leftover wei goes to the network. On every other outcome it receives nothing. | `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`, `test_Settle_TheNetworkReceivesNothingWhenTheSaleDoesNotSell`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
 | IND-53 | The Independent Stream edition auction sells an editions contract that the Independent Stream module serves and that its master's entry names (IND-78); its master is the contract's partner. | `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted`, `test_Open_CreatesTheEditionWithTheIndependentStreamModulesShare`, `test_Open_RefusedUnlessTheModuleLetsThisAuctionMint` |
 | IND-54 | The fee of an Independent Stream edition sale is the Independent Stream module's share, stored when the sale opens. The auction does not ask the token for it. | `test_Open_TheStoredShareIsNotMovedByLaterAnswers`, `test_Open_CreatesTheEditionWithTheIndependentStreamModulesShare` |
 | IND-55 | A sale that has paid nothing, of a contract the module stops serving, is void with full refunds; bidding closes at the delisting. | `test_Delisted_BidsRefusedAndTheSaleVoidsWithAZeroSeal`, `test_Delisted_ARaiseIsRefused`, `test_Delisted_DuringTheScanVoids`, `test_DelistedMaster_VoidsTheEditionSale` |
@@ -216,7 +218,7 @@ A retired ID is not reused. IND-37 to IND-40 were never assigned.
 [ADR 0008, Independent Stream](../adr/0008-independent-stream.md) gives a template nine
 guarantees to meet, so that the English auction's refused-settlement exit stays fair. A copy is
 the Stream token code (`StreamBase`). Guarantees 3, 4, 5 and 7 have no numbered rule among the
-Independent Stream rules: the code meets them, and no rule or test states them.
+Independent Stream rules. They rest on the code, and no rule or test states them.
 
 | # | Guarantee | Where it stands now |
 | --- | --- | --- |
@@ -258,4 +260,5 @@ contracts pay the network nothing. The Independent Stream module cannot see thes
 | An account is delisted | Its contracts mint nothing new; running sales end with refunds | The network relists, at the 24-hour class. |
 
 While the `INDEPENDENT_STREAM` slot is empty, a running 1/1 sale takes no bids and settles unsold
-with its high bid refunded, an edition sale is void with refunds, and `restart` reverts.
+with its high bid refunded, and `restart` reverts. An edition sale that has paid nothing is void
+with full refunds, and a clearing that has paid stands.

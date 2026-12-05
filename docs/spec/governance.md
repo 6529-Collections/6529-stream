@@ -72,8 +72,8 @@ each selector.
 Three checks ask the manager when the call is made, and a revoked key fails each of them in the
 block of its revocation:
 
-- `StatementLog.appendSigned` accepts a `CURATOR` or `PLATFORM` signer only when the role answers
-  with no delay.
+- `StatementLog.appendSigned` accepts a `CURATOR` or `PLATFORM` signer only when the manager lets
+  that signer call `appendCurator` or `appendPlatform` with no delay.
 - The curation verifier accepts a signer only if it holds `CURATION_SIGNER` with no delay and is
   not disabled.
 - A locator added by someone other than the work's artist, or by anyone once the work is
@@ -175,7 +175,7 @@ Rule IDs use the prefix `GV`.
 | GV-17 | Module setters for funds, recipients, verifiers and sale parameters are compare-and-set. | Each setter | `test_StaleCompareAndSetOperationReverts` |
 | GV-18 | Every governed setter emits an event. The event carries the old and the new value, or the key and its new state; `setContractURI` emits the new URI alone. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
 | GV-19 | A raise through `BoundedParameter` at most doubles the value and never passes the ceiling. The VRF callback gas limit, which uses it, can also be lowered (`lowerCallbackGasLimit`). | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
-| GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, and the tests listed in the note on GV-20 |
+| GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to the code hash the setter takes, where it takes one. | `Dependency`, each setter | `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, and the tests listed in the note on GV-20 |
 | GV-21 | `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
 | GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. Zero allows it at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
 | GV-24 | A rescue or a rebind is refused until the setting in force at the attempt has passed since the minter's removal. Zero allows it at once. Only the network changes the settings. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
@@ -284,7 +284,7 @@ The manager adds `NetworkTransferStarted`, `NetworkTransferred`, `BrakeSet` and
 | Failure | Recovery |
 | --- | --- |
 | The network's key is compromised | The network schedules `transferNetwork` to a new address, at the 7-day class. The new network then reviews every operational holder and the brake ([checklist](../operations/network-handover.md#if-the-outgoing-key-is-not-trusted)) |
-| The network address is lost | None on chain. Today the network is a Safe, whose signers can rotate |
+| The network address is lost | None on chain. Today the network is a Safe, whose owners can replace an owner key with a threshold of their signatures |
 | The brake is compromised | The network replaces or removes it with `setBrake`, at the 7-day class. The brake can delay that operation once, by 7 days. Until it is replaced, it can delay each scheduled network action once, by 7 days |
 | An operational key is compromised | The network revokes it at once |
 | An operation expires or is stale | Schedule it again with the current value |
