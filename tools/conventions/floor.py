@@ -32,7 +32,9 @@ Inputs (plain dicts; hex values `0x`-prefixed):
   fact is met only when, for every file, a `stored` receipt checked by its bytes or the file's
   bytes in `contents` ties it to the committed chunks. `dimensions`
   (`{fileId: {width, height}}` measured by decoding the file),
-  `defaultRenderer`, `codeHash` (`{address: extcodehash}`) and `dependencies`
+  `rendererModule` (the token contract's `moduleOf(Slots.RENDERER)`, which draws a work until it
+  is finalized; no contract has a `defaultRenderer()`), `codeHash` (`{address: extcodehash}`) and
+  `dependencies`
   (`{"name@version": {fileId, deprecated}}`: `DependencyRegistry.resolve(label(name),
   label(version))`, see `dependency_label`; missing = unresolved).
 
@@ -318,11 +320,13 @@ def _check_generative(doc, package, observed) -> list[str]:
     reasons: list[str] = []
     fact = doc["conservation"]["generative"]
     renderer = fact["renderer"]
-    default = _norm(observed.get("defaultRenderer"))
-    if default is None:
-        reasons.append("Stream.defaultRenderer() was not observed")
-    elif renderer["address"] != default:
-        reasons.append("renderer.address is not Stream.defaultRenderer()")
+    module = _norm(observed.get("rendererModule"))
+    if module is None:
+        reasons.append("observed.rendererModule is missing: the token's moduleOf(Slots.RENDERER)")
+    elif module == ZERO_ADDRESS:
+        reasons.append("the token's moduleOf(Slots.RENDERER) is zero: no RENDERER module is installed")
+    elif renderer["address"] != module:
+        reasons.append(f"renderer.address is not the token's moduleOf(Slots.RENDERER), {module}")
     code_hash = {_norm(k): _norm(v) for k, v in observed.get("codeHash", {}).items()}
     if code_hash.get(renderer["address"]) != renderer["codeHash"]:
         reasons.append("renderer.codeHash is not the renderer's extcodehash")

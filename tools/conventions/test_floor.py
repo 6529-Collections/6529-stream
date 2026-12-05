@@ -369,8 +369,11 @@ class FactTest(unittest.TestCase):
         with_dep["observed"]["dependencies"] = {"p5@1.9.0": {"fileId": dep["fileId"], "deprecated": False}}
         self.assertEqual(run(with_dep)["facts"]["generative"]["state"], "met")
         cases = [
-            ("is not Stream.defaultRenderer()", edit(base, lambda i: i["observed"].update(defaultRenderer="0x" + "12" * 20))),
-            ("was not observed", edit(base, lambda i: i["observed"].pop("defaultRenderer"))),
+            ("is not the token's moduleOf(Slots.RENDERER), 0x1212", edit(base, lambda i: i["observed"].update(rendererModule="0x" + "12" * 20))),
+            ("observed.rendererModule is missing", edit(base, lambda i: i["observed"].pop("rendererModule"))),
+            ("no RENDERER module is installed", edit(base, lambda i: i["observed"].update(rendererModule="0x" + "00" * 20))),
+            # The name of a function no contract has is not read.
+            ("observed.rendererModule is missing", edit(base, lambda i: (i["observed"].pop("rendererModule"), i["observed"].update(defaultRenderer=testdata.RENDERER)))),
             ("extcodehash", edit(base, lambda i: i["observed"].update(codeHash={}))),
             ("did not resolve", edit(with_dep, lambda i: i["observed"].update(dependencies={}))),
             ("or is deprecated", edit(with_dep, lambda i: i["observed"]["dependencies"]["p5@1.9.0"].update(deprecated=True))),
