@@ -1,9 +1,8 @@
 # ABIs and interface IDs
 
-For engineers who call, decode or verify the contracts: where the ABIs come from, the ERC-165
-interface IDs, the EIP-712 domains and type strings, and the protocol hashes you recompute
-off-chain. Events are in [Events and indexing](events-and-indexing.md), addresses in
-[Addresses](addresses.md).
+You call, decode and verify the contracts with four kinds of value: the exported ABIs, the
+ERC-165 interface IDs, the EIP-712 domains and type strings, and the protocol hashes you
+recompute off-chain. Every value here describes the code on `main`.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
@@ -11,13 +10,16 @@ off-chain. Events are in [Events and indexing](events-and-indexing.md), addresse
 
 ### The exported ABIs
 
-[`abi/`](../../abi/) holds the ABIs of the code on this commit, exported from the build by
-[`tools/export_abis.py`](../../tools/export_abis.py) (`--check` fails when they differ). They
-are the ABIs of `main`, not of a deployment: for a deployed instance, build its commit.
-`abi/manifest.json` lists each file with its kind, source path, interface ID and hash. One
-entry is not part of the protocol: `SepoliaOpenGate`, a Sepolia test contract that is never
-deployed on mainnet, carries `"testOnly": true`; a consumer that iterates `contracts` filters on
-that field.
+[`abi/`](../../abi/) holds the ABIs of the code on this commit.
+[`tools/export_abis.py`](../../tools/export_abis.py) exports them from the build, and its
+`--check` fails when the committed files differ from the build. They are the ABIs of `main`.
+A deployed instance runs the commit its record names ([Addresses](addresses.md)), so build
+that commit to get its ABIs.
+
+`abi/manifest.json` lists each file with its kind, source path and hash, and each interface
+with its interface ID. One entry is not part of the protocol: `SepoliaOpenGate`, a Sepolia test
+contract that is never deployed on mainnet. It carries `"testOnly": true`, so filter on that
+field when you iterate `contracts`.
 
 ```bash
 forge build && python tools/export_abis.py          # rewrite abi/
@@ -25,59 +27,70 @@ python tools/export_abis.py --check                 # report a difference
 jq '.contracts[] | select(.kind=="interface") | {name, interfaceId}' abi/manifest.json
 ```
 
-Every view is native: there is no lens, extension or fallback on the token contracts.
-Runnable examples are in [`examples/`](../../examples/README.md).
+The token contracts declare every view themselves, with no lens, extension or fallback. The
+two edition auctions forward their views to a stateless lens with a read-only `staticcall`.
+For those two, call the deployed address with `abi/full/<Name>.json`, which merges the
+contract's ABI with the views, events and errors the lens serves.
+[`examples/`](../../examples/README.md) holds runnable examples.
 
 ## ERC-165 interface IDs
 
-An interface ID is the XOR of the selectors the interface itself declares, not inherited ones.
-The IDs below are computed from the frozen interfaces in
-[`src/interfaces/core/`](../../src/interfaces/core) with `forge inspect`.
+An interface ID is the XOR of the selectors the interface itself declares. Inherited functions
+do not count. The first table holds the frozen interfaces in
+[`src/interfaces/core/`](../../src/interfaces/core).
 
-| Interface | ID | Answered by |
-| --- | --- | --- |
-| [`IStream`](../../src/interfaces/core/IStream.sol) | `0xe38078e5` | Stream, each Independent Stream 1/1 token |
-| [`IEditions`](../../src/interfaces/core/IEditions.sol) | `0xa7c1a138` | Editions, each Independent Stream Editions token |
-| [`IModuleSlots`](../../src/interfaces/core/IModules.sol) | `0x9ce5ed0a` | Stream, Editions, Directory |
-| [`IModules`](../../src/interfaces/core/IModules.sol) | `0x733435b6` | Stream, Editions |
-| [`IDirectory`](../../src/interfaces/core/IDirectory.sol) | `0xe8ee5a5e` | Directory |
-| [`IWorkFacts`](../../src/interfaces/core/IWorkFacts.sol) | `0xf9ce2773` | WorkFacts |
-| [`IWorkRules`](../../src/interfaces/core/IWorkRules.sol) | `0x745fb7f4` | WorkRules (RECORDS) |
-| [`ITerms`](../../src/interfaces/core/ITerms.sol) | `0xf22b5cc8` | StreamTerms (TERMS) |
-| [`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol) | `0x207cd15b` | PackageRegistry, IndependentStreamRegistry |
-| [`IAccounts`](../../src/interfaces/core/IAccounts.sol) | `0xc27b4543` | Accounts |
-| [`IIndependentStreamGate`](../../src/interfaces/core/IIndependentStreamGate.sol) | `0x2a7a53b2` | IndependentStreamRegistry |
-| [`ILocators`](../../src/interfaces/core/ILocators.sol) | `0x4e8975bf` | WorkDelivery |
-| ERC-721, ERC-1155, ERC-2981, ERC-4906 | `0x80ac58cd`, `0xd9b67a26`, `0x2a55205a`, `0x49064906` | the token contracts |
+The last column says whether the contract answers `supportsInterface` for the ID. A contract
+marked "no" implements the interface without declaring it, so detect it by its address in the
+deployment record or by the module slot that names it.
 
-The module interfaces, with the IDs `test/interfaces/InterfacesCompile.t.sol` pins:
+| Interface | ID | Implemented by | Answers `supportsInterface` |
+| --- | --- | --- | --- |
+| [`IStream`](../../src/interfaces/core/IStream.sol) | `0xe38078e5` | Stream, each Independent Stream 1/1 token | yes |
+| [`IEditions`](../../src/interfaces/core/IEditions.sol) | `0xb4dad938` | Editions, each Independent Stream Editions token | yes |
+| [`IModuleSlots`](../../src/interfaces/core/IModules.sol) | `0x672a5431` | Stream, Editions, Directory, each Independent Stream 1/1 token | yes |
+| [`IModules`](../../src/interfaces/core/IModules.sol) | `0x733435b6` | Stream, Editions | yes |
+| [`IDirectory`](../../src/interfaces/core/IDirectory.sol) | `0xe8ee5a5e` | Directory | yes |
+| [`IWorkFacts`](../../src/interfaces/core/IWorkFacts.sol) | `0xf9ce2773` | WorkFacts | no |
+| [`IWorkRules`](../../src/interfaces/core/IWorkRules.sol) | `0x745fb7f4` | WorkRules (RECORDS) | no |
+| [`ITerms`](../../src/interfaces/core/ITerms.sol) | `0xf22b5cc8` | StreamTerms (TERMS) | no |
+| [`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol) | `0x207cd15b` | PackageRegistry, IndependentStreamRegistry | yes |
+| [`IAccounts`](../../src/interfaces/core/IAccounts.sol) | `0xc27b4543` | Accounts | yes |
+| [`IIndependentStreamGate`](../../src/interfaces/core/IIndependentStreamGate.sol) | `0x63de0fba` | IndependentStreamRegistry | yes |
+| [`ILocators`](../../src/interfaces/core/ILocators.sol) | `0x4e8975bf` | WorkDelivery | yes |
+| ERC-721 | `0x80ac58cd` | Stream, each Independent Stream 1/1 token | yes |
+| ERC-1155 | `0xd9b67a26` | Editions, each Independent Stream Editions token | yes |
+| ERC-2981 | `0x2a55205a` | all four token contracts | yes |
+| ERC-4906 | `0x49064906` | all four token contracts | yes |
 
-| Interface | ID | Answered by |
-| --- | --- | --- |
-| [`IPackageRegistry`](../../src/interfaces/IPackageRegistry.sol) | `0xfecfa933` | PackageRegistry |
-| [`IItemApprovals`](../../src/interfaces/IItemApprovals.sol) | `0x881b19aa` | PackageRegistry |
-| [`IRevokedRoots`](../../src/interfaces/IRevokedRoots.sol) | `0x4294857f` | PackageRegistry |
-| [`ICurationVerifier`](../../src/interfaces/ICurationVerifier.sol) | `0x492733ca` | Eip712CurationVerifier |
-| [`ICurationSignerVerifier`](../../src/interfaces/ICurationVerifier.sol) | `0x9f12d97a` | Eip712CurationVerifier |
-| [`IEnglishAuction`](../../src/interfaces/IEnglishAuction.sol) | `0x54df3713` | EnglishAuction |
-| [`IEnglishAuctionClock`](../../src/interfaces/IEnglishAuctionClock.sol) | `0x968c7b07` | EnglishAuction (read by the edition auction) |
-| [`IEnglishAuctionRefusal`](../../src/interfaces/IEnglishAuctionRefusal.sol) | `0x625761b5` | EnglishAuction |
-| [`IUniformEditionAuction`](../../src/interfaces/IUniformEditionAuction.sol) | `0xa34e53aa` | UniformEditionAuction, IndependentEditionAuction |
-| [`ISaleAdapter`](../../src/interfaces/ISaleAdapter.sol) | `0xd15ddb3f` | the sale contracts |
-| [`IArtistRegistry`](../../src/interfaces/IArtistRegistry.sol) | `0x1bec3945` | Accounts |
-| [`IArtistRoleResolver`](../../src/interfaces/IArtistRoleResolver.sol) | `0x3074ca00` | Accounts |
-| [`IConsolidationSource`](../../src/interfaces/IArtistRegistry.sol) | `0x42129132` | ConsolidationAdapter |
-| [`IArtistPayoutResolver`](../../src/economics/interfaces/IArtistPayoutResolver.sol) | `0x9b2c1793` | Directory |
-| [`IIndependentStreamRegistry`](../../src/interfaces/IIndependentStreamRegistry.sol) | `0x74a7e21a` | IndependentStreamRegistry |
-| [`IWorkPowers`](../../src/interfaces/IWorkPowers.sol) | `0xf2f560e3` | WorkRules |
-| [`IStatementLog`](../../src/interfaces/IStatementLog.sol) | `0xbb5574c7` | StatementLog |
-| [`IEntropyModule`](../../src/interfaces/IEntropyModule.sol) | `0x549d75c9` | VrfEntropyModule |
-| [`IRenderer`](../../src/interfaces/IRenderer.sol) | `0xa772216d` | Renderer |
-| [`IContentStore`](../../src/interfaces/IContentStore.sol) | `0xe5a30736` | ContentStore |
-| [`IDependencyRegistry`](../../src/interfaces/IDependencyRegistry.sol) | `0xe5338d57` | DependencyRegistry |
-| [`IEconomicsResolver`](../../src/interfaces/IEconomicsResolver.sol) | `0x9ba8ecb3` | EconomicsResolver |
+The second table holds the module interfaces. `test_interfaceIds` in
+`test/interfaces/InterfacesCompile.t.sol` pins most of the IDs in the two tables, and `abi/manifest.json` holds
+the ID of every exported interface. The edition auctions forward `supportsInterface` to their
+lens, which answers for both of their interfaces.
 
-Every exported interface's ID is also in `abi/manifest.json`.
+| Interface | ID | Implemented by | Answers `supportsInterface` |
+| --- | --- | --- | --- |
+| [`IPackageRegistry`](../../src/interfaces/IPackageRegistry.sol) | `0xfecfa933` | PackageRegistry | yes |
+| [`IItemApprovals`](../../src/interfaces/IItemApprovals.sol) | `0x881b19aa` | PackageRegistry | yes |
+| [`IRevokedRoots`](../../src/interfaces/IRevokedRoots.sol) | `0x4294857f` | PackageRegistry | yes |
+| [`ICurationVerifier`](../../src/interfaces/ICurationVerifier.sol) | `0x492733ca` | Eip712CurationVerifier | yes |
+| [`ICurationSignerVerifier`](../../src/interfaces/ICurationVerifier.sol) | `0x9f12d97a` | Eip712CurationVerifier | yes |
+| [`IEnglishAuction`](../../src/interfaces/IEnglishAuction.sol) | `0x54df3713` | EnglishAuction | yes |
+| [`IEnglishAuctionClock`](../../src/interfaces/IEnglishAuctionClock.sol) | `0x968c7b07` | EnglishAuction (read by the edition auction) | no |
+| [`IEnglishAuctionRefusal`](../../src/interfaces/IEnglishAuctionRefusal.sol) | `0x625761b5` | EnglishAuction | no |
+| [`IUniformEditionAuction`](../../src/interfaces/IUniformEditionAuction.sol) | `0x327daaaf` | UniformEditionAuction, IndependentEditionAuction | yes, through the lens |
+| [`ISaleAdapter`](../../src/interfaces/ISaleAdapter.sol) | `0xd15ddb3f` | UniformEditionAuction, IndependentEditionAuction | yes, through the lens |
+| [`IArtistRegistry`](../../src/interfaces/IArtistRegistry.sol) | `0x1bec3945` | Accounts | yes |
+| [`IArtistRoleResolver`](../../src/interfaces/IArtistRoleResolver.sol) | `0x3074ca00` | Accounts | yes |
+| [`IConsolidationSource`](../../src/interfaces/IArtistRegistry.sol) | `0x42129132` | ConsolidationAdapter | yes |
+| [`IArtistPayoutResolver`](../../src/economics/interfaces/IArtistPayoutResolver.sol) | `0x9b2c1793` | Directory, Accounts | yes |
+| [`IIndependentStreamRegistry`](../../src/interfaces/IIndependentStreamRegistry.sol) | `0x74a7e21a` | IndependentStreamRegistry | yes |
+| [`IWorkPowers`](../../src/interfaces/IWorkPowers.sol) | `0xf2f560e3` | WorkRules | no |
+| [`IStatementLog`](../../src/interfaces/IStatementLog.sol) | `0xbb5574c7` | StatementLog | no |
+| [`IEntropyModule`](../../src/interfaces/IEntropyModule.sol) | `0x549d75c9` | VrfEntropyModule | yes |
+| [`IRenderer`](../../src/interfaces/IRenderer.sol) | `0xa772216d` | Renderer | yes |
+| [`IContentStore`](../../src/interfaces/IContentStore.sol) | `0xe5a30736` | ContentStore | no |
+| [`IDependencyRegistry`](../../src/interfaces/IDependencyRegistry.sol) | `0xe5338d57` | DependencyRegistry | no |
+| [`IEconomicsResolver`](../../src/interfaces/IEconomicsResolver.sol) | `0xf67d097b` | EconomicsResolver | yes |
 
 ## EIP-712 domains
 
@@ -103,11 +116,11 @@ The `Typehashes` constants are in
 
 ### Signed payloads
 
-Type strings exactly as in code; typehashes pinned by `test_signedPayloadTypehashes` in
-[`test/interfaces/Typehashes.t.sol`](../../test/interfaces/Typehashes.t.sol) unless noted.
-The three `WorkRules` values are public constants of the RECORDS module, pinned by
-`test_Typehashes_Golden` in
-[`WorkRulesPorted.t.sol`](../../test/records/WorkRulesPorted.t.sol); each binds the token
+The type strings are exactly as in the code. `test_signedPayloadTypehashes` in
+[`test/interfaces/Typehashes.t.sol`](../../test/interfaces/Typehashes.t.sol) pins the typehashes
+of the `Typehashes` constants. The three `WorkRules` values are public constants of the RECORDS
+module, pinned by `test_Typehashes_Golden` in
+[`WorkRulesPorted.t.sol`](../../test/records/WorkRulesPorted.t.sol). Each binds the token
 contract as well as the token ID.
 
 | Constant | Type string | Typehash | Domain and signer |
@@ -127,11 +140,12 @@ contract as well as the token ID.
 | `StatementLog` `AUTHORIZATION_TYPEHASH` | `Authorization(uint8 role,address signer,uint256 nonce,uint64 deadline,Statement statement)HashRef(uint16 algorithm,bytes32 digest)Statement(address token,uint256 id,bytes32 kind,bytes32 schema,HashRef content,string uri,bytes32 fileId,bytes32 supersedes)` | `0x31b41af4c88eb6a6042a07475f214b72f1819151382b4f7c6600f092bf061f89` | Statement log; the relayed signer |
 | `SplitLedger.RELEASE_TYPEHASH` | `ReleaseAuthorization(address wallet,address asset,uint256 payee,address account,address recipient,uint256 amount,uint256 nonce,uint256 deadline)` | `0xf64c722b2f9f611784cae451d729d2046031dd1ccede35af5642984d5c6f2925` | Split ledger; the payee's payout address |
 
-The three statement-log values are pinned by `test_Golden_TypeHashesAndDomainTags` in
-[`StatementLogGolden.t.sol`](../../test/records/StatementLogGolden.t.sol). The release
-typehash is checked against its type string by `test_GoldenTypehashDomainAndDigest` in
+`test_Golden_TypeHashesAndDomainTags` in
+[`StatementLogGolden.t.sol`](../../test/records/StatementLogGolden.t.sol) pins the three
+statement-log values. `test_GoldenTypehashDomainAndDigest` in
 [`ReleaseVerifier.t.sol`](../../test/economics/ReleaseVerifier.t.sol), which tests the split
-ledger's verifier; its hex value was computed for this page.
+ledger's verifier, checks the release typehash against its type string. No test pins its hex
+value: the value in the table is the keccak-256 of that type string.
 
 ### How each struct hash is built
 
@@ -154,24 +168,33 @@ ABI-encoded as a 32-byte word:
 
 `stateHash` is the work's current [state hash](#work-state-hash), so a relicense, rate change
 or renunciation signature applies only to the state its signers saw. Every party signs the same
-Relicense or RoyaltyRateChange digest (so the same `deadline` value) with any wallet of its
-account, and the proofs go in party order ([WS-13, WS-14](../spec/works-and-storage.md#rules-and-invariants)).
+Relicense or RoyaltyRateChange digest, and so the same `deadline` value, with any wallet of its
+account. The proofs go in party order
+([WS-13, WS-14](../spec/works-and-storage.md#rules-and-invariants)).
 
-**Proof format.** Wherever an account signs (a move, a package acceptance, an own identity
-change, a listing consent, a collaborator consent, a work-records consent), the call takes a
-proof `abi.encodePacked(wallet, signature)`: `wallet` is the signing wallet, the root or any
-wallet consolidated with it, and `signature` its signature over the digest, checked by
-`SignatureVerifier` (ECDSA, ERC-1271 or EIP-7702). A listing consent is a `Consent` whose
-`subject` is the Independent Stream registry and whose `what` is
-`IndependentStreamRegistry.listingSubject(token, form, partner, feeShare, deadline)`; it has no
-typehash of its own. The accounts module's `requireSigned` checks
-both that the wallet acts for the account and the signature. `registerIndependent` and a
-replacement's acceptance take the new address's raw signature.
+### Proof format
+
+Wherever an account signs, the call takes a proof `abi.encodePacked(wallet, signature)`. That
+covers a move, a package acceptance, an account's own identity change, a listing consent, a
+collaborator consent and a work-records consent.
+
+- `wallet` is the signing wallet: the root or any wallet consolidated with it.
+- `signature` is its signature over the digest. `SignatureVerifier` checks it as ECDSA,
+  ERC-1271 or EIP-7702.
+
+The accounts module's `requireSigned` checks both the signature and that the wallet acts for
+the account. `registerIndependent` and a replacement's acceptance take the new address's raw
+signature instead of a proof.
+
+A listing consent has no typehash of its own. It is a `Consent` whose `subject` is the
+Independent Stream registry and whose `what` is
+`IndependentStreamRegistry.listingSubject(token, form, partner, feeShare, deadline)`.
 
 ## Protocol hashes recomputed off-chain
 
-None of these binds a chain ID or contract address unless it says so, so a package has the
-same item hashes and root on every chain ([CUR-20](../spec/curation.md#rules-and-invariants)).
+A hash here binds a chain ID or a contract address only where its formula shows one. A package
+therefore has the same item hashes and root on every chain
+([CUR-20](../spec/curation.md#rules-and-invariants)).
 
 ### Item hash, leaf and package root
 
@@ -196,14 +219,16 @@ in field order: `kind`, `collectionId`, `contentHash`, `mediaHash`, `recordFileI
 `(account, role)`, `payees` `(artistId, account, share)`, `license` `(spdxId, textFileId)`,
 `seedPolicy`, `seed`, `sale` `(saleKind, currency, params)` and `edition`
 `(maxCount, currency, saleKind, params)`. The tuple is dynamic, so the
-encoding is the domain word, an offset word and then the tuple. Build the tree as OpenZeppelin's
-`StandardMerkleTree` with leaf encoding `["bytes32", <PackageItem tuple>]` and leaf values
-`[PACKAGE_ITEM_DOMAIN, item]`, whose leaf is `keccak256(keccak256(abi.encode(values)))`; the
-double hash keeps a 64-byte inner node from passing as a leaf. The contracts only verify a
-proof (`MerkleProof.verify`, sorted-pair keccak256) and never rebuild the tree, so they accept
-any tree of sorted-pair hashes; `StandardMerkleTree` is the one layout tools should use, so
-that every tool derives the same root from the same items. A one-item package's root is
-its leaf, and proofs are at most 32 nodes (`Limits.MAX_PROOF_DEPTH`).
+encoding is the domain word, an offset word and then the tuple.
+
+Build the tree as OpenZeppelin's `StandardMerkleTree`, with leaf encoding
+`["bytes32", <PackageItem tuple>]` and leaf values `[PACKAGE_ITEM_DOMAIN, item]`. Its leaf is
+`keccak256(keccak256(abi.encode(values)))`, and the double hash keeps a 64-byte inner node from
+passing as a leaf. The contracts verify a proof with `MerkleProof.verify` (sorted-pair
+keccak256) and never rebuild the tree, so they accept any tree of sorted-pair hashes. Use
+`StandardMerkleTree` all the same: two tools derive the same root from the same items only when
+they lay the tree out the same way. A one-item package's root is its leaf, and a proof is at
+most 32 nodes (`Limits.MAX_PROOF_DEPTH`).
 
 ### Media hash, content hash and license key
 
@@ -216,8 +241,8 @@ CC0_LICENSE_KEY = keccak256("cc0-1.0")
                 = 0xc524702ec980d5da7df189fec7f0c9b69529a70700cfd88d07f8cc34d042ad71
 ```
 
-The media list is in approved order, primary first; `role` is 0 PRIMARY, 1 PREVIEW,
-2 AUXILIARY. The **content hash** is not computed on-chain: it is the declared SHA-256 of the
+The media list is in approved order, primary first. `role` is 0 PRIMARY, 1 PREVIEW or
+2 AUXILIARY. No contract computes the **content hash**: it is the declared SHA-256 of the
 fully decoded primary media, `media[0].sha256Hash`.
 
 ### Independent Stream collaborator consent
@@ -243,11 +268,14 @@ fileId      = keccak256(abi.encode(chunkHashes, length, uint8(encoding), mimeTyp
               // types: (bytes32[], uint256, uint8, string, bytes32)
 ```
 
-`length` is the stored length; `encoding` is 0 Identity, 1 Gzip, 2 Base64, 3 GzipBase64;
-`mimeType` is the lowercase `type/subtype` of the decoded media; `sha256Hash` is the SHA-256 of
-the fully decoded media. A file ID names one encoded stream, not the content: the same media
-stored with another encoding or MIME type has another file ID. The Python uploader
-([`tools/content/`](../../tools/content/README.md)) computes both values.
+- `length` is the stored length.
+- `encoding` is 0 Identity, 1 Gzip, 2 Base64 or 3 GzipBase64.
+- `mimeType` is the lowercase `type/subtype` of the decoded media.
+- `sha256Hash` is the SHA-256 of the fully decoded media.
+
+A file ID names one encoded stream. The same media stored with another encoding or MIME type
+has another file ID. The Python uploader ([`tools/content/`](../../tools/content/README.md))
+computes the chunk hashes and the file ID.
 
 ### Statement entry hash and chain head
 
@@ -271,14 +299,15 @@ head_(n+1)    = keccak256(abi.encode(HEAD_DOMAIN, head_n, entryHash_n))
 
 `statementHash` is EIP-712 `hashStruct(Statement)`. The contract builds the entry hash from two
 `abi.encode` calls joined with `bytes.concat`, which equals one `abi.encode` of all ten static
-values ([DSP-10](../spec/disputes-and-statements.md#rules-and-invariants)). Every input is in
-the `StatementAppended` event; the rebuild procedure is in
-[Events and indexing](events-and-indexing.md#rebuilding-state-from-logs).
+values ([DSP-10](../spec/disputes-and-statements.md#rules-and-invariants)). The
+`StatementAppended` event carries every input, so an indexer can
+[rebuild each chain from logs](events-and-indexing.md#rebuilding-state-from-logs).
 
 ### Work state hash
 
-From the RECORDS module (`IWorkRules.workStateHash`); the formula below is today's module's,
-which binds its own address and the token contract:
+`IWorkRules.workStateHash` on the RECORDS module returns it. The formula is that of the module
+on `main`, which binds its own address and the token contract. A replacement module can use
+another formula.
 
 ```text
 STATE_DOMAIN = keccak256("6529STREAM_WORK_STATE_V2")
@@ -312,9 +341,6 @@ an input; a renunciation moves the state hash through the version it bumps.
 
 ## References
 
-- Code: [`src/interfaces/core/`](../../src/interfaces/core),
-  [`Typehashes.sol`](../../src/interfaces/types/Typehashes.sol),
-  [`StreamHashing.sol`](../../src/interfaces/types/StreamHashing.sol).
-- Golden-vector tests pin type strings, domain labels and hashes: `test/interfaces/`,
-  `test/records/StatementLogGolden.t.sol`, `test/economics/ReleaseVerifier.t.sol`,
-  `test/content/tooling/UploaderGolden.t.sol`.
+Golden-vector tests pin the type strings, domain labels and hashes: `test/interfaces/`,
+`test/records/StatementLogGolden.t.sol`, `test/economics/ReleaseVerifier.t.sol` and
+`test/content/tooling/UploaderGolden.t.sol`.

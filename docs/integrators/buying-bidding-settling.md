@@ -1,17 +1,19 @@
 # Buying, bidding, settling and claiming
 
-For marketplace and wallet engineers, relayers and keepers: how to start, bid on and settle a
-6529 Stream auction, bid on edition copies, claim what is owed, and read royalties. Sales are in
-ETH only. Rules are in [Stream and auctions](../spec/stream-and-auctions.md#rules-and-invariants)
-(`AUC-n`), [Editions and sales](../spec/editions-and-sales.md#rules-and-invariants) (`ED-n`,
-`EA-n`) and [Economics and payouts](../spec/economics-and-payouts.md#rules-and-invariants)
-(`ECO-n`); events in [Events and indexing](events-and-indexing.md).
+Anyone can start, bid on and settle a 6529 Stream auction, and every sale is in ETH. A
+marketplace, wallet, relayer or keeper needs four flows: the 1/1 auction, the edition auction,
+claiming what is owed, and reading royalties.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
-The sale contracts are replaceable modules. Their exact function signatures and errors are in
-the exported ABIs ([`abi/`](../../abi)); this page describes the flow, which the restructuring
-keeps.
+The sale contracts are replaceable modules. A replacement keeps the flow described here, and can
+change a function signature or an error, so take those from the exported ABIs
+([`abi/`](../../abi)). The rules behind each step have IDs in the specification:
+`AUC-n` in [Stream and auctions](../spec/stream-and-auctions.md#rules-and-invariants), and
+`ED-n` and `EA-n` in [Editions and sales](../spec/editions-and-sales.md#rules-and-invariants).
+The payout rules are `ECO-n` in
+[Economics and payouts](../spec/economics-and-payouts.md#rules-and-invariants).
+[Events and indexing](events-and-indexing.md) lists what each step logs.
 
 ## Contracts you call
 
@@ -35,46 +37,74 @@ Starting is permissionless. One transaction asks the mint policy, mints the work
 auction's custody and starts the clock:
 
 ```solidity
-function start(address token, bytes calldata mintData) external returns (uint256 saleId);
-function startWithBid(address token, bytes calldata mintData, address recipient)
+function start(address token, bytes calldata request) external returns (uint256 saleId);
+function startWithBid(address token, bytes calldata request, address recipient)
     external payable returns (uint256 saleId);
 function saleIdOf(address token, uint256 tokenId) external pure returns (uint256);
 ```
 
-- `mintData` is the request the mint policy reads: the approved package root, the item exactly
-  as published, its Merkle proof (at most 32 nodes), and the lead artist's move signature
-  (nonce, deadline, `abi.encodePacked(wallet, signature)`).
+- `request` is `abi.encode(StreamMintRequest)`, which the mint policy reads: the approved
+  package root, the item exactly as published, its Merkle proof (at most 32 nodes), and the
+  lead artist's move signature (nonce, deadline, `abi.encodePacked(wallet, signature)`).
 - The sale ID is `uint256(keccak256(abi.encode(token, tokenId)))`.
-- `startWithBid` also places the first bid; `msg.value` is the bid.
+- `startWithBid` also places the first bid. `msg.value` is the bid.
 
-**Check before you submit:** the root is `APPROVED`; every party accepted the root; the move is
-unexpired and its nonce unused; no live token holds the content (`Stream6529.tokenOfContent`), or
-the content was released for this artist; for a VRF item, the seed is delivered; the lead
-artist's account is not frozen or changing; the auction is not paused. `PackageRegistry.preview`
-answers the mint facts and terms a start would get.
+### Check before you submit
 
-**Check each item before anyone signs.** The item rules are enforced when a sale starts, not
-when a package is approved or accepted, and a signed package cannot be corrected: a broken item
-means a new package and new signatures. Call `PackageRegistry.preview(stream,
-abi.encode(StreamMintRequest))` for every item first. It reads only the item and the package
-root of the request, so the proof and the move may be empty, and it works before any party has
-accepted (a party with no identity yet counts as the artist its first acceptance will create).
-It runs every item check a start runs and reverts with the same errors: the sale kind and
-currency, the seed policy and seed, the license ID, the content and edition fields, and the
-party and payee rules (`InvalidItem`): a lead who is an `ARTIST`, parties of distinct artists,
-no more payees than parties, payees strictly ascending by `(artistId, account)` with exactly
-one of the two set, no zero share, shares summing to 100,000, every payee a party (by account
-or by artist ID), and no fixed payee equal to the lead artist's account. It does not check the
-approval of the root, the proof, the acceptances or the move, which exist only once the package
-is signed; nor the content rules, so an item whose content a live token already holds, or whose
-content is reserved after a burn, passes the preview and is refused at the start (read
-`Stream6529.tokenOfContent` and `PackageRegistry.releasedTo`); nor that a VRF item's seed is
-delivered; nor the media files, which the record checks when it is opened.
+Before you send a start, check that:
 
-**The move signature.** Any wallet of the lead artist's account signs, in the package registry's
-EIP-712 domain, `MoveToStream(bytes32 packageRoot,bytes32 itemHash,uint256 nonce,uint64 deadline)`;
-`PackageRegistry.moveDigest` returns the digest. Use nonces in order from 0. Any wallet of the
-account revokes an unused nonce.
+- the root is `APPROVED`, and every party accepted it;
+- the move is unexpired and its nonce unused;
+- no live token holds the content (`Stream6529.tokenOfContent`), or the content was released
+  for this artist;
+- for a VRF item, the seed is delivered;
+- the lead artist's account is not frozen or changing;
+- the auction is not paused.
+
+`PackageRegistry.preview` answers the mint facts and terms a start would get.
+
+### Check each item before anyone signs
+
+The item rules are enforced when a sale starts. Approval and acceptance do not check them, and
+a signed package cannot be corrected: a broken item means a new package and new signatures. So
+call `PackageRegistry.preview(stream, abi.encode(StreamMintRequest))` for every item first.
+
+`preview` reads only the item and the package root of the request, so the proof and the move
+can be empty. It works before any party has accepted: a party with no identity yet counts as
+the artist its first acceptance creates. It runs every item check a start runs and reverts
+with the same errors. The checks cover:
+
+- the sale kind and currency;
+- the seed policy and seed;
+- the license ID;
+- the content and edition fields;
+- the party and payee rules (`InvalidItem`).
+
+The party and payee rules are:
+
+- the lead is an `ARTIST`, and the parties are distinct artists;
+- there are no more payees than parties, and every payee is a party, by account or by artist
+  ID;
+- payees are strictly ascending by `(artistId, account)`, with exactly one of the two set;
+- no share is zero, and the shares sum to 100,000;
+- no fixed payee equals the lead artist's account.
+
+`preview` cannot check what exists only once the package is signed, or what the chain decides
+at the start:
+
+- the approval of the root, the proof, the acceptances and the move;
+- the content rules. An item whose content a live token already holds, or whose content is
+  reserved after a burn, passes the preview and is refused at the start. Read
+  `Stream6529.tokenOfContent` and `PackageRegistry.releasedTo`;
+- that a VRF item's seed is delivered;
+- the media files, which the record checks when it is opened.
+
+### The move signature
+
+Any wallet of the lead artist's account signs
+`MoveToStream(bytes32 packageRoot,bytes32 itemHash,uint256 nonce,uint64 deadline)` in the
+package registry's EIP-712 domain. `PackageRegistry.moveDigest` returns the digest. Use nonces
+in order from 0. Any wallet of the account revokes an unused nonce with `revokeMove`.
 
 ## Bidding
 
@@ -82,40 +112,47 @@ account revokes an unused nonce.
   the larger of 5% of the high bid and 0.001 ETH. Read `minimumBid(saleId)`.
 - A bid in the last 15 minutes moves the end to 15 minutes after the bid.
 - An outbid bid is credited to its payer. Claim it with `claim`. Credits are never pushed.
-- During a dispute pause bids are refused; the high bid stays.
+- During a dispute pause the auction refuses bids, and the high bid stays.
 
 ## Settling
 
-Anyone settles after the end. With a bid, the work goes to the winner (or waits as a pending
-delivery the winner claims with `claimDelivery`), and the seller and the network are paid; a
-refused payment goes to the escrow. With no bid, a 6529 Stream work goes to the museum; an
-unsold Independent Stream work stays in the auction and can be started again. Forward the gas
-`eth_estimateGas` reports: a settler that starves the delivery or payouts is refused.
+Anyone settles after the end, with `settle(saleId)`.
+
+- **With a bid**, the work goes to the winner, and the auction pays the seller and the network.
+  If the recipient's wallet refuses the work, it waits as a pending delivery, claimed with
+  `claimDelivery`. A payment a wallet refuses goes to the escrow.
+- **With no bid**, a 6529 Stream work goes to the museum. An unsold Independent Stream work
+  stays in the auction, and anyone can offer it again with `restart(saleId)` from 15 minutes
+  after the sale's end.
 
 ### Gas the caller must forward
 
-Take the limit from `eth_estimateGas`; the auction refuses a settler that does not forward the
-delivery gas (300,000) and the payout gas (100,000 per wallet).
+Take the gas limit from `eth_estimateGas`. The auction refuses a settler that does not forward
+the delivery gas (300,000) and the payout gas (100,000 per wallet).
 
-An Independent Stream token that refuses to settle can be closed with `settleOrRefund(saleId)` from
-2 days after the end: the bid is credited back.
+An Independent Stream token that refuses to settle can be closed with `settleOrRefund(saleId)`
+from 2 days after the end. The bid is credited back.
 
-**Keeper checklist:** settle every ended sale; flush escrow credits to their wallets; deploy
-vaults before they are named (the policy does this at start); expire only credits that have
-waited the unclaimed period in force.
+### Keeper checklist
+
+- Settle every ended sale.
+- Flush escrow credits to their wallets.
+- Deploy vaults before they are named (the policy does this at start).
+- Expire only credits that have waited the unclaimed period in force.
 
 ## Edition auctions
 
-- **Open** (anyone) from the 1/1's start until its close; the keeper batches it with the start.
+- **Open** (anyone) from the 1/1's start until its close. The keeper batches it with the start.
   Opening creates the edition.
-- **Bid** on a step of the price ladder with a quantity; pay exactly `quantity × stepPrice`.
+- **Bid** on a step of the price ladder with a quantity, and pay exactly
+  `quantity × stepPrice`.
   `quote` and `lowestWinningStep` say what a new bid would win. **Raise** moves a whole bid up for
   the difference. Bids cannot be lowered or withdrawn.
 - **Close** 15 minutes after the 1/1's final end, plus any soft-close extension.
-- **Settle** after the 1/1 settles or is cancelled. A capped sale with holes may take several
+- **Settle** after the 1/1 settles or is cancelled. A capped sale with holes can take several
   calls: pass the departure order `settlementOrderFor` returns.
-- **Claim** each bid with `claimBid` (or anyone with `claimBidFor`): it mints the copies won and
-  refunds the rest.
+- **Claim** each bid with `claimBid`, or let anyone claim it for you with `claimBidFor`. The
+  claim mints the copies won and refunds the rest.
 - A cancelled 1/1 voids its edition sale and refunds every bid. A 1/1 sale that closed because
   the network rescued its work (`RescuedSaleClosed`) reads as cancelled too.
 
@@ -129,8 +166,8 @@ waited the unclaimed period in force.
 | An artist's vault share | the artist's current payout address calls `release`, `releaseTo`, or signs a release someone else submits |
 | Batches | `ClaimRouter` |
 
-Money that waits unclaimed longer than the unclaimed period in force (180 days at launch) may be
-sent to the network by anyone: only the part that has itself waited that long.
+Anyone can send the network money that has waited unclaimed longer than the unclaimed period
+in force (180 days at launch). Only the part that has itself waited that long moves.
 
 ## Royalties for marketplaces
 
