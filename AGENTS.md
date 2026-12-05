@@ -1,8 +1,7 @@
 # Agent operating guide
 
 Automated coding agents follow these rules when they change this repository. Human contributors
-read [CONTRIBUTING.md](CONTRIBUTING.md), and the [overview](docs/overview.md)
-describes the system.
+follow [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Scope
 
@@ -12,21 +11,26 @@ describes the system.
 - The code is pre-audit. Never claim an audit, beta or production readiness.
 - Deploy to Sepolia only, with throwaway keys. Never deploy to mainnet.
 
-## Permanent code (`src/core/`, the split ledger and its vaults, the escrow, the governed vault, the content store)
+## Permanent code
+
+Permanent code is `src/core/`, the split ledger and its vaults, the escrow, the two governed
+vaults, the content store and each Independent Stream token.
 
 - Permanent code holds only token ownership and the collection address, the facts of a
   finished work, the network's settings for its waiting periods, and money already owed.
-  Every rule lives in a replaceable module.
-- Keep `src/core/` plain:
-  - OpenZeppelin style, with one struct per thing;
-  - no assembly, no hand-packed words, no hash tables, no `try`/`catch`, no gas numbers and no
-    `delegatecall`;
+  The rules a module can carry live in replaceable modules: sale terms, fee shares, who may
+  edit a record and when, identity and rescue routing.
+- In all permanent code:
+  - no `try`/`catch`, no gas numbers and no `delegatecall`;
   - `pragma solidity 0.8.37;` and custom errors;
-  - an event for every state change, sufficient to rebuild the state from that contract's logs
+  - an event for every state change, enough to rebuild the state from that contract's logs
     alone.
+- In the tokens and records of `src/core/`, also:
+  - OpenZeppelin style, with one struct per thing;
+  - no assembly, no hand-packed words and no hash tables.
 - The Independent Stream tokens inherit `StreamBase` and `EditionsBase` from `src/core/`. The
-  other permanent contracts are not held to the no-assembly rule: the split ledger, the
-  governed vault and the content store use assembly, and so do libraries they share with the
+  no-assembly rule does not reach the other permanent contracts: the split ledger, the two
+  governed vaults and the content store use assembly, and so do libraries they share with the
   escrow.
 - The [glossary](docs/glossary.md#permanent-contract) lists every permanent contract.
   `ClaimRouter` is not one, so the permanent-code rules do not bind it.
@@ -57,7 +61,7 @@ changed in your hand-over.
 
 ## Comments
 
-NatSpec is complete (`python tools/check_natspec.py`). A comment may cite only:
+Keep NatSpec complete (`python tools/check_natspec.py`). A comment may cite only:
 
 - a rule ID of the specification that exists today (`AUC-3`, `WS-17`, `ED-30`);
 - an invariant or property ID of [docs/audit/invariants.md](docs/audit/invariants.md);
@@ -74,7 +78,7 @@ pull request numbers or any other code a reader cannot look up here.
 
 Size and structure:
 
-- at most 17,000 non-comment lines of Solidity under `src/`;
+- at most 17,000 non-comment, non-blank lines of Solidity under `src/`;
 - at most 5 linked libraries;
 - no `delegatecall` and no proxies;
 - no unreviewed High or Medium Slither finding ([triage](docs/security/slither-triage.md)).
@@ -101,7 +105,7 @@ Tests:
 - hostile-module tests for every side of the seam. Against a module that lies, reverts, burns
   all gas or re-enters, no token moves, no fact or balance changes, and transfers still work.
 
-## Documentation: one owner per fact
+## The owner page of each fact
 
 | Fact | Owner |
 | --- | --- |

@@ -16,8 +16,8 @@ contracts that runs it. It has two shared token contracts:
   work gets in only after the network's curation approves it and every party named in it has
   signed. A work "in 6529 Stream", or "a Stream work", is a work in this contract.
 - **6529 Stream Editions** is one shared ERC-1155. Each edition is anchored by a Stream work,
-  its master, and sells in a uniform-price auction that closes 15 minutes after the master's
-  sale.
+  its master, and sells in a uniform-price auction. That auction closes 15 minutes after the
+  master's sale ends, or later when a bid in its soft-close window extends it.
 
 Beside them, **6529 Independent Stream** and **6529 Independent Stream Editions** are an artist's
 own token pair, built from the same code and listed by the network without the curation vote.
@@ -26,8 +26,12 @@ Sales are in ETH. Anyone may start an approved work's English auction, and anyon
 Proceeds and royalties collect in split vaults, whose payee lists never change. A release pays
 a payee's share from its vault. Anyone may release a fixed payee's share to that payee's own
 account. Only an artist's current payout address releases an artist's share, directly or by a
-signature that `SplitLedger` checks. A payment that fails waits in an escrow for its owner. Content is addressed by hash and stored on Arweave and IPFS, and anyone
-can put a work's files on-chain.
+signature that `SplitLedger` checks, which anyone may submit. A release that fails reverts, and
+the share stays in the vault. A sale payment that its recipient refuses waits in an escrow for
+its owner.
+
+Content is addressed by hash and stored on Arweave and IPFS, and anyone can put a work's files
+on-chain.
 
 The **network** is one address: a 2-of-n Safe today, and the account governed by
 [TDH](glossary.md#tdh) once the TDH bridge exists. It is the authority over everything that is not fixed. It chooses the modules,
@@ -93,7 +97,7 @@ the network may move a token that a removed sale contract still holds unsold.
 | `StreamTerms` (TERMS) | Royalty receiver and rate, and lowering the network's fee share (only down) |
 | `WorkRules` (RECORDS) and `WorkDelivery` | Who may edit a record and when, finalize, consent to relicense, and where files are served from |
 | `Renderer` (RENDERER) | Builds `tokenURI` for a work that is not finalized |
-| `Accounts` (in `StreamDirectory6529`) | Artist accounts, wallets, payout addresses, replacement and recovery |
+| `Accounts` (in `StreamDirectory6529`) | Artist accounts, wallets, replacement and recovery, and each artist's payout address, which is where the artist's owed share is paid |
 | `IndependentStreamRegistry` (in `StreamDirectory6529`) | Independent Stream listings, delisting, which sale contracts may mint for an Independent Stream token |
 | `EconomicsResolver` | Fee recipients and defaults |
 | `StatementLog` | Disputes and statements |
@@ -165,7 +169,7 @@ The [specification](spec/README.md) states the rule behind each step, by rule ID
 
 **An edition.** When the master's sale is open, the edition auction calls
 `StreamEditions6529.create` once with the maximum and royalty and takes bids at one clearing
-price. It closes 15 minutes after the master, seals the supply and mints each winner's copies
+price. It closes 15 minutes after the master, or at its soft end if that is later, seals the supply and mints each winner's copies
 when they claim.
 
 **An Independent Stream work.** The artist's own token mints only through sale

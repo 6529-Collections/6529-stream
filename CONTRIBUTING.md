@@ -22,9 +22,9 @@
 1. Keep each PR to one change. State what changed and why, how you checked it and the
    security consequence.
 2. A change that alters a rule updates its specification page in the same PR.
-3. Keep `src/core/` plain, as ADR 0010 sets out: no gas number, no assembly and no
-   `try`/`catch`. No permanent contract fixes a waiting period: every wait is a network
-   setting. Comments cite only what a reader can look up here
+3. Keep permanent code plain, as ADR 0010 sets out: no gas number and no `try`/`catch` in any
+   permanent contract, and no assembly in `src/core/`. No permanent contract fixes a waiting
+   period: every wait is a network setting. Comments cite only what a reader can look up here
    ([AGENTS.md](AGENTS.md#comments)).
 4. Bring the tests with the code:
    - unit tests with specific revert selectors;

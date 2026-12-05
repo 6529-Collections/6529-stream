@@ -14,17 +14,18 @@ runs it. It has four kinds of token contract:
 
 An artist's own pair is built from the same code as the shared pair. Sales are in ETH. A 1/1
 sells in an English auction and an edition in a uniform-price auction. Anyone may start an
-approved work's sale, and anyone may settle it. Proceeds collect in a split vault whose payee list
-never changes, and a release pays a payee's share out of it. Anyone may release a fixed
-payee's share to that payee's account, and only an artist's current payout address releases
-the artist's share. A share left unclaimed can go to the network after a wait the network
-sets, 180 days at launch.
+approved work's sale, and anyone may settle it. Proceeds collect in a split vault whose payee
+list never changes, and a release pays a payee's share out of it. Anyone may release a fixed
+payee's share to that payee's account. An artist's share is released only by the artist's
+current payout address, or by anyone who submits a release that address signed. A share left
+unclaimed can go to the network after a wait the network sets, 180 days at launch.
 
 The **permanent** contracts are deployed once and never replaced. They hold who owns which
 token and the collection's address, the facts of each finished work, money already owed, and
-the network's settings for its waiting periods. Every rule lives in a **replaceable module**.
-The network is one address. On the Sepolia instances it is a Safe that needs two of its three
-owners to sign. It adds a module after a waiting period and removes one at once. The waiting
+the network's settings for its waiting periods. The rules of a sale, the fee shares, identity
+and who may edit a record live in **replaceable modules**. The permanent contracts enforce the
+limits on what a module may do, and how modules are added and removed. The network is one
+address, a 2-of-n Safe today. It adds a module after a waiting period and removes one at once. The waiting
 period is the network's own setting, 7 days at launch.
 
 ## Status

@@ -101,8 +101,11 @@ the module it replaces (`Wiring.previous`), and:
   the old module in the same way.
 - **The list of refused payout contracts is a constructor argument** (`notPayouts`). Pass
   the old list and add what was deployed since. A new module refuses an inherited payout
-  address by this list and by nothing else. Its other payout rules apply to an address
-  named in the new module, not to one read or copied from the old module.
+  address by address only. It refuses the zero address, itself, the contracts in its own
+  wiring, its manager, its consolidation source, the contracts on this list, and any vault
+  of the split ledger, which it recognizes without the list. Its other payout rules call
+  the address, and they apply to an address named in the new module, not to one read or
+  copied from the old module.
 - **What a read of the old module costs.** A start whose artist the new module has not
   copied pays for those reads. One replacement back, they add about 5,600 gas when the root
   signed the move and about 12,800 when another wallet did.
@@ -157,8 +160,8 @@ After it takes effect:
    artists who have a sale coming. Then read a sample of copied accounts back in the new
    module. Do not use the comparison script for this: it is for before the activation.
    Afterwards the old module is no longer in force, and the two differ by design wherever the
-   new module has recorded something. That is a change made since, or a copied contested
-   replacement, which waits for an outcome recorded after its copy.
+   new module has recorded something: a change made since, or a copied contested replacement,
+   which waits for an outcome recorded after its copy.
 2. Check `payoutAddress` for a sample of artists with money waiting, including every artist
    whose account has moved.
 3. Set the statement log's artist resolver, as
@@ -212,14 +215,17 @@ registry on the same verifier would therefore take any attestation the first too
   runs short of gas reverts.
 
 **A policy with no predecessor, on a new verifier.** A policy deployed with `previous` zero
-inherits nothing. Deploy one only on a new `Eip712CurationVerifier` instance. The domain of a
-new verifier is new, so no earlier attestation verifies. The curation signers then attest
+inherits nothing. Deploy one when the old policy itself is what must be left behind, or when
+the old policy does not declare `IRevokedRoots`: an instance of earlier code cannot be named
+as `previous`. Deploy it only on a new `Eip712CurationVerifier` instance. The domain of a
+new verifier is new, so no earlier attestation verifies. Never deploy a policy with no
+predecessor on a verifier that has attested before: it would take any attestation an earlier
+policy took, and it would inherit none of the revocations. The curation signers then attest
 again every root that is to carry over, including the roots of edition masters whose 1/1 is
-running. Deploy a policy with no predecessor when the old policy itself is what must be left
-behind, or when it does not declare `IRevokedRoots`: an instance of earlier code cannot be
-named as `previous`. Never
-deploy a policy with no predecessor on a verifier that has attested before: it would take any
-attestation an earlier policy took, and it would inherit none of the revocations.
+running. The new policy records no revocation of the old one. So before you run
+`script/CheckReplacement.s.sol`, the network revokes in the new policy every root the old
+policy reports as revoked: `revokePackage` accepts a root that is not registered yet.
+Without that step the script reverts with `RootNotRevoked`.
 
 Before switching the sale contracts to a new mint policy, run
 [`script/CheckReplacement.s.sol`](../../script/CheckReplacement.s.sol) with every root of
