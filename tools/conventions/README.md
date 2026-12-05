@@ -64,8 +64,9 @@ Runs `CHECK_FLOOR` of `DCL-5`. `INPUT` holds four members:
   `{"file": path}` or `{"hex": "0x…"}`. It holds the declarations file's bytes and, optionally,
   a media file's.
 - `observed`: what the signer's own tooling saw. It holds the observation at each storage
-  receipt, the dimensions the tooling measured by decoding each image or video, the default
-  renderer and its code hash, and each dependency's resolution.
+  receipt, the dimensions the tooling measured by decoding each image or video, and each
+  dependency's resolution. It also holds `rendererModule`, the token contract's
+  `moduleOf(Slots.RENDERER)`, and that module's code hash.
 
 An observation at a storage receipt is the fetched bytes, a hash or `null`:
 
