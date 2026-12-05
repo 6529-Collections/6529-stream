@@ -29,6 +29,11 @@ stored value with a launch value. The network changes it through the `NETWORK` r
 delay on the change and no floor, zero included, and the contract emits the old and the new
 value.
 
+An Independent Stream token has no mapping of its own in the manager. Its setters ask the
+AccessManager of `StreamDirectory6529` whether the caller can call the same selector on the
+directory at once. The genesis configuration maps `setModuleDelay`, `setRescueDelay`,
+`setRebindDelay` and `rescue` to `NETWORK` on the directory for that purpose.
+
 | Setting | Contract | Launch value | Rule for what is already running |
 | --- | --- | --- | --- |
 | `moduleDelay` | `Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, each Independent Stream token | 7 days | An announced module or added minter keeps the time it was given |
@@ -80,7 +85,8 @@ installed configuration and the hash of the wiring calls, and records it in the 
 The network records a later epoch's hash in the statement log with
 `appendGovernanceManifest`, at the 7-day class. The
 deployment read-back (`script/VerifyCore.s.sol`) recomputes the three hashes from the genesis
-file and compares them with the log.
+file, the manifest and the wiring calls, and compares them with the configurator's
+`GovernanceConfigured` log.
 
 ## A scheduled network action
 
@@ -135,7 +141,7 @@ The manager keeps no list of a role's members. The `holders()` entry point of
 `script/VerifyCore.s.sol` reads them from the manager's `RoleGranted` and `RoleRevoked` logs:
 
 ```sh
-forge script script/VerifyCore.s.sol --sig "holders()" --rpc-url <rpc>
+DEPLOYMENT=<deployment record> forge script script/VerifyCore.s.sol --sig "holders()" --rpc-url <rpc>
 ```
 
 [Handing the network over](../operations/network-handover.md) is the operator's procedure.
@@ -163,45 +169,67 @@ Rule IDs use the prefix `GV`.
 | GV-15 | Every `restricted` function is mapped to exactly one role, or listed as genesis-only or deferred. | `tools/check_genesis.py` | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_AnUnmappedRestrictedFunctionFailsTheCheck`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_GenesisOnlySelectorsAreNotMapped` |
 | GV-16 | Governed functions are non-payable. | Each target | `test_GovernedFunctionsRejectValueThroughExecute`, `test_EveryGovernedSelectorIsNonPayable` |
 | GV-17 | Module setters for funds, recipients, verifiers and sale parameters are compare-and-set. | Each setter | `test_StaleCompareAndSetOperationReverts` |
-| GV-18 | Every governed setter emits an event with the old and the new value, or the key and its new state. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests in the GV-18 note |
+| GV-18 | Every governed setter emits an event with the old and the new value, or the key and its new state. | Each setter's event | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, and the tests listed in the note on GV-18 |
 | GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
 | GV-20 | A contract installed by a governed setter is checked for code where it is set, and pinned to a code hash where the module says so. | `Dependency`, each setter | Per module: `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`, `test_setVerifier_rejectsBadVerifier`, `test_setEntropyModule`, `test_SetCoordinator_RejectsStaleAndCodelessValues`, `test_SetCoordinator_PinsTheCodeHash`, `test_SetWrapper_RefusesAnAccountWithoutCode`, `test_SetWrapper_RefusesADelegatedAccount`, `test_SetWrapper_IsGovernedCompareAndSetAndPinned`, `test_SetConsolidationSource_SwapsTheSourceWithItsPin`, `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`, `test_SetArtistResolver_RejectsUnsuitableResolvers`, `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_Stores_TheNetworkAddsAndRetires`, `test_SetStreamPolicy_CompareAndSetAndChecked`, `test_SetAdapter_Refusals`, `test_CheckUnchanged_RefusesCodeOnEitherSideOfThePin`, `test_SetEntropyModule_RefusesAnAddressWithoutCode`, `test_SetEntropyModule_SetsAndLogs` |
 | GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
 | GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. A zero setting installs at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
 | GV-24 | A rescue or a rebind is refused until the setting in force at the attempt has passed since the minter's removal. Zero allows it at once. Only the network changes the settings. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
-| GV-25 | Every module, minter and setting function of the permanent contracts maps to `NETWORK`; nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
+| GV-25 | Every module, minter and setting function of `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` maps to `NETWORK`, and nobody else can call them. An Independent Stream token follows the directory's mapping. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
 
 ### Notes on the rules
 
-GV-18. The other tests of this rule are `test_Propose_AnnouncesAndDoesNotInstall`,
-`test_RemoveModule_AtOnceAndCancelsAnAnnouncement`, `test_CancelModule_KeepsTheLiveModule`,
-`test_AddMinter_ActiveAfterSevenDays`, `test_RemoveMinter_AtOnceKeepsItsRecord`,
-`test_SetOwner_EventAndValue`, `test_SetContractURI_EventAndValue`,
-`test_SetConfig_WithinBoundsAndCompareAndSet`, `test_SetStreamPolicy_CompareAndSetAndChecked`,
-`test_Unpause_TheNetworkUnpausesAtOnce`, `test_SetConfig_CompareAndSetAndLocksPerSale`,
-`test_SetLimits_CompareAndSetBoundsAndEvent`, `test_SetTarget_OnlyEditions`,
-`test_SetFeeTermsIsCompareAndSet`, `test_SetRoyaltyRateIsCompareAndSetOnItsOwnRevision`,
-`test_SetDefaultLicenseIsCompareAndSetAndValidated`, `test_SetMuseum_IsCompareAndSet`,
-`test_IncrementFloorIsCompareAndSet`, `test_OpeningBid_LivesInTheStatusWord`,
-`test_SetDestinationIsCompareAndSet`, `test_SetArtistResolver_SwapsAndEmits`, `test_setVerifier`,
-`test_setEntropyModule`, `test_disableSigner_immediateAndOneWay`, `test_enableSigner_restores`,
-`test_SetConsolidationSource_SwapsTheSourceWithItsPin`,
-`test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`, `test_SetConfig_UpdatesAndEmits`,
-`test_SetCoordinator_SwapsAndEmits`, `test_SetWrapper_IsGovernedCompareAndSetAndPinned`,
-`test_LowerCallbackGasLimit_EmitsTheOldAndTheNewConfiguration`,
-`test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`,
-`test_Stores_TheNetworkAddsAndRetires`,
-`test_FileStore_TheArtistChoosesAStoreThatServesEveryChunk`,
-`test_SetRoyaltyRate_EmitsRoyaltySetOnTheTokenAndBumpsTheVersion`,
-`test_Setters_TheStorageOperatorOnlyAndTheyRefresh`, `test_Setters_RefreshTheTokenAndItsEditions`,
-`test_LowerFeeShare_DeploysTheNewVaultFirstAndKeepsTheRate`,
-`test_SetEditions_TheNetworkPairsAMatchingEditionsContract`,
-`test_ApproveTemplate_RecordsAndLogs`,
-`test_Templates_EveryTransitionEmitsTemplateSetWithTheNewStatus`,
-`test_SetAdapter_AddRemoveReAdd`, `test_SetStatus_DelistsAndRelistsWithEvents`,
-`test_SetAccountDelisted_DelistsEveryContractOfTheAccount`, `test_LowerFeeShare_LowersAndLogs`,
-`test_SetEntropyModule_SetsAndLogs`, `test_Register_ResolvesWithManifestFlags`,
-`test_Deprecate_IsAFlagOnly` and `test_Replacement_LogsAndAppliesTheWholeIdentity`.
+GV-18. The other tests of GV-18:
+
+- `test_Propose_AnnouncesAndDoesNotInstall`
+- `test_RemoveModule_AtOnceAndCancelsAnAnnouncement`
+- `test_CancelModule_KeepsTheLiveModule`
+- `test_AddMinter_ActiveAfterSevenDays`
+- `test_RemoveMinter_AtOnceKeepsItsRecord`
+- `test_SetOwner_EventAndValue`
+- `test_SetContractURI_EventAndValue`
+- `test_SetConfig_WithinBoundsAndCompareAndSet`
+- `test_SetStreamPolicy_CompareAndSetAndChecked`
+- `test_Unpause_TheNetworkUnpausesAtOnce`
+- `test_SetConfig_CompareAndSetAndLocksPerSale`
+- `test_SetLimits_CompareAndSetBoundsAndEvent`
+- `test_SetTarget_OnlyEditions`
+- `test_SetFeeTermsIsCompareAndSet`
+- `test_SetRoyaltyRateIsCompareAndSetOnItsOwnRevision`
+- `test_SetDefaultLicenseIsCompareAndSetAndValidated`
+- `test_SetMuseum_IsCompareAndSet`
+- `test_IncrementFloorIsCompareAndSet`
+- `test_OpeningBid_LivesInTheStatusWord`
+- `test_SetDestinationIsCompareAndSet`
+- `test_SetArtistResolver_SwapsAndEmits`
+- `test_setVerifier`
+- `test_setEntropyModule`
+- `test_disableSigner_immediateAndOneWay`
+- `test_enableSigner_restores`
+- `test_SetConsolidationSource_SwapsTheSourceWithItsPin`
+- `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`
+- `test_SetConfig_UpdatesAndEmits`
+- `test_SetCoordinator_SwapsAndEmits`
+- `test_SetWrapper_IsGovernedCompareAndSetAndPinned`
+- `test_LowerCallbackGasLimit_EmitsTheOldAndTheNewConfiguration`
+- `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`
+- `test_Stores_TheNetworkAddsAndRetires`
+- `test_FileStore_TheArtistChoosesAStoreThatServesEveryChunk`
+- `test_SetRoyaltyRate_EmitsRoyaltySetOnTheTokenAndBumpsTheVersion`
+- `test_Setters_TheStorageOperatorOnlyAndTheyRefresh`
+- `test_Setters_RefreshTheTokenAndItsEditions`
+- `test_LowerFeeShare_DeploysTheNewVaultFirstAndKeepsTheRate`
+- `test_SetEditions_TheNetworkPairsAMatchingEditionsContract`
+- `test_ApproveTemplate_RecordsAndLogs`
+- `test_Templates_EveryTransitionEmitsTemplateSetWithTheNewStatus`
+- `test_SetAdapter_AddRemoveReAdd`
+- `test_SetStatus_DelistsAndRelistsWithEvents`
+- `test_SetAccountDelisted_DelistsEveryContractOfTheAccount`
+- `test_LowerFeeShare_LowersAndLogs`
+- `test_SetEntropyModule_SetsAndLogs`
+- `test_Register_ResolvesWithManifestFlags`
+- `test_Deprecate_IsAFlagOnly`
+- `test_Replacement_LogsAndAppliesTheWholeIdentity`
 
 GV-20. Most setters check through `Dependency`, which also refuses an EIP-7702 delegated account
 and, where the setter names an interface, requires it through ERC-165.

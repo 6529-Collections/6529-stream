@@ -35,9 +35,9 @@ owner. `WorkDelivery`, which the network can replace, lists the other places tha
   changed is refused, so `tokenURI` reverts and never shows another renderer's picture.
 - Locks are one-way.
 - Anyone can mark a work on-chain complete. The call makes one `isComplete` read per media file
-  in the content store and reverts with `NotOnChainComplete` if a file is not complete. A file
-  reads complete once `attestComplete(fileId, maxChunks)` has attested all of its chunks, at most
-  `maxChunks` per call.
+  in the content store and reverts with `NotOnChainComplete` if a file has a chunk that is not
+  stored. `isComplete` walks the chunks that `attestComplete(fileId, maxChunks)` has not attested
+  yet, so a file with many chunks is attested first, at most `maxChunks` per call.
 
 ### Rules: who changes a work (WorkRules)
 
@@ -126,7 +126,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-28 | Reads fail closed: every chunk is checked against its hash; a missing chunk reverts. | `test_ReadsDetectTamperedChunkCode`, `testFuzz_Read_MatchesReference` |
 | WS-29 | Uploads are permissionless and in any order; nothing accepts value. | `test_OutOfOrderUploads_CompleteTheFile`, `test_NothingAcceptsValue` |
 | WS-30 | The declared digest is never recomputed; `sha256Of` returns it. | `test_Sha256Of_IsTheDeclaredDigest` |
-| WS-31 | `attestBase64` accepts only valid base64 files, resumes across calls, once per file. | `test_Attest_LargeFileTakesSeveralCalls`, `test_Attest_LengthMustBeAMultipleOfFour` |
+| WS-31 | `attestBase64` attests only a file whose bytes are valid base64. It resumes across calls, and a file is attested once. | `test_Attest_LargeFileTakesSeveralCalls`, `test_Attest_LengthMustBeAMultipleOfFour` |
 | WS-32 | Every store operation has a form that fits the EIP-7825 transaction gas cap of 2^24 (16,777,216) gas. | `test_Constants_ArePinned`, `test_Attest_AtMaxChunksEveryCallFitsTheTransactionGasCap` |
 | WS-33 | The Python uploader (`tools/content`) computes the same chunk hashes, file IDs, media SHA-256 and calldata as the contract. | `test_Inline_ChunkHashesFileIdAndCalldataMatch` |
 | WS-34 | A registered dependency `(name, version)` maps to one complete file, and no function rewrites or removes the entry. | `test_Register_VersionsAreImmutable`, `test_Register_RequiresCompleteContent` |
@@ -175,8 +175,10 @@ locator is passed over.
 
 WS-23. The changes are opening a record, marking it on-chain complete, setting the record,
 finalizing, relicensing, repinning, choosing a file's store, and every change in the delivery
-contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. The
-token emits `RoyaltySet` or `RoyaltyRateLocked` for them.
+contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a
+rate change the token emits `RoyaltySet`. For a renounced royalty-rate power the token emits
+`RoyaltyRateLocked`, and for a renounced relicense or repin power `StreamWorkFacts6529` emits
+`Locked`.
 
 WS-55. `StreamWorkFacts6529` enforces these limits on every call, whichever module the token
 names. A hostile RECORDS module can still do what the contract allows any RECORDS module:
@@ -193,8 +195,8 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 
 | ID | Rule | Tests |
 | --- | --- | --- |
-| WS-42 | Retired: `attestComplete` in the content store attests completeness. | |
-| WS-43 | Retired: `attestComplete` in the content store attests completeness. | |
+| WS-42 | Retired: the rule set how a ranged call (`syncOnChain`) checked each store for a file's chunks. `attestComplete` in the content store attests completeness. | |
+| WS-43 | Retired: the rule set the two walks that completed a work's files across stores. `attestComplete` in the content store attests completeness. | |
 | WS-46 | Retired: the seed is stored in the token at mint; `open` does not interpret seed policies. | |
 
 ## Events
@@ -212,6 +214,7 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 | --- | --- | --- |
 | Record file incomplete or wrong shape | `finalize` reverts with `InvalidRecord`; `WorkRules.setRecord` reverts with `InvalidRecordFile` | Upload the missing chunk, or set a record file that is one complete chunk. |
 | License text incomplete | `finalize` reverts with `InvalidLicense` | Upload the missing chunks, then finalize again. |
-| A media file not yet attested complete | `markOnChainComplete` reverts with `NotOnChainComplete` | Call `attestComplete` for the file, over several transactions if it is large, then call `markOnChainComplete` again. |
+| A media file has a chunk that is not stored | `markOnChainComplete` reverts with `NotOnChainComplete` | Write the missing chunks, which `missingChunks` lists, then call `markOnChainComplete` again. |
+| A file too large to check in one transaction | `markOnChainComplete` reverts | Call `attestComplete` in steps first. |
 | The token has no RECORDS module | Every call that needs the module reverts with `NotRecordsModule`. Anyone can still open a record and mark it on-chain complete. Stored facts and tokens are unaffected. | The network installs a module (after `moduleDelay`). |
 | A pinned renderer's code changed | `RendererCodeChanged`; `tokenURI` reverts | The network repins, unless the pin is locked. |

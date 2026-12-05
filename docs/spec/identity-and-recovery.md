@@ -145,8 +145,9 @@ a later accounts module can carry other values.
 
 ### Notes on the rules
 
-ID-10. A contract of the deployment that neither declares a network interface nor is governed
-by the AccessManager is refused only if the deployer lists it at deployment.
+ID-10. The module refuses its wiring and the split ledger's vaults by address. Any other
+contract of the deployment that neither declares a network interface nor is governed by the
+AccessManager is refused only if the deployer lists it at deployment.
 
 ID-42. The module answers the root, the acting root (none while frozen, or while a replacement
 is pending and has not lapsed), the payout address, the freeze and the pending change.

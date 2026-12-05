@@ -3,8 +3,10 @@
 6529 Stream is one shared ERC-721, `Stream6529`, holding every curated 1/1. The contract is
 plain: it keeps who owns each token, the facts fixed at mint and how the first sale ended. It
 has no proxy, so the code at its address does not change
-([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Everything else is
-a replaceable module, and the network changes modules, minters and the two settings. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
+([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Rendering, royalty terms and record edits are in replaceable modules, and sales are in
+replaceable minters. The network changes the modules, the minters and Stream's two waiting
+periods. It also creates collections, sets the marketplace owner and the contract URI, and can
+[`rescue`](#rescue) a token that a removed minter still holds unsold. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
 Stream lists as a minter. Payments are in ETH only.
 
 > The contracts have not been audited ([project status](../../README.md#status)).
@@ -60,7 +62,7 @@ directory.
 | Auction value | Launch value | Kind |
 | --- | --- | --- |
 | Duration | 24 hours (1 hour to 7 days) | governed |
-| Anti-snipe window | 15 minutes (1 minute to 1 day) | governed |
+| Anti-snipe window (`extensionWindow`) | 15 minutes (1 minute to 1 day) | governed |
 | Increment | 5% of the high bid, at least 0.001 ETH | governed |
 | Opening bid | 0.05 ETH | governed |
 | Dispute pause | at most 3 days, once per auction | compiled |
@@ -111,20 +113,20 @@ attempted. Once that period has passed since the wait started, anyone can send t
 part, and nothing else, to the network (`expireCredit`). The rest starts a new wait at that
 moment. The account's own claim takes everything. Money goes to the network only after it has
 itself waited the period in force when the expiry is attempted. When the network changes the
-period, the change applies to waits already running. Nothing else but the account's own claim
-changes when a running wait ends: a later credit neither shortens nor postpones it.
+period, the change applies to waits already running. Apart from that change, only the account's
+own claim changes when a running wait ends: a later credit neither shortens nor postpones it.
 
 The revenue escrow ([Economics and payouts](economics-and-payouts.md)) keeps the same promise
 by another rule. It groups credits in windows that stay open for one period and expire a period
-after their last credit. A deposit into an open window can move the window's due time later, at
-most to two periods after its first deposit. An amount in the escrow waits at least one period
+after their last credit. A deposit into an open window can move the window's due time later, to less than two periods
+after the window's first credit. An amount in the escrow waits at least one period
 and, while the period stays the same, less than two. Its due time can be computed without anyone
 calling `expire`.
 
 The auctions' credits are refunds that their owner can claim at once. A later credit starts
 its own wait only when someone calls `expireCredit` for the earlier amount, so it can wait
-longer than one period. An `AgedCredits` credit is one storage word with three fields. An
-escrow window takes four words.
+longer than one period. An `AgedCredits` credit is one storage word with three fields. The escrow keeps four words for
+each account and asset.
 
 <a id="a-token-that-will-not-settle"></a>
 
@@ -277,8 +279,7 @@ the auction as the recipient, or the recipient sent the work back. The sale clos
 says, and the auction sends the work to the museum the economics resolver names then, with a
 plain transfer. Adding the auction as a minter again changes nothing.
 
-AUC-57. A work waiting for a pending delivery stays with SOLD recorded. A rescue therefore
-reaches no work the auction sold, sent to the museum or holds for a buyer, whatever the network
+AUC-57. A work waiting for a pending delivery stays with SOLD recorded, whatever the network
 does to the minter list.
 
 AUC-58. Such a work was rescued to the auction, or sent back, after its sale closed, so no

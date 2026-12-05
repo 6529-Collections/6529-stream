@@ -1,7 +1,8 @@
 # Rendering and tokenURI
 
 A renderer builds a token's metadata when `Stream6529.tokenURI` or `StreamEditions6529.uri` asks
-for it. The renderer reads the work through plain views and returns a `data:` URI. Until a work is finalized
+for it. The renderer reads the work through plain views and returns a
+[`data:` URI](../integrators/reading-a-work.md). Until a work is finalized
 its renderer is the token's replaceable RENDERER module, and finalize pins that renderer for the
 work in `StreamWorkFacts6529`.
 
@@ -25,8 +26,9 @@ work in `StreamWorkFacts6529`.
 - There is no fallback to another renderer, so `tokenURI` never shows another renderer's picture.
 - An edition is drawn by its master's renderer (`IEditions.stream()` is the master's token
   contract; the work ID is the edition ID).
-- The network changes the RENDERER module after `moduleDelay` (7 days at launch). It can repin a
-  finalized work through the RECORDS module until the artist locks the pin.
+- The network installs a new RENDERER module after `moduleDelay` (7 days at launch) and removes
+  one at once. It can repin a finalized work through the RECORDS module until the artist locks
+  the pin.
 
 ## Inside the renderer
 
@@ -38,8 +40,6 @@ The renderer stores nothing about a work. It reads through plain views:
 - the statement log, for a dispute outcome;
 - `ILocators.preferredLocator(token, id, fileId)` on the delivery contract that the token's
   RECORDS module names (`IWorkRules.delivery`), for the preferred locator.
-
-[Reading a work](../integrators/reading-a-work.md) shows an integrator how to read the result.
 
 The renderer checks every locator answer before it prints one. It prints the URI only if the
 answer is the canonical encoding of a kind other than `NONE` and `ONCHAIN`, with a URI of 1 to
@@ -61,8 +61,9 @@ call, and any read that runs short of gas reverts with `BoundedCallShortfall`.
 The output is `data:application/json;utf8,` followed by one compact JSON object. The JSON is
 written as text and is not base64-encoded: inline media is already base64 text, and encoding it
 again would cost gas and add a third to its size. The renderer percent-escapes every `%` and `#`
-in the JSON, the two bytes a `data:` URI that is not base64 cannot carry, so a `#` in the tables
-here is `%23` in the returned string. Members appear in the table's order, and an optional
+in the JSON, the two bytes a `data:` URI that is not base64 cannot carry. A `#` in a value is
+`%23` in the returned string: the core-only name is returned as
+`<collection name> %23<serial>`. Members appear in the table's order, and an optional
 member is left out when it has no value.
 
 | Member | Full record | Core-only | Value |
@@ -84,7 +85,7 @@ The renderer writes these traits, in this order, each as `{"trait_type":...,"val
 
 | Trait | Written when | Value |
 | --- | --- | --- |
-| `Artist ID` | core-only only | The lead artist ID as a lowercase hex string, whole bytes (`Strings.toHexString(uint256)`) |
+| `Artist ID` | core-only metadata | The lead artist ID as `0x` and lowercase hex, in the fewest whole bytes that hold it (`Strings.toHexString(uint256)`) |
 | `Artist` | full record, once per element of `artists` | The element, as the record wrote it |
 | `Year` | full record with `year` | The number, as the record wrote it |
 | `Medium` | full record with a non-empty `medium` | The string |
@@ -190,8 +191,8 @@ and they log the figure without asserting a ceiling.
 
 ### License fields
 
-- `license` is `IWorkFacts.factsOf(token, id).licenseId`, always present in full metadata; a work
-  with no stored license reads the deployment's CC0 license.
+- `license` is `IWorkFacts.factsOf(token, id).licenseId` as stored, always present in full
+  metadata. The renderer substitutes no default: an empty stored identifier is written as `""`.
 - `license_url` is `https://spdx.org/licenses/<id>.html`, in the identifier's own case, for an
   identifier made only of `A-Z a-z 0-9 . + -` that is not a `LicenseRef-` expression in any
   case. Otherwise it is the preferred locator of the license text file, if the work lists that
@@ -247,19 +248,21 @@ A retired ID is not reused.
 
 ## Events
 
-The renderer emits nothing. Four changes reach `tokenURI` with no ERC-4906 event:
+The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 event:
 
 - a new RENDERER module, which changes every unfinalized work and emits only `ModuleSet` on
   the token;
 - a record or preview file completing in the store;
 - a base64 attestation;
+- a chunk written whole or linked again, when that brings a record or an inlined file within
+  3 stored parts per chunk;
 - a new dispute statement.
 
 ## Failure modes and recovery
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| No RENDERER module, or it fails | Unfinalized works revert | The network installs one (after `moduleDelay`). The artist can finalize to pin a working one. |
+| No RENDERER module, or it fails | Unfinalized works revert | The network installs one (after `moduleDelay`). Finalize then pins the installed module, and reverts with `NoRenderer` while the slot is empty. |
 | A pinned renderer's code changed | That work reverts with `RendererCodeChanged` | The network repins, unless the pin is locked. |
 | The record is not open, incomplete or not acceptable | Core-only metadata | Anyone opens it or uploads chunks; the artist sets a new record before finalize. |
 | The primary is not inlineable | Served by locator, with a preview if the work lists a `PREVIEW` image | Upload, attest, or add a locator. |
@@ -273,7 +276,7 @@ The renderer emits nothing. Four changes reach `tokenURI` with no ERC-4906 event
 | `Identity` weight | 8 times its stored length |
 | `fullTokenURI` | 1,048,576 cost-weighted bytes |
 | Preview | 16,384 cost-weighted bytes |
-| Record | 12,288 bytes, 32 attributes, 16 artists, 512 escapes |
+| Record | 12,288 bytes, 32 attributes, 16 artists, 512 `%` and `#` characters (`MAX_ESCAPES`) |
 | Script wrapped by `tokenURI` | 8,192 stored bytes, 1,024 `<` |
 | Stored parts per chunk of an inlined file or a record | 3 |
 | Collection name | 128 bytes |

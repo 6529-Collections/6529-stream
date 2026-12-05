@@ -77,7 +77,7 @@ the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (
 | IND-53 | The Independent Stream edition auction sells an editions contract that the Independent Stream module serves and that its master's entry names (IND-78); its master is the contract's partner. | `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted`, `test_Open_CreatesTheEditionWithTheIndependentStreamModulesShare`, `test_Open_RefusedUnlessTheModuleLetsThisAuctionMint` |
 | IND-54 | The fee of an Independent Stream edition sale is the Independent Stream module's share, stored when the sale opens. The auction does not ask the token for it. | `test_Open_TheStoredShareIsNotMovedByLaterAnswers`, `test_Open_CreatesTheEditionWithTheIndependentStreamModulesShare` |
 | IND-55 | A sale of a contract the module stops serving is void with full refunds; bidding closes at the delisting. | `test_Delisted_BidsRefusedAndTheSaleVoidsWithAZeroSeal`, `test_Delisted_ARaiseIsRefused`, `test_Delisted_DuringTheScanVoids`, `test_DelistedMaster_VoidsTheEditionSale` |
-| IND-56 | An Independent Stream edition sale follows only the 1/1 sale it was opened in. A restart alone voids nothing, and a clearing that has paid stands. `abandon` follows EA-19. | `test_Restart_AnEditionSaleKeepsItsCloseWhenItsOneOfOneIsOfferedAgain`, `test_Restart_RepeatedRestartsNeverMoveTheEditionSalesClose`, `test_Restart_ASettlementInSeveralCallsSpansARestart`, `test_Restart_AfterARefusedSettlementWithABid`, and the tests in the IND-56 note |
+| IND-56 | An Independent Stream edition sale follows only the 1/1 sale it was opened in. A restart alone voids nothing, and a clearing that has paid stands. `abandon` follows EA-19. | `test_Restart_AnEditionSaleKeepsItsCloseWhenItsOneOfOneIsOfferedAgain`, `test_Restart_RepeatedRestartsNeverMoveTheEditionSalesClose`, `test_Restart_ASettlementInSeveralCallsSpansARestart`, `test_Restart_AfterARefusedSettlementWithABid`, and the tests listed in the note on IND-56 |
 | IND-57 | The Independent Stream edition auction follows every other rule of the shared edition auction base, from EA-1 onward. | `test_Sale_SettlesPaysAndTheWinnersClaim`, `test_Adopted_ASaleThatRunsOnItsOwnSettlesWhileListed`, `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted` |
 | IND-58 | Once the module stops serving a sale's contract or its master's, the sale's views report its 1/1 as cancelled and bidding as closed, as bids and settlement treat it. The 1/1's own auction still answers for the 1/1. | `test_Delisted_TheSalesViewsReportTheOneOfOneCancelled`, `test_Delisted_BidsRefusedAndTheSaleVoidsWithAZeroSeal` |
 | IND-60 | An item's first party is the contract's artist; every artist-resolved payee has a payout address now. | `test_Authorize_FirstPartyIsTheArtist`, `test_Authorize_AnArtistResolvedPayeeNeedsAPayoutAddressNow`, `test_Authorize_ArtistResolvedPayeeMustBeAPartyWithAPayout` |
@@ -103,10 +103,16 @@ the module itself in `StreamDirectory6529` waits the directory's `moduleDelay` (
 IND-7. A delisted contract, or a contract of a suspended or revoked template, takes no new
 work, no new edition and no mint of an edition with no seal.
 
-IND-30. While the `INDEPENDENT_STREAM` slot is empty, no contract can mint, no edition is
-created or sealed, a rescue waits and no edition is rebound. The sale contracts treat an empty
+IND-30. While the `INDEPENDENT_STREAM` slot is empty, `canMint` is false for every contract, so
+no new work is minted and no edition is created or sealed. Copies of an edition sealed before
+still mint. A rescue waits and no edition is rebound. The sale contracts treat an empty
 slot as a delisting (AUC-28, IND-55). A module that is installed and fails reverts each call
 that asks it.
+
+IND-42. `canMint(token, minter)` is true when all of these hold. The minter is a listed sale
+contract of the token's form and has not been removed. The token is listed ACTIVE, its account
+is not delisted and its template is approved. For an editions contract, its partner 1/1
+contract is also listed ACTIVE, with its account not delisted and its template approved.
 
 IND-56. A work is offered again only from 15 minutes after its last sale's end (AUC-55). By then
 an edition sale that followed that 1/1 has reached its close, and the English auction answers
@@ -121,29 +127,27 @@ can be voided between two calls of a settlement that takes several. An adopted s
 its own (EA-21) never reads the 1/1, so a cancelled 1/1 does not void it. A delisting voids it
 while it has paid nothing.
 
-IND-42. `canMint(token, minter)` is true when all of these hold. The minter is a listed sale
-contract of the token's form and has not been removed. The token is listed ACTIVE, its account
-is not delisted and its template is approved. For an editions contract, its partner 1/1
-contract is also listed ACTIVE, with its account not delisted and its template approved.
+The other tests of IND-56:
 
-IND-56. The other tests of this rule are
-`test_Restart_ASaleOpenedAfterARestartFollowsTheRestartedOneOfOne`,
-`test_Restart_NoSaleOpensAgainstTheEndedOneOfOneOnceItMayBeOfferedAgain`,
-`test_Restart_AnAdoptedSaleFollowsTheOneOfOneItWasAdoptedIn`,
-`test_Restart_ACancelAfterTheRestartVoidsAnUnsettledEditionSale`,
-`test_Restart_ADelistingAfterTheRestartVoidsAnUnsettledEditionSale`,
-`test_Restart_TheClockAnswersWhenTheWorkWasOfferedAgain`,
-`test_Abandon_AfterTheOneOfOneIsCancelledAndTheWaitItSealsAtZero`,
-`test_Restart_ACancelBetweenUnpaidSettleCallsVoidsWithFullRefunds`,
-`test_Restart_ADelistingBetweenUnpaidSettleCallsVoidsWithFullRefunds`,
-`test_Restart_APausedRestartBetweenSettleCallsKeepsTheScan`,
-`test_Restart_ACancelAfterTheClearingPaidLeavesItStanding`,
-`test_Cancelled_DuringTheScanVoidsWithFullRefunds`,
-`test_Restarted_DuringTheScanTheSettlementGoesOn`,
-`test_Adopted_AScanInProgressDoesNotReadTheOneOfOne` and
-`test_Settle_AClearingThatPaidStandsThroughADelisting`.
+- `test_Restart_ASaleOpenedAfterARestartFollowsTheRestartedOneOfOne`
+- `test_Restart_NoSaleOpensAgainstTheEndedOneOfOneOnceItMayBeOfferedAgain`
+- `test_Restart_AnAdoptedSaleFollowsTheOneOfOneItWasAdoptedIn`
+- `test_Restart_ACancelAfterTheRestartVoidsAnUnsettledEditionSale`
+- `test_Restart_ADelistingAfterTheRestartVoidsAnUnsettledEditionSale`
+- `test_Restart_TheClockAnswersWhenTheWorkWasOfferedAgain`
+- `test_Abandon_AfterTheOneOfOneIsCancelledAndTheWaitItSealsAtZero`
+- `test_Restart_ACancelBetweenUnpaidSettleCallsVoidsWithFullRefunds`
+- `test_Restart_ADelistingBetweenUnpaidSettleCallsVoidsWithFullRefunds`
+- `test_Restart_APausedRestartBetweenSettleCallsKeepsTheScan`
+- `test_Restart_ACancelAfterTheClearingPaidLeavesItStanding`
+- `test_Cancelled_DuringTheScanVoidsWithFullRefunds`
+- `test_Restarted_DuringTheScanTheSettlementGoesOn`
+- `test_Adopted_AScanInProgressDoesNotReadTheOneOfOne`
+- `test_Settle_AClearingThatPaidStandsThroughADelisting`
 
-IND-67. An editions contract mints only while its partner can mint too. Each module applies the
+IND-67. The module admits a caller for an editions contract (`canMint`) only while the partner
+1/1 contract is listed ACTIVE, its account is not delisted and its template is approved
+(IND-42). A sealed edition still mints (IND-7). Each module applies the
 rule to its own listings, and IND-78 holds across a replacement.
 
 IND-70. Two selectors pass on any configured target, because only one contract declares each
@@ -204,11 +208,10 @@ A retired ID is not reused. IND-37 to IND-40 were never assigned.
 
 ## Template guarantees
 
-The first Independent Stream design gave a template nine guarantees to meet, so that the English
-auction's refused-settlement exit stayed fair
-([ADR 0008, Independent Stream](../adr/0008-independent-stream.md)). A copy is now the Stream
-token code (`StreamBase`), and the table says where each guarantee stands. Four have no numbered
-rule among the Independent Stream rules: the code meets them, and no rule or test states them.
+[ADR 0008, Independent Stream](../adr/0008-independent-stream.md) gives a template nine
+guarantees to meet, so that the English auction's refused-settlement exit stays fair. A copy is
+the Stream token code (`StreamBase`). Guarantees 3, 4, 5 and 7 have no numbered rule among the
+Independent Stream rules: the code meets them, and no rule or test states them.
 
 | # | Guarantee | Where it stands now |
 | --- | --- | --- |
@@ -221,17 +224,6 @@ rule among the Independent Stream rules: the code meets them, and no rule or tes
 | 7 | `ownerOf` and the transfer are honest | A copy runs the approved code (IND-1, IND-64), which is OpenZeppelin's ERC-721. No numbered rule |
 | 8 | Only the minting sale contract settles, once | AUC-8. An unsold work stays in the sale contract (IND-17) |
 | 9 | The code is fixed | IND-1, IND-64 |
-
-These rules also hold for a copy:
-
-- The approved, ownerless deployer records every genuine copy (IND-64), and a copy runs the
-  approved code (IND-1).
-- The network acts on a copy only as a caller the AccessManager of `StreamDirectory6529` admits,
-  through the directory's shared modules and through the Independent Stream module (IND-4). A
-  listed contract stays listed (IND-8).
-- A new work is minted only when the Independent Stream module admits the caller (IND-7).
-- Delisting and revocation leave tokens, records, vaults and credits as they are (IND-50).
-- The network's fee is the module's share, stored in each sale (IND-52, IND-54).
 
 <a id="residual-leakage-accepted"></a>
 
