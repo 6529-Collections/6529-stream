@@ -30,28 +30,27 @@ import { Splits } from "./Splits.sol";
 /// @dev Changes apply to new works only: a work locks its terms (seller wallet, fee terms,
 ///      royalty receiver and rate) at mint and a sale locks its currency at start. Two
 ///      exceptions: sale adapters pay the network's fee to {networkFeeRecipient} as it reads at
-///      settlement (the fee address current at settlement), and 6529 Stream reads the museum
-///      (through `IStream.economics()`) when it settles an unbid or frozen-out work and moves
-///      the work there itself (`IMintTarget.settlePrimary`), and when
-///      governance rescues a stranded work (`IStream.rescueToMuseum`).
+///      settlement (the fee address current at settlement), and the English auction reads
+///      {museum} when it moves a work there: an unbid 6529 Stream work at settlement, and a
+///      rescued work it holds (`EnglishAuction.settle`, `EnglishAuction.sendRescuedToMuseum`).
 ///      Governed through AccessManager with
 ///      `Roles` (src/governance/Roles.sol): {setFeeTerms} and {setMuseum} map to
 ///      `Roles.FUNDS_SETTER` (the network, 3 days); {setRoyaltyRate} and {setDefaultLicense} map
-///      to `Roles.PARAMETER_SETTER` (the network, 24 hours). Each setter compares its own revision, bumped by
-///      every change to that setting (the museum's is {museumRevision}).
+///      to `Roles.PARAMETER_SETTER` (the network, 24 hours). Each setter compares its own
+///      revision, bumped by every change to that setting (the museum's is {museumRevision}).
 ///      A fee recipient must be able to accept payments, because works lock it at mint and a
 ///      running sale pays its stored share to the recipient current at settlement: the resolver
 ///      refuses zero (at any share, so lowering a share to zero never leaves a running sale
 ///      without a recipient), itself, its allowlist and the split ledger (which is also the
-///      release verifier), and every protocol contract that declares an interface it cannot be paid through
-///      (`ProtocolContracts`: the revenue escrow, the claim router, the sale adapters, 6529
-///      Stream and 6529 Stream Editions, the artist and package registries and the work
-///      records).
+///      release verifier), and every protocol contract that declares an interface it cannot be
+///      paid through (`ProtocolContracts`: the revenue escrow, the claim router, the sale
+///      adapters and the English auction, the token contracts that declare `IStream` or
+///      `IEditions`, the artist registry and the package registry).
 ///      Residual: system contracts that declare none of those interfaces and that the resolver
 ///      does not know (the content store, the statement log, the AccessManager, the renderer,
-///      the curation verifier, the entropy module) are not refused here; the runbook's check
-///      that a new recipient is an existing account that accepts ETH covers them. The museum
-///      must hold the unbid works it receives, so the same rule refuses it, and zero.
+///      the curation verifier, the entropy module) are not refused here, and no check here
+///      shows that a recipient exists or accepts ETH. The museum must hold the unbid works it
+///      receives, so the same rule refuses it, and zero.
 contract EconomicsResolver is IEconomicsResolver, AccessManaged {
     /// @notice The launch network share of Stream and Editions primary sales and royalties.
     uint32 public constant DEFAULT_FEE_SHARE = 25_000;
@@ -71,7 +70,7 @@ contract EconomicsResolver is IEconomicsResolver, AccessManaged {
     }
 
     /// @notice The CC0 text the deployment pins: a default license whose key is CC0 names it,
-    ///         since `WorkRecords.openRecord` refuses a CC0 license with any other text.
+    ///         since `IWorkFacts.open` refuses a CC0 license with any other text.
     bytes32 public immutable cc0TextFileId;
     IAssetAllowlist private immutable _allowlist;
     ISplitFactory private immutable _factory;
@@ -80,11 +79,18 @@ contract EconomicsResolver is IEconomicsResolver, AccessManaged {
     address private _museum;
     uint64 private _museumRevision;
 
+    /// @notice Configures the three products at the launch defaults, each at revision 1, and
+    ///         sets the museum.
+    /// @dev Reverts with `Dependency.InvalidDependency` for an allowlist or factory without
+    ///      code or with an EIP-7702 delegation, {InvalidEconomics} or {InvalidFeeRecipient} for
+    ///      a fee recipient {setFeeTerms} would refuse, {InvalidLicense} for a zero
+    ///      `cc0TextFileId_`, and {InvalidMuseum} for a museum {setMuseum} would refuse.
     /// @param authority The AccessManager governing the setters.
     /// @param allowlist_ The asset allowlist.
     /// @param factory_ The split factory.
     /// @param feeRecipient The network fee recipient for every product at launch.
-    /// @param museum_ The 6529 Network Museum: an existing Safe or EOA.
+    /// @param museum_ The 6529 Network Museum: not zero and not a contract the fee-recipient
+    ///        rule refuses. `script/DeployCore.sol` passes the museum's `GovernedVault`.
     /// @param cc0TextFileId_ The content store file ID of the CC0 1.0 legal text.
     constructor(
         address authority,
@@ -258,7 +264,7 @@ contract EconomicsResolver is IEconomicsResolver, AccessManaged {
         if (_refused(e.feeRecipient)) revert InvalidFeeRecipient(e.feeRecipient);
     }
 
-    /// @dev The museum holds every unbid canonical work it receives, so it is never zero
+    /// @dev The museum holds every unbid 6529 Stream work it receives, so it is never zero
     ///      and never a contract the fee-recipient rule refuses.
     function _setMuseum(address next) private {
         if (next == address(0) || _refused(next)) revert InvalidMuseum(next);

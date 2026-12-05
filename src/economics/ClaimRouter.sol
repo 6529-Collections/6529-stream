@@ -14,7 +14,7 @@ import { Splits } from "./Splits.sol";
 
 /// @title ClaimRouter
 /// @notice Permissionless, stateless batch claims across split wallets (ADR 0001 section 7). Plain
-///         items call the split ledger's `release(wallet, payees, asset, payee)`, which pays only
+///         items call the split ledger's `release(payees, salt, asset, index)`, which pays only
 ///         a fixed payee's own account; signed items call `releaseWithAuthorization`, which pays
 ///         only where the payee signed.
 /// @dev No storage, owner, approvals, `receive` or `fallback`, so it never holds funds and reentry
@@ -60,9 +60,9 @@ contract ClaimRouter is IClaimRouter {
     uint256 public constant MIN_ITEM_GAS = 200_000;
     /// @inheritdoc IClaimRouter
     /// @dev In Prague gas a worst-case signed item (a 190,000-gas ERC-1271 check, a 4 KiB
-    ///      signature in calldata, a 64-payee list, a cold release) costs under 500,000, so a full batch stays
-    ///      under the cap in both modes; see `test/economics/GasCap.t.sol`. The Glamsterdam note
-    ///      on {MAX_CLAIMS} applies here too.
+    ///      signature in calldata, a 64-payee list, a cold release) costs under 500,000, so a
+    ///      full batch stays under the cap in both modes; see `test/economics/GasCap.t.sol`. The
+    ///      Glamsterdam note on {MAX_CLAIMS} applies here too.
     uint256 public constant MAX_SIGNED_CLAIMS = 20;
     /// @inheritdoc IClaimRouter
     uint256 public constant MIN_SIGNED_ITEM_GAS = 450_000;
@@ -89,6 +89,9 @@ contract ClaimRouter is IClaimRouter {
 
     uint256 private constant _MAX_REASON_BYTES = 256;
 
+    /// @notice Fixes the split ledger.
+    /// @dev Reverts with `Dependency.InvalidDependency` for a ledger without code or with an
+    ///      EIP-7702 delegation.
     /// @param ledger_ The split ledger every item is released through.
     constructor(ISplitLedger ledger_) {
         Dependency.check(address(ledger_));

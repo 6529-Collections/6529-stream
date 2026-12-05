@@ -34,7 +34,7 @@ interface ISplitFactory {
     error WalletAddressMismatch(address predicted, address deployed);
 
     /// @notice The resolver every wallet uses for artist-resolved payees.
-    /// @return The artist payout resolver (the artist registry).
+    /// @return The artist payout resolver (the directory, `StreamDirectory6529`).
     function resolver() external view returns (IArtistPayoutResolver);
 
     /// @notice The network fee vault: the payee every release also pays when it is in the wallet,
@@ -59,6 +59,7 @@ interface ISplitFactory {
 
     /// @notice Deploys the wallet for canonical `payees` and `salt`, or returns it if it already
     ///         exists. Anyone may call, for any canonical list.
+    /// @dev Reverts, as {walletFor} does, for a payee list that is not canonical.
     /// @param payees The canonical payee list.
     /// @param salt The caller's salt; zero gives the wallet sale adapters use.
     /// @return wallet The wallet's address.

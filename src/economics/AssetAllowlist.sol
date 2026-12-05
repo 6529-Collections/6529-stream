@@ -16,7 +16,7 @@ contract AssetAllowlist is IAssetAllowlist, AccessManaged {
     address public constant ETH = address(0);
 
     /// @dev `openingBid` is the English auction's least first bid in the asset. It shares the
-    ///      status word, so an auction's start reads status and opening bid from one slot.
+    ///      status word, so {activeOpeningBid} reads status and opening bid from one slot.
     struct AssetConfig {
         Status status;
         uint64 revision;
@@ -26,6 +26,8 @@ contract AssetAllowlist is IAssetAllowlist, AccessManaged {
 
     mapping(address asset => AssetConfig) private _assets;
 
+    /// @notice Admits ETH, at revision 1, with a zero opening bid.
+    /// @dev Reverts with {InvalidIncrementFloor} for a zero floor.
     /// @param authority The AccessManager governing this contract.
     /// @param ethIncrementFloor The ETH increment floor in wei (0.001 ETH at launch); ETH is
     ///        admitted at deployment because 6529 Stream launches with it, at revision 1.

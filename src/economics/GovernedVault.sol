@@ -32,8 +32,9 @@ contract GovernedVault is IGovernedVault, IERC721Receiver, IERC1155Receiver, Acc
     address private _destination;
     uint64 private _revision;
 
+    /// @notice Sets the first destination, at revision 1.
     /// @dev Takes no split ledger, so the fee vault is deployed before the ledger, which names it
-    ///      as the network (`ISplitFactory.network`).
+    ///      as the network (`ISplitFactory.network`). Reverts with {InvalidDestination}.
     /// @param authority The AccessManager governing {setDestination}.
     /// @param destination_ The first destination; not zero or the vault.
     constructor(address authority, address destination_) AccessManaged(authority) {

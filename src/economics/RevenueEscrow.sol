@@ -96,7 +96,10 @@ contract RevenueEscrow is IRevenueEscrow, AccessManaged, ReentrancyGuardTransien
     /// @inheritdoc IRevenueEscrow
     mapping(address account => address replacement) public recoveryConsent;
 
-    /// @param authority The AccessManager governing {recover}.
+    /// @notice Fixes the split factory.
+    /// @dev Reverts with `Dependency.InvalidDependency` for a factory without code or with an
+    ///      EIP-7702 delegation.
+    /// @param authority The AccessManager governing {recover} and {sweepExcess}.
     /// @param factory_ The split factory whose wallet configurations {recover} compares.
     constructor(address authority, ISplitFactory factory_) AccessManaged(authority) {
         Dependency.check(address(factory_));
