@@ -1,56 +1,64 @@
 # Mutation scores
 
-The kill rate of every `src/` contract after the plain-core restructuring
-([ADR 0010](../adr/0010-plain-permanent-core.md)), measured on 23 November 2026, with the
-survivors of the permanent contracts and of the modules that hold money or authorise mints
-triaged one by one. The floors in [`tools/mutation-floors.json`](../../tools/mutation-floors.json)
-come from this page. How a campaign works and how to run one is in the
-[testing guide](README.md#mutation-testing); the campaigns on the earlier contracts are in the
-[historical baseline](mutation-baseline.md).
+A mutation campaign measured the kill rate of every `src/` contract on 23 November 2026. It ran
+on the contracts as restructured into a
+[plain permanent core](../adr/0010-plain-permanent-core.md). Each survivor in the permanent
+contracts, and in the modules that hold money or authorize mints, has a verdict. The floors in
+[`tools/mutation-floors.json`](../../tools/mutation-floors.json) come from these scores. The
+[testing guide](README.md#mutation-testing) has the commands, and the
+[historical baseline](mutation-baseline.md) has the campaigns on the earlier contracts.
 
 ## How it was measured
 
-- **Code.** Commit 149ac3c8, the plain core before its last review fixes. Line numbers below
-  are that commit's. The fixes merged afterwards (#119) changed six of the measured files:
+- The campaign ran on commit 149ac3c8, the plain core before its last review fixes. The line
+  numbers in the survivor tables are that commit's, except in the files measured again. Pull
+  request #119 merged those fixes afterwards and changed six of the measured files:
   `Modules` (a zero minter is refused), `PackageRegistry` (`preview`), `StreamTerms`
   (`lowerFeeShare`), `IndependentEditionAuction` (`settle`), `IndependentStreamEditions6529` and
   `IndependentStreamMembership`. `PackageRegistry` and `IndependentEditionAuction` were
-  measured again on the merged code ([Measured again](#measured-again-on-961bc956)); for the
-  other four each floor stays as measured, two points under, until the weekly run measures
-  the merged code. Every test added here passes on the merged code.
-- **Three small files measured with the fixed tool.** `IWorkPowers.sol`, `CoreTypes.sol` and
-  `SaleTypes.sol` hold only libraries not named like their file; their rows are whole-file runs
-  of the tool after the fix described below.
-- **Tools.** slither-analyzer 0.11.6 (`slither-mutate`) through `tools/mutation.py`, Foundry
-  1.7.1, solc 0.8.37, tests under the `lite` profile; three rented 96-core machines for about 3.7
-  hours each (485 parts, 203 hours of part time in all).
-- **Mutants.** The tool's own mutants per file: every operator for most files, the reduced
-  set (statements, arithmetic, logical and unary operators, two relational replacements per
-  comparison, `if` conditions) for the files in `SPLIT_FILES`, and the constant rule. To fit
-  the night, each file's groups ran as parts of about 45 mutants in separate checkouts, a
-  part taking every n-th mutant of each operator. slither-mutate skips the lines whose revert
-  or comment mutant survived earlier in the same run, and a part knows only its own
-  survivors. So a few more mutants ran here than one whole-file run makes, which lowers a
-  rate if anything. And where a revert mutant survived in a statements part, that part's
-  list of comment mutants moved up by one from there on, so some comment mutants ran in two
-  parts and others in none. That happened in seven files, all measured again since
+  measured again on the merged code ([Measured again](#measured-again-on-961bc956)). For the
+  other four, each floor stays as measured, two points under its final score, until the weekly
+  run measures the merged code. Every test the campaign added passes on the merged code.
+- `IWorkPowers.sol`, `CoreTypes.sol` and `SaleTypes.sol` hold only libraries not named like
+  their file. Their rows are whole-file runs made after `tools/mutation.py` began to run every
+  contract a file declares.
+- The campaign ran slither-analyzer 0.11.6 (`slither-mutate`) through `tools/mutation.py`,
+  with Foundry 1.7.1, solc 0.8.37 and the tests under the `lite` profile. Three rented 96-core
+  machines ran for about 3.7 hours each. They ran 485 parts, whose run times add up to 203
+  hours.
+- Each file got the tool's own mutants and the constant rule, which moves every
+  integer-literal constant one up and one down. Most files ran
+  every operator. The files in `SPLIT_FILES` ran a reduced set: statements, arithmetic,
+  logical and unary operators, two relational replacements per comparison, and `if`
+  conditions.
+- To fit one night, each file's groups ran as parts of about 45 mutants in separate
+  checkouts, a part taking every n-th mutant of each operator. slither-mutate skips the lines
+  whose revert or comment mutant survived earlier in the same run, and a part knows only its
+  own survivors. So a few more mutants ran than one whole-file run makes, which can only
+  lower a rate. Where a revert mutant survived in a statements part, that part's list of
+  comment mutants moved up by one from there on, so some comment mutants ran in two parts
+  and others in none. Seven files were affected, all measured again since
   ([The statements parts](#the-statements-parts)).
-- **Every contract of a file.** slither-mutate mutates one contract per file, the one named
+- slither-mutate mutates one contract per file, the one named
   like the file. Three base contracts declared beside their concrete contract had therefore
   never been mutated: `ModuleSlots` (in `Modules.sol`), `UniformEditionAuctionBase` and
   `UniformEditionAuctionLensBase`, which hold nearly all the code of their files. This campaign
   ran them by name, and `tools/mutation.py` now runs every contract a file declares.
-- **Two stages.** Each mutant ran its module's tests with `--fail-fast`; each survivor then
-  ran the whole suite (2,998 tests passing on the unmutated code, 7 skipped).
-- **Timeouts.** A mutant whose tests run past 20 minutes counts as killed, as slither-mutate
-  counts it. The table lists how many there were.
-- **New tests.** Each test written for a survivor was run on the same machines against the
-  real code (it passes) and against its mutant (it fails).
+- Each mutant ran its module's tests with `--fail-fast`. Each survivor then ran the whole
+  suite. On the unmutated code that suite runs 2,998 tests and skips 7.
+- A mutant whose tests run past 20 minutes counts as killed, as slither-mutate counts it. The
+  "Timed out" column gives the count for each file.
+- Each test written for a survivor ran on the same machines. It passes on the unmutated code
+  and fails on its mutant.
 
 ## Kill rate per contract
 
-"Score" is the campaign's rate; "final" adds the survivors a new test kills. A floor is the
-final score minus two points, rounded down.
+"Score" is the kill rate of the measurement a row comes from, and "final" adds the survivors
+a new test kills. A floor is the final score minus two points, rounded down. "(was N)" is the
+file's floor before that measurement. Thirteen rows come from a measurement after the
+campaign; the three "Measured again" sections name them. The rows of `IWorkPowers.sol`,
+`CoreTypes.sol` and `SaleTypes.sol` are the whole-file runs that
+[How it was measured](#how-it-was-measured) describes. Every other row is the campaign's.
 
 ### Permanent contracts
 
@@ -76,7 +84,7 @@ final score minus two points, rounded down.
 
 <!-- /generated -->
 
-### Modules that hold money or authorise mints
+### Modules that hold money or authorize mints
 
 <!-- generated:scores tier=2 -->
 
@@ -152,17 +160,18 @@ final score minus two points, rounded down.
 
 <!-- /generated -->
 
-A file with no mutants (constants of other types, or declarations only) needs no floor.
+A file with no mutants needs no floor. Such a file holds only declarations, or only constants
+that are not integer literals.
 
 ### The statements parts
 
 The statements group (revert a body, comment out a statement) was cut into parts by position
 in each operator's list. slither-mutate makes no comment mutant on a line whose revert mutant
-survived, so a surviving revert mutant shortened the comment list of its own part only, and
+survived. So a surviving revert mutant shortened the comment list of its own part only, and
 the parts no longer fitted together: some comment mutants ran twice and others not at all.
-The table counts them from the campaign's own results, before compiling (slither-mutate
-drops the mutants that do not compile, so fewer than these were tested). In every other
-file whose statements ran in parts no surviving revert mutant moved a list, and the parts
+The table counts them from the campaign's own results, before compiling. slither-mutate
+drops the mutants that do not compile, so fewer than these were tested. In every other
+file whose statements ran in parts, no surviving revert mutant moved a list, and the parts
 are exactly the whole group.
 
 | Contract | Comment mutants of a whole run | Ran twice | Not run | Ran on a line a whole run skips |
@@ -175,72 +184,85 @@ are exactly the whole group.
 | `src/sales/UniformEditionAuction.sol` | 572 | 30 | 30 | 2 |
 | `src/sales/UniformEditionAuctionLens.sol` | 618 | 171 | 167 | 2 |
 
-`tools/mutation.py` now cuts a statements group by source line: a line's revert and comment
+`tools/mutation.py` now cuts a statements group by source line. A line's revert and comment
 mutants run in the same part, so the parts together are the mutants of the whole group
 whatever survives. All seven files were measured again that way at commit 961bc956
-([Measured again](#measured-again-on-961bc956)), and their rows in the tables above are that
-measurement's. The comment mutant the campaign's parts never ran in `UniformEditionAuction`
-(line 1017 then) is killed there by `test_Settle_AResumedScanKeepsTheDemandAlreadyCounted`.
+([Measured again](#measured-again-on-961bc956)). `EnglishAuction`,
+`IndependentEditionAuctionLens` and `PackageRegistry` were measured once more at later
+commits, and their rows in the kill-rate tables are the later measurement's. A comment mutant
+the campaign's parts never ran in `UniformEditionAuction`, at line 1017 of the campaign's
+commit, is killed at 961bc956 by `test_Settle_AResumedScanKeepsTheDemandAlreadyCounted`.
 
 ### Measured again on 961bc956
 
 Ten files were measured again on 23 November 2026 at commit 961bc956, the contracts as merged
-with every test added above:
+with every test the campaign added:
 
-- the seven contracts the module fixes changed after the campaign: `EnglishAuction`,
+- the seven contracts that the module fixes of pull request #128 changed after the campaign:
+  `EnglishAuction`,
   `UniformEditionAuction`, `UniformEditionAuctionLens`, `IndependentEditionAuction`,
   `IndependentEditionAuctionLens`, `IndependentStreamRegistry` and `EconomicsResolver`;
-- the three other files of the table above: `PackageRegistry`, `BoundedCall` and
+- the three other files of the statements-parts table: `PackageRegistry`, `BoundedCall` and
   `IndependentStream6529`.
 
-Their rows, floors and survivor tables on this page are that measurement's, and their line
-numbers that commit's; "(was N)" is the floor before it. Every other row is the campaign's.
-In these ten rows the tests the campaign added count among the killed, so "killed by new
-tests" counts only the two tests added with this measurement. The list of
+Six of the ten have not been measured since: `UniformEditionAuction`,
+`UniformEditionAuctionLens`, `IndependentStreamRegistry`, `EconomicsResolver`, `BoundedCall`
+and `IndependentStream6529`. Their rows, floors and survivor tables are that measurement's,
+and their line numbers that commit's. `EnglishAuction`, `IndependentEditionAuction`,
+`IndependentEditionAuctionLens` and `PackageRegistry` were measured again at later commits,
+and their rows are the later measurement's. In the six rows the tests the campaign added
+count among the killed, so their "killed by new tests" is 0. The list of
 [tests added](#the-tests-added) keeps the campaign's entries with the line numbers of its
 commit.
 
-It ran with `tools/mutation.py` as it is in the repository, 5,292 mutants in 142 parts in
-separate checkouts on one rented 96-core machine, about three hours in all. The two
-edition-auction files and the two Independent Stream auction files ran as the shards the tool
-plans; each group of the other split files ran through the tool's own part mechanism in more
-parts than it plans (the same mutants); `EconomicsResolver` and `BoundedCall`, which the tool
-runs whole, ran one group at a time. A group run on its own does
-not skip the operator mutants of a line whose revert or comment mutant survived in another
-group, so a few more mutants ran than a whole-file run makes, which lowers a rate if anything.
-Every part logged that it finished, none stopped at its time budget and no mutant timed out;
-every survivor was run against the whole suite.
+The measurement ran with `tools/mutation.py` as it is in the repository: 5,292 mutants in 142
+parts, in separate checkouts on one rented 96-core machine, in about three hours. The files
+ran in three ways:
+
+- The two edition-auction files and the two Independent Stream auction files ran as the
+  shards the tool plans. A shard is what `python tools/mutation.py list` prints: a file, one
+  group of a file, or one part of a group.
+- Each group of the other split files ran through the tool's own part mechanism, in more
+  parts than it plans. The mutants are the same.
+- `EconomicsResolver` and `BoundedCall`, which the tool runs whole, ran one group at a time.
+
+A group run on its own does not skip the operator mutants of a line whose revert or comment
+mutant survived in another group. So a few more mutants ran than a whole-file run makes,
+which can only lower a rate. Every part logged that it finished, none stopped at its time
+budget and no mutant timed out. Every survivor was run against the whole suite.
 
 Twelve survivors had no verdict from the campaign's triage, because their lines changed or
 their mutants are new: three in `IndependentEditionAuction`, three in `UniformEditionAuction`,
 five in `UniformEditionAuctionLens` and one in `IndependentEditionAuctionLens`. Two were gaps
 and have tests now: the master named in the Independent Stream auction's opening event, and
 the Independent Stream lens's setter, which must refuse. Eight are equivalent and two are
-defensive. The survivors seen before
-keep their verdicts at their new lines. No survivor showed a defect in a contract. For
-`UniformEditionAuctionLens` and `IndependentEditionAuctionLens` only the survivors new in
-this measurement are listed below; the others, and those of `EconomicsResolver` and
-`BoundedCall`, are the campaign's untriaged ones.
+defensive. The survivors seen before keep their verdicts at their new lines. No survivor
+showed a defect in a contract.
+
+For `UniformEditionAuctionLens`, the survivor table lists only the five survivors new in this
+measurement. Its other 123 survivors, and those of `EconomicsResolver` and `BoundedCall`, are
+not triaged.
 
 ### Measured again on 6b15570c and 1a13218b
 
 Five files were measured again on 27 and 28 November 2026, after the changes to how sales end
-and how editions are read. Their rows, floors and survivor tables on this page are these
-measurements', and their line numbers these commits'; they replace what the sections above
-say for the same files:
+and how editions are read. Their rows, floors and survivor tables are these measurements',
+and their line numbers these commits'. They replace the earlier measurements of the same
+files:
 
 - at commit 6b15570c: `StreamBase`, `Stream6529`, `IndependentEditionAuction` and
-  `IndependentEditionAuctionLens` (the first three were run on an earlier commit of the same
-  branch with the same four source files);
+  `IndependentEditionAuctionLens`. The first three ran on an earlier commit of the same
+  branch, where these four source files were the same as at 6b15570c;
 - at commit 1a13218b: `EnglishAuction`.
 
 They ran as the shards `tools/mutation.py` plans, on a rented machine. Every part logged that
-it finished and no mutant timed out; every survivor was run against the whole suite. The
-changed lines left five new survivors, each a comparison with the first or last value of an
-enum or with a zero `bytes32`, which the replacement leaves the same test: all equivalent.
-The survivors seen before keep their verdicts at their new lines. In
-`IndependentEditionAuctionLens` five earlier survivors are triaged now (equivalent) and two
-are still not; one test was added for two of its views
+it finished and no mutant timed out. Every survivor was run against the whole suite.
+
+The changed lines left five new survivors. Each is a comparison with the first or last value
+of an enum, or with a zero `bytes32`, and the replacement operator gives the same result
+there, so all five are equivalent. The survivors seen before keep their verdicts at their new
+lines. In `IndependentEditionAuctionLens` five earlier survivors are triaged now, as
+equivalent, and two are still not. One test was added for two of its views
 (`test_Views_NoSingleEditionsContractOrMaster`). The tests the earlier measurements added
 count among the killed in these rows.
 
@@ -248,20 +270,24 @@ count among the killed in these rows.
 
 `Accounts` and `PackageRegistry` were measured again on 28 November 2026 at commit 0fa77564,
 after both learned to name the module they replace and the payout check was widened. Their
-rows, floors and survivor tables on this page are that measurement's, and their line numbers
-that commit's. Each ran as the four shards the tool plans, in separate checkouts on a rented
-96-core machine; every shard logged that it finished, no operator failed, no mutant timed
-out, and every survivor was run against the whole suite.
+rows, floors and survivor tables are that measurement's, and their line numbers that
+commit's. Each ran as the four shards the tool plans, in separate checkouts on a rented
+96-core machine. Every shard logged that it finished, no operator failed and no mutant timed
+out. Every survivor was run against the whole suite.
 
-`Accounts` went from 562 to 822 mutants. Twenty survivors were new or on changed lines: six
-were gaps and each is killed by a test added with this measurement (an ID wider than an
-address in `frozenUntil`, the prior outcome of a change copied uncontested, and the profile,
-the root mapping and the ID-address mapping of a copy); fourteen are equivalent or defensive
-and are in the table below. `PackageRegistry` went from 578 to 599 mutants with five new
-survivors: one was a gap (a kill of the zero address read an unregistered root as revoked)
-and has a test; four are equivalent. Its final rate is 563 of 599, a hair under 94.0%, so its
-floor is 91 where it was 92: the change added 21 mutants, of which four survive as
-equivalents.
+`Accounts` went from 562 to 822 mutants. Twenty survivors were new or on changed lines. Six
+were gaps, and a test added with this measurement kills each:
+
+- an ID wider than an address in `frozenUntil`;
+- the prior outcome of a change copied uncontested;
+- the profile, the root mapping and the ID-address mapping of a copy.
+
+The other fourteen are equivalent or defensive and are in the file's survivor table.
+
+`PackageRegistry` went from 578 to 599 mutants, with five new survivors. One was a gap and
+has a test: a kill of the zero address read an unregistered root as revoked. Four are
+equivalent. Its final rate is 563 of 599, which is 93.99%, so its floor is 91 where it was
+92.
 
 ## The tests added
 
@@ -280,7 +306,7 @@ equivalents.
   - `test_SetRoyalty_AZeroReceiverWithAZeroRateClearsTheRoyalty` (EditionsBase L160)
   - `test_SupportsInterface_NothingBelowTheSupportedIds` (EditionsBase L234, StreamEditions6529 L46)
 - `test/core/Modules.t.sol`
-  - `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive (also test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales in test/core/Stream.t.sol)` (Modules L143)
+  - `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive` (Modules L143)
 - `test/core/Stream.t.sol`
   - `test_EmitMetadataUpdate_ADescendingRangeIsLoggedAsARange` (StreamBase L229)
   - `test_SetRoyalty_AcceptsARateOfExactlyTheDenominator` (StreamBase L203)
@@ -424,11 +450,31 @@ No survivor showed a defect in a contract.
 
 ## Survivors, triaged
 
-One row per surviving mutant of the permanent contracts and the money and mint modules, and
-the survivors new in the second measurement of two lenses.
-"Killed" names the new test; "equivalent" mutants cannot change behaviour; "gas" and
-"defensive" ones change only gas, or only what a trusted contract could make happen by lying;
-"open" is a real gap left without a test.
+Each surviving mutant of the permanent contracts and of the money and mint modules has a row.
+So do ten survivors of the two lenses: the five new at commit 961bc956 in
+`UniformEditionAuctionLens`, and five in `IndependentEditionAuctionLens` triaged at 6b15570c.
+A row carries one of five verdicts:
+
+| Verdict | Meaning |
+| --- | --- |
+| killed | A new test kills the mutant; the row names the test |
+| equivalent | The mutant cannot change behavior |
+| gas | The mutant changes only gas |
+| defensive | The mutant differs only when a trusted contract lies |
+| open | A gap left without a test; no row has this verdict today |
+
+The "Rule" column gives slither-mutate's code for the kind of change:
+
+| Code | The mutant |
+| --- | --- |
+| RR | reverts a function body |
+| CR | comments out a statement |
+| AOR, LOR, UOR, ROR | replaces an arithmetic, logical, unary or relational operator |
+| ASOR, BOR | replaces an assignment or bitwise operator |
+| MIA | changes an `if` condition |
+| LIR | replaces an integer literal |
+| MVIV | removes a variable's initializer |
+| SBR | makes a Solidity-specific swap, such as `memory` for `storage` |
 
 <!-- generated:survivors -->
 
@@ -476,7 +522,7 @@ the survivors new in the second measurement of two lenses.
 | 475 | ROR | equivalent | at equality strictEnd - start is 0, the same as the other branch |
 | 476 | ROR | equivalent | clamp of strict to the chunk length: at equality the value assigned equals the old value |
 | 498 | ROR | equivalent | `n > 1` vs `n != 1`: a file chunk is never empty, and tail[n - 1] on the line above already needs n >= 1 |
-| 502 | CR | gas | free-pointer release in _padding: without it attestBase64 holds one or two extra chunk buffers once (a few thousand gas), no behaviour change |
+| 502 | CR | gas | free-pointer release in _padding: without it attestBase64 holds one or two extra chunk buffers once (a few thousand gas), no behavior change |
 | 533 | ROR | equivalent | `<` vs `!=` on a counter that steps by one from a start never above the bound |
 | 533 | UOR | equivalent | ++i vs i++ as a loop increment whose value is unused |
 | 536 | ROR | equivalent | `!=` vs `<`: parts are immutable code whose sizes summed to the recorded length at linking, so filled always equals data.length |
@@ -508,7 +554,7 @@ the survivors new in the second measurement of two lenses.
 | 114 | SBR | equivalent | memory/storage on a read-only reference in a function that writes nothing through it (gas only) |
 | 122 | SBR | equivalent | memory/storage on a read-only reference in a function that writes nothing through it (gas only); `_addMinter` is called after the last read |
 | 142 | SBR | equivalent | memory/storage on a read-only reference in a function that writes nothing through it (gas only) |
-| 143 | ROR | killed | `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive (also test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales in test/core/Stream.t.sol)`: a minter removed, added again and removed before its new start must still count as once active (settle its sales); no test reached that state |
+| 143 | ROR | killed | `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive`, and `test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales` in `test/core/Stream.t.sol`: a minter removed, added again and removed before its new start must still count as once active (settle its sales); no test reached that state |
 
 ### `src/core/Stream6529.sol`
 
@@ -582,7 +628,7 @@ the survivors new in the second measurement of two lenses.
 | 203 | SBR | equivalent | storage/memory on a read-only reference in a view (gas only) |
 | 233 | ROR | equivalent | differs only for code with the 0xef0100 prefix at a length other than 23 bytes, which cannot exist on chain (EIP-3541 forbids deploying 0xef code; EIP-7702 designators are exactly 23 bytes; the test EVM's vm.etch refuses it too) |
 | 233 | ROR | equivalent | differs only for code with the 0xef0100 prefix at a length other than 23 bytes, which cannot exist on chain (EIP-3541 forbids deploying 0xef code; EIP-7702 designators are exactly 23 bytes; the test EVM's vm.etch refuses it too) |
-| 233 | ROR | killed | `test_Pin_TwentyThreeBytesAboveTheDesignatorPrefix`: a 23-byte contract whose first bytes sort above 0xef0100 (e.g. starting 0xfe) must be pinnable; untested |
+| 233 | ROR | killed | `test_Pin_TwentyThreeBytesAboveTheDesignatorPrefix`: a 23-byte contract whose first bytes sort above 0xef0100 (for example, one starting 0xfe) must be pinnable; untested |
 
 ### `src/economics/RevenueEscrow.sol`
 
@@ -590,15 +636,15 @@ the survivors new in the second measurement of two lenses.
 
 | Line | Rule | Verdict | Why, or the test |
 | ---: | --- | --- | --- |
-| 147 | CR | killed | `test_Recover_ReentryIsBlocked`: recover's reentrancy guard was unpinned: an authorised account re-entering recover from a flush that pays it |
+| 147 | CR | killed | `test_Recover_ReentryIsBlocked`: recover's reentrancy guard was unpinned: an authorized account re-entering recover from a flush that pays it |
 | 151 | ROR | equivalent | bytes32 `!= 0` vs `> 0`: unsigned, identical |
 | 222 | SBR | gas | storage/memory on a read-only reference in a view; only the copy costs gas |
 | 234 | ROR | equivalent | at time == block.timestamp the assignment stores the same value |
 | 293 | ROR | equivalent | with maturing == 0 the branch adds 0 and zeroes a zero |
 | 297 | ROR | equivalent | recent == 0 implies maturingLastAt == lastAt (recent is zeroed only by this branch or a delete; lastAt changes only in _add, which makes recent non-zero), so the branch adds 0, re-stores the same time and repeats the first branch's test |
 | 298 | ASOR | equivalent | maturing is always 0 here: maturingLastAt <= openedAt and one period per roll, so the first branch aged it; `=` equals `+=` |
-| 298 | ASOR | equivalent | maturing is always 0 here (as ASOR_0), so `\|=` equals `+=` |
-| 298 | ASOR | equivalent | maturing is always 0 here (as ASOR_0), so `^=` equals `+=` |
+| 298 | ASOR | equivalent | maturing is always 0 here, as in the first row for this line, so `\|=` equals `+=` |
+| 298 | ASOR | equivalent | maturing is always 0 here, as in the first row for this line, so `^=` equals `+=` |
 
 ### `src/economics/SplitLedger.sol`
 
@@ -635,7 +681,7 @@ the survivors new in the second measurement of two lenses.
 | ---: | --- | --- | --- |
 | 17 | SBR | equivalent | MAX_PAYEES = 64 fits uint128; every use widens it to uint256 |
 | 33 | LIR | equivalent | the literal 0 replaced by the type's minimum, which is 0 |
-| 33 | MVIV | equivalent | an uninitialised uint256 is zero |
+| 33 | MVIV | equivalent | an uninitialized uint256 is zero |
 | 33 | SBR | equivalent | at most 64 shares of 32 bits each: the sum fits uint128 |
 | 36 | ROR | equivalent | `<` vs `!=` on a counter that starts at 0 and steps by one up to count |
 | 36 | SBR | equivalent | the counter is at most 64 |
@@ -1041,6 +1087,8 @@ the survivors new in the second measurement of two lenses.
 
 ## Not triaged
 
-The survivors of the other files (lenses, the renderer and its text libraries, governance, the
-entropy module, the smaller libraries) were measured and not triaged: their floors are set from
-the campaign's score alone. The weekly workflow lists every survivor in its report.
+The other survivors were measured and not triaged: 123 in `UniformEditionAuctionLens`, two in
+`IndependentEditionAuctionLens`, and all those of the other files under
+[Everything else](#everything-else). Among them are the renderer and its text libraries,
+governance, the entropy module and the smaller libraries. Each of these floors is set from
+the file's measured score alone. The weekly workflow lists every survivor in its report.
