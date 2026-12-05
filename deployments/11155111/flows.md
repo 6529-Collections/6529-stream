@@ -1,75 +1,84 @@
 # Sepolia: the v1 flows and their gas under Glamsterdam
 
-On 11 October 2026 the v1 flows were run on two Sepolia rehearsal deployments
-([README](README.md)). Settlement and the edition flow followed on 13 October, once the
-24-hour auctions had ended. A lifecycle check on r3 followed on 15 October, and the rc.2 flows,
-with the uniform edition auction, on r4 on 1 November, and the current `main`'s on r5 on
-22 November:
+On 11 October 2026 the v1 flows ran on two Sepolia rehearsal deployments, r1 and r2
+([README](README.md)). Settlement and the edition flow followed on 13 October, once the 24-hour
+auctions had ended. Three later instances ran the flows again. r3 ran a lifecycle check on
+15 October. r4 ran the candidate for `v1.0.0-rc.2`, with the uniform edition auction, on
+1 November. r5 ran `main` at `ca02473` on 22 November.
 
 | Instance | Source | Record | Role here |
 | --- | --- | --- | --- |
-| **r5** | `main` at `ca02473`: the single network address, the second permanence pass, federation and `SaleStarter` | [`1795338612.json`](1795338612.json) | **Current.** The flows on 22 November 2026 with new throwaway keys: [r5](#r5-the-current-main-22-november-2026) |
-| r4 | `main` at `1e7022b`: the rc.2 candidate, with the uniform edition auction, the museum rule and the 0.05 ETH opening bid | [`1793536584.json`](1793536584.json) | The rc.2 flows on 1 November 2026, every edition-auction step on chain: [r4](#r4-the-rc2-candidate-1-november-2026) |
-| r3 | `main` at `e5fe78c`: every review fix, the state-growth gas diet and the source-quality pass | [`1792095396.json`](1792095396.json) | A lifecycle check on 15 October 2026, measured against r2: [r3](#r3-the-release-candidate-15-october-2026) |
-| r2 | `main` at `400f96d`: the full v1 scope, including the Editions gas cuts ([#41](https://github.com/6529-Collections/6529-works/pull/41)) and the contested overrides ([#44](https://github.com/6529-Collections/6529-works/pull/44)) | [`1791750816.json`](1791750816.json) | Reference for every section below the r3 one |
-| r1 | `main` at `60edd9b`, before #41 and #44 | [`1791746472.json`](1791746472.json) | Measured first; kept for comparison |
+| r5 | `main` at `ca02473`: the single network address, the second permanence pass, federation and `SaleStarter` | [`1795338612.json`](1795338612.json) | The flows on 22 November 2026 with new throwaway keys: [r5](#r5-the-current-main-22-november-2026) |
+| r4 | `main` at `1e7022b`: the candidate for `v1.0.0-rc.2`, with the uniform edition auction, the museum rule and the 0.05 ETH opening bid | [`1793536584.json`](1793536584.json) | That candidate's flows on 2026-11-01, every edition-auction step on chain: [r4](#r4-the-rc2-candidate-1-november-2026) |
+| r3 | `main` at `e5fe78c`: the fixes made after the review, the cut in new storage slots and the source-quality pass | [`1792095396.json`](1792095396.json) | A lifecycle check on 15 October 2026, measured against r2: [r3](#r3-the-release-candidate-15-october-2026) |
+| r2 | `main` at `400f96d`: the full v1 scope, including the Editions gas cuts ([#41](https://github.com/6529-Collections/6529-works/pull/41)) and the contested overrides ([#44](https://github.com/6529-Collections/6529-works/pull/44)) | [`1791750816.json`](1791750816.json) | With r1, the source of every figure in [Results on r2 and r1](#results-on-r2-and-r1) and the sections after it |
+| r1 | `main` at `60edd9b`, before the Editions gas cuts and the contested overrides | [`1791746472.json`](1791746472.json) | Measured first; kept for comparison |
 
-Every gas figure below names its instance. Where a table has an r1 column, r1 ran the
-same operation on its own contracts.
+Where a table has an r1 column, r1 ran the same operation on its own contracts.
 
-Sepolia has run Glamsterdam since 6 October 2026, and Glamsterdam reprices state
-creation. Every budget in ADR 0001, ADR 0003 and the gas reports was measured with
-Prague costs in Foundry. This file records what the flows cost on Sepolia now.
+Sepolia has run Glamsterdam since 6 October 2026, and Glamsterdam reprices state creation. Every
+budget in [ADR 0001](../../docs/adr/0001-v1-scope.md),
+[ADR 0003](../../docs/adr/0003-build-time-decisions.md) and the gas reports was measured with Prague costs in Foundry. The
+figures here are what the flows cost on Sepolia under Glamsterdam.
 
-These are testnet rehearsals with throwaway keys, and the code is pre-audit.
+These are testnet rehearsals with throwaway keys, and the code has not been audited. r1 to r5 ran the
+contract design that preceded the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). The flows on the plain core start with
+[r6](flows-r6.md).
 
-> **Measured on the deployed code, not today's `main`.** Every figure from the
-> [Summary (r2)](#summary-r2) on is from r1 and r2 (`60edd9b` and `400f96d`); the r3 section
-> measures `e5fe78c`. `main` has changed since r1 and r2, so read their figures as
-> measurements of those instances. The gas budgets are now defined by
-> [ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md) (Prague gas plus exact
-> counts of new slots), so the "fail" marks against 350K below are superseded. Later changes
-> also alter some details recorded here: the consolidation adapter's per-getter stipend is
-> 200,000 gas on `main` (50,000 in r1 and r2), the VRF callback writes no new slot since
-> DEPS-2, and the renderer's media-list read has its own 1,000,000-gas cap since the content
-> fixes (#56), so `tokenURI` needs about 1.07M gas available rather than about 1.0M.
+> **Each figure measures the code deployed on its instance.** Every figure from the
+> [Results on r2 and r1](#results-on-r2-and-r1) on is from r1 and r2 (`60edd9b` and `400f96d`). The r3 section
+> measures `e5fe78c`. The gas budgets are now defined by
+> [ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md) as Prague gas plus exact counts
+> of new slots, so the "fail" marks against 350,000 gas in the r2 tables are superseded. Later changes also
+> altered some details recorded for r1 and r2. The consolidation adapter's per-getter stipend rose
+> from 50,000 gas to 200,000. The VRF callback stopped writing a new slot with the entropy fix
+> ([#55](https://github.com/6529-Collections/6529-works/pull/55)). The content fixes
+> ([#56](https://github.com/6529-Collections/6529-works/pull/56)) gave the renderer's media-list
+> read its own 1,000,000-gas cap, so `tokenURI` then needed about 1.07M gas available, up from about
+> 1.0M.
 
 ## r5: the current main (22 November 2026)
 
-On 22 November 2026 the flows ran on **r5**, `main` at `ca02473`
-([README](README.md#sepolia-r5-22-november-2026-current)): the first instance with the single
+On 22 November 2026 the flows ran on r5, deployed from `main` as it stood that day, at `ca02473`
+([README](README.md#sepolia-r5-22-november-2026-current)). r5 is the first instance with the single
 network address (a 2-of-3 Safe), the second permanence pass and federation. As on r4, the 1/1
-auctions run **1 hour**; every other parameter is the mainnet default.
+auctions run **1 hour**, and every other parameter is the mainnet default.
 
-- **Driver.** [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) (the rc.2 package of
-  ten items; r5 adds `starterTx` for `SaleStarter` and `FLOWS_MOVE_SIGNER` for a consolidated wallet's move) and [`flows.ps1`](../../script/sepolia/flows.ps1), with the r5
-  changes: a pauser key instead of a guardian Safe, the network Safe's `acceptNetwork` and
-  `cancel` relayed by the keeper (`safeCall`, `cancel`), fees of 0.01 gwei priority and 0.05
-  gwei max. The reference keeper (`keeper/keeper.py`) sent some settlements. Every flow transaction went through `https://sepolia.gateway.tenderly.co`: the default
-  public RPC's backends lagged on nonces. State file: [`flows/r5.json`](flows/r5.json).
-- **Accounts.** New throwaway testnet keys: the keeper (`0xc355996C…7D50`, no role) relayed
-  every permissionless call; bidders 1 to 4 bid and claimed; pauser key 1 paused; the curation
-  signer 1 approved the package; the network Safe's owners 1 and 2 signed. The artist is the
-  rehearsals' artist key (`0x111Cb972…Ae1B`); the museum is the testnet EOA `0xB37A2a26…4D25`.
-- **Gas.** Sepolia gas is the receipt's; Prague is the receipt replayed with
-  `cast run --quick --evm-version prague` on Tenderly's gateway (every r5 row has both).
+- The driver is [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) and
+  [`flows.ps1`](../../script/sepolia/flows.ps1). `Flows.s.sol` plans the ten-item package of r4, and
+  r5 adds `starterTx` for `SaleStarter` and `FLOWS_MOVE_SIGNER` for a consolidated wallet's move. In
+  the r5 `flows.ps1`, a pauser key replaces the guardian Safe, and the keeper relays the network
+  Safe's `acceptNetwork` and `cancel` (`safeCall`, `cancel`). Fees are 0.01 gwei priority and 0.05
+  gwei max. The reference keeper (`keeper/keeper.py`) sent four 1/1 settlements and one edition
+  settlement. Every flow transaction went through `https://sepolia.gateway.tenderly.co`, because the
+  default public RPC's backends lagged on nonces. The state file is
+  [`flows/r5.json`](flows/r5.json).
+- The keys are new throwaway testnet keys. The keeper (`0xc355996C5BB53121680Cea79A7290eB816487D50`,
+  no role) relayed the permissionless calls, except the first settle of token 6's edition sale,
+  which wallet 3 sent. Bidders 1 to 4 bid and claimed, pauser key 1 paused, curation signer 1
+  approved the package, and the network Safe's owners 1 and 2 signed. The artist is the rehearsals'
+  artist key (`0x111Cb972e6734feA580D403555a2a0ed4Cd3Ae1B`), and the museum is the testnet EOA
+  `0xB37A2a265044Ca0cB07839950D208D62B3944D25`.
+- Sepolia gas is the receipt's. Prague gas is the receipt replayed with `cast run --quick
+  --evm-version prague` on Tenderly's gateway. Every r5 row of the state file has both.
 
 ### What ran
 
 | Token | Item | Role | Outcome |
 | ---: | --- | --- | --- |
-| 1 | 5: edition master, no cap | The main sale | 1/1 SOLD to bidder 2 at 0.0525 ETH after bidder 1's 0.05 ETH opening bid; edition: 5 bids and a raise from four wallets, 7 copies at 0.000332 ETH (step 25) |
-| 2 | 9: edition master, no cap | The dispute | 1/1 paused by pauser key 1, `DISPUTE_OUTCOME` recorded by the platform, cancelled at once by the network Safe (2-of-3); its edition sale VOID, its one bid refunded |
-| 3 | 0: an original | The museum | 1/1 UNBID, moved to the museum vault; finalize notice recorded by the keeper |
-| 4 | 6: VRF seed | The VRF work | Seed delivered by Chainlink, then started; 1/1 SOLD to bidder 2 at 0.0525 ETH after an anti-snipe bid |
-| 5 | 7: an original, collection 2 | `SaleStarter` | Started through `SaleStarter` (auction, vaults and record in one call); SOLD to bidder 3 at 0.05 ETH |
-| 6 | 8: edition master, cap 3 | The cut step | 1/1 UNBID, to the museum vault; edition: 4 bids and two raises, 3 copies at 0.000162 ETH (step 10), rationed |
-| 7 | 1: an original | A consolidated wallet | Its move signed by the artist's consolidated wallet; 1/1 UNBID, to the museum vault |
+| 1 | 5: edition master, no cap | The main sale | 1/1 `SOLD` to bidder 2 at 0.0525 ETH after bidder 1's 0.05 ETH opening bid; edition: 5 bids and a raise from four wallets, 7 copies at 0.000332 ETH (step 25) |
+| 2 | 9: edition master, no cap | The dispute | 1/1 paused by pauser key 1, `DISPUTE_OUTCOME` recorded by the platform, canceled with no delay by the network Safe (2-of-3); its edition sale `VOID`, its one bid refunded |
+| 3 | 0: an original | The museum | 1/1 `UNBID`, moved to the museum vault; finalize notice recorded by the keeper |
+| 4 | 6: VRF seed | The VRF work | Seed delivered by Chainlink, then started; 1/1 `SOLD` to bidder 2 at 0.0525 ETH after an anti-snipe bid |
+| 5 | 7: an original, collection 2 | `SaleStarter` | Started through `SaleStarter` (auction, vaults and record in one call); `SOLD` to bidder 3 at 0.05 ETH |
+| 6 | 8: edition master, cap 3 | The cut step | 1/1 `UNBID`, to the museum vault; edition: 4 bids and two raises, 3 copies at 0.000162 ETH (step 10) to bidders 1, 2 and 4; bidder 3 refunded |
+| 7 | 1: an original | A consolidated wallet | Its move signed by the artist's consolidated wallet; 1/1 `UNBID`, to the museum vault |
 
-Before them: the network Safe's `acceptNetwork` (Safe nonce 0, the Safe's first transaction),
-the content uploads (three measured base64 files, ten records, seven registered-only primary
-files), two collections, and the package: registration with curation signer 1's approval, the
-CURATOR statement and the artist's first acceptance.
+Four steps came before the starts. The network Safe sent `acceptNetwork` (Safe nonce 0, the Safe's
+first transaction). The content was uploaded: three measured base64 files, ten records and seven
+registered-only primary files. Two collections were created. The package was registered with
+curation signer 1's approval, and the CURATOR statement and the artist's first acceptance followed.
 
 ### The checklist
 
@@ -81,69 +90,94 @@ CURATOR statement and the artist's first acceptance.
 | A 1-wei bid refused | **Pass.** Reverted on chain with `BidTooLow(0.05 ETH, 1)`: [`0xc969d846…`](https://sepolia.etherscan.io/tx/0xc969d8465ceeabb760a641ec8b1f4790d46e40ce44a9a4651d8c15c118bf25cd). |
 | 1/1 bids, outbid credit and claim | **Pass.** [0.05 ETH](https://sepolia.etherscan.io/tx/0x15a005d26773b50e75663ec70e167a968fec1ad3bc526bc02c3e9e317d01f5ae), [0.0525 ETH](https://sepolia.etherscan.io/tx/0x1c62dd0f3675e7c3b4f8b71dff3dd1f8bd4f081447bbd3ce61e93f774f547132); bidder 1 claimed its 0.05 ETH credit, [`0x22b86159…`](https://sepolia.etherscan.io/tx/0x22b86159d2513c1d736ade5786e37224ae86c03d12289ab5bb2472412e892742). |
 | Edition bids and a raise beside the 1/1 | **Pass.** Five bids from bidders 1 to 4 and one raise (bid 2, step 20 to 36, [`0x79b65ef8…`](https://sepolia.etherscan.io/tx/0x79b65ef8fab0729aae90b2864fb4490d56a9f65a8c6860a461b0fb9af47a5ee8)). |
-| 1/1 settled SOLD; edition created; edition settled; every bid claimed | **Pass.** [`settle`](https://sepolia.etherscan.io/tx/0xf5e611895cd9f67197d2aebb68e62904ad74fe2c2ebd3017a888dafe59db64f8) (372,807), [`createEdition`](https://sepolia.etherscan.io/tx/0x0dfd5e0fe146ac14906c327d9c444d458f69abc527a46dac886d0eb074d886a4) by the keeper (227,085), [edition `settle`](https://sepolia.etherscan.io/tx/0xb2e60f5d428cf9c6d3a79064d3a4100f9ed4d01b209d3409a74d9d233dff82d7) (270,686), two `claimBid` and three `claimBidFor`, then the credited refunds claimed. Copies held: bidder 3 three, bidder 2 two, bidders 1 and 4 one each. |
+| 1/1 settled SOLD, edition created, edition settled, every bid claimed | **Pass.** [`settle`](https://sepolia.etherscan.io/tx/0xf5e611895cd9f67197d2aebb68e62904ad74fe2c2ebd3017a888dafe59db64f8) (372,807), [`createEdition`](https://sepolia.etherscan.io/tx/0x0dfd5e0fe146ac14906c327d9c444d458f69abc527a46dac886d0eb074d886a4) by the keeper (227,085), [edition `settle`](https://sepolia.etherscan.io/tx/0xb2e60f5d428cf9c6d3a79064d3a4100f9ed4d01b209d3409a74d9d233dff82d7) (270,686), two `claimBid` and three `claimBidFor`, then the credited refunds claimed. Copies held: bidder 3 three, bidder 2 two, bidders 1 and 4 one each. |
 | An unbid 1/1 moved to the museum | **Pass.** [`settle`](https://sepolia.etherscan.io/tx/0x24a31c2d087fb90101c88f3ebb38ee32f80f6d14f69daae70a0258c278dde109) (335,224): token 3 is held by the museum vault (`MuseumVault`). |
 | A dispute: pause by a pauser key, outcome, immediate network cancel, void edition | **Pass.** [`pause`](https://sepolia.etherscan.io/tx/0x2fe69cc4790630d5144212c3dd592900b4aab30c293ee0945af9b1a8ba75fc76) by pauser key 1 (165,329), [`DISPUTE_OUTCOME`](https://sepolia.etherscan.io/tx/0x76bad4e92e855492539eb1657be36d8ca6465d273e4c3a898b12003d1d034db7) by the platform, [`cancel`](https://sepolia.etherscan.io/tx/0xcc61c1d35c1091dacb4bdd8f4b38413ed6e2200b7247ad6794c2a2db409ef88e) from the network Safe with no delay (157,105); the edition sale [voided](https://sepolia.etherscan.io/tx/0x1f5719c4301fe69c124d5bf3b69d38c581cf9ff9a82edc89ed4dfe6af3f5763c) and its bid [refunded](https://sepolia.etherscan.io/tx/0x19493ffe0fa5b693b6b4681d9d7a7858bdfb2f9de1da10393897591b5a22bb86). |
 | `openRecord` | **Pass.** Tokens 3 and 1 (519,078 and 519,474 gas). |
-| A VRF request and its fulfilment | **Pass, after funding.** [`requestSeed`](https://sepolia.etherscan.io/tx/0x8757a29d450d3bf4d40671ebdef96f1aed85bfdd4b749ee4bea42d8b4a08a022) (646,053) stayed pending for about 80 minutes on 0.02 ETH; two blocks after the subscription reached 0.32 ETH ([fund](https://sepolia.etherscan.io/tx/0xddbc5dd24cad0e3ccd4fc59a6ba807017a17bcc156349cf6d7a016850c657a49)), Chainlink delivered it, [`0x917d3866…`](https://sepolia.etherscan.io/tx/0x917d3866b8dc568e8fb7cf9153f805401a4513a6db4273c252e7fc0955b3e867) (145,856). The VRF work then [started](https://sepolia.etherscan.io/tx/0xa3286e4038d97753d4d3b0cbfaf413aac2bf5db13bcbf9f23f9b5930c775e69d) (837,565) as token 4; its record holds the seed (`seedOf`: policy VRF). |
+| A VRF request and its fulfillment | **Pass, after funding.** [`requestSeed`](https://sepolia.etherscan.io/tx/0x8757a29d450d3bf4d40671ebdef96f1aed85bfdd4b749ee4bea42d8b4a08a022) (646,053); Chainlink delivered it, [`0x917d3866…`](https://sepolia.etherscan.io/tx/0x917d3866b8dc568e8fb7cf9153f805401a4513a6db4273c252e7fc0955b3e867) (145,856); the VRF work then [started](https://sepolia.etherscan.io/tx/0xa3286e4038d97753d4d3b0cbfaf413aac2bf5db13bcbf9f23f9b5930c775e69d) (837,565) as token 4. |
 | The artist finalizes | **Pass.** [`finalize(1)`](https://sepolia.etherscan.io/tx/0xb5081379b7834dbdd4bdaefd51af8d1638df806ef4115955ad757494abbb2c76) by the artist key (255,437), with the current state hash. |
-| A finalize notice | **First half.** The keeper's [`finalize(3, 0)`](https://sepolia.etherscan.io/tx/0x240570fa8d84f127c7e14b0e3db80f4631743701bc26d924933d94779c503c27) (164,392) recorded the notice at 1795345584; the finalize is due from **6 December 2026, 11:06:24 UTC**. |
-| Split payouts: a royalty release that pays the network in the same call, the artist's release, the fee vault's forward | **Pass.** 0.002 ETH sent to token 1's royalty wallet as a marketplace royalty; the keeper pushed the seller's share, [`release`](https://sepolia.etherscan.io/tx/0xa087c7d805301b73d335ac009f44f2aefc9bd47309fb9858847b60cd87ceec60) (392,131), which paid the fee vault its 0.0005 ETH in the same call; the artist [released](https://sepolia.etherscan.io/tx/0x1a2fa1ed7715deabb2208dc4cf6961c4a1b0caa63b9460282e23bbc60966e04b) the seller wallet, 0.042618 ETH (268,953); the fee vault [forwarded](https://sepolia.etherscan.io/tx/0xb17a4d1d705352a4346be744adfbe20685195476509c12fd556ff3706199e839) 0.014206 ETH to the network Safe (39,052). |
+| A finalize notice | **First half.** The keeper's [`finalize(3, 0)`](https://sepolia.etherscan.io/tx/0x240570fa8d84f127c7e14b0e3db80f4631743701bc26d924933d94779c503c27) (164,392) recorded the notice at 2026-11-22 11:06:24 UTC (timestamp 1795345584); the finalize is due from **2026-12-06 11:06:24 UTC**. |
+| Split payouts: a royalty release that pays the fee vault in the same call, the artist's release, the fee vault's forward | **Pass.** The keeper's [`release`](https://sepolia.etherscan.io/tx/0xa087c7d805301b73d335ac009f44f2aefc9bd47309fb9858847b60cd87ceec60) (392,131); the artist [released](https://sepolia.etherscan.io/tx/0x1a2fa1ed7715deabb2208dc4cf6961c4a1b0caa63b9460282e23bbc60966e04b) the seller wallet (268,953); the fee vault [forwarded](https://sepolia.etherscan.io/tx/0xb17a4d1d705352a4346be744adfbe20685195476509c12fd556ff3706199e839) its balance to the network Safe (39,052). |
 | A start through `SaleStarter` | **Pass.** [`SaleStarter.start`](https://sepolia.etherscan.io/tx/0xf19825379622e72abf800dc7f03e81b0d7f21e5cdd13699ac9310ac41192f230) of item 7 (1,284,188; 465,008 Prague): the auction, both vaults and the record in one transaction. |
 | A start signed by a consolidated wallet | **Pass.** Two-way consolidation on the official delegation contract ([artist](https://sepolia.etherscan.io/tx/0xa55c0c4346cf0e625542768c9e232ca423c0b3c2c5fc7b6f27a28d9250a441ec), [wallet](https://sepolia.etherscan.io/tx/0x61eeb785a7c6eea6dcfe0bfd222fe8c88313799f9d05c0eff5690bfbe502f14f)); item 1's move signed by the consolidated wallet, [`start`](https://sepolia.etherscan.io/tx/0x49ee6074a1da059deab8405995d66eefd90936224c8439989ad9dac8b9b756c3) (781,557). |
 | The 1/1's anti-snipe | **Pass.** Bidder 2's bid at 11:45:00 UTC, [`0xc0484bde…`](https://sepolia.etherscan.io/tx/0xc0484bded41ff4133abd194147f7b5d263dbe231c80b0a966f9502f41c95553a), moved token 4's end from 11:59:00 to 12:00:00 (15 minutes after the bid). |
-| A capped edition with a hole at the cut step, settled through the per-settler sweep | **Pass.** Token 6 (cap 3), bids at step 10 and raises to 20 and 15 left two departures at the cut step. Wallet 3 settled first with an order that skips departure 0, [`0x32a84a98…`](https://sepolia.etherscan.io/tx/0x32a84a982ba861b9203b7876e56126fe5b9ac57152cbceac5577a566c748ccf8): SETTLING, only its own sweep stranded. The reference keeper then settled with its own order, [`0xd228216a…`](https://sepolia.etherscan.io/tx/0xd228216ac956ce2cf81210d93f39c7ec1aab96369dfd2cd107c34eb84ba83a48): SETTLED. Three copies (bidders 1, 2 and 4), bidder 3 refunded; every bid claimed. |
-| A mark on an unclaimed share | **First half.** The keeper's [`mark`](https://sepolia.etherscan.io/tx/0x7a1523cc7bf9e6bd43def9eb9ba17a7fd4508c3672059636a8fe707eba43eae0) (143,049) on the artist's share of the seller wallet (target 0.119493 ETH released, at 1795349484); a `forfeit` is possible from **21 May 2027, 12:11:24 UTC** if the artist has not released up to the target. |
-| `lowerFeeShare` with the royalty wallet deployed first | **First half.** The keeper deployed the 20% royalty wallet, [`createWallet`](https://sepolia.etherscan.io/tx/0x076821c8f2d210da560ecf0916b89f155759922c5b36fd15ab596ef2aa6b4f21); the network Safe [scheduled](https://sepolia.etherscan.io/tx/0x93edf20dff265d5dbeec3259a89df6b82a0c4e820a04dd8b9957e5d13c520e4f) `Stream.lowerFeeShare(1, 20000)` (PARAMETER_SETTER, 24 hours); it can execute from **23 November 2026, 11:09:36 UTC**. |
-| A freeze and an unfreeze by the network Safe | **Pass.** [`freeze`](https://sepolia.etherscan.io/tx/0xf957420dbaed7e327fe0e8fe786e2d458751258684af20df97ff434d01b425d0) of the artist's account (`frozenUntil` 14 days on), then [`unfreeze`](https://sepolia.etherscan.io/tx/0xf2d90f515e519d323205c515fcad37051e13571bf48daf65d4c67d6233707d47) (`frozenUntil` 0), both at once. |
-| The reference keeper (`keeper/keeper.py`) | **Pass.** Its dry runs planned nothing at first, then the four 1/1 settlements, then the edition settlement and finalize notices for tokens 4 and 5 (not sent: the notices start 14-day clocks nobody asked for). It sent the four settlements and the edition settlement, signing with the keeper keystore. |
+| A capped edition with a hole at the cut step, settled through the per-settler sweep | **Pass.** Wallet 3 settled first, [`0x32a84a98…`](https://sepolia.etherscan.io/tx/0x32a84a982ba861b9203b7876e56126fe5b9ac57152cbceac5577a566c748ccf8), and left the sale in `SETTLING`. The reference keeper then settled with its own order, [`0xd228216a…`](https://sepolia.etherscan.io/tx/0xd228216ac956ce2cf81210d93f39c7ec1aab96369dfd2cd107c34eb84ba83a48), and the sale reached `SETTLED`. |
+| A mark on an unclaimed share | **First half.** The keeper's [`mark`](https://sepolia.etherscan.io/tx/0x7a1523cc7bf9e6bd43def9eb9ba17a7fd4508c3672059636a8fe707eba43eae0) (143,049) on the artist's share of the seller wallet (target 0.119493 ETH released, at 2026-11-22 12:11:24 UTC, timestamp 1795349484); a `forfeit` is possible from **2027-05-21 12:11:24 UTC** if the artist has not released up to the target. |
+| `lowerFeeShare` with the royalty wallet deployed first | **First half.** The keeper deployed the 20% royalty wallet, [`createWallet`](https://sepolia.etherscan.io/tx/0x076821c8f2d210da560ecf0916b89f155759922c5b36fd15ab596ef2aa6b4f21); the network Safe [scheduled](https://sepolia.etherscan.io/tx/0x93edf20dff265d5dbeec3259a89df6b82a0c4e820a04dd8b9957e5d13c520e4f) `Stream.lowerFeeShare(1, 20000)` (PARAMETER_SETTER, 24 hours); it can execute from **2026-11-23 11:09:36 UTC**. |
+| A freeze and an unfreeze by the network Safe | **Pass.** [`freeze`](https://sepolia.etherscan.io/tx/0xf957420dbaed7e327fe0e8fe786e2d458751258684af20df97ff434d01b425d0) of the artist's account (`frozenUntil` 14 days on), then [`unfreeze`](https://sepolia.etherscan.io/tx/0xf2d90f515e519d323205c515fcad37051e13571bf48daf65d4c67d6233707d47) (`frozenUntil` 0), each with no delay. |
+| The reference keeper (`keeper/keeper.py`) | **Pass.** It sent the four 1/1 settlements and the edition settlement, signing with the keeper keystore. |
 
-122 transactions, 101,111,463 gas on Sepolia and 23,243,715 replayed under Prague (4.35x).
+- The VRF request stayed pending for about 80 minutes while the subscription held 0.02 ETH.
+  Chainlink delivered it two blocks after the subscription reached 0.32 ETH
+  ([fund](https://sepolia.etherscan.io/tx/0xddbc5dd24cad0e3ccd4fc59a6ba807017a17bcc156349cf6d7a016850c657a49)).
+  The work's record holds the seed (`seedOf`: policy VRF).
+- 0.002 ETH was sent to token 1's royalty wallet as a marketplace royalty. The
+  keeper pushed the seller's share with `release`, which paid the fee vault its 0.0005 ETH in the
+  same call. The artist released 0.042618 ETH from the seller wallet, and the fee vault forwarded
+  0.014206 ETH to the network Safe.
+- On token 6 (cap 3), bids at step 10 and raises to 20 and 15 left two
+  departures at the cut step. Wallet 3 settled with an order that skips departure 0, which stranded
+  only its own sweep. Three copies went to bidders 1, 2 and 4, bidder 3 was refunded, and every bid
+  was claimed.
+- The reference keeper's dry runs planned nothing at first, then the four 1/1 settlements,
+  then the edition settlement and finalize notices for tokens 4 and 5. It did not send the notices,
+  each of which starts a 14-day clock.
+
+The 122 transactions used 101,111,463 gas on Sepolia and 23,243,715 replayed under Prague, a ratio
+of 4.35.
 
 ### Not run on r5
 
-- The second halves dated above (`lowerFeeShare`'s execute, the noticed finalize, a forfeit),
+- The second halves dated in the checklist (`lowerFeeShare`'s execute, the noticed finalize, a forfeit),
   `releaseContent` (a 24-hour PARAMETER_SETTER action), a soft-close extension, and ERC-20 and
   Permit2 bids (no test token is configured).
 - The state-gas reservoir test of the runbook's step 12.
 
+<!-- writing: allow ids: rc.2 is the release candidate tagged v1.0.0-rc.2, and CHANGELOG.md links this heading's anchor -->
 ## r4: the rc.2 candidate (1 November 2026)
 
-On 1 November 2026 the rc.2 flows ran on **r4**, `main` at `1e7022b`
-([README](README.md#sepolia-r4-1-november-2026-superseded-by-r5)): the uniform-price edition auction of
-[ADR 0005](../../docs/adr/0005-stream-editions-auction.md) beside each edition master's 1/1,
-the museum rule (owner decision 17), the 0.05 ETH opening bid (decision 19) and a dispute
-pause and cancel. r4's 1/1 auctions run **1 hour** (a testnet setting, the governed minimum);
-every other parameter is the mainnet default, so the edition close is 15 minutes after the
-1/1's final end and the soft close 5 minutes.
+The flows of the candidate for `v1.0.0-rc.2` ran on **r4**, the Sepolia deployment made from `main` at `1e7022b`
+([README](README.md#sepolia-r4-1-november-2026-superseded-by-r5)). They started on
+1 November 2026. The dispute's cancel, the void of its edition sale and the refunds followed on
+3 November 2026, 48 hours after the pause. The flows cover the
+uniform-price edition auction of [ADR 0005](../../docs/adr/0005-stream-editions-auction.md) beside
+each edition master's 1/1, the rule that Stream moves an unbid 1/1 to the museum
+([ADR 0005 §11](../../docs/adr/0005-stream-editions-auction.md#11-amendment-31-october-2026-stream-records-each-11s-primary-sale-outcome-owner-decision-17)),
+the 0.05 ETH opening bid and a dispute pause and cancel. r4's 1/1 auctions run **1 hour**, a testnet
+setting and the governed minimum. Every other parameter is the mainnet default, so the edition close
+is 15 minutes after the 1/1's final end and the soft close is 5 minutes.
 
-- **Driver.** [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) and
-  [`flows.ps1`](../../script/sepolia/flows.ps1), extended for r4: the rc.2 package (ten items,
-  three edition masters: uncapped, capped at 3, and one for the dispute), the edition
-  auction's open, bid, raise, withdrawal, settlement with a settler's own departure order and
-  claims, Safe-relayed calls (a guardian's pause, the hot admin's `schedule` and `execute`), and
-  refusals sent on purpose and recorded as failed receipts (`-ExpectRevert`). State files:
-  [`flows/r4.json`](flows/r4.json) and [`flows/r4-content.json`](flows/r4-content.json) (the
-  content uploads, run beside it from a second relayer).
-- **Accounts.** Throwaway testnet keys: the keeper (`0xe3Aac284…7214`, no role) sent every
-  permissionless call, starts, opens, settles, `createEdition` and `claimBidFor`; bidders 1 to 4
-  and wallet 3 bid and claimed; Guardian Safe 1 and the hot admin Safe signed 2-of-3 through the
-  driver. The museum is the testnet EOA `0xd954e414…D840`.
-- **Gas.** Sepolia gas is the receipt's; Prague is the receipt replayed with
-  `cast run --quick --evm-version prague` on an archive RPC
-  (`https://sepolia.gateway.tenderly.co`; the default public RPC had pruned the older blocks).
+- The driver is [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) and
+  [`flows.ps1`](../../script/sepolia/flows.ps1). The package has ten items. Three
+  are edition masters: two with no cap, one of them for the dispute, and one capped at 3. New for r4, the driver runs
+  the edition auction's open, bid, raise, withdrawal, settlement with a settler's own departure
+  order, and claims. It relays calls through a Safe: a guardian's pause, and the hot admin's
+  `schedule` and `execute`. With `-ExpectRevert` it sends a call that is meant to revert and
+  records the failed receipt. The state files are [`flows/r4.json`](flows/r4.json) and
+  [`flows/r4-content.json`](flows/r4-content.json). The second holds the content uploads, which a
+  second relayer ran beside the flows.
+- The keys are throwaway testnet keys. The keeper (`0xe3Aac2844b3FBd48e4b200F4D529c13Ea5Dc7214`, no
+  role) sent the permissionless calls: starts, opens, settles, `createEdition` and `claimBidFor`.
+  Wallet 3 is the artist's third wallet from r2 and not a bidder. It sent one settle, the first
+  of token 3's edition sale. Bidders 1 to 4 bid and claimed.
+  Guardian Safe 1 and the hot admin Safe signed 2-of-3 through the driver. The museum is the testnet
+  EOA `0xd954e414a216Bc2D3d1fdc8C0e9b258ffDfDD840`.
+- Sepolia gas is the receipt's. Prague gas is the receipt replayed with `cast run --quick
+  --evm-version prague` on an archive RPC, `https://sepolia.gateway.tenderly.co`, because the
+  default public RPC had pruned the older blocks.
 
 ### What ran
 
 | Token | Item | Role | Outcome |
 | ---: | --- | --- | --- |
-| 1 | 9: edition master, no cap | The dispute | 1/1 paused by a guardian at 12:46:24 UTC; cancelled 48 hours later and burned; its edition sale VOID, every remaining bid refunded |
+| 1 | 9: edition master, no cap | The dispute | 1/1 paused by a guardian at 12:46:24 UTC; canceled 48 hours later and burned; its edition sale `VOID`, every remaining bid refunded |
 | 2 | 5: edition master, no cap | The main sale | 1/1 SOLD to bidder 1 at 0.055125 ETH; edition: 11 bids, 11 copies at 0.000422 ETH (step 30) |
-| 3 | 8: edition master, cap 3 | The cut step | 1/1 UNBID, moved to the museum; edition: 4 bids and two raises, 3 copies at 0.000162 ETH (step 10), rationed |
+| 3 | 8: edition master, cap 3 | The cut step | 1/1 UNBID, moved to the museum; edition: 4 bids and 2 raises, 3 copies at 0.000162 ETH (step 10), rationed |
 | 4 | 0: an original | The museum | 1/1 UNBID, moved to the museum |
 
-Before them: two collections, the package (registration with curation signer 1's approval,
-the CURATOR statement, the artist's first acceptance) and the content uploads.
+Before the starts, two collections were created, the package was registered with curation signer 1's
+approval, the CURATOR statement and the artist's first acceptance followed, and the content was
+uploaded.
 
 ### The checklist
 
@@ -153,30 +187,53 @@ the CURATOR statement, the artist's first acceptance) and the content uploads.
 | A raise | **Pass.** Bid 4 on token 2 raised from step 20 to 32, paying the difference: [`0x321f1f16…`](https://sepolia.etherscan.io/tx/0x321f1f1650971ca51d31043a8a47c7fb82dc83ce3cce6c74600033a5c2f081e1). Two more on the capped sale: [`0xb310592f…`](https://sepolia.etherscan.io/tx/0xb310592f9de945c0e59ef9df4f096b0bef62bada5a6a985c616ab6daf4be8ee3), [`0xf6d870c7…`](https://sepolia.etherscan.io/tx/0xf6d870c762974e0d2c8cd652fe5f90ca3eabe35a02d43af84f73fabf439c9ceb). |
 | The 1/1's anti-snipe moves the edition close | **Pass.** Bidder 1's bid at 13:31:24 UTC, inside the 1/1's last 15 minutes, [`0x98bf7134…`](https://sepolia.etherscan.io/tx/0x98bf7134a86a70cf8a9b1e99577407aedb576785ad3b7a5e1ee4a73ebf6991ee), moved the 1/1's end from 13:45:00 to 13:46:24 and the edition's `closeAt` from 14:00:00 to 14:01:24 (`endTimes`, read before and after). |
 | A soft-close extension | **Pass.** Bidder 3's edition bid at 13:57:36 UTC, inside the last 5 minutes before `closeAt` 14:01:24, [`0x1230751d…`](https://sepolia.etherscan.io/tx/0x1230751d867ee0b8a27a2da2898a4f43f9b9fe1b4cc03274007280ebfcf90084), set `softEnd` to 14:02:36, so the sale closed at 14:02:36. |
-| A capped edition auction with a hole at the cut step, settled through the per-settler sweep | **Pass.** Token 3's edition (cap 3): the two raises left departures at positions 0 and 5 of the cut step (step 10). Wallet 3 settled first with an order that skips departure 0, [`0x5e90096a…`](https://sepolia.etherscan.io/tx/0x5e90096a7b2950e7b73e4d3fe9db7e400bd130754068742499800852ea4aaed9): the call cleared and paid the sale but stranded only wallet 3's own sweep (1 of 2 swept, cutoff 1; `sweepOf`). The keeper then settled with its own order `[0,1]`, [`0xb1d9707a…`](https://sepolia.etherscan.io/tx/0xb1d9707a51601e56290dadfc2da430237a53658256b63f11098e50755c6524aa): SETTLED, cutoff 2. Bid 2 (positions 1 and 2) wins 1 copy through the hole at position 0. |
-| An unbid 1/1 that Stream moves to the museum (decision 17) | **Pass.** Tokens 4 (an original) and 3 (the capped master) drew no 1/1 bid; `settle` [`0x69c8e790…`](https://sepolia.etherscan.io/tx/0x69c8e7905c84f5a4a118eeff10e2b170e6ff1700dda0751a0d13fcbaea956813), [`0x11a8f33b…`](https://sepolia.etherscan.io/tx/0x11a8f33b0c40bf587bbb03949d029cf0ce3146bccda16b39e3ed5e231d0facbe): Stream recorded UNBID (`primarySale`) and moved each to the testnet museum (`ownerOf`). Token 3's edition sold anyway (D141). |
-| A dispute pause, a pre-pause bid withdrawn, and a bid placed during the pause that cannot be | **Pass.** Guardian Safe 1 (2-of-3) paused token 1's 1/1, [`0xe4462884…`](https://sepolia.etherscan.io/tx/0xe4462884f6f59c70a349e8d49b402295fa7c385e2a6b8802d4d6ff1d25779fdd). Bidder 1 withdrew its pre-pause edition bid, [`0x3981428f…`](https://sepolia.etherscan.io/tx/0x3981428ff823e8abc128d40bf16a4d4fa1dd240a8cb393d1309ec9b825c2525a), and bidder 4 its pre-pause 0.05 ETH 1/1 bid, [`0x44c8f86c…`](https://sepolia.etherscan.io/tx/0x44c8f86c4830ba835ffd59ffe190b6b97634d26aec39ebe5c3edf1f289d160c4) (credited, then claimed [`0xc893e952…`](https://sepolia.etherscan.io/tx/0xc893e952dfb95f4a1a3c1d3ae3a3b2d463618d69a5a0b45cac6349d4e2dafaad)). Bidder 3's edition bid during the pause was accepted, [`0x05cfe486…`](https://sepolia.etherscan.io/tx/0x05cfe4868a77b278960d10bd5a82bf5b84c1fa65a1c0326680a83db9d11362ff), and its withdrawal reverted on chain with `WithdrawalsClosed(saleId)`, [`0x719cd6e0…`](https://sepolia.etherscan.io/tx/0x719cd6e0254d863b2277a3d55e605c8380f5610edf67c79b68f8c9ff33eaf8e8). |
-| A dispute that voids an edition auction, with refunds | **Pass.** The hot admin Safe's scheduled `cancel` executed [`0x43560367…`](https://sepolia.etherscan.io/tx/0x435603677b32c2d48a6bf999300605a1c74260ce3951d2584bdf0c762f5b1b59) (167,535 gas), 48 hours after the pause; the 1/1 is CANCELLED and its token burned. `settle` voided the edition sale [`0xa0739914…`](https://sepolia.etherscan.io/tx/0xa0739914026476b1d0b629de47938b19bed0c57c7a103437e60a6f31d2a04b4f) (`AuctionVoided`), and every remaining bid was refunded in full: bid 2, placed before the pause, [`0x60c9bc04…`](https://sepolia.etherscan.io/tx/0x60c9bc04f4a560f3e4983bfdb9b58d86bc59c00a20c79c0cbc9d6addc00c27a3), and bid 3, placed during it, [`0xb9a3d198…`](https://sepolia.etherscan.io/tx/0xb9a3d198ea1cd135683a1601a224edf543cc793695a7d9a68d22a451bb95a3f4) (the keeper's `claimBidFor`; bidder 3 then claimed the credit, [`0xbeb6573d…`](https://sepolia.etherscan.io/tx/0xbeb6573daed2244d8ef10fc4c953a9456056b43612ca3a7ae739be967c5e6913)). No copy was minted and the edition was never created. |
-| Settle and claims: `claimBid` and `claimBidFor` | **Pass.** Keeper settles [`0xfa395cca…`](https://sepolia.etherscan.io/tx/0xfa395cca32865c4e79393302b1af6515160198c8d3acd3643f31daa99aeae752) (token 2) and the sweep above (token 3); every bid claimed: `claimBid` by the bidder ([token 2 bid 1](https://sepolia.etherscan.io/tx/0x386c554930ef850474b9a0ff8466c632cafe0efa82d37ba92cb24c4edc76d79c), [token 3 bid 2](https://sepolia.etherscan.io/tx/0xaf261f8731869cfe3595d28935206bfd648bf25fad8e9dbe763a26fe8a777099) and two more) and `claimBidFor` by the keeper ([token 2 bid 4](https://sepolia.etherscan.io/tx/0x9e72ede93cf7ababa28cbc78e72c23799ce029133d59fc06d1d654cf3babc218), [token 3 bid 3, refund only](https://sepolia.etherscan.io/tx/0x5f727b4fabd3cd6ac68a76751196a26a03c66f18ae8b8142001b0d46967624eb) and nine more); the bidders then claimed their credited refunds (`claim`). |
+| A capped edition auction with a hole at the cut step, settled through the per-settler sweep | **Pass.** Wallet 3 settled first with an order that skips departure 0, [`0x5e90096a…`](https://sepolia.etherscan.io/tx/0x5e90096a7b2950e7b73e4d3fe9db7e400bd130754068742499800852ea4aaed9). The keeper then settled with its own order `[0,1]`, [`0xb1d9707a…`](https://sepolia.etherscan.io/tx/0xb1d9707a51601e56290dadfc2da430237a53658256b63f11098e50755c6524aa): SETTLED, cutoff 2. |
+| An unbid 1/1 that Stream moves to the museum ([ADR 0005 §11](../../docs/adr/0005-stream-editions-auction.md#11-amendment-31-october-2026-stream-records-each-11s-primary-sale-outcome-owner-decision-17)) | **Pass.** Tokens 4 (an original) and 3 (the capped master) drew no 1/1 bid; `settle` [`0x69c8e790…`](https://sepolia.etherscan.io/tx/0x69c8e7905c84f5a4a118eeff10e2b170e6ff1700dda0751a0d13fcbaea956813), [`0x11a8f33b…`](https://sepolia.etherscan.io/tx/0x11a8f33b0c40bf587bbb03949d029cf0ce3146bccda16b39e3ed5e231d0facbe): Stream recorded UNBID (`primarySale`) and moved each to the testnet museum (`ownerOf`). Token 3's edition sold anyway, as [ADR 0005](../../docs/adr/0005-stream-editions-auction.md) rules. |
+| A dispute pause, a pre-pause bid withdrawn, and a bid placed during the pause that cannot be withdrawn | **Pass.** Guardian Safe 1 (2-of-3) paused token 1's 1/1, [`0xe4462884…`](https://sepolia.etherscan.io/tx/0xe4462884f6f59c70a349e8d49b402295fa7c385e2a6b8802d4d6ff1d25779fdd). Bidder 1 withdrew its pre-pause edition bid, [`0x3981428f…`](https://sepolia.etherscan.io/tx/0x3981428ff823e8abc128d40bf16a4d4fa1dd240a8cb393d1309ec9b825c2525a), and bidder 4 its pre-pause 0.05 ETH 1/1 bid, [`0x44c8f86c…`](https://sepolia.etherscan.io/tx/0x44c8f86c4830ba835ffd59ffe190b6b97634d26aec39ebe5c3edf1f289d160c4) (credited, then claimed [`0xc893e952…`](https://sepolia.etherscan.io/tx/0xc893e952dfb95f4a1a3c1d3ae3a3b2d463618d69a5a0b45cac6349d4e2dafaad)). |
+| A dispute that voids an edition auction, with refunds | **Pass.** The hot admin Safe's scheduled `cancel` executed [`0x43560367…`](https://sepolia.etherscan.io/tx/0x435603677b32c2d48a6bf999300605a1c74260ce3951d2584bdf0c762f5b1b59) (167,535 gas), 48 hours after the pause; the 1/1 is CANCELLED and its token burned. `settle` voided the edition sale [`0xa0739914…`](https://sepolia.etherscan.io/tx/0xa0739914026476b1d0b629de47938b19bed0c57c7a103437e60a6f31d2a04b4f) (`AuctionVoided`). |
+| Settle and claims: `claimBid` and `claimBidFor` | **Pass.** The keeper settled [`0xfa395cca…`](https://sepolia.etherscan.io/tx/0xfa395cca32865c4e79393302b1af6515160198c8d3acd3643f31daa99aeae752) (token 2) and ran the sweep of token 3. Every bid was claimed, and the bidders then claimed their credited refunds (`claim`). |
 | `createEdition` by the keeper | **Pass.** The keeper, an EOA with no role, created both editions once their 1/1s settled: [`0x774d7e72…`](https://sepolia.etherscan.io/tx/0x774d7e7268c938fea4a78e6532deb6f1b52e86708e4f3a7730d0dbfc013e00a1), [`0xda8aaf6b…`](https://sepolia.etherscan.io/tx/0xda8aaf6b122df4c5f0360ba6b0f2b714465dfa0172f5821bc846327775fb2e55). |
 | A 1/1 sold above 0.05 ETH | **Pass.** Token 2 settled SOLD to bidder 1 at 0.055125 ETH, [`0x6a4e5916…`](https://sepolia.etherscan.io/tx/0x6a4e5916f20b46cc427130573b84ba0a11b2e49494a3d9502e3a537ab7f03e71). |
-| A 1-wei bid refused | **Pass.** Bidder 3's 1-wei first bid on token 2 reverted on chain with `BidTooLow(50000000000000000, 1)`, [`0xd93d150b…`](https://sepolia.etherscan.io/tx/0xd93d150b683ef2cb225d7de5a854603ed056f741e6aed292ded03bb62252d77e): the 0.05 ETH opening bid (decision 19). |
+| A 1-wei bid refused | **Pass.** Bidder 3's 1-wei first bid on token 2 reverted on chain with `BidTooLow(50000000000000000, 1)`, [`0xd93d150b…`](https://sepolia.etherscan.io/tx/0xd93d150b683ef2cb225d7de5a854603ed056f741e6aed292ded03bb62252d77e). The first value is the 0.05 ETH opening bid in wei. |
+
+- On token 3's edition (cap 3), the two raises left departures at positions 0 and
+  5 of the cut step (step 10). Wallet 3's call cleared and paid the sale but stranded only wallet
+  3's own sweep (1 of 2 swept, cutoff 1; `sweepOf`). Bid 2 (positions 1 and 2) wins 1 copy through
+  the hole at position 0.
+- Bidder 3's edition bid during the pause was accepted,
+  [`0x05cfe486…`](https://sepolia.etherscan.io/tx/0x05cfe4868a77b278960d10bd5a82bf5b84c1fa65a1c0326680a83db9d11362ff),
+  and its withdrawal reverted on chain with `WithdrawalsClosed(saleId)`,
+  [`0x719cd6e0…`](https://sepolia.etherscan.io/tx/0x719cd6e0254d863b2277a3d55e605c8380f5610edf67c79b68f8c9ff33eaf8e8).
+- After the void, every remaining bid on token 1's edition sale was refunded in full. Bid 2, placed before
+  the pause, was refunded in
+  [`0x60c9bc04…`](https://sepolia.etherscan.io/tx/0x60c9bc04f4a560f3e4983bfdb9b58d86bc59c00a20c79c0cbc9d6addc00c27a3).
+  Bid 3, placed during it, was credited in
+  [`0xb9a3d198…`](https://sepolia.etherscan.io/tx/0xb9a3d198ea1cd135683a1601a224edf543cc793695a7d9a68d22a451bb95a3f4)
+  (the keeper's `claimBidFor`), and bidder 3 then claimed the credit,
+  [`0xbeb6573d…`](https://sepolia.etherscan.io/tx/0xbeb6573daed2244d8ef10fc4c953a9456056b43612ca3a7ae739be967c5e6913).
+  No copy was minted and the edition was never created.
+- On tokens 2 and 3, the bidders sent four `claimBid` calls, among them
+  [token 2 bid 1](https://sepolia.etherscan.io/tx/0x386c554930ef850474b9a0ff8466c632cafe0efa82d37ba92cb24c4edc76d79c) and
+  [token 3 bid 2](https://sepolia.etherscan.io/tx/0xaf261f8731869cfe3595d28935206bfd648bf25fad8e9dbe763a26fe8a777099).
+  The keeper sent eleven `claimBidFor` calls, among them
+  [token 2 bid 4](https://sepolia.etherscan.io/tx/0x9e72ede93cf7ababa28cbc78e72c23799ce029133d59fc06d1d654cf3babc218) and
+  [token 3 bid 3, refund only](https://sepolia.etherscan.io/tx/0x5f727b4fabd3cd6ac68a76751196a26a03c66f18ae8b8142001b0d46967624eb).
 
 ### Token 2: the main edition sale
 
-The clocks, from `endTimes` (UTC, 1 November):
+`endTimes` gave these clocks (UTC, 1 November 2026):
 
 | When | 1/1 end | `closeAt` | `softEnd` | `endTime` |
 | --- | --- | --- | --- | --- |
-| After the bids (12:54:48) | 13:45:00 | 14:00:00 | — | 14:00:00 |
-| Before the anti-snipe bid (13:31:12) | 13:45:00 | 14:00:00 | — | 14:00:00 |
-| After it (13:31:24) | 13:46:24 | 14:01:24 | — | 14:01:24 |
-| Before the soft-close bid (13:57:24) | 13:46:24 | 14:01:24 | — | 14:01:24 |
+| After the bids (12:54:48) | 13:45:00 | 14:00:00 | not set | 14:00:00 |
+| Before the anti-snipe bid (13:31:12) | 13:45:00 | 14:00:00 | not set | 14:00:00 |
+| After it (13:31:24) | 13:46:24 | 14:01:24 | not set | 14:01:24 |
+| Before the soft-close bid (13:57:24) | 13:46:24 | 14:01:24 | not set | 14:01:24 |
 | After it (13:57:36) | 13:46:24 | 14:01:24 | 14:02:36 | 14:02:36 |
 
-The clearing: 21 units bid; the result is 11 copies at step 30
-(0.000422 ETH each, revenue 0.004642 ETH), not rationed (no cap). The
-network fee is the 25% locked at open; the rest went to the artist's split wallet.
+The bids asked for 21 units. The sale cleared 11 copies at step 30, at 0.000422 ETH each, for
+revenue of 0.004642 ETH. The sale has no cap, so nothing was rationed. The network fee is the 25%
+locked at open, and the rest went to the artist's split wallet.
 
 | Bid | Bidder | Step | Units | Won | Refund (ETH) | Placed | Claimed |
 | ---: | --- | --- | ---: | ---: | ---: | --- | --- |
@@ -194,11 +251,11 @@ network fee is the 25% locked at open; the rest went to the artist's split walle
 
 ### Token 3: the cut step and the per-settler sweep
 
-Cap 3. All four bids entered step 10 (positions 0, 1, 3 and 5); bid 1 then raised to step 20
-and bid 4 to step 15, each leaving a departure in step 10's log: `(position 0, 1 unit)` and
-`(position 5, 1 unit)`. The clearing: 3 copies at step 10 (0.000162 ETH), two of them
-above the cut step, so step 10 wins `cutUnits` = 1. The sweep moves the cutoff past every
-departure below it: the one at position 0 lifts it from 1 to 2, the one at position 5 does
+The cap is 3. All four bids entered step 10, at positions 0, 1, 3 and 5. Bid 1 then raised to step
+20 and bid 4 to step 15. Each raise left a departure in step 10's log: `(position 0, 1 unit)` and
+`(position 5, 1 unit)`. The sale cleared 3 copies at step 10 (0.000162 ETH). Two of them went to
+bids above the cut step, so step 10 wins `cutUnits` = 1. The sweep moves the cutoff past every
+departure below it: the departure at position 0 lifts it from 1 to 2, and the one at position 5 does
 not. Without the hole, bid 2 (positions 1 and 2) would win nothing.
 
 | Bid | Bidder | Step | Units | Position | Won | Refund (ETH) | Placed | Claimed |
@@ -208,15 +265,16 @@ not. Without the hole, bid 2 (positions 1 and 2) would win nothing.
 | 3 | bidder 3 | 10 | 2 | 3 | 0 | 0.000324 | [`0xbf8965b7…`](https://sepolia.etherscan.io/tx/0xbf8965b7cff6abc066ac2cce28b87c61870d636d6d1ba8d89b04901e4b99944a) | `claimBidFor` [`0x5f727b4f…`](https://sepolia.etherscan.io/tx/0x5f727b4fabd3cd6ac68a76751196a26a03c66f18ae8b8142001b0d46967624eb) |
 | 4 | bidder 4 | 10, raised to 15 | 1 | 5 at step 10; 0 at step 15 | 1 | 0.000043 | [`0xcc817056…`](https://sepolia.etherscan.io/tx/0xcc817056216062556db39c09b9ca8208fdc6fb21ed8b3330f957fe9303040302) | `claimBidFor` [`0xf3e810a0…`](https://sepolia.etherscan.io/tx/0xf3e810a0a47fc9f4087264000b99e784b3b59860b5fe4931e87baf540e168135) |
 
-1. **Wallet 3 settles first with the order `[1]`**, skipping departure 0
-   ([`0x5e90096a…`](https://sepolia.etherscan.io/tx/0x5e90096a7b2950e7b73e4d3fe9db7e400bd130754068742499800852ea4aaed9), 335,513 gas). The call
-   scans and clears the book, pays the seller and the fee, and sweeps departure 1 for wallet 3
-   only: `sweepOf(wallet 3)` = 1 swept, next position 6, cutoff 1. The sale is SETTLING; wallet
-   3 can never finish (departure 0's position is below its next position), and its progress
-   touches no one else's.
-2. **The keeper settles with its own order** from `settlementOrderFor(saleId, keeper)` =
-   `[0,1]` ([`0xb1d9707a…`](https://sepolia.etherscan.io/tx/0xb1d9707a51601e56290dadfc2da430237a53658256b63f11098e50755c6524aa), 57,839 gas): its sweep starts from
-   scratch and completes, so the sale is SETTLED with cutoff 2 (`settlement`).
+1. Wallet 3 settles first with the order `[1]`, skipping departure 0
+   ([`0x5e90096a…`](https://sepolia.etherscan.io/tx/0x5e90096a7b2950e7b73e4d3fe9db7e400bd130754068742499800852ea4aaed9),
+   335,513 gas). The call scans and clears the book, pays the seller and the fee, and sweeps
+   departure 1 for wallet 3 only: `sweepOf(wallet 3)` = 1 swept, next position 6, cutoff 1. The sale
+   is SETTLING. Wallet 3 can never finish, because departure 0's position is below its next
+   position, and its progress touches no one else's.
+2. The keeper settles with its own order from `settlementOrderFor(saleId, keeper)` = `[0,1]`
+   ([`0xb1d9707a…`](https://sepolia.etherscan.io/tx/0xb1d9707a51601e56290dadfc2da430237a53658256b63f11098e50755c6524aa),
+   57,839 gas). Its sweep shares no progress with wallet 3's and completes, so the sale is SETTLED with cutoff 2
+   (`settlement`).
 
 ### Token 1: the dispute
 
@@ -239,9 +297,10 @@ not. Without the hole, bid 2 (positions 1 and 2) would win nothing.
 | The keeper claims bid 3, the during-pause bid, for bidder 3: credited in full | [`0xb9a3d198…`](https://sepolia.etherscan.io/tx/0xb9a3d198ea1cd135683a1601a224edf543cc793695a7d9a68d22a451bb95a3f4) | 139,360 |
 | Bidder 3 claims the credit | [`0xbeb6573d…`](https://sepolia.etherscan.io/tx/0xbeb6573daed2244d8ef10fc4c953a9456056b43612ca3a7ae739be967c5e6913) | 32,391 |
 
-The pause began at 12:46:24 UTC, in minute 2 of the edition sale (counted from
-its open); bids 1 and 2 were placed in minute 0, bid 3 in minute 3. `withdrawalsOpen` read true
-from the pause on.
+The pause began at 12:46:24 UTC, in minute 2 of the edition sale, counted from its open. Bids 1 and
+2 were placed in minute 0 and bid 3 in minute 3. `withdrawalsOpen` read true from the pause on.
+Bid 1, placed before the pause's minute, was withdrawn. The withdrawal of bid 3, placed after it,
+reverted with `WithdrawalsClosed`.
 
 ### Gas (r4)
 
@@ -308,90 +367,96 @@ from the pause on.
 | [`claimCredits-edition-bidder3-void`](https://sepolia.etherscan.io/tx/0xbeb6573daed2244d8ef10fc4c953a9456056b43612ca3a7ae739be967c5e6913) | `claim` of the credit | 32,391 | 32,188 |
 
 Every other row is in [`flows/r4.json`](flows/r4.json). The content uploads
-([`flows/r4-content.json`](flows/r4-content.json), 36 transactions) cost what they cost on r3,
-row for row: `writeChunk` of 1,024, 8,192 and 24,572 bytes is 1,914,322,
-13,008,576 and 38,364,370 gas, a record chunk
-625,103 and a manifest about 578K to 580K.
+([`flows/r4-content.json`](flows/r4-content.json), 36 transactions) cost what they cost on r3, row
+for row. `writeChunk` of 1,024, 8,192 and 24,572 bytes is 1,914,322, 13,008,576 and 38,364,370 gas.
+A record chunk is 625,103, and a manifest about 578K to 580K.
 
-- **The edition auction on Sepolia.** A bid that opens a new step costs about 269K (Prague about
-  85,764); one at an already-used step word about 171K. A raise is 65K uncapped and
-  80K to 298K capped (a departure log entry, and a new step). Settling a sale is 238K to 336K;
-  a second settler's sweep 58K. A claim is 44K (refund credited to an existing credit) to 287K
-  (copies to a new holder and a new credit). Opening a sale is about 797K: it binds the edition
-  and locks its economics, which is why `createEdition` after it costs only about 340K
-  (r3's, which locked them, was 888K simulated).
-- **Starts match r3.** A steady-state start is 734,390 (r3: 735,859); the first start
-  ever 1,598,898 (r3: 1,601,871).
-- **Refusals sent on purpose** cost what they ran before reverting: 56,537 for the
-  1-wei bid, 34,315 for the refused withdrawal.
+- On Sepolia, an edition bid that opens a new step costs about 269K gas (85,764 on Prague for
+  `editionBid-2-1-bidder1-s48x1`), and one at an already-used step word about 171K. A raise is
+  65K uncapped and 80K to 298K capped (a departure log entry, and a new step). Settling a sale is
+  238K to 336K, and a second settler's sweep is 58K. A claim on a settled sale runs from 44K
+  (no copy, refund credited to an existing slot) to 287K (1 copy, refund credited to a new credit
+  slot). A full refund sent from the voided sale is 38,560. Opening a sale is about 797K. The
+  open binds the edition and locks its economics, so `createEdition` after it costs 340K to 349K.
+  r3's `createEdition`, which locked them itself, was 888K simulated.
+- A steady-state start is 734,390 gas (r3: 735,859), and the first start ever is
+  1,598,898 (r3: 1,601,871).
+- A refusal sent on purpose costs the gas it used before it reverted: 56,537 for the 1-wei bid and
+  34,315 for the refused withdrawal.
 
 ### Not run on r4
 
-- The VRF request and fulfilment (r2 ran it), `openRecord` and `syncOnChain`, the views'
+- The VRF request and fulfillment (r2 ran it), `openRecord` and `syncOnChain`, the views'
   gas, `refreshStanding`, ERC-20 and Permit2 bids, and governance operations other than the
   dispute pause and cancel.
 - The state-gas reservoir test of the runbook's step 13.
 
 ## r3: the release candidate (15 October 2026)
 
-On 15 October 2026 the lifecycle ran again on **r3**, `main` at `e5fe78c`
-([README](README.md#sepolia-r3-15-october-2026-superseded-by-r4)): every review fix, the state-growth
-gas diet and the source-quality pass. Same driver, same package (the same files, items and
-root `0xde416feb…e68d`) and the same accounts as r2. The state file is
+On 15 October 2026 the lifecycle ran again on r3, deployed from `main` at `e5fe78c`
+([README](README.md#sepolia-r3-15-october-2026-superseded-by-r4)). That commit has the fixes made
+after the review, the slot cut, which lowers the number of new slots an operation writes, and the
+source-quality pass ([#66](https://github.com/6529-Collections/6529-works/pull/66)), which
+consolidated the errors and completed the NatSpec. r3 used r2's driver and accounts, and r2's
+package: the same files, the same items and the same root,
+`0xde416feb06607b5040bd35ad76ad00ef9c70d0ad3ddb4637be9ec22a9c58e68d`. The state file is
 [`flows/r3.json`](flows/r3.json).
 
-- **Ran on chain:** the content uploads, two collections, the curation approval, the CURATOR
-  evidence statement, the artist's first acceptance (which registers the artist), seven
-  auction starts (two of them `startWithBid`), three bids, `openRecord` and `syncOnChain`,
-  and the views. Nothing reverted.
-- **Simulated until the auctions end:** `createEdition` needs the master's sale settled, and
-  every auction runs 24 hours. `settle`, `createEdition`, `openSale` and the purchases were
-  run with `eth_simulateV1` on r3's live state, in blocks after the master's end, with the
-  driver's own calldata. On r2 the same method reproduced all 18 later receipts exactly. The
-  commands that finish the run are under [Pending (r3)](#pending-r3).
-- **The driver needed one fix.** Since the review fix
-  [#55](https://github.com/6529-Collections/6529-works/pull/55) a curation approval binds the
-  signer's epoch: `approvalDigest(root, evidence, signerEpoch(signer))`. `Flows.s.sol` still
-  called the two-argument digest of r1 and r2, which r3's verifier does not have; it now reads
-  the epoch first. r3 is now the driver's default record.
+- The content uploads, two collections, the curation approval, the CURATOR evidence statement, the
+  artist's first acceptance (which registers the artist), seven auction starts (two of them
+  `startWithBid`), three bids, `openRecord` and `syncOnChain` ran on chain. Nothing reverted. The
+  views were simulated as transactions with `eth_simulateV1`.
+- `settle`, `createEdition`, `openSale` and the purchases are simulated, because `createEdition`
+  needs the master's sale settled and every auction runs 24 hours. They were run with
+  `eth_simulateV1` on r3's live state, in blocks after the master's end, with the driver's own
+  calldata. On r2 the same method reproduced all 18 later receipts exactly. The commands under
+  [Pending (r3)](#pending-r3) finish the run on chain.
+- The driver needed one fix. Since pull request
+  [#55](https://github.com/6529-Collections/6529-works/pull/55), a curation approval binds the
+  signer's epoch: `approvalDigest(root, evidence, signerEpoch(signer))`. `Flows.s.sol` still called
+  the two-argument digest of r1 and r2, which r3's verifier does not have. It now reads the epoch
+  first, and r3 became the driver's default record.
 
-### The gas diet on chain
+### Gas on chain after the slot cut
 
-Sepolia gas is the receipt's `gasUsed`, or the simulated call's; Prague is the receipt
-replayed with `cast run --quick --evm-version prague`. The slot counts are ADR 0004's (CI), and
-the estimate is ADR 0004's "Sepolia estimate (r2)": the r2 receipt minus the diet's expected
+Sepolia gas is the receipt's `gasUsed`, or the simulated call's. Prague gas is the receipt replayed
+with `cast run --quick --evm-version prague`. The slot counts are the ones that the gas budget
+record, [ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md), takes from CI. The
+estimate is that record's "Sepolia estimate (r2)": the r2 receipt minus the slot cut's expected
 saving.
 
 | Operation | r3 Sepolia | r3 Prague | r2 Sepolia | r3 − r2 | New slots r2 → r3 | ADR 0004 estimate |
 | --- | ---: | ---: | ---: | ---: | --- | ---: |
 | [`start`, steady state (item 2)](https://sepolia.etherscan.io/tx/0x0225780e7f11658d5c12469089c46106c7cb674c1e7ffeb6e3bd1cfe9a621505) | 735,859 | 270,159 | 846,963 | −111,104 | 6 → 5 | about 736K |
 | [`start`, the artist's second work (item 1)](https://sepolia.etherscan.io/tx/0xb96a2ac251f6d17698e7e9b2de66aa843ebff87b3f142cd7f1449b6b188b4ef4) | 735,839 | 270,139 | 846,971 | −111,132 | 6 → 5 | about 736K |
-| [`start`, an edition master (item 5)](https://sepolia.etherscan.io/tx/0xd07fb2f97f3dbf5cdb128a240a5dadae4bd734cd2cb159f3cfb7221a8258a148) | 736,477 | 270,777 | 847,598 | −111,121 | 6 → 5 | — |
+| [`start`, an edition master (item 5)](https://sepolia.etherscan.io/tx/0xd07fb2f97f3dbf5cdb128a240a5dadae4bd734cd2cb159f3cfb7221a8258a148) | 736,477 | 270,777 | 847,598 | −111,121 | 6 → 5 | none |
 | [`startWithBid`, steady state (item 7)](https://sepolia.etherscan.io/tx/0x76a0e1252114b1c790684a2abac46cd658596287a4c6fb6d56fbba84b1c70feb) | 871,980 | 312,260 | 982,312 | −110,332 | 7 → 6 | about 872K |
 | `createEdition` (simulated) | 887,954 |  | 1,118,699 | −230,745 | 9 → 7 | about 895K |
-| `openSale`, the adapter's first sale (simulated) | 992,031 |  | 993,668 | −1,637 | 8 → 8 | — |
+| `openSale`, the adapter's first sale (simulated) | 992,031 |  | 993,668 | −1,637 | 8 → 8 | none |
 | `purchase`, the first copy, new holder (simulated) | 232,182 |  | 468,086 | −235,904 | 3 → 1 | about 220K |
 | `purchase`, a later copy, new holder (simulated) | 232,158 |  | 370,142 | −137,984 | 2 → 1 | about 228K |
-| `purchase`, two copies, existing holder (simulated) | 134,262 |  | 174,326 | −40,064 | 0 → 0 | — |
-| `settle`, with a bid, first payout to the seller wallet (simulated) | 449,934 |  | 441,363 | +8,571 | 1 and an account | — |
+| `purchase`, two copies, existing holder (simulated) | 134,262 |  | 174,326 | −40,064 | 0 → 0 | none |
+| `settle`, with a bid, first payout to the seller wallet (simulated) | 449,934 |  | 441,363 | +8,571 | 1 and an account | none |
 | Deploy, 25 transactions ([README](README.md#sepolia-r3-15-october-2026-superseded-by-r4)) | 476,686,821 | 76,583,081 (forge) | 447,912,784 | +28,774,037 | | |
 
-- **Each slot the diet removed is about 88,000 to 89,000 gas on Sepolia,** on top of its
-  Prague saving. A steady-state `start` fell by 111,104 gas (13%), `startWithBid` by 110,332
-  (11%), `createEdition` by 230,745 (21%) and the first copy's `purchase` by 235,904 (50%).
-- **ADR 0004's estimates hold.** The starts match them to the thousand; `createEdition` is
-  about 7K under, and the purchases about 4K to 12K over.
-- **`openSale` barely moves, as expected.** Both runs measure the adapter's *first* sale,
-  which registers the fee recipient: 8 new slots before and after the diet. A later
-  `openSale` writes 6 (ADR 0004: about 762K on Sepolia); this run has one edition, so it does
-  not measure one.
-- **The deploy costs more:** the contracts grew with the review fixes; the per-transaction
-  table is in the [README](README.md#sepolia-r3-15-october-2026-superseded-by-r4).
-- **`settle` of the first payout costs 8,571 more** than on r2. The diet did not change its
-  slots, and its Prague gas grew by about 8K with the review fixes (ADR 0004's table: 166,585,
-  against 158,414 in CI when r2 was measured).
+- Each slot removed saves about 88,000 to 89,000 gas on Sepolia on top of its Prague saving. A
+  steady-state `start` fell by 111,104 gas (13%), `startWithBid` by 110,332 (11%), `createEdition`
+  by 230,745 (21%) and the first copy's `purchase` by 235,904 (50%).
+- The r3 figures are close to ADR 0004's estimates. The starts match them to the nearest thousand,
+  `createEdition` is about 7K under, and the purchases are about 4K to 12K over.
+- `openSale` fell by 1,637 gas. Both runs measure the adapter's first sale, which registers the
+  fee recipient and writes 8 new slots on r2 and on r3. A later `openSale` writes 6 new slots,
+  which ADR 0004 estimates at about 762K gas on Sepolia. This run has one edition, so it does not
+  measure a later `openSale`.
+- The deploy costs 28,774,037 gas more on Sepolia than r2's, because the contracts grew with the
+  fixes made after the review. The
+  [README](README.md#sepolia-r3-15-october-2026-superseded-by-r4) lists the gas of each of the 25
+  transactions.
+- `settle` of the first payout costs 8,571 gas more than on r2. The slot cut did not change its
+  slots. Its Prague gas grew by about 8K with the fixes made after the review: ADR 0004's table
+  has 166,585, against 158,414 in CI when r2 was measured.
 
-### Other r3 rows
+### Gas for the other r3 operations
 
 | Operation | r3 Sepolia | r3 Prague | r2 Sepolia |
 | --- | ---: | ---: | ---: |
@@ -400,23 +465,27 @@ saving.
 | [`appendCurator` (CURATOR evidence statement)](https://sepolia.etherscan.io/tx/0x09bd63fc0966673bdcac8d743fb6288947a568711eb9a55ed31b22914bc75c42) | 274,619 | 104,179 | 272,040 |
 | [`acceptPackage`, first acceptance: registers the artist](https://sepolia.etherscan.io/tx/0xa141c52a7e0fcb8f10de17e4456f6f43a252248728529b8d6f18ceffb50e4ff0) | 1,381,478 | 416,158 | 1,220,987 |
 | [`start`, first work ever](https://sepolia.etherscan.io/tx/0x64be42ea8d461e201cbeaabe95bf53f3a0e5f5d66796ff807812722cb7623543) | 1,601,871 | 439,311 | 1,604,862 |
-| [`startWithBid`, first bid under new sale terms (one-time)](https://sepolia.etherscan.io/tx/0xf9e00fc2d4b1464d76a393890ef898405e449d5eac9fb59e1fa32ec73e8dbedd) | 1,213,250 | 382,370 | — |
+| [`startWithBid`, first bid under new sale terms (one-time)](https://sepolia.etherscan.io/tx/0xf9e00fc2d4b1464d76a393890ef898405e449d5eac9fb59e1fa32ec73e8dbedd) | 1,213,250 | 382,370 | none |
 | [`bid`, first bid on a sale](https://sepolia.etherscan.io/tx/0x95958d0cd485edefdf2f772c0e6172e38237bf44addc2fc2b683941d71a9eb51) | 169,410 | 73,790 | 168,777 |
 | [`bid`, outbids and credits the previous bidder](https://sepolia.etherscan.io/tx/0x4cde0ba6e11854b5872af465749624c7f1d11c3241ef5a934566a55e03a8d60e) | 169,060 | 73,440 | 168,932 |
 | [`openRecord`](https://sepolia.etherscan.io/tx/0x1b8bc73dc94890c9887bfdcd7b17caab03a21bd5c6bf28596e9b4484caab49f8) | 504,555 | 157,975 | 505,728 |
 | [`syncOnChain`](https://sepolia.etherscan.io/tx/0x17029a2069d4a07de99c560740092efe65441ab7f66b9a924c59148f1f195ee2) | 66,247 | 63,547 | 58,821 |
 
-- **Content** costs the same as on r2, row for row (the content store did not change):
-  `writeChunk` of 1,024, 8,192 and 24,572 bytes is 1,914,322, 13,008,576 and 38,364,370 gas.
-- **The artist's first acceptance** records the wallets the artist had consolidated on the
-  shared delegation contract: two by now (from r1 and r2), against one when r2 registered.
-- **The first bid under new sale terms** was a `bid` on r2 (510,074) and is a `startWithBid`
-  on r3 (item 3). On r2, `startWithBid` came after that bid, so r2's `startWithBid` row is
-  steady state; r3's steady-state row is item 7's.
-- **`syncOnChain` costs 7,426 more** on both rule sets, so in execution, not new state;
-  WorkRecords changed in #53, #56 and #66.
+- Content costs the same as on r2, because the content store did not change. `writeChunk` of
+  1,024, 8,192 and 24,572 bytes uses 1,914,322, 13,008,576 and 38,364,370 gas.
+- The artist's first acceptance records the wallets the artist had consolidated on the shared
+  delegation contract. On r3 there were two, from r1 and r2. When r2 registered the artist there
+  was one.
+- The first bid under new sale terms was a `bid` on r2 (510,074 gas) and is a `startWithBid` on
+  r3 (item 3). On r2, `startWithBid` came after that bid, so r2's `startWithBid` row is steady
+  state. r3's steady-state row is item 7's.
+- `syncOnChain` costs 7,426 gas more than on r2, on Sepolia and under Prague, so the increase is
+  in execution and not in new state. WorkRecords changed in pull requests
+  [#53](https://github.com/6529-Collections/6529-works/pull/53),
+  [#56](https://github.com/6529-Collections/6529-works/pull/56) and
+  [#66](https://github.com/6529-Collections/6529-works/pull/66).
 
-**Views** (`eth_simulateV1`: the gas each call uses as a transaction):
+Gas for the views, each simulated as a transaction with `eth_simulateV1`:
 
 | Call | r3 Sepolia | Output | r2 Sepolia | r2 output |
 | --- | ---: | ---: | ---: | ---: |
@@ -424,17 +493,17 @@ saving.
 | `tokenURI(4)`: record not open (core-only metadata) | 122,083 | 298 bytes | 117,914 | 384 bytes |
 | `royaltyInfo(1, 1 ETH)` | 36,426 |  | 40,667 |  |
 
-The views stay far inside the 8M `tokenURI` budget; the metadata JSON changed with the review
-fixes, hence the different output sizes.
+The larger `tokenURI` call uses 313,479 gas of the 8M `tokenURI` budget. The output sizes differ
+from r2's because the metadata JSON changed with the fixes made after the review.
 
 ### Pending (r3)
 
-**What was created.** Collections 1 and 2; package root `0xde416feb…e68d`; Stream tokens 1 to
-7, each a 24-hour auction:
+r3 holds collections 1 and 2, the package with root `0xde416feb06607b5040bd35ad76ad00ef9c70d0ad3ddb4637be9ec22a9c58e68d` and Stream tokens 1 to 7,
+each in a 24-hour auction:
 
-| Token | Item | State on 15 October |
+| Token | Item | State on 15 October 2026 |
 | ---: | --- | --- |
-| 1 | 1,024-byte base64 media | Record opened and synced. Bidder 1 bid 0.001 ETH; bidder 2 outbid at 0.002 ETH. Ends 16 October, 20:33:12 UTC. |
+| 1 | 1,024-byte base64 media | Record opened and synced. Bidder 1 bid 0.001 ETH; bidder 2 outbid at 0.002 ETH. Ends 16 October 2026, 20:33:12 UTC. |
 | 2 | 8,192-byte base64 media | No bid. Ends 20:33:24 UTC. |
 | 3 | Registered-only media | No bid. Ends 20:33:36 UTC. |
 | 4 | Registered-only media | `startWithBid` by bidder 2, 0.001 ETH. Ends 20:33:48 UTC. |
@@ -442,14 +511,16 @@ fixes, hence the different output sizes.
 | 6 | `EDITION_MASTER`: fixed edition of 10 at 0.0001 ETH | Bidder 1 bid 0.001 ETH. Ends 20:34:12 UTC. |
 | 7 | In collection 2 | `startWithBid` by bidder 1, 0.001 ETH. Ends 20:35:00 UTC. |
 
-Item 6, the VRF work, was not started on r3: its seed request is the next thing to run if
-the VRF path needs re-measuring.
+The package's items count from 0 and the tokens from 1: tokens 1 to 6 are items 0 to 5, and token 7 is item 7. Item 6, the work that uses a verifiable random function (VRF), was not started on r3. Its seed
+request is the next step to run if the VRF path needs measuring again.
 
-**To finish, from 16 October 2026, 20:35 UTC,** in a checkout of `2c59563` (#67, r3's record),
-whose driver has r3 as its default record, the `openSale` and `purchase` steps, and r3's
-record and state file (`Flow` is the helper under [Pending](#pending) below). The driver at
-`e5fe78c` still defaults to r2's record, and the one on `main` has neither step and defaults
-to r4's:
+These commands finish the run at or after 20:35 UTC on 16 October 2026. They need a checkout of
+`2c59563`, the commit of pull request
+[#67](https://github.com/6529-Collections/6529-works/pull/67), which added r3's record. Its
+driver has r3 as its default record and the `openSale` and `purchase` steps, and the checkout holds
+r3's record and state file. `Flow` is the helper defined under [Open items on r1 and r2](#open-items-on-r1-and-r2). The driver at
+`e5fe78c` still defaults to r2's record, and the r4 driver has neither step and defaults to r4's
+record.
 
 ```powershell
 $r3 = @('-State', 'deployments/11155111/flows/r3.json')
@@ -465,16 +536,16 @@ Flow @r3 -Step openSale -TokenId 6
 Flow @r3 -Step purchase -SaleId 1 -Bidder bidder1 -Quantity 1 -Label purchase-first-copy
 Flow @r3 -Step purchase -SaleId 1 -Bidder bidder2 -Quantity 1 -Label purchase-later-copy
 Flow @r3 -Step purchase -SaleId 1 -Bidder bidder1 -Quantity 2 -Label purchase-two-copies
-Flow @r3 -Step prague                    # soon after: the public RPC keeps recent state only
+Flow @r3 -Step prague                    # run soon after the steps above, because the public RPC keeps only recent state
 Flow @r3 -Step report
 ```
 
-Then replace the simulated rows above with the receipts. The simulation predicts: `settle` of
-token 6, 449,934; `createEdition`, 887,954; `openSale`, 992,031; the purchases, 232,182,
-232,158 and 134,262.
+Then replace the simulated rows of the r3 tables with the receipts. The simulation predicts 449,934
+gas for `settle` of token 6, 887,954 for `createEdition`, 992,031 for `openSale`, and 232,182,
+232,158 and 134,262 for the purchases.
 
-**An anti-snipe bid** can be placed for real this time: a bid in the last 15 minutes of a
-live r3 auction. For token 1, between 20:18:12 and 20:33:12 UTC on 16 October, bidder 1
+An anti-snipe bid is a bid in the last 15 minutes of an auction. While r3's auctions are live,
+one can run on chain. For token 1, between 20:18:12 and 20:33:12 UTC on 16 October 2026, bidder 1
 outbids bidder 2's 0.002 ETH:
 
 ```powershell
@@ -483,42 +554,44 @@ Flow @r3 -Step bid -TokenId 1 -Bidder bidder1 -Amount 3000000000000000 -Label bi
 
 It moves token 1's end to 15 minutes after the bid, so settle token 1 after that.
 
-## Summary (r2)
+## Results on r2 and r1
 
-- **Every flow ran on the real stack.** This covers:
+- Each of these flows ran on the deployed contracts on Sepolia:
   - content uploads and base64 attestation;
   - a curated package with its approval, the CURATOR evidence statement and the
     artist's acceptance;
   - eight auction starts, including `startWithBid` and a VRF work with a real Chainlink
-    fulfilment;
+    fulfillment;
   - bids, outbid credits and their claim;
   - opening and syncing records, and `tokenURI`;
   - a 6529 consolidation with `refreshStanding`.
 
   Nothing reverted. r1 ran the same flows.
-- **Transactions that create state cost 2 to 7 times their Prague gas.** A new storage
-  slot costs about 89,000 gas more than on Prague, and a byte of contract code about
-  1,330 more.
-- **The `start` budget breaks.** On r2 the steady-state `start` costs **846,963** gas
-  against the 350K budget, and `startWithBid` costs **982,312**. The same transactions
-  cost 293K and 335K on Prague. A steady-state start writes 6 new slots, which account
-  for about 533K of the difference. r1 is within 20 gas of r2.
-- **Editions creation stays near 1.1M.** `createEdition` costs **1,118,699** on r2, after
-  #41, against 1,133,867 on r1. #41 saved 15K of execution, but the call still writes 9
-  new slots. The first mint, through `purchase`, costs 468,086 on r2 (r1: 476,183).
-- **On-chain storage costs about 7 times more.** It is about 1,548 gas per byte
-  (Prague: 218), the same on r2 and r1. 1 MiB costs about 1.65 ETH at 1 gwei, against
-  0.24 ETH on Prague.
-- **Identity.** On r2, `refreshStanding` that records a new wallet costs 247,970, and a
-  refresh with nothing new costs 128,785 with two recorded wallets. The artist's first
-  acceptance costs 1,220,987 on r2: it registers the artist and records the wallet the
+- Transactions that create state cost more than under Prague. On r2 the ratio runs from 1.34
+  (`attestBase64` of 24,572 bytes, one new slot) to 9.74 (an ETH transfer that creates an
+  account). A new storage slot costs about 89,000 gas more than on Prague, and a byte of
+  contract code about 1,330 more.
+- `start` exceeds its budget. On r2 the steady-state `start` costs 846,963 gas against
+  the 350K budget, and `startWithBid` costs 982,312. The same transactions cost 293K
+  and 335K on Prague. A steady-state `start` writes 6 new slots, which account for
+  about 533K of the difference. r1 is within 20 gas of r2.
+- `createEdition` costs 1,118,699 gas on r2 and 1,133,867 on r1. The Editions gas cuts
+  ([#41](https://github.com/6529-Collections/6529-works/pull/41)) in r2 saved 15K of execution,
+  but the call still writes 9 new slots. The first mint, through `purchase`, costs 468,086
+  on r2 and 476,183 on r1.
+- On-chain storage costs about 1,548 gas per byte, about 7 times the 218 on Prague,
+  and the same on r2 and r1. 1 MiB costs about 1.65 ETH at 1 gwei, against 0.24 ETH
+  on Prague.
+- On r2, a `refreshStanding` that records a new wallet costs 247,970 gas, and one with
+  nothing new costs 128,785 with two recorded wallets. The artist's first acceptance
+  costs 1,220,987 on r2, because it registers the artist and records the wallet the
   artist had already consolidated.
-- **Reads are unchanged.** `tokenURI` and `royaltyInfo` cost the same as on Prague, or
-  slightly less. The `tokenURI` budget holds.
-- **Settlement and editions match their simulation exactly.** They were first simulated
-  at a later timestamp, then broadcast on 13 October 2026. All 18 receipts that had a
-  simulated counterpart (9 per instance) gave the same Sepolia and Prague gas. Only the
-  anti-snipe bid is still simulated: every auction had ended before it could be placed.
+- Reads are not repriced. On r2, `tokenURI` and `royaltyInfo` cost 600 to 5,600 gas below their
+  Prague figures. The `tokenURI` budget holds.
+- Settlement and editions were first simulated at a later timestamp, then broadcast on
+  13 October 2026. All 18 receipts that had a simulated counterpart (9 per instance)
+  gave the same Sepolia and Prague gas as the simulation. Only the anti-snipe bid is
+  still simulated, because every auction had ended before it could be placed.
 
 ## Method
 
@@ -550,10 +623,11 @@ It moves token 1's end to 15 minutes after the bid, so settle token 1 after that
   an anvil Prague fork of the same block.
   - The simulation reproduced a mined transaction's receipt exactly (577,375 gas for
     `registerManifest`).
-  - Settlement and the edition flow were simulated on 11 October and broadcast on
-    13 October. Each of the 18 receipts with a simulated counterpart equals it, on both
+  - Settlement and the edition flow were simulated on 11 October 2026 and broadcast on
+    13 October 2026. Each of the 18 receipts with a simulated counterpart equals it, on both
     rule sets.
-  - One row is still simulated: the anti-snipe bid (see section 2).
+  - One row is still simulated: the anti-snipe bid, which
+    [The curated Stream sale](#2-the-curated-stream-sale) describes.
 - **Views** are measured as the gas a call uses: `eth_simulateV1` for Sepolia, and a
   transaction on the anvil Prague fork.
 - **Repo gas report** is `forge test --match-contract IntegrationGasReport -vv` at
@@ -561,21 +635,23 @@ It moves token 1's end to 15 minutes after the bid, so settle token 1 after that
   refunds, and it uses its own package. That is why its steady-state `start` is 275,730
   where the Prague replay of the Sepolia transaction is 293,243 (r2).
 
-**Accounts** (the same on both instances).
-- The operator (`0x26A3…3697`, no role) relayed the permissionless calls. A second
-  relayer (`0xc905…5F72`) uploaded r2's content in parallel.
+### Accounts
+
+Both instances used the same accounts.
+- The operator (`0x26A3f4505145b5E6164260cc868e50ddd9863697`, no role) relayed the permissionless calls. A second
+  relayer (`0xc905429eCF9C12ca0194ce593047401D31015F72`) uploaded r2's content in parallel.
 - The platform key and the curator key acted for their roles.
-- Curation signer 1 and the artist key (`0x111C…Ae1B`) signed off-chain.
+- Curation signer 1 and the artist key (`0x111Cb972e6734feA580D403555a2a0ed4Cd3Ae1B`) signed off-chain.
 - Throwaway keys made for these runs:
-  - bidder 1 (`0x1fb4…2BE2`) and bidder 2 (`0x7B41…9C74`);
-  - the artist's second wallet (`0x5817…5F6B`), consolidated during r1;
-  - a third wallet (`0xB95e…2211`), consolidated during r2.
+  - bidder 1 (`0x1fb4E8eE7C4fcf76C2A8e22e80f5Db1Ea1152BE2`) and bidder 2 (`0x7B412534EF3872284300b690DfB6676B5e469C74`);
+  - the artist's second wallet (`0x5817A7Af19D0e7A1d0FC6a07330BC3afD3CD5F6B`), consolidated during r1;
+  - a third wallet (`0xB95e9B0597FC3ffa7A767a657c3Fd70c42ef2211`), consolidated during r2.
 - Both runs together sent 0.098 ETH of funding from the operator, most of it still in
   those accounts, and used about 0.009 ETH of gas (181M gas, settlement included).
 
-**What was created on each instance.**
+### State created on each instance
 - Collections 1 and 2.
-- Package root `0xde416feb…e68d`, which has eight items by the artist.
+- Package root `0xde416feb06607b5040bd35ad76ad00ef9c70d0ad3ddb4637be9ec22a9c58e68d`, which has eight items by the artist.
 - Stream tokens 1 to 8, auctioned for 24 hours and settled on 13 October:
 
 | Token | Item | State (r2 and r1) |
@@ -609,16 +685,22 @@ r2 and r1 run the same `ContentStore` code and cost the same.
 The other seven records and five registered-only media manifests cost the same as these
 rows on both instances: 625,103, and about 577,000 to 580,000 each.
 
-**Per byte (r2 and r1).** A line through the three chunks fits each one within 0.03%:
+### Gas per byte
+
+On r2 and r1, a line through the three chunks fits each Sepolia figure within 0.03%
+and each Prague figure within 0.18%:
 - Sepolia: `writeChunk(n)` ≈ 328,760 + 1,547.9 × n gas.
 - Prague: ≈ 81,303 + 217.7 × n gas.
 
 A full chunk of 24,575 bytes costs about 38.4M gas: 1,561 per byte with the fixed
-part. `attestBase64` only reads, so its per-byte cost is about the same as on Prague.
-What changed is the new slot that records the attestation.
+part. `attestBase64` reads the bytes and writes one new slot, which records the
+attestation. Its per-byte cost is about the same as on Prague, and the new slot is
+what costs more.
 
-**Manifests by size** (r1's store, from `eth_estimateGas`; nothing was uploaded): about
-111,500 gas per extra chunk hash.
+### Manifests by size
+
+On r1's store, `eth_estimateGas` gives about 111,500 gas per extra chunk hash. Nothing
+was uploaded for these estimates.
 
 | Chunks | Sepolia (r1) |
 | ---: | ---: |
@@ -628,22 +710,25 @@ What changed is the new slot that records the attestation.
 | 256 | 28,784,463 (simulated `gasUsed`) |
 | 512 (the cap) | about 57.6M. The public RPC caps estimates and simulations at 50M, so it cannot measure this. |
 
-**What a work costs to store on-chain** (r2 and r1; upload, manifest and attestation;
-base fee ignored):
+### Cost to store a work on-chain
+
+Each figure covers the upload, the manifest and the attestation, on r2 and r1, and
+ignores the base fee.
 
 | File | Sepolia gas | at 1 gwei | at 10 gwei | Prague gas | at 1 gwei |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 256 KiB (11 chunks) | about 413M | 0.41 ETH | 4.1 ETH | about 60M | 0.06 ETH |
 | 1 MiB (43 chunks) | about 1,650M | 1.65 ETH | 16.5 ETH | about 241M | 0.24 ETH |
 
-The upload is about 99% of each figure. The attestation is interpolated from the three
-measured files: about 2.1M gas for 256 KiB and 7.8M for 1 MiB.
+The upload is about 99% of each Sepolia figure. The attestation is extrapolated from
+the three measured files: about 2.1M gas for 256 KiB and 7.8M for 1 MiB.
 
 ## 2. The curated Stream sale
 
 Budgets are from ADR 0003 (the steady-state gate) and from the integration gas report's
-test ceilings (the first start in a new collection, and `settle`). The repo gas report's
-Prague figures, at `60edd9b`, are:
+test ceilings (the first start in a new collection, and `settle`). The Result column
+compares the r2 Sepolia figure with the budget. The repo gas report's Prague figures, at
+`60edd9b`, are:
 - `start`: 275,730 at steady state, 275,756 for the first in a new collection, and
   437,334 for the first work ever;
 - `startWithBid`: 317,084;
@@ -667,7 +752,7 @@ Prague figures, at `60edd9b`, are:
 | [`bid`, first bid on a sale](https://sepolia.etherscan.io/tx/0x149716babe91733fda495b9e1e24ae2bcf01f7015dc52b7bf59af48204357982) | 168,777 | 73,157 | 2.31 | 1 | [168,777](https://sepolia.etherscan.io/tx/0x25062f4d54350b0bfa079b8c5653d1b84c27c91488d2dbd2d1056a32152fc049) | | |
 | [`bid`, outbids and credits the previous bidder](https://sepolia.etherscan.io/tx/0xdaf7c61d76e8bdf9b8219b5f36ce4081901759106bf91530222d9ed6b9038e84) | 168,932 | 73,312 | 2.30 | 1 | [168,944](https://sepolia.etherscan.io/tx/0x0e1010d3dc7d1ebe05422a7c2455ba454d084513af8c4251447f7959cd8d15ed) | | |
 | [`claim`, the outbid bidder's credit](https://sepolia.etherscan.io/tx/0xcc11270e1882f2b04491a2dd8dc5a7ece95cce66fc45aa456bdc40ffce304c34) | 32,580 | 32,425 | 1.00 | 0 | [32,580](https://sepolia.etherscan.io/tx/0xefe7f481a1630a9b185c87dc9320afc7a26d9165bce7d4e0099c40d65a591335) | | |
-| `bid` 5 minutes before the end (simulated; see below) | 179,354 | 76,534 | 2.34 | 1 | 179,366 | | |
+| `bid` 5 minutes before the end (simulated, not sent) | 179,354 | 76,534 | 2.34 | 1 | 179,366 | | |
 | [`settle`, with a bid, first payout to the seller (token 6)](https://sepolia.etherscan.io/tx/0x2ef2f5e6c1735ffc60f31cf2534c96a938629720f086c68eba55299aa98f7e48) | 441,363 | 164,743 | 2.68 | 1 and an account | [441,363](https://sepolia.etherscan.io/tx/0x5dbbc598d80b64d75d8f59300885eb1efcb3c6ab579cd9a68aed362820b9ffaf) | 400,000 test ceiling | **fail** |
 | [`settle`, with a bid (token 4)](https://sepolia.etherscan.io/tx/0x5caa9f050a95a29c57e6738a41b73d61ab097d610fae16ead6ae3ffc17c5593b) | 257,763 | 139,743 | 1.84 | 1 | [257,763](https://sepolia.etherscan.io/tx/0x10e0abc979bed8f6d73cde72f31b89da3325516fcada9c0d22521dcdacf2cab2) | 400,000 test ceiling | pass |
 | [`settle`, with a bid, the winner already holds a token (token 1)](https://sepolia.etherscan.io/tx/0xb467df2fa0eae46bcb4cdc698cf1c66ece2aacb67e1b02987c99d4fa8df90958) | 159,831 | 122,631 | 1.30 | 0 | [159,843](https://sepolia.etherscan.io/tx/0x67bca628e9a96e267de998d7bf32b1825836b6e17bc665e158e3f61b94c44684) | 400,000 test ceiling | pass |
@@ -675,43 +760,44 @@ Prague figures, at `60edd9b`, are:
 | [`settle`, no bid, the artist already holds a token (token 2)](https://sepolia.etherscan.io/tx/0xa5785bcf95c8c07cf9ee80b364a57fa746dc3d5b93f6d84e9ce05eee61f7bee5) | 237,897 | 118,477 | 2.01 | 1 | [237,897](https://sepolia.etherscan.io/tx/0x0c2da02d826d122c93b4aa186f1d322a799522d7bea1d8b9eb93528d194c84f0) | 400,000 test ceiling | pass |
 | [`settle`, no bid, a VRF work (token 8)](https://sepolia.etherscan.io/tx/0x9f729a0478193949bc776bdbe9ca469b15500f8f74456cde3d22ea5cb6231305) | 226,281 | 113,677 | 1.99 | 1 | [226,281](https://sepolia.etherscan.io/tx/0x9b9f7d89595c0bfdf62028ac1b6985c5d7384fbc3ae71dcce2c9c3957086bce6) | 400,000 test ceiling | pass |
 
-- **Steady state.** The `start` rows from the second work on are all steady state:
+- The `start` rows from the second work on are all steady state:
   - the first start writes the custody balance, the fee recipient and the sale terms;
   - the artist's acceptance pre-writes the move-nonce word;
   - a new collection's counter word is written by `createCollection`, so a new
     collection's first start costs the same as any other.
-- **The artist's first acceptance.**
+- The artist's first acceptance used 957,595 gas on r1 and 1,220,987 on r2:
   - On r1 it registered an artist with no consolidation: 8 new slots.
   - On r2 the artist had already consolidated wallet 2 (during r1, on the shared
     delegation contract). Registration's own refresh recorded that wallet: 10 new slots,
-    8 of them in the artist registry. Most of the 263K difference is that entry, not #44.
-- **The anti-snipe bid** stays simulated. It ran 5 minutes before token 1's end, on both
-  instances, and moved the end to 15 minutes after the bid: on r1, from 1,791,834,852 to
-  1,791,835,452. The scheduled run that was to place a real one did not fire, and every
-  auction had ended by 13 October.
-- **The settlement order** was 6, 4, 1, 7, 2, 3, 5, 8, so token 6 carries the first
+    8 of them in the artist registry. Most of the 263,392-gas difference comes from that
+    entry and not from the change that lets recovery overrides be contested ([#44](https://github.com/6529-Collections/6529-works/pull/44)).
+- The anti-snipe bid stays simulated. It ran 5 minutes before token 1's end, on both
+  instances, and moved the end to 15 minutes after the bid. On r1 the end moved from
+  1,791,834,852 to 1,791,835,452, in Unix seconds. The scheduled run that was to place a real
+  bid did not fire, and every auction had ended by 13 October 2026.
+- The settlement order was 6, 4, 1, 7, 2, 3, 5, 8, so token 6 carries the first
   payout. Tokens 3 and 5 cost the same as token 2:
   - r2: token 3 [237,897](https://sepolia.etherscan.io/tx/0x1ffbea91e4be60e7de40503132651568ebbe5ef0b14f77e2a8d0a5012565f961), token 5 [237,897](https://sepolia.etherscan.io/tx/0x234d65c6662dfecc4f9db6b6e608dbd6d5ff2758074c2abd0968283fcd5ca77b);
   - r1: token 3 [237,897](https://sepolia.etherscan.io/tx/0x3914938bd05fa922b552b2b12534412c8340f87a2e126c8b579100e39e5fe16e), token 5 [237,897](https://sepolia.etherscan.io/tx/0x7515aaeea831356e51bc6e359e63297abf5c8b9b45c15bef1c29c88cf848ca29).
 
-  Every receipt is in the state files.
-- **Each receipt matches its own instance's simulation.** r1 and r2 differ by a few gas
-  in places, for example `settle` of token 1: 159,843 on r1 against 159,831 on r2, with
-  Prague 122,643 against 122,631. Each instance's receipt equals its own simulation.
-- **The first `settle` with a bid** pays the seller. The seller is the payee
+  Every receipt is in [`flows/r2.json`](flows/r2.json) and [`flows/r1.json`](flows/r1.json).
+- Each receipt matches its own instance's simulation. r1 and r2 differ by a few gas
+  in places. `settle` of token 1 used 159,843 on r1 against 159,831 on r2, and 122,643
+  against 122,631 under Prague.
+- The first `settle` with a bid pays the seller. The seller is the payee
   configuration's split wallet, at its predicted address, which is still empty. Sending
   ETH to an empty account creates it, and that costs about 184,000 gas more on Sepolia.
   This happens once per payee configuration.
 
 ## 3. 6529 Editions
 
-`createEdition` needs the master's sale to be settled. On 13 October, after master
+`createEdition` needs the master's sale to be settled. On 13 October 2026, after master
 token 6 settled on each instance:
 - the edition was created;
 - the PLATFORM opened a fixed-price sale with one public phase;
 - buyers bought copies at the package price.
 
-Every row equals the figure simulated on 11 October.
+Every row equals the figure simulated on 11 October 2026.
 
 | Operation | r2 Sepolia | r2 Prague | Ratio | New slots (r2) | r1 Sepolia | r1 Prague |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -721,15 +807,16 @@ Every row equals the figure simulated on 11 October.
 | [`purchase`: a later copy (new holder)](https://sepolia.etherscan.io/tx/0xfad32b96ca695baf80f7723281e78cd7d8b1b4b04aabe0916507a41ae0bad4f4) | 370,142 | 179,802 | 2.06 | 2 | [378,239](https://sepolia.etherscan.io/tx/0x3045c553a49d94051ef0883f15e2aea85363ebfdfabe7314ff99d912fc870c6b) | 187,499 |
 | [`purchase`: two copies (existing holder)](https://sepolia.etherscan.io/tx/0x5c9509b5edb5578e65b29915acf76d4be5513acde5bd98581174e9adac02e5cf) | 174,326 | 145,626 | 1.20 | 0 | [182,423](https://sepolia.etherscan.io/tx/0x7f69a3fafd7422c1e41a040fa8f80ce47ec975e7bcbd33895775ed037f58616a) | 153,323 |
 
-- **What #41 changed.** It saved 15,168 gas on `createEdition` and 8,097 per purchase.
-  The Prague savings are about the same: 15,168 and 7,697. #41 cut execution, not new
-  slots.
-- **Where the new slots are on r2.**
+- The Editions gas cuts ([#41](https://github.com/6529-Collections/6529-works/pull/41)) saved
+  15,168 gas on `createEdition` and 8,097 per purchase on Sepolia, and 15,168 and 7,697
+  under Prague. They cut execution and did not change the new slots.
+- On r2 the new slots are in these contracts:
   - `createEdition` writes 8 new slots in Editions and 1 in the package registry.
   - `openSale` writes 8 in the fixed-price sale.
-- **Budgets.** Neither ADR 0001 nor ADR 0003 sets a budget for these operations.
-- **The repo's Prague figures.** The Editions gas report (`EditionsGasReport.t.sol` on
-  `main`) gives:
+- Neither ADR 0001 (the v1 scope) nor ADR 0003 (the build-time decisions) sets a budget for
+  these operations.
+- The Editions gas report (`EditionsGasReport.t.sol` on `main`) gives these Prague
+  figures:
   - `createEdition`: 322,317, against the r2 Prague replay of 323,819;
   - the mint itself: 103,761 for the first copy and 84,149 for a later one, without the
     sale adapter around it.
@@ -749,12 +836,13 @@ block 11,893,969.
 | `tokenURI(8)`: VRF work, record not open, seed shown | 154,482 | 157,682 | 155,746 | 480 bytes |
 | `royaltyInfo(1, 1 ETH)` | 40,667 | 46,267 | 40,667 | |
 
-- **Reads are not repriced.** Each row is within about 3% of Prague, a few hundred to a few
-  thousand gas lower. The 8M `tokenURI` budget passes.
+- On r2 every read's Sepolia gas is below its Prague gas. Each `tokenURI` row is 600 to 3,800 gas lower than Prague, within
+  about 3%. `royaltyInfo` is 5,600 gas lower, about 12%. The 8,000,000-gas `tokenURI` budget
+  passes.
   - These rows reach 0.39M.
   - The repo's matrix (2.69M for 256 KiB of base64) and the renderer's 7.8M worst case
     are views too. They carry over unchanged.
-- **Estimates are higher than use.** `eth_estimateGas` returns about 1.0M for each
+- Estimates are higher than use. `eth_estimateGas` returns about 1.0M for each
   inlined `tokenURI` (measured on r1, on both rule sets). The renderer's bounded reads
   require `gasleft()` to cover their caps (300,000 and 700,000 gas) before they call. A
   caller must therefore supply about 1M even though the call uses about 0.3M. This is by
@@ -764,7 +852,7 @@ block 11,893,969.
 
 - **On r1:** the artist and wallet 2 registered a use-case-999 consolidation of each
   other on the real 6529 delegation contract, then anyone called `refreshStanding`.
-- **On r2:** the delegation contract is shared, so wallet 2 was already consolidated
+- On r2 the delegation contract is shared, so wallet 2 was already consolidated
   when the artist registered, and registration recorded it. To measure a refresh that
   records something, the artist and a third wallet consolidated after r2's registration.
 
@@ -777,16 +865,16 @@ Every registration used all collections (`0x8888…8888`) with `allTokens` set.
 | [`refreshStanding`: records the new wallet as pending](https://sepolia.etherscan.io/tx/0xf0247dd9ba2d33bac4d2d942cabe92c0fa087c4abc24612c1db1d10b39b64edf) | 247,970 | 157,250 | 1.58 | 1 | [299,112](https://sepolia.etherscan.io/tx/0xdf1b2f11489fe98bd84147e0303171293d5efee24f932a1e15a65dbeeaa8dd7e) |
 | [`refreshStanding`: nothing changed](https://sepolia.etherscan.io/tx/0xc1277927beca0017659ee636800d82cb2ff34e099964609a63d2e18ebec8d3f3) | 128,785 | 117,484 | 1.10 | 0 | [81,853](https://sepolia.etherscan.io/tx/0x931fc2d32ac8a7ce1bd4ffcaf691368bcaef0c237166672fb4e66a35aeb79da3) |
 
-- **The rows are not like for like across instances.**
+- The two refresh rows measure different cases on r1 and r2.
   - On r2 the recording refresh adds a second entry to an existing snapshot: 1 new slot.
   - On r1 it wrote the first entry: 2 new slots.
   - r2's refresh with nothing new walks two consolidations, where r1's walked one.
-- **The recorded entries.** r2's `standingOf` lists wallet 2 (`effectiveAt`
+- r2's `standingOf` lists wallet 2 (`effectiveAt`
   1,794,340,656) and the third wallet (`effectiveAt` 1,794,343,728, 10 November 2026). Each
   is its registration time plus 30 days.
-- **Stipends.** The adapter's 50,000-gas stipend per delegation-contract getter was
+- The adapter's 50,000-gas stipend per delegation-contract getter was
   enough on both instances: reads are not repriced.
-- **Who pays.** ADR 0003 has artists pay for their own refreshes. A consolidation now
+- ADR 0003 has artists pay for their own refreshes. On Sepolia a consolidation
   costs about 1.0M to 1.1M gas per direction on the delegation contract, outside this
   protocol.
 
@@ -798,11 +886,11 @@ real Chainlink coordinator five blocks after the request.
 | Operation | r2 Sepolia | r2 Prague | Ratio | New slots (r2) | r1 Sepolia |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [`requestSeed`](https://sepolia.etherscan.io/tx/0x51171a74494953580e7973bb8d57f19c2993d5deb20ced83e4dfadf2c8119e41) | 525,029 | 171,149 | 3.07 | 4 | [525,029](https://sepolia.etherscan.io/tx/0xaf97ba7d6a6db9ce5e6eaa70dc3b0208aea5b9a07a8e42bdd54748b6d5c361a9) |
-| [Chainlink's fulfilment](https://sepolia.etherscan.io/tx/0x0d73152d9de8c595a523ae3efd4d358b77e883c9529c829be6e3b8060537aee6) | 241,232 | 124,230 | 1.94 | | [246,799](https://sepolia.etherscan.io/tx/0xfdcfb71aa8726295857b4eebe366b57fa0a6469d58ef4ad943932ff97b0922d1) |
+| [Chainlink's fulfillment](https://sepolia.etherscan.io/tx/0x0d73152d9de8c595a523ae3efd4d358b77e883c9529c829be6e3b8060537aee6) | 241,232 | 124,230 | 1.94 | | [246,799](https://sepolia.etherscan.io/tx/0xfdcfb71aa8726295857b4eebe366b57fa0a6469d58ef4ad943932ff97b0922d1) |
 | [`start` of the VRF work](https://sepolia.etherscan.io/tx/0xd4a7d292986764fde5e06967e324a2722840ef4538af0df5f9121377d722572c) | 852,868 | 298,748 | 2.85 | 6 | [852,856](https://sepolia.etherscan.io/tx/0x1ea28624bdf5fc9482bd2ceda19cbcb5a18a4ebc27271a69e559545537b87cc1) |
 
 **Callback gas** (measured on r1). The callback writes one new slot. Under Prague its
-frame used 34,213 gas. Simulated on the block before the fulfilment, the callback on its
+frame used 34,213 gas. Simulated on the block before the fulfillment, the callback on its
 own cost 145,701 gas on Sepolia and 56,581 on Prague. The callback therefore used about
 123,000 of its 200,000 limit, or 62%. It fits, with about 77,000 to spare.
 
@@ -819,46 +907,48 @@ own cost 145,701 gas on Sepolia and 56,581 on Prague. The callback therefore use
 
 | Budget | Where | r2 Sepolia | Result |
 | --- | --- | --- | --- |
-| `start` ≤ 350K at steady state, one artist | ADR 0003 (CI gate), AGENTS.md | 846,963 | **breaks (2.4 times over)** |
-| `startWithBid` ≤ 350K at steady state, one artist | ADR 0003 | 982,312 | **breaks (2.8 times over)** |
-| `start` ≤ 300K | ADR 0001 (superseded by ADR 0003) | 846,963 | breaks |
+| `start` ≤ 350K at steady state, one artist | ADR 0003 (CI gate), AGENTS.md | 846,963 | **breaks: 2.4 times the budget** |
+| `startWithBid` ≤ 350K at steady state, one artist | ADR 0003 | 982,312 | **breaks: 2.8 times the budget** |
+| `start` ≤ 300K | ADR 0001 (superseded by ADR 0003) | 846,963 | **breaks** |
 | First start in a new collection ≤ 400K | `GasReport.t.sol` ceiling | 846,977 | **breaks** |
-| `settle` ≤ 400K | `GasReport.t.sol` ceiling | 441,363 for the first payout to a new seller; 160K to 336K otherwise | **breaks once per payee configuration** |
+| `settle` ≤ 400K | `GasReport.t.sol` ceiling | 441,363 for the first payout to a new seller; 160K to 336K otherwise | **breaks on the first payout to a new seller** |
 | `tokenURI` ≤ 8M | ADR 0001, ADR 0003, AGENTS.md | at most 0.39M measured; views are not repriced | holds |
 | `royaltyInfo`: one external view, about 25K | ADR 0003 | 40,667 for the whole call | holds |
 | Every transaction ≤ 16,777,216 gas for worst-case bounded inputs | AGENTS.md, ADR 0003, content README | Sepolia accepts transactions above the cap for state gas. One full chunk is about 38.4M and a 256-chunk manifest 28.8M; a 512-chunk manifest is about 57.6M | **no longer holds as written** |
 | Two full chunks per Multicall3 transaction, at about two thirds of the cap | content README | about 76.7M | **guidance obsolete** |
-| Upload cost about 0.23 ETH per MB per gwei | content README | about 1.65 ETH per MiB per gwei | **changes about 7 times** |
-| `registerManifest` for 1 MB about 1.05M | content README | 5.27M (r1) | **changes** |
+| Upload cost about 0.23 ETH per MB per gwei | content README | about 1.65 ETH per MiB per gwei | **about 7 times the README figure** |
+| `registerManifest` for 1 MB about 1.05M | content README | 5.27M (r1) | **about 5 times the README figure** |
 | VRF callback gas limit 200,000 | genesis (ADR 0003 entropy) | about 123,000 used (r1) | holds, 62% used |
 | Delegation-contract getters within a 50,000-gas stipend | identity README | `refreshStanding` succeeds; reads not repriced | holds |
-| A federated factory deploy at about 4–5M gas per contract | ADR 0001 §16 (v1.1) | not measured; both deployments' creations cost 6.0 to 6.6 times their Prague gas | likely about 25–30M |
+| A federated factory deploy at about 4M to 5M gas per contract | ADR 0001 §16 (v1.1) | not measured; both deployments' creations cost 6.0 to 6.6 times their Prague gas | estimate from that ratio: about 25M to 30M |
 
 ## Where the gas goes (r2)
 
 A steady-state `start` writes six new slots:
 - Stream, four:
-  - the three words of the token record (`TokenData`: seller, serial and flags; the
-    artist ID and economics; the item hash);
+  - the three words of the token record `TokenData`: one for seller, serial and flags, one
+    for the artist ID and economics, and one for the item hash;
   - the ERC-721 owner.
 - PackageRegistry, one: the consumed-content record, which is also the uniqueness
   record.
 - EnglishAuction, one: the sale.
 
 Each new slot costs about 89,000 more than on Prague, so the six cost about 533,000 of
-the 553,720 difference. The other rows follow the same rule: the new-slot column
-explains most of each ratio. Two examples:
+the 553,720 difference. New slots explain most of the ratio in every other row:
 - `createEdition` writes 9 new slots, 8 of them in the Editions record;
 - `openSale` writes 8 in the fixed-price listing and its phase.
 
-**350K cannot be reached by a start that mints.**
+**A start that mints cannot reach 350K.**
 - A mint needs at least an owner word, a consumed-content record and a sale record.
-- At about 111,000 per new slot, those three alone are about 333K before any
-  execution.
+- At about 111,000 per new slot, those three cost about 333K. That leaves about 17K of the budget for all execution.
 
 ## Recommendation
 
-1. **Amend the budgets for Glamsterdam rather than chase 350K.**
+These recommendations come from the r1 and r2 runs.
+[ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md) later set the budgets as Prague gas
+plus exact counts of new slots.
+
+1. Amend the budgets for Glamsterdam, and drop 350K as the Glamsterdam target for `start`.
    - Split the gate in two:
      - execution gas measured on Prague, which Foundry can measure, with 350K kept
        for `start` and `startWithBid`;
@@ -868,57 +958,58 @@ explains most of each ratio. Two examples:
    - Publish the Glamsterdam totals next to them: about 850K and 985K.
    - Foundry 1.7.1 cannot simulate Amsterdam. A slot count is the part of the
      Glamsterdam cost that CI can still enforce.
-2. **Optional design work to cut new slots. Each slot saved is about 89K.**
-   - **Stream** writes four words per token. Its economics fields (royalty rate, fee
+2. Optional design work to cut new slots. Each slot saved cuts about 89K gas.
+   - Stream writes four words per token. Its economics fields (royalty rate, fee
      share, fee recipient, minter) could become a deduplicated terms ID, the way the
      auction already stores its terms. The ERC-721 owner could then share a word with
      what remains. Four words down to three would bring a steady-state `start` to about
      760K.
-   - **The Editions record (8 words) and the fixed-price listing (8 words)** are the
+   - The Editions record (8 words) and the fixed-price listing (8 words) are the
      next largest. Packing each to half would save about 350K per `createEdition` and
      per `openSale`.
-   - Every other mint-path record (consumed content, the sale) is essential.
-3. **Re-word the transaction-cap rule.**
+   - Every other mint-path record (consumed content, the sale) is needed.
+3. Re-word the transaction-cap rule.
    - "Fits 16,777,216 gas" no longer limits state-heavy transactions on Glamsterdam.
      Only their non-state gas is capped.
-   - Worst-case content calls are far above the cap: a full chunk, or a manifest near
-     512 chunks. A public RPC that caps `eth_estimateGas` at 50M cannot estimate a
-     manifest above about 440 chunks.
-   - Decide whether `MAX_CHUNKS` stays at 512, and restate the rule for regular gas.
-4. **Re-price the storage guidance for artists.**
-   - At about 1.65 ETH per MiB per gwei, the ≤1 MB default on-chain copy is about 7
-     times dearer than the README says.
-   - The Multicall3 batching advice is obsolete: one chunk is already 38M.
-5. **Re-check the VRF callback limit before mainnet.** It is 62% used. A raise is a
-   PARAMETER_SETTER operation (48 hours), raise-only.
+   - Worst-case content calls exceed the cap: a full chunk is about 38.4M and a
+     512-chunk manifest about 57.6M. A public RPC that caps `eth_estimateGas` at 50M
+     cannot estimate a manifest above about 440 chunks.
+   - Decide whether `MAX_CHUNKS` stays at 512, and restate the rule for non-state gas.
+4. Re-price the storage guidance for artists.
+   - At about 1.65 ETH per MiB per gwei, the ≤1 MB default on-chain copy costs about 7
+     times what the README says.
+   - The Multicall3 batching advice is obsolete: one full chunk is already about 38.4M.
+5. Re-check the VRF callback limit before mainnet. The callback used about 123,000 of
+   the 200,000 limit, or 62%. Raising the limit is a `PARAMETER_SETTER` operation, delayed
+   48 hours, and the limit can only be raised.
 
 No contract bug was found on either instance. Every call behaved as its tests describe.
-Two behaviors are worth knowing:
+Two behaviors raise the gas a caller must supply:
 - the first payout to a predicted split-wallet address creates that account;
 - `tokenURI` needs about 1M gas supplied for about 0.3M used.
 
-## Pending
+## Open items on r1 and r2
 
-r1's and r2's open items. r4 has since run the guardian `pause` and the upheld-dispute
-`cancel` through the Safes ([r4](#r4-the-rc2-candidate-1-november-2026)).
+r4 ran the guardian `pause` and the upheld-dispute `cancel` through the Safes
+([r4](#r4-the-rc2-candidate-1-november-2026)). Neither has run on r1 or r2.
 
-**Done on 13 October.** The settlement and edition sequences ran on both instances,
-from the driver with the committed state files, [`flows/r2.json`](flows/r2.json) and
+The settlement and edition sequences ran on both instances on 13 October 2026, from the
+driver with the committed state files, [`flows/r2.json`](flows/r2.json) and
 [`flows/r1.json`](flows/r1.json). Each state file holds its run's addresses, receipts
 and Prague replays. In `r2.json`, the content rows sent by the second relayer say
 `relay2`.
 
-**Anti-snipe.** A real anti-snipe bid needs a bid in the last 15 minutes of a live
-auction, and every auction in this package has ended. The simulated row stands. A real
-one needs a new 24-hour auction, and someone present in its last 15 minutes to run:
+The anti-snipe bid was simulated only. A real one lands in the last 15 minutes of a live
+auction, and every auction in this package has ended. It needs a new 24-hour auction, and
+someone present in its last 15 minutes to run:
 
 ```powershell
 Flow @r2 -Step bid -TokenId <id> -Bidder bidder1 -Amount <at least the minimum bid> -Label bid-antisnipe
 ```
 
 `Flow` is a helper that runs `script/sepolia/flows.ps1` with the operator's signer
-module, and `@r2` passes r2's state file and record (r4 is the driver's default since the r4
-run):
+module. `@r2` passes r2's state file and record. Without it the driver uses r4's, its
+default since the r4 run.
 
 ```powershell
 function Flow {
@@ -930,16 +1021,17 @@ $r2 = @('-State', 'deployments/11155111/flows/r2.json', '-Record', 'deployments/
 $r1 = @('-State', 'deployments/11155111/flows/r1.json', '-Record', 'deployments/11155111/1791746472.json')
 ```
 
-**Needs a scheduled operation (not done).**
-- **A shorter auction.** `EnglishAuction.setConfig` is PARAMETER_SETTER (48 hours).
-  PLATFORM cannot shorten an auction.
-- **A higher VRF callback limit.** `VrfEntropyModule.setConfig` is PARAMETER_SETTER.
-- **The UNPAUSER, upheld-dispute `cancel`, relicense, re-rate, repin, override and
-  TDH-vote paths.** Each is delayed 48 hours to 30 days, or needs a Safe.
+Three items need a scheduled operation or a Safe and are not done on r1 or r2:
+- A shorter auction. `EnglishAuction.setConfig` is a `PARAMETER_SETTER` operation, delayed
+  48 hours. `PLATFORM` cannot shorten an auction.
+- A higher VRF callback limit. `VrfEntropyModule.setConfig` is a `PARAMETER_SETTER`
+  operation.
+- The `UNPAUSER`, upheld-dispute `cancel`, relicense, re-rate, repin, override and TDH-vote
+  paths. Each is delayed 48 hours to 30 days, or needs a Safe.
 
-**Not run in this pass.**
+Not run on either instance:
 - the Dutch sale;
 - Permit2 and ERC-20 payments;
 - `finalize`;
-- a STANDARD identity change (it needs a 7-day wait);
-- the guardian `pause` and `cancel` (Safe operations).
+- a `STANDARD` identity change, which needs a 7-day wait;
+- the guardian `pause` and `cancel`, which are Safe operations.
