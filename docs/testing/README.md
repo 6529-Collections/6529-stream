@@ -17,7 +17,7 @@ forge build
 forge test --no-match-test "^invariant"               # unit, fuzz, integration, replay, examples
 forge test --match-test "^invariant"                  # the invariant campaigns, 256 x 128
 python tools/check_snapshots.py                       # ABI and storage layout, after forge build
-python tools/check_rules.py --uncovered               # every rule names a test that exists
+python tools/check_rules.py --uncovered               # every rule names a test, or is listed as uncovered
 python tools/make_vectors.py --check                  # real-data vectors and event topics
 ```
 
@@ -30,8 +30,9 @@ FOUNDRY_PROFILE=deep forge test --match-test "^invariant"
 ```
 
 `test/Integrators.t.sol` imports the integrator examples (`examples/`) and the keeper's anvil
-fixture, so `forge test` compiles and runs them. `forge test --match-path "examples/*"` runs the
-examples alone. Three more commands run what `forge test` does not:
+fixture, so `forge test` compiles both and runs the examples. The test that writes the
+keeper's fixture skips unless `KEEPER_FIXTURE_DIR` is set. `forge test --match-path
+"examples/*"` runs the examples alone. Three more commands run what `forge test` does not:
 
 | What | Command |
 | --- | --- |
@@ -54,7 +55,7 @@ examples alone. Three more commands run what `forge test` does not:
 | Log replay | [`test/replay/`](../../test/replay) | `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529` and the Independent Stream tokens rebuilt from their logs alone | `forge test --match-path "test/replay/*"` |
 | Fork | [`test/fork/`](../../test/fork/README.md) | The stack against Safe wallets, the 6529 delegation contract and the VRF coordinator on a fork, with an RPC URL | [fork tests](../../test/fork/README.md) |
 | ABI and storage snapshots | [`test/snapshots/`](../../test/snapshots), [`tools/check_snapshots.py`](../../tools/check_snapshots.py) | Every `src/` contract's ABI and storage layout against the committed snapshot | `python tools/check_snapshots.py` |
-| Rule traceability | [`tools/check_rules.py`](../../tools/check_rules.py), [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) | Every spec rule names a test that exists, every invariant its function | `python tools/check_rules.py --uncovered` |
+| Rule traceability | [`tools/check_rules.py`](../../tools/check_rules.py), [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) | Every spec rule names a test that exists or is listed in `tools/rules-uncovered.txt`, and every invariant names its function | `python tools/check_rules.py --uncovered` |
 | Coverage | `forge coverage`, [`tools/check_coverage.py`](../../tools/check_coverage.py) | What no test reaches, against a floor per contract | [Coverage](#coverage) |
 | Mutation | [`tools/mutation.py`](../../tools/mutation.py) | Which changes to the code no test notices, against a floor per file | [Mutation testing](#mutation-testing) |
 | Live | [`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol), [`deployments/11155111/`](../../deployments/11155111) | A deployment read back from the chain | the [runbook](../../script/README.md#4-after-the-broadcast) |
@@ -89,7 +90,7 @@ Branch protection requires two checks of `ci.yml`: `Contracts` and `Static analy
 the build and its checks, every test part, the walkthrough and static analysis.
 
 The test strength, nightly and mutation workflows run on `main` only, so no pull request shows
-a failed run. Each ends with a job that reports one. It opens an issue titled
+a failed run. When a run fails, the workflow's last job opens an issue titled
 `<workflow name> workflow failed on main` with a link to the run, or comments on that issue
 while it is open. Close the issue once the cause is fixed.
 
@@ -115,8 +116,8 @@ forge test --match-path "test/medusa/*"                     # the Forge runners 
 
 The harnesses share no code with any `*Handler.sol`. They use no forge-std and no cheatcodes,
 every action goes through an actor contract, and no action reverts. Each harness predicts every
-call's outcome (`property_ModelPredictsEveryOutcome`). The table lists two of the four
-harnesses; `LogMedusa` and `WorkFactsMedusa` are in [`test/medusa/`](../../test/medusa).
+call's outcome (`property_ModelPredictsEveryOutcome`). There are four harnesses: the two in
+the table, and `LogMedusa` and `WorkFactsMedusa` in [`test/medusa/`](../../test/medusa).
 
 | Harness | Real contracts | Properties |
 | --- | --- | --- |
@@ -180,13 +181,16 @@ adds four things:
 - It compares each file's score with its floor in
   [`tools/mutation-floors.json`](../../tools/mutation-floors.json).
 
-A group too slow for one job runs in parts that together make exactly the group's mutants. The
-statements group is cut by source line. slither-mutate makes no comment mutant on a line whose
-revert mutant survived, so both mutants of a line have to run in the same part.
+The tool splits a large file's mutants into groups by the kind of change. The statements group
+holds the revert mutants, which revert a function body, and the comment mutants, which comment
+out a statement. A group too slow for one job runs in parts, and each of its mutants runs in
+exactly one part. The tool cuts the statements group by source line. slither-mutate makes no
+comment mutant on a line whose revert mutant survived, so both mutants of a line run in the
+same part.
 
 A run of slither-mutate that stops before it has mutated its target fails its shard. A mutant
-whose tests run past the time limit counts as killed, and the report gives those apart from the
-other kills.
+whose tests run past the time limit counts as killed, and the report lists those kills
+separately.
 
 [Mutation scores](mutation-scores.md) has each file's latest measured score, the commit it was
 measured on and the triaged survivors. Those measurements date from 23 to 28 November 2026.
@@ -210,7 +214,8 @@ data file and run the generator again.
 ## Validation records
 
 A validation record holds one pass of the layers over one commit, with the counts and what
-was not run. Two of the three records ran a failed row again on a later commit:
+was not run. Two of the three records also name a second commit, on which a failed row ran
+again:
 
 - [28 November 2026, the freeze candidate](validation-2026-11-28-freeze-candidate.md), commit
   `c6d49658`; the fork row on `801917fc`.

@@ -11,8 +11,9 @@ floors, are in [Testing](../docs/testing/README.md).
   after it. [Contracts and their suites](#contracts-and-their-suites) lists them. A large
   contract has its main suite and a few suites for one area each (disputes, payments, gas,
   hostile callers, the deployed stack).
-- For a function: test names start with the function, so one filter finds them all, in every
-  suite and on the deployed stack:
+- For a function, filter by its name. The filter finds every test named for the function, in
+  every suite and on the deployed stack. It does not find a scenario test, whose name is a
+  sentence ([Tests](#tests)):
 
   ```bash
   forge test --match-test "test_Settle_"            # every settle test
@@ -88,7 +89,7 @@ floors, are in [Testing](../docs/testing/README.md).
 | `helpers/` | Shared fixtures, reference implementations and measuring tools ([Helpers](#helpers)) | support |
 | `mocks/` | Stand-ins and adversaries, by module ([Mocks](#mocks)) | support |
 | `fixtures/` | Byte-exact data: the CC0 legal code, Permit2's mainnet runtime code, the oracle vectors from `tools/content/oracles.py`, and in `real/` the 6529 Network Museum record and the event topics the replay suites read (`tools/make_vectors.py`) | support |
-| `snapshots/` | Generated JSON, not Solidity: `abi/<Contract>.json` (every function, event and error with its selector or topic) for every `src/` contract and library, and `storage/<Contract>.json` (every state variable and stored struct member) for every contract; rewritten only by `python tools/check_snapshots.py --update` | interface |
+| `snapshots/` | Generated JSON: `abi/<Contract>.json` (every function, event and error with its selector or topic) for every `src/` contract and library, and `storage/<Contract>.json` (every state variable and stored struct member) for every contract; rewritten only by `python tools/check_snapshots.py --update` | interface |
 
 A file may hold more than one test contract when tests of one subject need different fixtures.
 
@@ -163,12 +164,12 @@ name says whose view it is (`CurationArtistRegistryMock`).
 | [`mocks/terms/`](mocks/terms/) | `RevertingGate`, an Independent Stream module whose every call reverts |
 | [`mocks/libraries/`](mocks/libraries/) | Adversarial call targets (return bombs, gas burners, ERC-1271 wallets) for the bounded-call and signature libraries and their callers |
 
-## What a file's place decides
+## What a test's name and place decide
 
 - The `Tests` job of [`ci.yml`](../.github/workflows/ci.yml) splits `forge test` into
   seven parts by test name and contract name:
 
-  1. `--no-match-test ^invariant`: every test that is not an invariant.
+  1. `--no-match-test ^invariant`: every test whose name does not start with `invariant`.
   2. The invariants of `EconomicsInvariant*` contracts named `invariant_Dust*`,
      `invariant_Escrow*`, `invariant_Intermediaries*`, `invariant_Marks*` or
      `invariant_Observed*`.

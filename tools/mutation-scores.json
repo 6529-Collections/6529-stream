@@ -3383,9 +3383,10 @@
       "file": "test/core/Modules.t.sol",
       "tests": [
         {
-          "name": "test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive (also test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales in test/core/Stream.t.sol)",
+          "name": "test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive",
           "where": [
-            "Modules L143"
+            "Modules L143",
+            "which `test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales` in `test/core/Stream.t.sol` kills too"
           ]
         }
       ]

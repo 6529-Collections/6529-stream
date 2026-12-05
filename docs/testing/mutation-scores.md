@@ -53,7 +53,9 @@ in the modules that hold money or authorize mints, has a verdict. The floors in
 "Score" is the kill rate of the measurement a row comes from, and "final" adds the survivors
 a new test kills. A floor is the final score minus two points, rounded down. "(was N)" is the
 file's floor before that measurement. Thirteen rows come from a measurement after the
-campaign; the three "Measured again" sections name them. Every other row is the campaign's.
+campaign; the three "Measured again" sections name them. The rows of `IWorkPowers.sol`,
+`CoreTypes.sol` and `SaleTypes.sol` are the whole-file runs that
+[How it was measured](#how-it-was-measured) describes. Every other row is the campaign's.
 
 ### Permanent contracts
 
@@ -279,7 +281,7 @@ The other fourteen are equivalent or defensive and are in the file's survivor ta
 `PackageRegistry` went from 578 to 599 mutants, with five new survivors. One was a gap and
 has a test: a kill of the zero address read an unregistered root as revoked. Four are
 equivalent. Its final rate is 563 of 599, which is 93.99%, so its floor is 91 where it was
-92. The change added 21 mutants, of which four survive as equivalents.
+92.
 
 ## The tests added
 
@@ -298,7 +300,7 @@ equivalent. Its final rate is 563 of 599, which is 93.99%, so its floor is 91 wh
   - `test_SetRoyalty_AZeroReceiverWithAZeroRateClearsTheRoyalty` (EditionsBase L160)
   - `test_SupportsInterface_NothingBelowTheSupportedIds` (EditionsBase L234, StreamEditions6529 L46)
 - `test/core/Modules.t.sol`
-  - `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive (also test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales in test/core/Stream.t.sol)` (Modules L143)
+  - `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive` (Modules L143, which `test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales` in `test/core/Stream.t.sol` kills too)
 - `test/core/Stream.t.sol`
   - `test_EmitMetadataUpdate_ADescendingRangeIsLoggedAsARange` (StreamBase L229)
   - `test_SetRoyalty_AcceptsARateOfExactlyTheDenominator` (StreamBase L203)
