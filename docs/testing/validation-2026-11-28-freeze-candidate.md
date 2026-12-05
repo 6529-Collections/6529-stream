@@ -1,25 +1,24 @@
 # Validation record, 28 November 2026, the freeze candidate
 
-One pass of every test layer of the [testing guide](README.md) over one commit of `main`,
-run on 28 November 2026 after the rename to 6529 Stream (#142) and the pre-freeze cleanups
-(#143). It follows the [record made earlier the same day](validation-2026-11-28.md) on commit
-`355a7a71` and records what ran, the counts and the result. It is evidence for reviewers, not
-an audit: the project is pre-audit ([SECURITY.md](../../SECURITY.md)), and nothing here claims
-that the contracts are correct or ready for production.
+Every test layer of the [testing guide](README.md) ran over one commit of `main` on
+28 November 2026, after the rename to 6529 Stream (#142) and the pre-freeze cleanups (#143).
+The pass follows the [record made earlier the same day](validation-2026-11-28.md) on commit
+`355a7a71`.
 
-One row failed, on a fault in a test, not in a contract: [The fork tests](#the-fork-tests)
-says what failed, what was changed and what was run again. Every other row passed on its
-first run.
+One row failed. The fault was in a test, and no contract was changed.
+[The fork tests](#the-fork-tests) says what failed, what was changed and what was run again.
+Every other row passed on its first run. The contracts are not audited
+([SECURITY.md](../../SECURITY.md)), and a passing run does not show that they are correct.
 
 ## How it was run
 
 - **Code.** Commit `c6d49658` of `main`
   (`c6d4965861907841519cf3878c9db7052424a9a0`). The fork row ran again on commit `801917fc`
-  of the branch that adds this record, which differs from `c6d49658` in one test file,
+  of the branch that added the record, which differs from `c6d49658` in one test file,
   `test/fork/ReadbackLogsFork.t.sol` (one key, with a comment). No file under `src/` differs,
   so the other rows stand as measured on `c6d49658`. While the pass ran, `main` gained one
-  commit, the Sepolia r10 record (#144); it changes no file under `src/`, `test/`, `tools/`
-  or `.github/`, and nothing here was run on it.
+  commit, the Sepolia r10 record (#144). It changes no file under `src/`, `test/`, `tools/`
+  or `.github/`, and no row was run on it.
 - **Machines.** Two rented 96-core Linux machines (Ubuntu 24.04), several items at a time, so
   the times are wall-clock times under load and are not comparable with a CI runner's. Each
   item ran in its own checkout, and a `forge test` row's time leaves out that checkout's
@@ -74,15 +73,15 @@ Notes on the counts:
   profile's 6, 4, 23, 3 and 33. `check_invariant_shards.py` confirms that every invariant test
   is selected by exactly one part of each.
 - **Coverage.** The percentages are Forge's totals over every compiled file, tests and
-  scripts included, as in the earlier records; over `src/` alone `check_coverage.py` reports
+  scripts included, as in the earlier records. Over `src/` alone `check_coverage.py` reports
   99.89% of lines (6,368 of 6,375) and 99.31% of branches (1,296 of 1,305). `forge coverage`
   runs unoptimized code, so the tests that hold a gas ceiling, a memory budget or a contract
-  size fail there, as the [guide](README.md#coverage) says: 63 did, all of that kind (3,409
-  passed). They pass in the rows above, which run the optimized build.
+  size fail there, as the [guide](README.md#coverage) says. 63 did, all of that kind, and
+  3,409 passed. They pass in the other rows, which run the optimized build.
 - **Fork tests** ran against public endpoints on the day. The suites built on `StreamForkBase`
-  fork eight blocks behind the chain's head, so the block differs from run to run;
+  fork eight blocks behind the chain's head, so the block differs from run to run.
   `ReadbackLogsForkTest` forks at a fixed block, three after the end block of the Sepolia r8
-  deployment record. They read the chains; nothing was sent to either.
+  deployment record. The suites read the chains and sent nothing to either.
 - **Medusa** started each harness from an empty corpus; the nightly workflow keeps one between
   runs.
 
@@ -150,9 +149,9 @@ name in the test and, rightly, left the record as it was written, so the test as
 for a key it does not have. The fault is in the test. No contract ran, and the earlier record's
 fork row passed this test on the same deployment.
 
-The test runs only when `FORK_SEPOLIA_LOGS_RPC` is set. No workflow sets it: the pull-request
-checks set no RPC URL and the nightly fork job sets the other two, so both skipped the test
-and neither showed the failure.
+The test runs only when `FORK_SEPOLIA_LOGS_RPC` is set. At `c6d49658` no workflow set it:
+the pull-request checks set no RPC URL and the nightly fork job set the other two, so both
+skipped the test and neither showed the failure.
 
 The test now reads the key the record has, with a comment that says why (commit `801917fc`).
 On that commit the fork row passed, 50 of 50, and the whole suite gave the same 3,403 passed

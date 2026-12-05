@@ -1,21 +1,14 @@
 # Testing
 
-How to run each part of the 6529 Stream test suite, and what CI runs. The project is pre-audit:
-the suite is evidence for reviewers, not a substitute for an audit.
-[The test map](../../test/README.md) says where the tests for a contract live and how tests and
-mocks are named.
+The 6529 Stream test suite has 15 layers, from unit tests to a deployment read back from
+Sepolia. Start with `forge build`, then `forge test --no-match-test "^invariant"`. That command
+runs every unit, fuzz, integration, replay and example test and names each one that fails. On
+28 November 2026, on commit `c6d49658`, it ran 3,403 tests in 289 suites and skipped 9 more
+([validation record](validation-2026-11-28-freeze-candidate.md)).
 
-Start with `forge build`, then `forge test --no-match-test "^invariant"`. It runs every unit,
-fuzz, integration, replay and example test and names each one that fails. The
-[validation record](validation-2026-11-28-freeze-candidate.md) has the counts of one pass of
-every layer over one commit; [What is not tested](#what-is-not-tested) says where the suite
-stops.
-
-> Some invariants that campaigns checked on the contracts before
-> [ADR 0010](../adr/0010-plain-permanent-core.md) have no stateful campaign on the current
-> ones; [Invariants](../audit/invariants.md#gaps) lists them. The coverage floors of the new
-> files are placeholders. The mutation floors were measured on the current contracts on
-> 23 November 2026 ([Mutation scores](mutation-scores.md)).
+The contracts are not audited, and the suite does not replace an audit.
+[What is not tested](#what-is-not-tested) lists where the suite stops.
+[The test map](../../test/README.md) says where the tests for a contract live.
 
 ## Run it
 
@@ -28,22 +21,22 @@ python tools/check_rules.py --uncovered               # every rule names a test 
 python tools/make_vectors.py --check                  # real-data vectors and event topics
 ```
 
-The deeper campaigns the nightly workflow runs (10,000 fuzz runs; 2,000 invariant runs of 256
-calls):
+The nightly workflow runs deeper campaigns under the `deep` profile: 10,000 runs of each fuzz
+test, and 2,000 runs of 256 calls for each invariant.
 
 ```bash
 FOUNDRY_PROFILE=deep forge test --no-match-test "^invariant" --no-match-path "test/fork/*"
 FOUNDRY_PROFILE=deep forge test --match-test "^invariant"
 ```
 
-The integrator examples (`examples/`) and the keeper's anvil fixture are compiled through
-`test/Integrators.t.sol`, so `forge test` runs them; `forge test --match-path "examples/*"` runs
-the examples alone. The other entry points:
+`test/Integrators.t.sol` imports the integrator examples (`examples/`) and the keeper's anvil
+fixture, so `forge test` compiles and runs them. `forge test --match-path "examples/*"` runs the
+examples alone. Three more commands run what `forge test` does not:
 
 | What | Command |
 | --- | --- |
 | The local walkthrough: deploy on anvil, accept, read back, one full sale, one Independent Stream work, one module swap | `bash script/local/walkthrough.sh` ([script/local](../../script/local/README.md)) |
-| The reference keeper, with its end-to-end tests on anvil | `KEEPER_E2E_REQUIRE=1 python -m unittest keeper.test_keeper` ([keeper](../../keeper/README.md)) |
+| The reference keeper, with its tests against a local anvil node | `KEEPER_E2E_REQUIRE=1 python -m unittest keeper.test_keeper` ([keeper](../../keeper/README.md)) |
 | The tool self-tests | `python -m unittest discover -s tools -p "test_*.py"` |
 
 ## Layers
@@ -56,40 +49,49 @@ the examples alone. The other entry points:
 | Hostile modules | `test/core/*Hostile*.t.sol` | A module that lies, reverts, burns all its gas or re-enters moves no token, changes no fact and moves no balance | `forge test --match-contract Hostile` |
 | Deploy | [`test/deploy/`](../../test/deploy) | `script/DeployCore.sol`: predicted addresses, genesis modules and minters, the four settings at their launch values, the whole stack installed and read back | `forge test --match-path "test/deploy/*"` |
 | Integration | [`test/integration/`](../../test/integration/README.md) | The whole stack deployed by `script/DeployCore.sol` with the committed genesis | `forge test --match-path "test/integration/*"` |
-| Symbolic | [`test/symbolic/`](../../test/symbolic) | Halmos proofs (`check_*`) of the pure libraries and of state rules of the permanent contracts | [below](#symbolic-proofs-halmos) |
-| Second fuzzer | [`test/medusa/`](../../test/medusa), `medusa.json` | Cheatcode-free harnesses with their own model of the rules | [below](#second-fuzzer-medusa) |
+| Symbolic | [`test/symbolic/`](../../test/symbolic) | Halmos proofs (`check_*`) of the pure libraries and of state rules of the permanent contracts | [Symbolic proofs](#symbolic-proofs-halmos) |
+| Second fuzzer | [`test/medusa/`](../../test/medusa), `medusa.json` | Cheatcode-free harnesses with their own model of the rules | [Second fuzzer](#second-fuzzer-medusa) |
 | Log replay | [`test/replay/`](../../test/replay) | `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529` and the Independent Stream tokens rebuilt from their logs alone | `forge test --match-path "test/replay/*"` |
-| Fork | [`test/fork/`](../../test/fork/README.md) | The network as a real Safe on a fork, with an RPC URL | [fork tests](../../test/fork/README.md) |
+| Fork | [`test/fork/`](../../test/fork/README.md) | The stack against Safe wallets, the 6529 delegation contract and the VRF coordinator on a fork, with an RPC URL | [fork tests](../../test/fork/README.md) |
 | ABI and storage snapshots | [`test/snapshots/`](../../test/snapshots), [`tools/check_snapshots.py`](../../tools/check_snapshots.py) | Every `src/` contract's ABI and storage layout against the committed snapshot | `python tools/check_snapshots.py` |
 | Rule traceability | [`tools/check_rules.py`](../../tools/check_rules.py), [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) | Every spec rule names a test that exists, every invariant its function | `python tools/check_rules.py --uncovered` |
-| Coverage | `forge coverage`, [`tools/check_coverage.py`](../../tools/check_coverage.py) | What no test reaches, against a floor per contract | [below](#coverage) |
-| Mutation | [`tools/mutation.py`](../../tools/mutation.py) | Which changes to the code no test notices, against a floor per file | [below](#mutation-testing) |
+| Coverage | `forge coverage`, [`tools/check_coverage.py`](../../tools/check_coverage.py) | What no test reaches, against a floor per contract | [Coverage](#coverage) |
+| Mutation | [`tools/mutation.py`](../../tools/mutation.py) | Which changes to the code no test notices, against a floor per file | [Mutation testing](#mutation-testing) |
 | Live | [`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol), [`deployments/11155111/`](../../deployments/11155111) | A deployment read back from the chain | the [runbook](../../script/README.md#4-after-the-broadcast) |
 
-Conventions: forge-std assertions; `vm.expectRevert` with the exact selector and arguments;
-mocks in [`test/mocks/<module>/`](../../test/mocks), one behaviour per name, with the adversarial
-ones beside them. Tests read the four settings from the contracts; they never assume the launch
-values.
+The tests follow four conventions:
+
+- They assert with forge-std.
+- They call `vm.expectRevert` with the exact selector and arguments.
+- Mocks are in [`test/mocks/<module>/`](../../test/mocks), one behavior per name, with the
+  adversarial ones beside them.
+- They read the four settings from the contracts and never assume the launch values.
 
 ## What CI runs
 
-The workflows are in [`.github/workflows/`](../../.github/workflows).
+Four workflows in [`.github/workflows/`](../../.github/workflows) run the suite. A fifth,
+`writing.yml`, checks the prose of a pull request and runs no test.
 
 | Workflow | When | What |
 | --- | --- | --- |
-| CI (`ci.yml`) | every pull request and push to `main` | Format, build, the checks against the build (docs facts, snapshots, exported ABIs, vectors, budgets, genesis, NatSpec, comment codes), the tests in parallel parts, the local walkthrough, Slither, and the documentation checks, among them `tools/check_invariant_shards.py`: every invariant test is selected by exactly one part |
-| Strength (`strength.yml`) | every push to `main`, daily, on demand | Coverage against the floors; one Halmos job per symbolic test contract |
-| Nightly (`nightly.yml`) | daily, on demand | The `deep` profile: invariant campaigns and fuzz tests; the Medusa harnesses |
-| Mutation (`mutation.yml`) | weekly, on demand | Every shard of `tools/mutation.py`, compared with the floors |
+| CI (`ci.yml`) | every pull request and push to `main`, on demand | Format, build, the checks against the build, the tests in seven parallel parts, the local walkthrough, Slither and the documentation checks |
+| Test strength (`strength.yml`) | every push to `main`, daily, on demand | Coverage against the floors; one Halmos job per symbolic test contract |
+| Nightly (`nightly.yml`) | daily, on demand | The `deep` profile's invariant campaigns and fuzz tests, the Medusa harnesses for 30 minutes each, and the fork tests |
+| Mutation (`mutation.yml`) | weekly, on demand, and on a push to `main` that changes the workflow or `tools/mutation.py` | Every shard of `tools/mutation.py`, compared with the floors |
+
+In `ci.yml`, the checks against the build cover the docs facts, the snapshots, the exported
+ABIs, the vectors, the budgets, the genesis configuration and NatSpec. One of the
+documentation checks is `tools/check_invariant_shards.py`, which fails unless exactly
+one test part selects each invariant test.
 
 Branch protection requires two checks of `ci.yml`: `Contracts` and `Static analysis`.
 `Contracts` is green only when every other job of the workflow is: the documentation checks,
 the build and its checks, every test part, the walkthrough and static analysis.
 
-The other three workflows run on `main` only, so no pull request shows a failed run. Each ends
-with a job that reports one: it opens an issue titled `<workflow name> workflow failed on
-main` with a link to the run, or comments on that issue while it is open. Close the issue once
-the cause is fixed.
+The test strength, nightly and mutation workflows run on `main` only, so no pull request shows
+a failed run. Each ends with a job that reports one. It opens an issue titled
+`<workflow name> workflow failed on main` with a link to the run, or comments on that issue
+while it is open. Close the issue once the cause is fixed.
 
 ## ABI and storage snapshots
 
@@ -101,7 +103,7 @@ python tools/check_snapshots.py --update   # rewrite test/snapshots/ after an in
 
 [`test/snapshots/`](../../test/snapshots) holds every `src/` contract's ABI (selectors, event
 topics, errors) and storage layout. A difference fails CI, so a change to an interface or to a
-permanent contract's storage is always visible in review.
+contract's storage layout shows in the pull request's diff.
 
 ## Second fuzzer (Medusa)
 
@@ -111,9 +113,10 @@ FOUNDRY_OUT=out-medusa FOUNDRY_CACHE_PATH=cache-medusa medusa fuzz --config medu
 forge test --match-path "test/medusa/*"                     # the Forge runners and self-tests
 ```
 
-The harnesses share no code with any `*Handler.sol`: no forge-std, no cheatcodes, every action
-through actor contracts, and no action ever reverts. Each predicts every call's outcome
-(`property_ModelPredictsEveryOutcome`).
+The harnesses share no code with any `*Handler.sol`. They use no forge-std and no cheatcodes,
+every action goes through an actor contract, and no action reverts. Each harness predicts every
+call's outcome (`property_ModelPredictsEveryOutcome`). The table lists two of the four
+harnesses; `LogMedusa` and `WorkFactsMedusa` are in [`test/medusa/`](../../test/medusa).
 
 | Harness | Real contracts | Properties |
 | --- | --- | --- |
@@ -130,11 +133,14 @@ FOUNDRY_PROFILE=symbolic halmos
 [`halmos.toml`](../../halmos.toml) holds the options, and the `symbolic` profile compiles only
 `test/symbolic` into `out-symbolic/`. The solver is the pinned `yices-smt2` from the lock. Each
 `*SymbolicTest` contract states the bounds of its proofs in its NatSpec: a proof covers every
-input up to those bounds and nothing beyond. The strength workflow runs one job per contract.
+input up to those bounds and nothing beyond. The test strength workflow runs one job per
+contract.
+
 A proof takes a fact as given (`vm.assume`) only when a Forge test in the same contract checks
-that fact for every input inside the proof's bounds: `check_RoyaltyInfoFromStorage` does so for
-one 256-bit division the solver needs most of its time limit for, and
-`test_DividesBackToTheRate_EveryRate` tries each of the 100,001 rates.
+that fact for every input inside the proof's bounds. `check_RoyaltyInfoFromStorage` takes one
+256-bit division as given, because the solver needs about 90 seconds of its 120-second limit
+for it ([the royalty proof](validation-2026-11-23.md#the-royalty-proof)).
+`test_DividesBackToTheRate_EveryRate` checks that division for each of the 100,001 rates.
 
 ## Coverage
 
@@ -143,12 +149,14 @@ FOUNDRY_PROFILE=lite forge coverage --report lcov --report summary --allow-failu
 python tools/check_coverage.py --uncovered
 ```
 
-Coverage instruments unoptimized code, so it runs under the `lite` profile (the same sources and
-compiler, fewer fuzz and invariant runs); gas-ceiling tests fail without the optimizer, so
-`--allow-failure` keeps the run going. [`tools/coverage-floors.json`](../../tools/coverage-floors.json)
-holds a floor per `src/` contract; a contract below either floor fails, and a file with no entry
-must meet the default floor. After adding tests, `python tools/check_coverage.py --write-floors`
-rewrites the floors from the run; lowering a floor needs a reason in the pull request.
+Coverage instruments unoptimized code, so it runs under the `lite` profile: the same sources
+and compiler, with fewer fuzz and invariant runs. The gas-ceiling tests fail without the
+optimizer, so `--allow-failure` keeps the run going.
+
+[`tools/coverage-floors.json`](../../tools/coverage-floors.json) holds a line floor and a branch
+floor per `src/` contract. A contract below either floor fails, and a file with no entry must
+meet the default floor. After you add tests, `python tools/check_coverage.py --write-floors`
+rewrites the floors from the run. Give the reason in the pull request when you lower a floor.
 
 ## Mutation testing
 
@@ -158,26 +166,36 @@ python tools/mutation.py run libraries-AgedCredits  # in a scratch checkout: it 
 python tools/mutation.py report mutation --markdown mutation/report.md
 ```
 
-`slither-mutate` (pinned with Slither in [`requirements-tools.lock`](../../requirements-tools.lock))
-generates the mutants; `tools/mutation.py` adds one rule of its own (every integer-literal
-constant moved one up and one down), plans one shard per `src/` file, splits the files whose
-shard does not finish in a CI job, and compares each file's score with its floor in
-[`tools/mutation-floors.json`](../../tools/mutation-floors.json). slither-mutate mutates only the
-contract named like its file, so the tool runs it once for every contract a file declares (a
-base contract beside the concrete one would otherwise never be mutated). A group too slow for
-one job runs in parts that together make exactly the group's mutants: the statements group is
-cut by source line, because slither-mutate makes no comment mutant on a line whose revert
-mutant survived, and both have to run in the same part. A run of slither-mutate that stops
-before it has mutated its target fails its shard. A mutant whose tests run past the time
-limit counts as killed; the report gives those apart from the other kills.
-The scores measured on
-the current contracts, with their survivors triaged, are in
-[Mutation scores](mutation-scores.md); the figures measured on the contracts before ADR 0010 are
-kept as a historical record in [mutation-baseline.md](mutation-baseline.md).
+`slither-mutate` generates the mutants. It is pinned with Slither in
+[`requirements-tools.lock`](../../requirements-tools.lock). `tools/mutation.py` runs it and
+adds four things:
 
-The tables of that page and the floors file are generated from
-[`tools/mutation-scores.json`](../../tools/mutation-scores.json), which holds each file's
-counts, its triaged survivors and the tests added for them:
+- **A constant rule.** The tool moves every integer-literal constant one up and one down,
+  because slither-mutate never changes a `constant`.
+- **Shards.** The tool plans one shard per `src/` file and splits the files whose shard does
+  not finish in a CI job.
+- **Every contract of a file.** slither-mutate mutates only the contract named like its file.
+  The tool runs it once for every contract a file declares, so a base contract beside the
+  concrete one is mutated too.
+- **Floors.** The tool compares each file's score with its floor in
+  [`tools/mutation-floors.json`](../../tools/mutation-floors.json).
+
+A group too slow for one job runs in parts that together make exactly the group's mutants. The
+statements group is cut by source line. slither-mutate makes no comment mutant on a line whose
+revert mutant survived, so both mutants of a line have to run in the same part.
+
+A run of slither-mutate that stops before it has mutated its target fails its shard. A mutant
+whose tests run past the time limit counts as killed, and the report gives those apart from the
+other kills.
+
+[Mutation scores](mutation-scores.md) has the scores measured on the current contracts, with
+their survivors triaged. [mutation-baseline.md](mutation-baseline.md) keeps the figures
+measured on the contracts before the plain permanent core of
+[ADR 0010](../adr/0010-plain-permanent-core.md).
+
+`tools/gen_mutation_scores.py` generates the tables of the scores page and the floors file
+from [`tools/mutation-scores.json`](../../tools/mutation-scores.json). That file holds each
+file's counts, its triaged survivors and the tests added for them.
 
 ```bash
 python tools/mutation.py report mutation --json mutation/report.json   # after a campaign
@@ -186,14 +204,13 @@ python tools/gen_mutation_scores.py --check                            # what CI
 ```
 
 `--merge` takes a file's new counts, keeps its earlier floor as "was" and drops its earlier
-survivor rows, which describe mutants of older code; the new survivors are then triaged in the
-data file and the page is written again.
+survivor rows, which describe mutants of older code. You then triage the new survivors in the
+data file and run the generator again.
 
 ## Validation records
 
-A record of one pass of every layer over one commit, with the counts and what was not run;
-where a row was run again on a later commit, the entry below names it.
-Records dated before 28 November 2026 use the protocol's earlier name, "6529 Works":
+A validation record holds one pass of every layer over one commit, with the counts and what
+was not run. Two of the three records ran one row again on a later commit:
 
 - [28 November 2026, the freeze candidate](validation-2026-11-28-freeze-candidate.md), commit
   `c6d49658`; the fork row on `801917fc`.
@@ -203,20 +220,25 @@ Records dated before 28 November 2026 use the protocol's earlier name, "6529 Wor
 
 ## What is not tested
 
-- **No external audit.** The project is pre-audit ([SECURITY.md](../../SECURITY.md)).
-- **Stateful campaigns.** [Invariants: Gaps](../audit/invariants.md#gaps) lists what no
-  stateful campaign covers; unit, fuzz and integration tests cover those rules.
-- **Mutation testing of every file.** The mutation floors are measured
-  ([Mutation scores](mutation-scores.md)), except for any file that page lists as not finished.
-- **Bounded proofs only.** The Halmos proofs cover every input within their stated bounds. Not
-  proved: the share arithmetic across payees (256-bit division), multi-payee release
-  interleavings, ECDSA and ERC-1271 themselves. No other prover has been run.
+- **No external audit.** No auditor has reviewed the contracts
+  ([SECURITY.md](../../SECURITY.md)).
+- **Stateful campaigns.** Some invariants that campaigns checked on the contracts before the
+  plain permanent core ([ADR 0010](../adr/0010-plain-permanent-core.md)) have no stateful
+  campaign on the current ones. [Invariants: Gaps](../audit/invariants.md#gaps) lists them.
+  Unit, fuzz and integration tests cover those rules.
+- **Survivors not triaged.** Every file's mutation floor is measured, but only the survivors
+  of the permanent contracts and of the modules that hold money or authorize mints are triaged
+  ([Mutation scores](mutation-scores.md#not-triaged)).
+- **Bounded proofs only.** The Halmos proofs cover every input within their stated bounds.
+  They do not prove the share arithmetic across payees (256-bit division), the interleavings
+  of releases to several payees, or ECDSA and ERC-1271 themselves. No other prover has been
+  run.
 - **The second fuzzer's stand-ins.** The Medusa harnesses replace the AccessManager with a stub
-  authority (no role matrix or delays) and stand in for the modules.
-- **Replay coverage.** Balances and chunk bytes are not in logs by design; the accounts module
-  and the delivery module are not replayed.
-- **Rules without a test.** The rules that name no test are listed by
-  `python tools/check_rules.py --uncovered`; the declaration rules are off-chain conventions.
-- **Live rehearsal.** The new contracts run on Sepolia only (rounds r6 to r10,
-  [records](../../deployments/11155111/README.md)); what each round did not run is at the end
-  of its flows page. There is no mainnet deployment.
+  authority that has no role matrix and no delays, and they stand in for the modules.
+- **Replay coverage.** Logs do not carry balances or chunk bytes, by design. The accounts
+  module and the delivery module are not replayed.
+- **Rules without a test.** `python tools/check_rules.py --uncovered` lists the rules that
+  name no test. The declaration rules are conventions kept off-chain.
+- **Live rehearsal.** The current contracts run on Sepolia only, in the deployments r6 to r10
+  ([records](../../deployments/11155111/README.md)). Each deployment's flows page ends with
+  what it did not run. There is no mainnet deployment.

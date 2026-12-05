@@ -1,16 +1,15 @@
 # Validation record, 23 November 2026
 
-One pass of every test layer of the [testing guide](README.md) over one commit of `main`,
-run on 23 November 2026 before that commit was tagged as a release candidate. It records what
-ran, the counts and the result. It is evidence for reviewers, not an audit: the project is
-pre-audit ([SECURITY.md](../../SECURITY.md)), and nothing here claims that the contracts are
-correct or ready for production.
+Every test layer of the [testing guide](README.md) ran over one commit of `main` on
+23 November 2026, before that commit was tagged as a release candidate. Every item passed.
+The contracts are not audited ([SECURITY.md](../../SECURITY.md)), and a passing run does not
+show that they are correct.
 
 ## How it was run
 
 - **Code.** Commit `961bc956` of `main`. The Halmos row ran on that commit with one test file
-  changed, `test/symbolic/EditionsCoreSymbolic.t.sol` (see
-  [the royalty proof](#the-royalty-proof)); no file under `src/` differs.
+  changed, `test/symbolic/EditionsCoreSymbolic.t.sol`
+  ([the royalty proof](#the-royalty-proof)). No file under `src/` differs.
 - **Machine.** One rented 96-core Linux machine (Ubuntu 24.04), several items at a time, so
   the times are wall-clock times under load and are not comparable with a CI runner's.
 - **Tools.** Foundry 1.7.1, solc 0.8.37, Python 3.12, and the pinned
@@ -58,9 +57,9 @@ Notes on the counts:
   skipped tool tests need a program that was not installed on the machine (`ipfs`) or one
   particular build of zlib.
 - **Coverage.** `forge coverage` runs unoptimized code, so the tests that hold a gas ceiling, a
-  memory budget or a contract size fail there, as the [guide](README.md#coverage) says: 55
-  did, all of that kind (3,213 passed). They pass in the rows above, which run the optimized
-  build.
+  memory budget or a contract size fail there, as the [guide](README.md#coverage) says. 55
+  did, all of that kind, and 3,213 passed. They pass in the other rows, which run the
+  optimized build.
 - **Fork tests** ran against public endpoints at the chains' heads on the day, not at a pinned
   block.
 - **Medusa** started each harness from an empty corpus; the nightly workflow keeps one between
@@ -69,15 +68,15 @@ Notes on the counts:
 ## The royalty proof
 
 `check_RoyaltyInfoFromStorage` of `EditionsCoreSymbolicTest` timed out on three of the last
-five runs of the strength workflow on `main`. The solver needs about 90 seconds of its
-120-second limit for one fact, that a 256-bit division by the denominator gives back the rate
-(92 seconds in each of five runs on the machine above; 88 seconds on a CI run that passed), so
-a slower runner passed the limit. The proof now takes that division as given and proves the
+five runs of the test strength workflow on `main`. The solver needs about 90 seconds of its
+120-second limit for one fact: a 256-bit division by the denominator gives back the rate. It
+took 92 seconds in each of five runs on the rented machine and 88 seconds on a CI run that
+passed, so a slower runner passed the limit. The proof now takes that division as given and proves the
 rest for every rate, and `test_DividesBackToTheRate_EveryRate` in the same contract checks the
 division for each of the 100,001 rates an edition can store. Together they cover what the
 proof covered before. Eight runs of the whole contract on four cores, while the machine was
-busy with the rows above, took 0.19 to 0.42 seconds for this proof and at most 3.3 seconds for
-all six. A proof with a wrong expected amount, and one with a false claim about a single rate,
+busy with the other rows, took 0.19 to 0.42 seconds for this proof and at most 3.3 seconds
+for all six. A proof with a wrong expected amount, and one with a false claim about a single rate,
 both fail with a counterexample, so the given fact does not make the proof vacuous.
 
 ## One fault found in the tooling

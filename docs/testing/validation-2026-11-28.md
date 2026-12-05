@@ -1,16 +1,14 @@
 # Validation record, 28 November 2026
 
-One pass of every test layer of the [testing guide](README.md) over one commit of `main`,
-run on 28 November 2026 after the changes to how sales end, how editions are read and how a
-module names the one it replaces (#135, #136, #137). It follows the
-[record of 23 November](validation-2026-11-23.md) and records what ran, the counts and the
-result. It is evidence for reviewers, not an audit: the project is pre-audit
-([SECURITY.md](../../SECURITY.md)), and nothing here claims that the contracts are correct or
-ready for production.
+Every test layer of the [testing guide](README.md) ran over one commit of `main` on
+28 November 2026. The commit follows three changes: to how sales end, to how editions are read
+and to how a module names the one it replaces (#135, #136, #137). The pass follows the
+[record of 23 November](validation-2026-11-23.md).
 
-One row failed on its first run, on a fault in a test's inputs, not in a contract:
-[The deep fuzz run](#the-deep-fuzz-run) says what failed, what was changed and what was run
-again.
+One row failed on its first run. The fault was in a test's inputs, and no contract was
+changed. [The deep fuzz run](#the-deep-fuzz-run) says what failed, what was changed and what
+was run again. The contracts are not audited ([SECURITY.md](../../SECURITY.md)), and a
+passing run does not show that they are correct.
 
 ## How it was run
 
@@ -72,11 +70,11 @@ Notes on the counts:
   profile's 6, 4, 23, 3 and 33. `check_invariant_shards.py` confirms that every invariant test
   is selected by exactly one part of each.
 - **Coverage.** The percentages are Forge's totals over every compiled file, tests and
-  scripts included, as in the earlier record; over `src/` alone `check_coverage.py` reports
+  scripts included, as in the earlier record. Over `src/` alone `check_coverage.py` reports
   99.89% of lines (6,361 of 6,368) and 99.31% of branches (1,295 of 1,304). `forge coverage`
   runs unoptimized code, so the tests that hold a gas ceiling, a memory budget or a contract
-  size fail there, as the [guide](README.md#coverage) says: 63 did, all of that kind (3,388
-  passed). They pass in the rows above, which run the optimized build.
+  size fail there, as the [guide](README.md#coverage) says. 63 did, all of that kind, and
+  3,388 passed. They pass in the other rows, which run the optimized build.
 - **Fork tests** ran against public endpoints at the chains' heads on the day, not at a pinned
   block.
 - **Medusa** started each harness from an empty corpus; the nightly workflow keeps one between
@@ -108,17 +106,17 @@ with `InvalidMint()`. The test bounded the royalty rate but left the royalty rec
 and the fuzzer stated a zero receiver with a rate of 1,289. `mint` refuses that pair by design
 (a rate with no receiver would send royalties nowhere), and
 `test_Mint_RefusesMalformedFacts` pins the refusal. So the contract did what it is meant to
-do and the test called an invalid input valid. At the default profile's 256 runs the fuzzer
-rarely draws the pair, which is why the row above it passed.
+do, and the test treated a pair that `mint` refuses as valid. At the default profile's 256
+runs the fuzzer rarely draws the pair, which is why the default-profile row passed.
 
 The nightly workflow's deep fuzz job failed on the same test on 27 and 28 November, and on
 24 November on `testFuzz_LockRoyaltyRate_TheRateNeverChangesTheReceiverStillCan`, which had
 the same fault and was corrected in #132.
 
-The test now sets the rate to zero when the receiver is zero (#138), so both valid cases stay
+The test now sets the rate to zero when the receiver is zero (#138). Both valid cases stay
 in: a zero receiver with a zero rate, and a non-zero receiver with any rate up to the
 denominator. The other fuzz tests that pass a receiver, a rate or mint facts to `mint`,
-`createEdition` or `setRoyalty` were read; each uses a fixed non-zero receiver or already
+`createEdition` or `setRoyalty` were read. Each uses a fixed non-zero receiver or already
 leaves the pair out. On the corrected files the row passed twice, under Forge's own seed and
 under a fixed one, and the test alone passed 100,000 runs under each of eight seeds. Those
 runs were made on the pull request's commit before it was merged; its files are the same as
