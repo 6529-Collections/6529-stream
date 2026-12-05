@@ -30,9 +30,10 @@ import { UniformClearing } from "./UniformClearing.sol";
 /// @title UniformEditionAuctionLensBase
 /// @notice The read side of {UniformEditionAuctionBase}, shared by the lens of each deployment
 ///         ({UniformEditionAuctionLens}, {IndependentEditionAuctionLens}): every view of a sale and
-///         of the adapter's settings, computed from the adapter's storage words with the clearing
-///         code its settlement runs, and the master and abandonment checks its `open` and `abandon`
-///         consult. See {IUniformEditionAuctionLens}.
+///         of the adapter's settings, computed from the adapter's storage words with
+///         `UniformClearing` (the adapter's settlement scan gives the same clearing), and the
+///         master and abandonment checks its `open` and `abandon` consult. See
+///         {IUniformEditionAuctionLens}.
 /// @dev Stateless, and bound to no adapter: deployed in its own transaction (so the adapter's
 ///      deployment fits a block), it reads every sale from `msg.sender`, the adapter forwarding
 ///      its views through its read-only fallback or calling `masterTerms` from `open` and
@@ -50,6 +51,8 @@ import { UniformClearing } from "./UniformClearing.sol";
 ///      call reverts on any failure, and the one read whose refusal has a meaning (the 1/1's
 ///      clock) uses `BoundedCall`'s forward-all read, which reverts with `BoundedCallShortfall`
 ///      when a failure left at most 1/8 of the gas: a shortfall is never read as a refusal.
+///      `feeRecipient` is the exception: it asks the economics resolver in a `try`, and a call
+///      that fails for any reason falls back to the recipient the sale recorded at open.
 ///
 ///      Two reads are permissive by design, and stay so: in `_oneOfOne` (on the path of `open`)
 ///      a 1/1 auction that refuses to answer or answers malformed is reported as
@@ -85,6 +88,8 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
     /// @inheritdoc IUniformEditionAuctionLens
     uint32 public constant ADOPTED_RUN = 1 days;
 
+    /// @notice Stores the addresses and checks none. The adapter's constructor compares the
+    ///         English auction, the escrow and the directory with its own.
     /// @param englishAuction_ The adapter's English auction.
     /// @param escrow_ The adapter's revenue escrow.
     /// @param directory_ The adapter's directory.
@@ -166,7 +171,7 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         WorkTerms memory w = _terms(token, id, item.payees);
         (m.seller, m.feeShare, m.feeRecipient) = (w.seller, w.feeShare, w.feeRecipient);
         (m.royaltyReceiver, m.royaltyRate) = (w.royaltyReceiver, work.royaltyRate);
-        // No payment from this sale may reach an undeployed wallet (rule 4: no fund movement
+        // No payment from this sale may reach an undeployed wallet (EA-20: no fund movement
         // depends on the future price of deploying code): deploy the seller's split wallet now,
         // before anything is owed to it, and, for a new edition, the royalty receiver's, before
         // any copy can trade. A wallet the ledger already deployed is confirmed, not deployed
@@ -225,7 +230,7 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
     ///      requiring the address to be `wallet` (`InvalidSaleTerms`): the terms name a wallet the
     ///      payees and the factory do not derive otherwise. A deployed wallet is recognised by the
     ///      ledger's `configOf` (`createWallet` is idempotent for it), never by code at the
-    ///      address, so code planted at a predicted address is never accepted (review C, F16).
+    ///      address, so code planted at a predicted address is never accepted.
     function _deployWallet(
         address factory,
         ISplitWallet.Payee[] memory payees,
@@ -682,8 +687,8 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
     }
 
     /// @inheritdoc IUniformEditionAuctionLens
-    /// @dev For a SETTLING sale, the departures its sweep has not passed yet: pass the whole
-    ///      list (in chunks if long) to `settle`.
+    /// @dev For a SETTLING sale, the whole sweep order: a settler that has not swept passes it
+    ///      (in chunks if long) to `settle`.
     function settlementOrder(uint256 saleId) public view returns (uint256[] memory order) {
         IStorage.SaleWord memory a = _opened(saleId);
         // Before the clearing is stored (open, or a settlement scan still running), the order
@@ -1218,6 +1223,8 @@ contract UniformEditionAuctionLens is UniformEditionAuctionLensBase {
     address private immutable _stream;
     address private immutable _packageRegistry;
 
+    /// @notice Stores the addresses and checks none. The adapter's constructor compares the
+    ///         Editions and the Stream with its own, beside the base's three.
     /// @param editions_ The adapter's 6529 Stream Editions.
     /// @param stream_ Its 6529 Stream.
     /// @param englishAuction_ The adapter's English auction.

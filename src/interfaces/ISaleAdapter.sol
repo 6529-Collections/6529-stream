@@ -4,32 +4,33 @@ pragma solidity 0.8.37;
 import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 
 /// @title ISaleAdapter
-/// @notice The surface every shared sale adapter has in common (ADR 0001 sections 5 and 16): the
-///         start, settlement and claim events, the sale kind, the token contracts it serves, and
-///         pull-based credits.
-/// @dev Adapters mint only through `IMintTarget` and lock `LockedTerms` when a sale starts,
-///      reading them back from the token where it stores them. Proceeds are pushed to the seller
-///      split wallet (a predicted CREATE2 address; the edition auction deploys it, and the royalty
-///      wallet, at open, so it never pays an undeployed wallet, EA-20; other adapters pay it by
-///      plain transfer) and to the fee recipient; a push that
-///      fails is deposited in the revenue escrow instead. Refunds and overpayments are credited
-///      here and claimed by the account. Every ERC-20 movement is checked by exact balance delta.
-///      Independent Stream readiness: a token is served when governance listed it, or when the
-///      Independent Stream registry reports it active, in which case the network fee comes from its
-///      registry entry, not from the token.
+/// @notice The surface the edition auction adapters share (ADR 0001 sections 5 and 16), which
+///         `IUniformEditionAuction` extends: the start, settlement and credit events, the sale
+///         kind, the token contracts an adapter serves, the pause, and pull-based credits in
+///         ETH. The English auction does not implement it; `IEnglishAuction` declares its own
+///         events with the same signatures.
+/// @dev An adapter mints through `IEditions.mint` and locks its sale's terms when the sale
+///      opens. Proceeds are pushed to the seller's split wallet (the edition auction deploys it,
+///      and the royalty wallet, at open, so it never pays an undeployed wallet, EA-20) and to
+///      the fee recipient; a push that fails is deposited in the revenue escrow instead
+///      (`RevenuePayment.payETH`). A refund claimed for a bidder (`claimBidFor`) is credited
+///      here and claimed by the account. A token is served when the network listed it (6529
+///      Stream Editions) or when the directory's Independent Stream module serves it, in which
+///      case the network fee share comes from that module.
 interface ISaleAdapter is IERC165 {
-    /// @notice A sale started: an English auction started, or an edition sale opened.
+    /// @notice A sale started: an edition sale opened. `IEnglishAuction.SaleStarted` has the
+    ///         same signature, so one topic covers both auctions.
     /// @param saleId The new sale's ID.
     /// @param token The token contract the sale mints from.
-    /// @param tokenId The token ID: the minted token for an English auction, the edition ID for
-    ///        an edition sale.
+    /// @param tokenId The edition ID.
     /// @param saleKind The adapter's `SaleKind` label.
     /// @param currency The locked currency, zero for ETH.
-    /// @param price The opening price: the opening bid for an English auction; each sale
-    ///        method defines its own (the edition auction's is its base step price).
+    /// @param price The opening price; each sale method defines its own (the edition auction's
+    ///        is its base step price).
     /// @param startTime When the sale starts, in Unix seconds.
-    /// @param endTime The end as configured, in Unix seconds: for an auction its first end
-    ///        (bids may extend it); each sale method defines its own.
+    /// @param endTime The end as known at the start, in Unix seconds; each sale method defines
+    ///        its own (the edition auction's is its close then, which later bids and the 1/1 may
+    ///        move).
     event SaleStarted(
         uint256 indexed saleId,
         address indexed token,
@@ -41,23 +42,22 @@ interface ISaleAdapter is IERC165 {
         uint64 endTime
     );
 
-    /// @notice A sale settled: an English auction ended, or an edition sale settled.
+    /// @notice A sale settled: an edition sale was cleared and paid.
+    ///         `IEnglishAuction.SaleSettled` has the same signature.
     /// @param saleId The sale's ID.
     /// @param token The token contract.
-    /// @param tokenId The token ID (the edition ID for an edition sale).
-    /// @param buyer The paying bidder or buyer; zero when no bid won an auction, and zero for an
-    ///        edition auction, whose winners claim later (`IUniformEditionAuction.BidClaimed`).
-    /// @param recipient Who receives the tokens: when no bid won an English auction, the 6529
-    ///        Network Museum, or an Independent Stream work's artist (ADR 0005); zero for an
-    ///        edition auction.
-    /// @param quantity The number of tokens sold: 1 for an English auction, the copies sold
-    ///        otherwise (an edition auction's count, possibly zero).
+    /// @param tokenId The edition ID.
+    /// @param buyer Zero for an edition auction, whose winners claim later
+    ///        (`IUniformEditionAuction.BidClaimed`).
+    /// @param recipient Zero for an edition auction.
+    /// @param quantity The copies sold (an edition auction's count, possibly zero).
     /// @param currency The locked currency, zero for ETH.
     /// @param price The realized total price, equal to `sellerProceeds + fee`.
     /// @param seller The seller split wallet.
-    /// @param sellerProceeds The seller's share of the price, `price - fee`.
-    /// @param feeRecipient The network fee recipient, or zero when the terms name none.
-    /// @param fee The network fee: `price` times the fee share out of 100,000, rounded down.
+    /// @param sellerProceeds The seller's share of the price, `price - fee`: `price` times the
+    ///        seller's share out of 100,000, rounded down.
+    /// @param feeRecipient The network fee recipient paid, or zero when the fee is zero.
+    /// @param fee The network fee: the rest of the price, so it takes the leftover wei.
     event SaleSettled(
         uint256 indexed saleId,
         address indexed token,
@@ -73,12 +73,9 @@ interface ISaleAdapter is IERC165 {
         uint256 fee
     );
 
-    /// @notice `amount` was credited to `account` and is claimable: an outbid refund, a
-    ///         withdrawn bid, or an ETH overpayment; for the auction also the high bid refunded by
-    ///         a dispute cancel or by a sale ending unsold (a currency freeze past its 14 days, or
-    ///         a delisted Independent Stream contract), and an ERC-20 settlement payout that failed
-    ///         in its own frame, which `IEnglishAuction.claimFor` pays out.
-    /// @param account The account credited: the bidder or buyer, or the seller or fee wallet.
+    /// @notice `amount` was credited to `account` and is claimable: for the edition auction, a
+    ///         bid's refund claimed for its bidder (`IUniformEditionAuction.claimBidFor`).
+    /// @param account The account credited: the bidder.
     /// @param currency The credit's currency, zero for ETH.
     /// @param saleId The sale the credit comes from.
     /// @param amount The amount credited, in the currency's base units.
@@ -106,7 +103,8 @@ interface ISaleAdapter is IERC165 {
     /// @param token The token contract.
     /// @param listed Whether the token is now listed.
     event TargetSet(address indexed token, bool listed);
-    /// @notice The Independent Stream registry changed.
+    /// @notice The Independent Stream registry changed. No adapter in this repository emits
+    ///         it: both deployments refuse `setIndependentStreamRegistry`.
     /// @param previous The registry before the change, or zero.
     /// @param next The registry after the change, or zero when none is installed.
     event IndependentStreamRegistrySet(address previous, address next);
@@ -117,16 +115,19 @@ interface ISaleAdapter is IERC165 {
     /// @param account The caller that unpaused it.
     event Unpaused(address account);
 
-    /// @notice The token contract is neither listed nor active in the Independent Stream registry.
+    /// @notice The adapter does not serve this token contract; also the answer of a `setTarget`
+    ///         or `setIndependentStreamRegistry` the deployment refuses.
     error TargetNotAllowed(address token);
-    /// @notice The caller has nothing to claim in this currency.
+    /// @notice The account has no credit in this currency.
     error NothingToClaim(address account, address currency);
-    /// @notice The payment does not match the method, the amount, `msg.value` or the payer.
+    /// @notice The payment does not match the method, the amount, `msg.value` or the payer. The
+    ///         edition auction does not raise it: a bid or raise with the wrong `msg.value`
+    ///         reverts with `IUniformEditionAuction.IncorrectPayment`.
     error InvalidPayment();
-    /// @notice No sale has this ID.
+    /// @notice No sale has this ID. The edition auction does not raise it: it reverts with
+    ///         `IUniformEditionAuction.UnknownAuction`.
     error UnknownSale(uint256 saleId);
-    /// @notice The adapter is paused, so no sale may open, start or sell; also a repeated
-    ///         `pause`.
+    /// @notice The adapter is paused, so no sale may open; also a repeated `pause`.
     error SalePaused();
     /// @notice `unpause` was called while the adapter is not paused.
     error NotPaused();
@@ -134,63 +135,71 @@ interface ISaleAdapter is IERC165 {
     ///         the network's unclaimed period (`IDirectory.unclaimedPeriod`, 180 days at launch)
     ///         has passed.
     error CreditNotExpired(address account, uint256 expiresAt);
-    /// @notice The address cannot receive the token or the credit (for `claim`, zero).
+    /// @notice The address cannot receive the copies or the money: zero for `claim`; zero or
+    ///         the adapter for `IUniformEditionAuction.claimBid`; for `expireCredit`, no network
+    ///         fee recipient is named.
     error InvalidRecipient(address recipient);
     /// @notice An ETH claim could not be delivered to `to`; the credit is kept.
     error ClaimFailed(address to);
     /// @notice A compare-and-set setter's expected current value is stale.
     error ExpectedValueMismatch();
-    /// @notice The token returned unusable terms. Every adapter: no seller, the revenue escrow
-    ///         as seller or fee recipient, no fee recipient for a nonzero fee share, a fee share
-    ///         above the denominator, Independent Stream code that differs from its registry entry,
-    ///         or a mint that returned another token ID. The auction also: a token ID of 2^32 or
-    ///         more, no creator (a pending recovery override), a nonzero price or sale parameters,
-    ///         the token not in its custody after the mint. Other adapters add their own cases.
+    /// @notice The sale cannot open on these terms. The edition auction
+    ///         (`IUniformEditionAuctionLens.masterTerms`): a token the deployment does not sell,
+    ///         an item that is not the master's stored item or not an edition master's, edition
+    ///         terms of another sale kind or currency or with sale parameters, an item its
+    ///         package registry no longer approves, no seller, the revenue escrow as seller or
+    ///         fee recipient, no fee recipient for a nonzero fee share, a fee share above the
+    ///         denominator, a split wallet the factory derives at another address, an ID or a
+    ///         time of 2^32 or more, or an edition `adopt` cannot take.
     error InvalidSaleTerms(address token, uint256 id);
 
-    /// @notice This adapter's `SaleKind` label: a token mints only for an admitted adapter whose
-    ///         label equals its terms' kind. A new sale method claims a new label (ADR 0005).
-    /// @return `SaleKind.ENGLISH_AUCTION`, `SaleKind.UNIFORM_AUCTION`, rc.1's
-    ///         `SaleKind.FIXED_PRICE` or `SaleKind.DUTCH`, or a later adapter's own label.
+    /// @notice This adapter's `SaleKind` label: the adapter opens a sale only for an item whose
+    ///         edition terms name it. A new sale method claims a new label (ADR 0005).
+    /// @return `SaleKind.UNIFORM_AUCTION` for the edition auction; a later adapter's own label.
     function saleKind() external view returns (bytes32);
-    /// @notice Pauses the adapter: no new opens or purchases, and for the auction no new `start`.
-    ///         Bids on live auctions, settlements, claims and closes continue. PAUSER role
-    ///         (immediate).
+    /// @notice Pauses the adapter: no new opens (`open`, `adopt`). Bids, settlements and claims
+    ///         of open sales continue. PAUSER role (immediate). Reverts with `SalePaused` when
+    ///         already paused.
     function pause() external;
-    /// @notice Unpauses the adapter. The network's role map decides who may; no wait.
+    /// @notice Unpauses the adapter. The network's role map decides who may; no wait. Reverts
+    ///         with `NotPaused` when not paused.
     function unpause() external;
     /// @notice Whether the adapter is paused.
     /// @return True from `pause` until `unpause`.
     function paused() external view returns (bool);
-    /// @notice Whether `token` may be sold: listed by governance, or active in the Independent
-    ///         Stream registry.
+    /// @notice Whether the adapter serves `token`: 6529 Stream Editions while listed
+    ///         (`setTarget`), for its deployment; for the Independent Stream deployment, a
+    ///         contract the directory's Independent Stream module serves, with its master.
     /// @param token The token contract.
-    /// @return True when listed, or active in an installed registry whose code is unchanged.
+    /// @return True if served.
     function isTarget(address token) external view returns (bool);
-    /// @notice Lists or unlists a token contract for new sales. SUCCESSOR_SETTER role. Running
-    ///         sales finish. Listing checks the token like any dependency
-    ///         (`Dependency.InvalidDependency`): code, not an EIP-7702 delegated account, and
-    ///         ERC-165 support for the surface the adapter calls.
-    /// @param token The token contract: ERC-721 for the English auction; each edition adapter
-    ///        names the tokens it serves (the edition auction, 6529 Stream Editions only).
+    /// @notice Lists or unlists the adapter's token for new opens. SUCCESSOR_SETTER role. Open
+    ///         sales finish. 6529 Stream Editions' deployment lists only its own Editions
+    ///         contract, which its constructor checked, and reverts with `TargetNotAllowed` for
+    ///         any other token; the Independent Stream deployment always reverts with it,
+    ///         because the Independent Stream module decides what it serves.
+    /// @param token The token contract.
     /// @param listed True to list the token, false to unlist it.
     function setTarget(address token, bool listed) external;
-    /// @notice The Independent Stream registry, or zero before v1.1.
-    /// @return The registry's address, or zero.
+    /// @notice The Independent Stream module the adapter reads: zero for 6529 Stream Editions'
+    ///         deployment; for the Independent Stream deployment, the directory's
+    ///         INDEPENDENT_STREAM module now.
+    /// @return The module's address, or zero.
     function independentStreamRegistry() external view returns (address);
-    /// @notice Sets the Independent Stream registry. SUCCESSOR_SETTER role, compare-and-set.
-    /// @param expected The registry the caller expects is installed now; a stale value reverts.
-    /// @param next The new registry, or zero to remove it; a nonzero one must support
-    ///        `IIndependentStreamRegistry` through ERC-165.
+    /// @notice Always reverts with `TargetNotAllowed(next)`: neither deployment stores a
+    ///         registry.
+    /// @param expected Ignored.
+    /// @param next The registry asked for, carried in the error.
     function setIndependentStreamRegistry(address expected, address next) external;
-    /// @notice What `account` may claim in `currency`.
+    /// @notice What `account` may claim in `currency`. Only ETH is ever credited.
     /// @param account The credited account.
     /// @param currency The currency, zero for ETH.
     /// @return The account's credits in `currency`, in base units.
     function claimable(address account, address currency) external view returns (uint256);
-    /// @notice Sends all of the caller's credits in `currency` to `to`.
+    /// @notice Sends all of the caller's credits in `currency` to `to`. Reverts with
+    ///         `NothingToClaim` when there are none, and `ClaimFailed` when `to` refuses the ETH.
     /// @param currency The currency to claim, zero for ETH.
-    /// @param to The address that receives the credits; zero reverts.
+    /// @param to The address that receives the credits; zero reverts with `InvalidRecipient`.
     /// @return amount The amount sent, in the currency's base units.
     function claim(address currency, address to) external returns (uint256 amount);
 }

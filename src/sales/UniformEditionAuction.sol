@@ -28,7 +28,7 @@ import { Dependency } from "../libraries/Dependency.sol";
 import { UniformClearing } from "./UniformClearing.sol";
 
 /// @title UniformEditionAuctionBase
-/// @notice The uniform-price edition auction (ADR 0005; D138-D141), shared by its two
+/// @notice The uniform-price edition auction (ADR 0005), shared by its two
 ///         deployments: {UniformEditionAuction}, the one sale of 6529 Stream Editions, and
 ///         {IndependentEditionAuction}, the sale of Independent Stream pairs' editions (ADR 0008).
 ///         See {IUniformEditionAuction} for the rules; this contract adds the storage layout and
@@ -53,8 +53,8 @@ import { UniformClearing } from "./UniformClearing.sol";
 ///      expiry is attempted) may be sent to the network.
 ///
 ///      The 1/1's end only ever moves later, so the sale caches it and reads it live
-///      (`IEnglishAuctionClock.auctionClock`, the state, end and pause start the English
-///      auction answers itself, not through its lens) only when a bid or raise lands within
+///      (`IEnglishAuctionClock.auctionClock`: the English auction's state, end and pause
+///      start) only when a bid or raise lands within
 ///      `softWindow` of the cached close, or later. Settlement always reads it live, and so
 ///      does the lens's abandonment check. A cancelled 1/1
 ///      is therefore seen by the next settlement (anyone may void the sale at once) or by a bid
@@ -82,7 +82,7 @@ import { UniformClearing } from "./UniformClearing.sol";
 ///      which is why `open` calls it rather than reading it. `open` then creates the edition
 ///      (`IEditions.create`), which makes this adapter its only minter. The lens is deployed in
 ///      its own transaction,
-///      so this contract's deployment fits a block (F8), and pinned here: code hash and wiring.
+///      so this contract's deployment fits a block, and pinned here: code hash and wiring.
 ///      For the same reason every view of `IUniformEditionAuction` and `ISaleAdapter` is
 ///      answered by the lens: the adapter forwards the call's own calldata to it (its fallback)
 ///      and returns its answer unchanged, so callers use one address and one interface.
@@ -185,19 +185,24 @@ abstract contract UniformEditionAuctionBase is
     mapping(uint256 saleId => mapping(uint256 bidId => BidWord)) private _bids;
     mapping(uint256 saleId => mapping(uint256 word => uint256)) private _live;
     mapping(uint256 saleId => mapping(uint256 key => uint256)) private _departures;
-    /// @dev Each account's claimable ETH.
     /// @dev Each account's claimable ETH under the shared rule (`AgedCredits`).
     mapping(address account => AgedCredits.Credit) private _credits;
     /// @dev Each settler's own sweep in progress (`Space.SWEEP`), packed `swept | nextPosition
     ///      << 32 | cutoff << 64`: written only by a call that sweeps without finishing, deleted
-    ///      when that settler finishes. Per settler, so an order that skips a departure strands only its own
-    ///      sender's progress, never the sale.
+    ///      when that settler finishes. Per settler, so an order that skips a departure strands
+    ///      only its own sender's progress, never the sale.
     mapping(uint256 saleId => mapping(address settler => uint256)) private _sweeps;
     /// @dev The network fee recipient each sale named at open: paid when the resolver names
     ///      none at settlement (`Space.FEE_RECIPIENT`).
     mapping(uint256 saleId => address) internal _feeRecipients;
 
-    /// @param authority_ The AccessManager governing the setters and the pause.
+    /// @notice Pins the lens and the dependencies and stores the initial parameters.
+    /// @dev Reverts with `Dependency.InvalidDependency` for a dependency without code or with an
+    ///      EIP-7702 delegation, a directory that does not report `IDirectory`, or a lens whose
+    ///      code hash or wiring differs, and with `InvalidConfig` for parameters or a payout
+    ///      gas outside the bounds.
+    /// @param authority_ The AccessManager governing the setters, `adopt`, `closeEdition` and
+    ///        the pause.
     /// @param escrow_ The revenue escrow for refused payouts.
     /// @param directory_ The directory whose `unclaimedPeriod` decides when a credit may expire.
     /// @param englishAuction_ The English auction that sells the 1/1s (it answers
@@ -567,7 +572,7 @@ abstract contract UniformEditionAuctionBase is
     ///      1/1, forwarding all gas and reverting on a shortfall. This adapter then enforces the
     ///      state rule and the time floor itself (`NotAbandonable` before the stored close plus
     ///      {ABANDON_DELAY}), so a lens that answers early cannot void a sale or seal its edition
-    ///      early. The seal at zero makes the supply question final.
+    ///      early. The void seals the edition at zero under the conditions {_void} states.
     /// @param saleId The sale ID.
     function abandon(uint256 saleId) external nonReentrant {
         IUniformEditionAuctionLens(lens).checkAbandon(saleId);
@@ -636,7 +641,8 @@ abstract contract UniformEditionAuctionBase is
     // ------------------------------------------------------------------------------ views
 
     /// @notice Answers every view of `IUniformEditionAuction` and `ISaleAdapter` this contract
-    ///         does not declare (`auction`, `endTimes`, `clearing`, `settlement`, `bidOf`,
+    ///         does not declare, and the lens's own (`auction`, `endTimes`, `clearing`,
+    ///         `settlement`, `bidOf`,
     ///         `bidOutcome`, `quote`, `lowestWinningStep`, `stepPrice`, `ladder`, `stepTotals`,
     ///         `departures`, `settlementOrder`, `abandonable`, `config`, `limits`, `saleIdOf`,
     ///         `creditExpiresAt`, `creditOf`, `feeRecipient`, `directory`, `economics`,
@@ -645,8 +651,8 @@ abstract contract UniformEditionAuctionBase is
     ///         unchanged to the lens, which declares each with the same signature, and returns or
     ///         reverts with its answer. Any other call reverts there. ETH is refused.
     /// @dev A read-only `staticcall` to the fixed, stateless lens this contract pinned; no
-    ///      delegatecall. The lens reads its caller, this contract. The views live there because this contract's write path alone nearly
-    ///      fills EIP-170.
+    ///      delegatecall. The lens reads its caller, this contract. The views live there because
+    ///      this contract's write path alone nearly fills EIP-170.
     fallback() external {
         address target = lens;
         // Invariants: `target` is the immutable lens; `staticcall` cannot change any state, so
@@ -851,8 +857,8 @@ abstract contract UniformEditionAuctionBase is
         emit IUniformEditionAuction.AuctionSettled(saleId, count, rationed ? cutUnits : 0);
     }
 
-    /// @dev Runs one chunk of the caller's departure sweep of a SETTLING sale (ADR 0005; PLAN
-    ///      section 1.6): each departure from the clearing step, in strictly increasing
+    /// @dev Runs one chunk of the caller's departure sweep of a SETTLING sale (ADR 0005
+    ///      section 9): each departure from the clearing step, in strictly increasing
     ///      position, moves the cutoff past its units when it starts below the cutoff. `order`
     ///      is the caller's remaining slice: the departures after the ones it swept before
     ///      (`settlementOrderFor`); the call sweeps at most `limit` of them.
@@ -927,9 +933,8 @@ abstract contract UniformEditionAuctionBase is
 
     /// @dev Pays `count × price` of sale `saleId`: the network fee to the recipient the lens
     ///      resolves now (the economics resolver's, else the one it named at open), then
-    ///      the rest to the seller, each escrowed on refusal, and emits `SaleSettled` (the event
-    ///      the TDH pipeline weights, P29 section 1.2). The seller's part rounds down and the
-    ///      network takes the leftover wei.
+    ///      the rest to the seller, each escrowed on refusal, and emits `SaleSettled`. The
+    ///      seller's part rounds down and the network takes the leftover wei.
     function _pay(uint256 saleId, PayoutWord memory p, uint256 count, uint256 price) private {
         address editions = _editionsOf(saleId);
         uint256 revenue = count * price;
@@ -1268,7 +1273,10 @@ abstract contract UniformEditionAuctionBase is
     ///      zero when it is still this adapter's and unsealed and this adapter is not removed,
     ///      so the supply question is final (a void sale mints nothing). An edition the network
     ///      moved to another adapter is left to that adapter, and one this adapter can no longer
-    ///      seal (removed) is left open for the network's rebind.
+    ///      seal (removed) is left open for the network's rebind. `IEditions.seal` also refuses a
+    ///      minter that was removed and added again while it waits to become active
+    ///      (`IEditions.NotEditionMinter`); the seal then reverts, and the call with it, until the
+    ///      wait is over.
     function _void(uint256 saleId, SaleWord storage stored) internal {
         stored.status = IUniformEditionAuction.AuctionStatus.VOID;
         emit IUniformEditionAuction.AuctionVoided(saleId);
@@ -1352,9 +1360,9 @@ abstract contract UniformEditionAuctionBase is
 
     /// @dev A sale word read with one SLOAD and decoded, for the settlement path
     ///      (there the compiler's member-by-member copy reads the slot once per field; the
-    ///      bid and claim paths keep the compiler's copy, which is cheaper for them). The packing is `SaleWord`'s, from the
-    ///      least significant bit, as `IUniformEditionAuctionStorage.Space` documents and the lens
-    ///      decodes.
+    ///      bid and claim paths keep the compiler's copy, which is cheaper for them). The packing
+    ///      is `SaleWord`'s, from the least significant bit, as
+    ///      `IUniformEditionAuctionStorage.Space` documents and the lens decodes.
     function _saleWord(SaleWord storage stored) private view returns (SaleWord memory a) {
         uint256 w;
         assembly ("memory-safe") {
@@ -1429,7 +1437,12 @@ contract UniformEditionAuction is UniformEditionAuctionBase {
     ///      sells.
     address private immutable _stream;
 
-    /// @param authority_ The AccessManager governing the setters, `adopt` and the pause.
+    /// @notice Pins 6529 Stream Editions and its 6529 Stream beside the base's dependencies.
+    /// @dev Reverts as the base constructor does, and with `Dependency.InvalidDependency` for an
+    ///      Editions that does not report `IEditions`, a Stream that does not report `IStream`,
+    ///      or a lens deployed for another Editions or Stream.
+    /// @param authority_ The AccessManager governing the setters, `adopt`, `closeEdition` and
+    ///        the pause.
     /// @param escrow_ The revenue escrow for refused payouts.
     /// @param directory_ The directory whose `unclaimedPeriod` decides when a credit may expire.
     /// @param editions_ 6529 Stream Editions (ERC-165 `IEditions`, not EIP-7702 delegated); its

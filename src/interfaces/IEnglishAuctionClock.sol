@@ -6,7 +6,7 @@ import { IEnglishAuction } from "./IEnglishAuction.sol";
 /// @title IEnglishAuctionClock
 /// @notice An integration view of the English auction, for contracts that read an auction on
 ///         their own hot paths: its derived state, end and dispute-pause start, and when the work
-///         was last offered again, answered by the auction itself rather than through its lens.
+///         was last offered again, without the rest of `IEnglishAuction.auction`'s answer.
 ///         Not part of `IEnglishAuction`, and not reported through ERC-165: `IEnglishAuction`'s
 ///         interface ID is unchanged by it. This interface's own ID is `auctionClock(uint256)`'s
 ///         selector, which return values do not change.

@@ -40,7 +40,8 @@ import { Dependency } from "../libraries/Dependency.sol";
 /// @dev Replaceable: it holds bidders' money while their sales run, and its rules for that money
 ///      are fixed in this code. One sale is one `Sale` struct (two slots from the start, a third
 ///      from the first bid, a fourth only for a recipient other than the bidder or a dispute
-///      pause). Credits are one `Credit` struct per account.
+///      pause, a fifth only for a work offered again). Credits are one `Credit` struct per
+///      account.
 ///
 ///      What the auction trusts. 6529 Stream (immutable) and its genesis token code; the
 ///      directory (immutable), whose Independent Stream module is the mint policy of every other
@@ -49,8 +50,10 @@ import { Dependency } from "../libraries/Dependency.sol";
 ///      statement log for dispute outcomes. A token this auction sells is either Stream or a token
 ///      the Independent Stream module admits, so its code is reviewed code.
 ///
-///      ETH balance. The contract's balance always equals the standing bids of sales that are
-///      not settled or cancelled plus every account's credit: a bid adds both, an outbid moves a
+///      ETH balance. The contract's balance is at least the standing bids of sales that are
+///      not settled or cancelled plus every account's credit, and equals that sum unless ETH
+///      was forced in (no function here accepts or pays out such ETH): a bid adds both, an
+///      outbid moves a
 ///      bid to a credit, a settlement pays a bid out, a claim or expiry pays a credit out.
 ///
 ///      Independent Stream works and replacement. Whether an Independent Stream sale goes on is
@@ -155,6 +158,12 @@ contract EnglishAuction is
     mapping(uint256 saleId => Sale) private _sales;
     mapping(address account => AgedCredits.Credit) private _credits;
 
+    /// @notice Pins the dependencies, reads the asset allowlist from the economics resolver
+    ///         and stores the initial policy and parameters.
+    /// @dev Reverts with `Dependency.InvalidDependency` for a dependency without code or with an
+    ///      EIP-7702 delegation, or one that does not report the interface it is asked for
+    ///      (`IStream`, `IDirectory`, `IEconomicsResolver`; `IMintPolicy` for a nonzero policy),
+    ///      and with `InvalidConfig` for parameters outside the bounds.
     /// @param authority The AccessManager.
     /// @param stream_ 6529 Stream.
     /// @param directory_ The directory.
@@ -396,7 +405,9 @@ contract EnglishAuction is
     ///      with its sale SETTLED). Nothing here records, restarts or rescues such a work again,
     ///      so without this call it could never leave. The token's recorded outcome decides:
     ///      only RESCUED qualifies, so a work waiting for a sale, a restart or a pending delivery
-    ///      is never moved. Reverts with the token's own error if this auction does not hold it.
+    ///      is never moved. Reverts with `UnknownSale` for a sale ID with no sale,
+    ///      `InvalidAuctionState` unless the token records the work RESCUED, and the token's own
+    ///      error if this auction does not hold it.
     /// @param saleId The sale the work was minted in.
     function sendRescuedToMuseum(uint256 saleId) external nonReentrant {
         Sale storage s = _sales[saleId];
