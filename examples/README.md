@@ -25,14 +25,14 @@ The trace (`-vvvv`) shows every call and event of a transaction, with decoded ar
 
 | Example | What it shows |
 | --- | --- |
-| [`ReadAWork.t.sol`](ReadAWork.t.sol) | Everything a marketplace or wallet shows for one work, read from `Stream6529` and `StreamWorkFacts6529`, with the network's settings and the modules in force |
+| [`ReadAWork.t.sol`](ReadAWork.t.sol) | Everything a marketplace or wallet shows for one work, read from Stream and `StreamWorkFacts6529`, with the network's settings and the modules in force |
 | [`StartASale.t.sol`](StartASale.t.sol) | Starting a sale from the artist's signed move, with the proof `abi.encodePacked(wallet, signature)`: a preview first, then `SaleStarter`, and what to do when someone started the sale directly |
 | [`BidInEth.t.sol`](BidInEth.t.sol) | Watching a 1/1 sale and bidding in ETH: the opening bid, the increment, the anti-snipe extension, being outbid, when a credit can expire, and claiming it |
 | [`SettleASale.t.sol`](SettleASale.t.sol) | Settling a 1/1 and what each party receives, with `SaleSettled` decoded, and a work with no bid going to the museum |
 | [`EditionSale.t.sol`](EditionSale.t.sol) | An edition sale beside an EDITION_MASTER's 1/1, from opening it to claiming copies and the refund |
-| [`ReleaseFromASplit.t.sol`](ReleaseFromASplit.t.sol) | Releasing from split vaults: sale proceeds, a royalty, and a ClaimRouter batch |
+| [`ReleaseFromASplit.t.sol`](ReleaseFromASplit.t.sol) | Releasing from split vaults, which the code calls split wallets: sale proceeds, a royalty, and a ClaimRouter batch |
 | [`IndexFromEvents.t.sol`](IndexFromEvents.t.sol) | Rebuilding Stream's state and each work's record in `StreamWorkFacts6529` from logs alone, then checking both against the views |
-| [`IndependentStreamDirectory.t.sol`](IndependentStreamDirectory.t.sol) | Deploying, discovering and selling on an artist's Independent Stream pair |
+| [`IndependentStreamDirectory.t.sol`](IndependentStreamDirectory.t.sol) | Deploying and joining an artist's Independent Stream pair, discovering Independent Stream contracts from events, and selling one Independent Stream work |
 | [`ModuleSwap.t.sol`](ModuleSwap.t.sol) | What a module swap looks like to an integrator, for a renderer and for a minter |
 
 What each example covers:
@@ -41,11 +41,11 @@ What each example covers:
   collection and how the first sale ended. The price comes from the `PrimarySale` log. It then
   reads the permanent record in `StreamWorkFacts6529` (media, record file, license, pinned
   renderer), `tokenURI` and `royaltyInfo`.
-- `StartASale` starts through `SaleStarter`, which deploys the vaults and opens the record
-  in the same transaction.
+- `StartASale` starts the sale through `SaleStarter`, with the vaults and the record in the
+  same transaction.
 - `BidInEth` shows that an outbid bid becomes a credit and is never pushed back.
-- `SettleASale` shows the winner receiving the token, the seller's split vault the price
-  less the fee, and the network's fee recipient the fee.
+- `SettleASale` shows what each party receives: the winner the token, the seller's split vault
+  the price less the fee, and the network's fee recipient the fee.
 - `EditionSale` opens the sale, which creates the edition. It then covers steps and escrow,
   `quote`, `clearing` and `bidOutcome`, the close following the 1/1, settlement, claiming
   copies and the refund, and pushing a claim for a bidder.
@@ -57,23 +57,25 @@ What each example covers:
 - `IndependentStreamDirectory` deploys an artist's pair from the approved templates and
   joins it. It discovers Independent Stream contracts from `Registered` events, reads each
   entry, and sells one Independent Stream work through the same English auction.
-- `ModuleSwap` has the network propose a renderer (`ModuleProposed`), wait `moduleDelay`,
-  and anyone activate it (`ModuleSet`). Open records then draw with the new renderer, and
-  finalized ones keep their pinned one. It also adds a minter after the wait and removes it at
-  once.
+- In `ModuleSwap` the network proposes a renderer (`ModuleProposed`), the proposal waits
+  `moduleDelay`, and anyone activates it (`ModuleSet`). Open records then draw with the new
+  renderer, and finalized ones keep their pinned one. A minter is added after the wait and
+  removed at once.
 
 The helpers of `ExampleBase.sol` do what off-chain tools do: they upload files, build a
-package, sign the curation signer's approval and the artist's signatures, and move time with
-`vm.warp`. The calls each example demonstrates are the ones a client makes. To make them from
+package, produce the curation signer's approval and the artist's signatures, and move time
+with `vm.warp`. The calls each example demonstrates are the ones a client makes. To make them from
 another language, use the ABIs in [`abi/`](../abi/), as
 [ABIs and interface IDs](../docs/integrators/abis-and-interface-ids.md) describes.
 [Addresses](../docs/integrators/addresses.md) lists the contract addresses.
 
 ## The same reads with `cast`
 
-With `RPC_URL` and the addresses from a deployment record (`STREAM`, `FACTS` for WorkFacts,
-`AUCTION`, `EDITION_AUCTION`, `EDITIONS`, `LEDGER` for SplitLedger, `DIRECTORY`,
-`INDEPENDENT_STREAM`):
+Set `RPC_URL` and the addresses from a deployment record: `STREAM`, `FACTS` for WorkFacts,
+`AUCTION`, `EDITION_AUCTION`, `EDITIONS`, `LEDGER` for SplitLedger, `DIRECTORY` and
+`INDEPENDENT_STREAM`. Set `ME` to your own address, `ARTIST_ID` to an artist's ID and `TOKEN` to
+the address of an Independent Stream contract. The bid signs with the Foundry keystore named
+`me`.
 
 ```bash
 # A work: owner, metadata, royalty, what Stream stores, and its record in WorkFacts

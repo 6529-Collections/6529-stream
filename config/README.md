@@ -1,8 +1,8 @@
 # config
 
 This folder holds the deployment configuration of the 6529 Stream `StreamAccessManager`
-([src/governance](../src/governance/README.md)): the genesis policy, and the copy of it that
-each Sepolia instance was deployed with.
+([src/governance](../src/governance/README.md)): the genesis policy, and the public inputs
+that each Sepolia instance was deployed with.
 
 ## The genesis policy
 
@@ -35,7 +35,7 @@ changes at once.
 
 | Key | Contents |
 | --- | --- |
-| `network` | The single authority: one address, a 2-of-n Safe today |
+| `network` | The single authority: one address, today a Safe with a threshold of at least 2 |
 | `roles` | Every role in `Roles.sol`, with its ID, execution class and delay, grant delay, and `network` (true for the roles only the network holds) |
 | `holders` | Operational keys only: three pausers, two curation signers, and one key each for storage, platform and curator |
 | `peers` | Ungoverned addresses that wiring passes as arguments, including the manager (the epoch-0 manifest's subject) |
@@ -77,7 +77,7 @@ on a deployment without VRF.
 | `rebindDelay` | 1,209,600 s (14 days) | `StreamEditions6529` |
 | `unclaimedPeriod` | 15,552,000 s (180 days) | `StreamDirectory6529` |
 
-## The Sepolia instances' copies
+## The Sepolia instances' inputs
 
 `sepolia-r1/` to `sepolia-r10/` hold each Sepolia instance's public inputs, kept as deployed.
 Every folder has `genesis.json` and `manifest-epoch0.json`. `deploy.env` is there from r4 on,
@@ -86,15 +86,16 @@ and `accounts.json` from r5 on. The folders of r1 to r9 are dated before the ren
 
 | Instance | Deployed | Source | What it is |
 | --- | --- | --- | --- |
-| r1 to r5 | 11 October to 22 November 2026 | The code before the contracts were renamed | Kept exactly as deployed, with the contract names of that time ([old name to new name](../deployments/11155111/README.md)) |
-| r6 | 2026-11-23 | `main` at `2aac8579` | The first instance of the plain core. It uses the contract names of 22 November 2026 |
+| r1 to r5 | 2026-10-11 to 2026-11-22 | The code before the contracts were renamed | Kept exactly as deployed, with the contract names of that time ([old name to new name](../deployments/11155111/README.md)) |
+| r6 | 2026-11-23 | `main` at `2aac8579` | The first instance of the plain core. It uses the contract names of 2026-11-22 |
 | r7 | 2026-11-23 | `main` at `5de6abaa`, with r6's `src/` and deploy scripts | A second instance, with the same Safe and holders, whose governance stays as installed |
 | r8 | 2026-11-23 | `main` at `961bc956` | Adds that commit's module fixes. The same Safe and holders, its governance also kept as installed ([runbook](../script/README.md#sepolia)) |
 | r9 | 2026-11-28 | `main` at `355a7a71` | The same Safe, holders and policy, with an open gate |
-| r10 | 2026-11-28, later that day | `main` at `c6d49658` | The current instance and the first under the name 6529 Stream. The same Safe, holders, policy and settings, with its own open gate |
+| r10 | 2026-11-28, after r9 | `main` at `c6d49658` | The current instance and the first under the name 6529 Stream. The same Safe, holders, policy and settings, with its own open gate |
 
-[The open gate](../script/sepolia/open-gate.md) is a test-only contract. The network granted
-it its two roles after deployment, and the genesis file does not name it.
+[The open gate](../script/sepolia/open-gate.md) is a test-only contract. On r9 and on r10, the
+network granted the instance's gate its two roles after deployment, and the genesis file does
+not name it.
 
 `local/` is git-ignored. It holds the local walkthrough's genesis file, which
 `script/local/make_genesis.py` writes.

@@ -1,12 +1,13 @@
 # Contributing
 
-6529 Stream is pre-audit and under active construction. A change follows the rules of the area
-it touches, comes with its tests and updates the page that owns each fact it moves.
+6529 Stream is pre-audit and under active construction.
 
 ## Before you start
 
-1. Read the [three-page overview](docs/overview.md). [ADR 0001](docs/adr/0001-v1-scope.md) sets
-   the scope, and [ADR 0010](docs/adr/0010-plain-permanent-core.md) says what is permanent.
+1. Read the [three-page overview](docs/overview.md). Two architecture decision records (ADRs)
+   bound every change: [ADR 0001, the v1 scope](docs/adr/0001-v1-scope.md), sets the scope, and
+   [ADR 0010, a plain permanent core](docs/adr/0010-plain-permanent-core.md), says what is
+   permanent.
 2. Read the [specification](docs/spec/README.md) page for the area you are changing. It states
    the rules, with their IDs and the tests that prove them. Terms are in the
    [glossary](docs/glossary.md). The README in each `src/` folder is a code map of that module:
@@ -18,12 +19,12 @@ it touches, comes with its tests and updates the page that owns each fact it mov
 
 ## What every change does
 
-1. Keep each PR small and focused. State what changed and why, how you checked it and the
+1. Keep each PR to one change. State what changed and why, how you checked it and the
    security consequence.
 2. A change that alters a rule updates its specification page in the same PR.
-3. Keep `src/core/` plain ([ADR 0010](docs/adr/0010-plain-permanent-core.md)): no gas number,
-   no assembly and no `try`/`catch`. No permanent contract fixes a waiting period: every wait
-   is a network setting. Comments cite only what a reader can look up here
+3. Keep `src/core/` plain, as ADR 0010 sets out: no gas number, no assembly and no
+   `try`/`catch`. No permanent contract fixes a waiting period: every wait is a network
+   setting. Comments cite only what a reader can look up here
    ([AGENTS.md](AGENTS.md#comments)).
 4. Bring the tests with the code:
    - unit tests with specific revert selectors;
@@ -48,9 +49,6 @@ it touches, comes with its tests and updates the page that owns each fact it mov
    `python tools/check_docs_facts.py --artifacts out`. With `--update`, the second command also
    refreshes the audit scope's figures.
 
-Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes, never in a public
-issue or PR.
-
 ## Reporting a bug
 
 Report bugs, ideas and documentation problems as
@@ -65,15 +63,15 @@ Report bugs, ideas and documentation problems as
   AI or automated audit of the code, alone or in bulk.
 - Do not post keys, tokens, seed phrases, private messages or other
   people's personal data.
-- Report security problems privately, as [SECURITY.md](SECURITY.md)
-  describes, never in a public issue.
+- Report a vulnerability privately, as [SECURITY.md](SECURITY.md)
+  describes, never in a public issue or PR.
 - If you are not on GitHub, post in the
   [6529 Tech Feedback wave](https://6529.io/waves/e933d8d6-0c78-4e8f-aa12-f67d8c11b4dc)
   on 6529.io.
 
 ## Pull requests from outside the team
 
-For now, maintainers accept pull requests from outside the team only for
+Maintainers accept pull requests from outside the team only for
 issues labeled
 [`help wanted`](https://github.com/6529-Collections/6529-stream/labels/help%20wanted).
 

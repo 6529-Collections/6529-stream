@@ -3,8 +3,7 @@
 The network replaces a module of `Stream6529`, `StreamEditions6529`, `StreamDirectory6529` or an
 Independent Stream token by announcing a new instance and activating it after `moduleDelay`.
 Tokens, the facts of finished works and money already owed do not depend on any module, so a
-replacement never changes them. Each section here says what a replacement of one module does
-change, and what you do about it.
+replacement never changes them.
 
 The [runbook](../../script/README.md#modules-and-minters) has the calls and their timing, and
 the [governance spec](../spec/governance.md) has the rules. The contracts do not enforce this
@@ -110,8 +109,8 @@ the module it replaces (`Wiring.previous`), and:
   copied account starts for what it cost before the replacement. The ceilings of the
   [gas table](../adr/0004-gas-budgets-under-glamsterdam.md#the-table), which are in Prague
   gas, hold for copied accounts. A start signed by a consolidated wallet of an account not yet
-  copied passes the 370,000 ceiling. So copy the accounts after activation, as the steps after
-  this list say.
+  copied passes the 370,000 ceiling. So copy the accounts after activation, with
+  `copyAccounts`.
 - **A chain of replacements** works the same way: each module asks the one it replaced. Each
   generation adds reads for accounts no later module recorded.
 - **If the old module stops answering**, its accounts have nobody acting and their payout
@@ -136,11 +135,12 @@ Before announcing a new accounts module:
      the module in force and of every module before it, following `previous()` back to the
      first. A module emits nothing for an account it only reads from the one it replaced, so
      its own events leave such accounts out.
-   - With `DIRECTORY` set, the script also checks that the candidate is wired to take over.
-     It reads this directory: a module that reads another never writes, and the module it
-     replaces writes no more either. Its `previous` is the module the directory names. And
-     `freeze`, `unfreeze`, `stageReplacement`, the two cancels, `resolveContested` and the
-     two setters belong to the same roles as on the module in force.
+   - With `DIRECTORY` set, the script also checks that the candidate is wired to take over:
+     - the candidate reads this directory (a module that reads another never writes, and the
+       module it replaces writes no more either);
+     - the candidate's `previous` is the module the directory names;
+     - `freeze`, `unfreeze`, `stageReplacement`, the two cancels, `resolveContested` and the
+       two setters belong to the same roles as on the module in force.
    - Run it again right before activation.
    - [`AccountsSuccessor.t.sol`](../../test/integration/AccountsSuccessor.t.sol) shows the
      whole replacement on the deployed stack, a moved account included.
@@ -165,9 +165,9 @@ After it takes effect:
 4. Tell artists and collaborators that consents and changes signed for the old module must
    be signed again.
 
-A module with other code must do the same by its own means. It serves every existing account
-under its existing ID, with the same wallets, payout address, pending change and freeze, and
-gives no power to an address that lost it. A module that cannot must not be activated
+A module with other code must do the same by its own means. It must serve every existing
+account under its existing ID, with the same wallets, payout address, pending change and
+freeze, and give no power to an address that lost it. A module that cannot must not be activated
 while any artist has money waiting or a work that can still be edited.
 
 ## Mint policy (`PackageRegistry`)
@@ -188,8 +188,8 @@ registry on the same verifier would therefore take any attestation the first too
   That takes a start signed by a consolidated wallet past the gas table's 370,000 ceiling. A
   root-signed start stays well inside it.
 - **What it does not inherit.**
-  - Approvals. Anyone registers a root that was approved and never revoked again in the new
-    policy, with the attestation it already has.
+  - Approvals. A root that was approved and never revoked is registered again in the new
+    policy, by anyone, with the attestation it already has.
   - Acceptances and move signatures. They are signed in the registry's own domain, so every
     party accepts again and the lead artist signs the move again. Move nonces start again at
     zero.
@@ -232,8 +232,8 @@ successor reads through to the module it replaces, so removals carry over.
 
 While the slot is empty, nothing new happens on an Independent Stream token:
 
-- no token is minted, no edition is created and none is sealed, because the editions contract
-  reads every sale contract as removed;
+- no token is minted, no edition is created and none is sealed (the editions contract reads
+  every sale contract as removed);
 - `rescue` and `rebind` are refused;
 - an edition sale that is open then is voided with full refunds, and its edition stays without
   a seal. Once a module is in the slot again, the network can rebind such an edition after
@@ -313,6 +313,10 @@ stay within reach at any address with code that is later added and removed as a 
 ([LIM-SAL-14](../audit/known-limitations.md#sales-and-auctions)). The English auction keeps these
 rules ([AUC-57](../spec/stream-and-auctions.md#rules-and-invariants)).
 
+For Independent Stream tokens, the Independent Stream module's
+`setAdapter(adapter, form, admitted)` admits a sale contract for one token form (ERC-721 or
+ERC-1155).
+
 **After a sale contract is removed:**
 
 - A removed sale contract still finishes the sales it started.
@@ -328,9 +332,6 @@ rules ([AUC-57](../spec/stream-and-auctions.md#rules-and-invariants)).
 - Name a rescue recipient other than the sale contract. A rescued work that is in the English
   auction when its sale is settled is sent to the museum. One that reaches the auction after
   its sale closed is sent there by anyone with `sendRescuedToMuseum(saleId)`.
-- For Independent Stream tokens, the Independent Stream module's
-  `setAdapter(adapter, form, admitted)` admits a sale contract for one token form (ERC-721 or
-  ERC-1155).
 
 ## Delivery (`WorkRules.setDelivery`)
 

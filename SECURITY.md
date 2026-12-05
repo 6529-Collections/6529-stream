@@ -1,9 +1,10 @@
 # Security policy
 
-6529 Stream is pre-audit: AI agents have reviewed the code, and no external audit has taken
-place. Do not use these contracts to custody value.
+6529 Stream has had no external audit. AI agents have reviewed the code. Do not use these
+contracts to hold value.
 
-[Known limitations](docs/audit/known-limitations.md) lists every known limit and accepted risk.
+The known limits and accepted risks are listed in
+[known limitations](docs/audit/known-limitations.md).
 
 ## Reporting a vulnerability
 

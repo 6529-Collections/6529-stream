@@ -15,7 +15,8 @@ describes the system.
 ## Permanent code (`src/core/`, the split ledger and vaults, the escrow, the content store)
 
 - Permanent code holds only token ownership and the collection address, the facts of a
-  finished work, and money already owed. Every rule lives in a replaceable module.
+  finished work, the network's settings for its waiting periods, and money already owed.
+  Every rule lives in a replaceable module.
 - Keep `src/core/` plain:
   - OpenZeppelin style, with one struct per thing;
   - no assembly, no hand-packed words, no hash tables, no `try`/`catch`, no gas numbers and no

@@ -6,8 +6,9 @@ operational roles and the brake stay as they are, so you review them before and 
 handover.
 
 The rule is `GV-4` in the
-[governance specification](../spec/governance.md#handing-the-network-over), which names the
-tests that cover a handover. The [role matrix](../audit/roles.md) says who may call what.
+[governance specification](../spec/governance.md#handing-the-network-over), whose rule table
+names the tests that cover a handover. The [role matrix](../audit/roles.md) says who may call
+what.
 
 > Pre-audit, Sepolia only. The contracts do not enforce this checklist: it is the network's
 > procedure.
@@ -69,17 +70,17 @@ read them from the contract. You read them from its logs.
    `disableSigner`.
 3. **Replace or remove the brake** if it was not agreed: schedule `setBrake(next)` (7 days). The
    existing brake may delay that operation once, by 7 more days.
-4. **List once more** and keep the output with the handover's record. The handover is complete
-   when the holders and the brake are exactly the agreed ones.
+4. **List once more** and keep the output with the handover's record. The review has succeeded
+   when the list shows exactly the agreed holders and the agreed brake.
 5. **Record the new configuration epoch**: a governance manifest naming the new network and the
    holders in force, appended to the statement log
    ([governance specification](../spec/governance.md#configuration-epochs-and-governance-manifests)).
 
 ## If the outgoing key is not trusted
 
-A handover sometimes replaces a network key that someone else may hold. That key was able to
-grant roles and schedule a brake during the 7-day wait, so treat every operational holder and
-the brake as untrusted until you have reviewed them. Do steps 1 to 4 of
+When a handover replaces a network key that someone else may hold, that key was able to grant
+roles and schedule a brake during the 7-day wait. Treat every operational holder and the brake
+as untrusted until you have reviewed them. Do steps 1 to 4 of
 [After acceptance](#after-acceptance-by-the-new-network) at once. Until you do, an unreviewed
 holder keeps these powers:
 

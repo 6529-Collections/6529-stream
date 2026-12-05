@@ -1,9 +1,9 @@
 # 6529 Stream architecture
 
-Each permanent contract of 6529 Stream finds its replaceable modules in named slots and its
-sale contracts in a list of minters. The network, one address acting through the AccessManager,
-changes both. The [three-page overview](overview.md) says what each contract is for, and the
-[specification](spec/README.md) states the rules, by rule ID.
+A permanent contract of 6529 Stream finds each replaceable module in a named slot and each sale
+contract in its list of minters. The network, one address acting through the AccessManager,
+proposes and removes modules and minters. The [three-page overview](overview.md) introduces the
+contracts, and the [specification](spec/README.md) states the rules, by rule ID.
 
 > Pre-audit. See the [project status](../README.md#status).
 
@@ -96,7 +96,7 @@ Shares and rates are out of 100,000 (6.529% is 6,529). Payments are in ETH only.
 
 ## Call flows
 
-**Curated sale.**
+### Curated sale
 
 1. Anyone calls `EnglishAuction.start`.
 2. The auction calls `PackageRegistry.authorize`, which checks and consumes the item and
@@ -107,26 +107,34 @@ Shares and rates are out of 100,000 (6.529% is 6,529). Payments are in ETH only.
    refused goes to `RevenueEscrow`.
 5. If the work is unsold, the auction transfers the token to the museum.
 
-**Edition.** `UniformEditionAuction.open` checks the master on `Stream6529`, deploys the vaults and
-calls `StreamEditions6529.create`. After clearing, the auction calls `seal` and mints to each
-winner who claims.
+### Edition
 
-**Records.** Anyone calls `StreamWorkFacts6529.open`, which checks the media against the token's
-item and fixes it. `WorkRules` edits the record and finalizes it, and
+`UniformEditionAuction.open` checks the master on `Stream6529`, deploys the vaults and calls
+`StreamEditions6529.create`. After clearing, the auction calls `seal` and mints to each winner
+who claims.
+
+### Records
+
+Anyone calls `StreamWorkFacts6529.open`, which checks the call against the token's item and
+fixes the media. `WorkRules` edits the record and finalizes it, and
 `StreamWorkFacts6529.finalize` pins the token's RENDERER module and its code hash.
 `ContentStore.attestComplete` and then `StreamWorkFacts6529.markOnChainComplete` record that
 every file is on-chain.
 
-**Payout.** Anyone calls `SplitLedger.release` for a vault. For an artist payee the ledger asks
-`StreamDirectory6529.payoutAddress`, which asks the ACCOUNTS module. If that call fails, the
-money stays in the vault.
+### Payout
+
+`SplitLedger.release` pays a payee's share out of a vault. Anyone may release the share of a
+fixed payee, and it goes to that payee's own account. Only an artist's current payout address
+releases the artist's share, directly or by a signature the ledger checks. To find that
+address the ledger asks `StreamDirectory6529.payoutAddress`, which asks the ACCOUNTS module.
+If that call fails, the money stays in the vault.
 
 ### Dispute pause
 
-A pauser key pauses an auction once, for at most 3 days, citing a dispute. The dispute is upheld
-when `StatementLog` holds a dispute outcome statement recorded after the pause. The network then
-cancels the sale: the auction credits the bid back and burns the token. Otherwise the sale
-resumes. The rules are in [stream and auctions](spec/stream-and-auctions.md).
+A pauser key pauses an auction once, for at most 3 days, citing a dispute. If `StatementLog`
+holds a dispute outcome statement recorded after the pause, the dispute is upheld and the
+network cancels the sale: the bid is credited back and the auction burns the token. Otherwise
+the sale resumes. The rules are in [stream and auctions](spec/stream-and-auctions.md).
 
 ## Trust boundaries
 
@@ -137,5 +145,7 @@ resumes. The rules are in [stream and auctions](spec/stream-and-auctions.md).
   reverts.
 - An artist's payout depends on the ACCOUNTS module. A missing or failing module leaves the
   money in the vault.
-- The network chooses the modules. [Trust assumptions](audit/trust-assumptions.md) and the
-  [role matrix](audit/roles.md) say what the network can do, to whom and how fast.
+- The network chooses the modules and the minters, with the powers the
+  [role matrix](audit/roles.md) lists and under the
+  [trust assumptions](audit/trust-assumptions.md). It removes a module or a minter at once, and
+  an addition waits `moduleDelay`.

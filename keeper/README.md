@@ -40,22 +40,21 @@ period (`StreamDirectory6529.unclaimedPeriod()`, 180 days at launch) and the res
 | `mark` (opt-in, `--mark`) | A payee other than the network has ETH releasable and no pending mark | `SplitFactory.mark(payees, salt, 0, index)`, which starts the payee's unclaimed period |
 | `notice` (opt-in, `--notice`) | A work's first sale has an outcome and it has no finalize notice | `WorkRules.finalize(stream, tokenId, 0)` from a non-artist, which records the notice |
 
-A split vault is the contract the code calls a split wallet (`createWallet`). Three rows need
-more than their cell holds:
+A split vault is the contract the code calls a split wallet (`createWallet`).
 
-- `vaults` builds the seller vault from the item's payees. It builds the royalty vault from the
-  seller vault, the network fee recipient and the sale's fee share, and sends that creation
-  only when the list gives the work's royalty receiver.
-- `release` leaves the network's own index out of a batch that releases another payee of the
-  same vault.
-- `mark` and `notice` start clocks that move money or fix a record, so they run only when
-  asked.
+`vaults` builds the seller vault from the item's payees. It builds the royalty vault from the
+seller vault, the network fee recipient and the sale's fee share, and sends that creation only
+when the list gives the work's royalty receiver.
 
-The specification has the rules behind each step, under
+`release` leaves the network's own index out of a batch that releases another payee of the
+same vault.
+
+`mark` and `notice` start clocks that move money or fix a record, so they run only when asked.
+
+The rules behind each step are in the specification, under
 [sales](../docs/spec/stream-and-auctions.md), [editions](../docs/spec/editions-and-sales.md)
-and [payouts](../docs/spec/economics-and-payouts.md).
-[Buying, bidding, settling and claiming](../docs/integrators/buying-bidding-settling.md)
-describes the same steps for an integrator.
+and [payouts](../docs/spec/economics-and-payouts.md), and in
+[Buying, bidding, settling and claiming](../docs/integrators/buying-bidding-settling.md).
 
 ### Expiry: only money that has waited
 
@@ -87,7 +86,7 @@ standard (canonical) ABI encoding that `abi.encode` and ethers produce.
 - It does not watch for anything between runs, alert anyone, or retry on a schedule.
 - It does not bid, claim on anyone's behalf (except the fixed-payee pushes of `--release`), push
   edition claims (`claimBidFor`), flush the escrow, or call `settleOrRefund` for an Independent
-  Stream sale that cannot settle.
+  Stream sale that will not settle.
 - It does not page `settlementOrderFor` for large edition books.
 - It holds no role: anything it sends, anyone may send. Its key only pays gas. It prints
   network actions (`rescue`, `adopt`) and never sends them.
@@ -133,7 +132,7 @@ forge build
 KEEPER_E2E_REQUIRE=1 python -m unittest keeper.test_keeper -v
 ```
 
-[`test_keeper.py`](test_keeper.py) has two layers:
+[`test_keeper.py`](test_keeper.py) holds unit tests and anvil tests.
 
 The unit tests need no node. They cover:
 
@@ -169,5 +168,4 @@ Other tests cover steps someone else took first (a direct start, a settlement by
 
 Without `anvil`, `forge` or `cast` on the PATH, the anvil tests are skipped. With
 `KEEPER_E2E_REQUIRE=1` they fail instead, which is what CI sets. The fixture compiles with the
-test suite through `test/Integrators.t.sol`. The keeper has not been run against a public
-network as part of these tests.
+test suite through `test/Integrators.t.sol`. No test runs the keeper against a public network.

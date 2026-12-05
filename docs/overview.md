@@ -1,7 +1,8 @@
 # 6529 Stream in three pages
 
-6529 Stream keeps each artwork, its facts and the money owed for it in a few permanent
-contracts, and keeps every rule in modules that the network can replace.
+A few permanent contracts hold who owns each 6529 Stream token, the facts of a finished work
+and money already owed. Replaceable modules, which the network adds and removes, run
+everything else.
 
 > Pre-audit. See the [project status](../README.md#status).
 
@@ -28,13 +29,13 @@ can put a work's files on-chain.
 
 The **network** is one address: a 2-of-n Safe today, and the TDH-governed account once the TDH
 bridge exists. It is the authority over everything that is not fixed. It chooses the modules,
-the sale contracts and the settings that sections 2 and 3 describe.
+the sale contracts and the settings.
 
 ## 2. The permanent core and its promise
 
-A few contracts are deployed once and never replaced. They hold only three things: who owns
-which token (and the collection's address), the facts of a finished work, and money already
-owed.
+A few contracts are deployed once and never replaced. They hold who owns which token (and the
+collection's address), the facts of a finished work, and money already owed. They also store
+the network's settings for its waiting periods.
 
 | Permanent contract | What it keeps |
 | --- | --- |
@@ -59,9 +60,9 @@ reading chunks from contract code.
    files never change. Its description never changes once finalized, and a CC0 license can
    never be taken back.
 3. Everything else is run by replaceable modules, which the network adds and removes. Waiting
-   periods are the network's settings and no promise: at launch a module takes effect 7 days
-   after the network announces it. Permanent code pays out money already in a split vault or
-   the escrow.
+   periods are the network's settings and no promise: at launch an added module waits 7 days
+   before it takes effect. Permanent code pays out money already in a split vault or the
+   escrow.
 
 **The seam.** A permanent token accepts four things from modules:
 
@@ -69,7 +70,8 @@ reading chunks from contract code.
 - The TERMS module sets the royalty receiver and rate, and may lock the rate.
 - The RENDERER module draws a work that is not finalized.
 - The RECORDS module edits a work's record within what `StreamWorkFacts6529` allows. It never
-  edits the media, a finalized record or a locked field, and never moves a work away from CC0.
+  edits the media, never edits after finalize, never moves a work away from CC0 and never
+  edits past a lock.
 
 A token accepts nothing else from a module. The one move by anyone but the owner is `rescue`:
 the network may move a token that a removed sale contract still holds unsold.
@@ -91,8 +93,7 @@ the network may move a token that a removed sale contract still holds unsold.
 | `DependencyRegistry` | Libraries for generative works |
 | The entropy module | VRF seeds |
 
-[Architecture](architecture.md) shows which permanent contract holds each module and what it
-accepts from it.
+[Architecture](architecture.md) shows the contracts and how they call each other.
 
 **Who changes them.** The network. It announces a module or adds a sale contract, and anyone
 installs it once the waiting period has passed. It removes one at once. Each permanent contract
@@ -113,15 +114,20 @@ and the new value.
 The escrow also reads `unclaimedPeriod` at every deposit and recovery, and an amount it has
 already counted as aged stays aged.
 
-**Numbers compiled into replaceable contracts.** These numbers are fixed in the modules
-deployed today. They change only when the network installs a different module.
+**Numbers compiled into replaceable contracts.** These numbers are fixed in the current
+modules. They change only when the network installs a different module.
 
-| Module | Compiled number |
-| --- | --- |
-| `Accounts` | 2-day own change, 14-day replacement notice, 90-day contest lapse, 14-day freeze |
-| `WorkRules` | 14-day finalize notice |
-| `EnglishAuction` | A dispute pause of at most 3 days, and a 2-day Independent Stream refusal exit |
-| `UniformEditionAuction` | A close 15 minutes after the 1/1, and a 21-day abandon |
+| Module | Constant | Value |
+| --- | --- | --- |
+| `Accounts` | `OWN_CHANGE_DELAY`, the wait before an account's own change | 2 days |
+| `Accounts` | `REPLACEMENT_NOTICE`, the public notice before a network replacement | 14 days |
+| `Accounts` | `CONTEST_LAPSE`, after which a contested replacement lapses unless the network resolves it | 90 days |
+| `Accounts` | `FREEZE_PERIOD`, the length of one freeze | 14 days |
+| `WorkRules` | `FINALIZE_NOTICE`, the finalize notice | 14 days |
+| `EnglishAuction` | `MAX_PAUSE`, the longest dispute pause | 3 days |
+| `EnglishAuction` | `REFUSAL_DELAY`, after which a refused settlement may close an Independent Stream sale | 2 days |
+| `UniformEditionAuction` | `CLOSE_OFFSET`, the edition close after the 1/1's end | 15 minutes |
+| `UniformEditionAuction` | `ABANDON_DELAY`, the wait after its close before an edition sale may be abandoned | 21 days |
 
 Limits on the work of one transaction (payees per vault, chunks per file, name lengths) are
 compiled into every contract that has them, permanent or replaceable.
@@ -141,7 +147,7 @@ The [specification](spec/README.md) states the rule behind each step, by rule ID
 1. Curation approves the work, and the artist and every party sign the item.
 2. Anyone calls `start` on `EnglishAuction`, or on `SaleStarter`, which also deploys the work's
    split vaults and opens its record in the same transaction. The auction asks the mint policy,
-   which checks the item and answers the mint facts and the sale terms. The auction mints the
+   which checks the item and returns the mint facts and the sale terms. The auction mints the
    token into its own custody and opens a 24-hour clock (a governed value).
 3. Bidders bid in ETH. An outbid bid becomes a credit its owner claims.
 4. Anyone calls `settle` after the end. The auction records the sale on `Stream6529` (the price

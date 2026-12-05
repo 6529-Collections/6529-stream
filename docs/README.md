@@ -15,7 +15,7 @@ the others link to. If you are new to the system, start with the
 | Build, test and run locally | [Quickstart](quickstart.md) and [Testing](testing/README.md) |
 | Integrate a marketplace, wallet or indexer | [Integrator guide](integrators/README.md) |
 | Review or audit | [Auditor pack](audit/README.md) |
-| Know why a decision was made | [ADRs](adr/README.md) |
+| Know why a decision was made | [Architecture decision records](adr/README.md) (ADRs) |
 | Deploy | The [runbook](../script/README.md) and the [genesis configuration](../config/README.md) |
 | Replace a module or hand the network over | [Replacing a module](operations/replacing-modules.md) and [Handing the network over](operations/network-handover.md) |
 | Report a vulnerability | [SECURITY.md](../SECURITY.md) |
@@ -28,7 +28,7 @@ the others link to. If you are new to the system, start with the
 | Rules and parameters | The [specification](spec/README.md) page of the area, by rule ID |
 | Event signatures and topic0 values | [Events and indexing](integrators/events-and-indexing.md) |
 | Selector, role and delay | The generated [role matrix](audit/roles.md) |
-| Gas budgets and measured gas | [ADR 0004](adr/0004-gas-budgets-under-glamsterdam.md#the-table) |
+| Gas budgets and measured gas | The table in [ADR 0004, gas budgets under Glamsterdam](adr/0004-gas-budgets-under-glamsterdam.md#the-table) |
 | Accepted risks and known gaps | [Known limitations](audit/known-limitations.md) |
 | Deployed addresses | [Addresses](integrators/addresses.md) and [`deployments/`](../deployments/11155111/README.md) |
 

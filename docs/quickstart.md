@@ -41,7 +41,8 @@ forge test                                    # everything, the invariant campai
   time. CI runs them in parallel test jobs. Use the first command while you work and the full
   run before a pull request.
 - Forge skips the fork tests unless you set an RPC URL ([fork tests](../test/fork/README.md)).
-  It also skips the keeper's fixture, which the keeper's own tests run.
+  The test that writes the keeper's fixture skips itself unless `KEEPER_FIXTURE_DIR` is set.
+  The keeper's own tests run it.
 - [Testing](testing/README.md) and the [test map](../test/README.md) say how to run one file,
   one contract or one test, and describe every other layer of the suite.
 
@@ -57,7 +58,6 @@ python tools/check_markdown_links.py
 python tools/gen_role_matrix.py --check
 ```
 
-Each command prints what failed and exits with a non-zero status when its check fails.
 [Testing](testing/README.md#what-ci-runs) says what each gate checks and what else CI runs.
 
 ## 4. Run the whole system locally
@@ -74,23 +74,22 @@ free port. In about a minute after the build, the script:
    the genesis configuration with anvil's test accounts as the network and the role holders, and
    has the network accept (`ACCEPT_NETWORK=1`);
 2. reads every contract back with [`script/VerifyCore.s.sol`](../script/VerifyCore.s.sol);
-3. walks one work through its life, in this order:
-   - content stored on-chain;
-   - a curated package registered and accepted by the artist;
-   - the 1/1 auction started with a bid;
-   - the edition auction opened beside it with two bids;
-   - a competing 1/1 bid;
-   - settlement;
-   - the work's record opened and finalized, and `tokenURI` read;
-   - the edition settled, and copies claimed with refunds;
-   - the proceeds released to the artist and the network;
-4. sells one Independent Stream work;
-5. swaps one module: the network proposes a new renderer, the clock moves past `moduleDelay`,
-   and anyone activates it.
+3. runs phase 1. The artist stores content on-chain, and a curated package is registered and
+   accepted by the artist. A bidder starts the 1/1 auction with a bid, the edition auction
+   opens beside it and takes two bids, and a second bidder outbids the first on the 1/1. The
+   artist also lists one Independent Stream work, and its auction starts with a bid;
+4. moves the clock 24 hours and runs phase 2. Both 1/1 auctions settle, the outbid bidder
+   claims the refund, the artist finalizes both records, `tokenURI` returns the JSON, and the
+   network proposes a second renderer;
+5. moves the clock one hour and runs phase 3. The edition auction settles at one clearing
+   price, both bidders claim their copies and refunds, and the proceeds are released to the
+   artist and the network;
+6. moves the clock past `moduleDelay` and runs phase 4, in which anyone activates the proposed
+   renderer.
 
-The run succeeded when it reaches the step `Done` and prints
-`Deployment record: deployments/31337/core-<time>.json`. A step that fails prints its `forge`
-output and stops the script.
+The run succeeded when it prints the step `Done` and then
+`Deployment record: deployments/31337/core-<timestamp>.json`. The script exits with a non-zero
+status at the first failed step, and a failed `forge` step prints its output first.
 
 Every account is one of anvil's default test accounts, and the script uses no real key.
 [`script/local/`](../script/local/README.md) says what each phase does and prints, and how to

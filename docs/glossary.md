@@ -1,9 +1,10 @@
 # Glossary
 
-Each entry defines one term as the contracts of the plain core use it
-([ADR 0010](adr/0010-plain-permanent-core.md)), and links to the page that owns its rules.
-Shares and rates are out of 100,000. The [three-page overview](overview.md) shows how the terms
-fit together.
+Every term here is defined as the contracts of the plain core use it
+([ADR 0010, a plain permanent core](adr/0010-plain-permanent-core.md)). Where an entry links to
+a page, that page owns the term's rules. Shares and
+rates are out of 100,000. The [three-page overview](overview.md) shows how the terms fit
+together.
 
 > Pre-audit. See the [project status](../README.md#status).
 
@@ -33,8 +34,8 @@ without the curation vote. Each collection keeps the artist's own name and symbo
 
 A contract deployed once and never replaced: `Stream6529`, `StreamEditions6529`,
 `StreamWorkFacts6529`, `StreamDirectory6529`, `SplitLedger` and its vaults, `RevenueEscrow`,
-`ContentStore`, and each Independent Stream token. It holds only ownership, the facts of a finished
-work and money already owed.
+`ContentStore`, and each Independent Stream token. Between them they hold ownership, the facts
+of a finished work, money already owed and the network's settings for its waiting periods.
 
 ### module
 
@@ -115,8 +116,9 @@ See [disputes and statements](spec/disputes-and-statements.md).
 ### split vault
 
 A contract that holds the money owed to one fixed list of payees, at an address the split
-ledger derives from that list and a salt. Each payee's share is released from it. The code and
-some pages call it a split wallet (`walletFor`, `createWallet`). See
+ledger derives from that list and a salt. Anyone may release a fixed payee's share to that
+payee's account. Only an artist's current payout address releases the artist's share. The code
+and some pages call it a split wallet (`walletFor`, `createWallet`). See
 [economics and payouts](spec/economics-and-payouts.md).
 
 ## Network and settings
@@ -129,8 +131,7 @@ the TDH bridge exists. See [governance](spec/governance.md).
 
 ### TDH
 
-The 6529 network's measure of holdings, behind its governance. The network address is a 2-of-n
-Safe until the TDH bridge exists.
+The 6529 network's measure of holdings, behind its governance. See [network](#network).
 
 ### delay class
 
