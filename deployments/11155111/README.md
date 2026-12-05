@@ -1211,7 +1211,7 @@ The Prague column is forge's simulation of the same run with the final manifest.
 r3 stays deployed as a rehearsal record.
 
 r3 is the release-candidate code. It is `main` with pull requests that r2 lacks. Seven of them
-carry the fixes from the internal review of October 2026:
+carry the fixes from the internal review of 14 October 2026:
 
 - [#51](https://github.com/6529-Collections/6529-works/pull/51): identity fixes;
 - [#52](https://github.com/6529-Collections/6529-works/pull/52): governance and deploy fixes;
@@ -1345,7 +1345,7 @@ and its own VRF subscription.
 | Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders. It also checked every address and code hash, the CC0 text and the manifest. |
 | Source | `main` at `400f96d` ([#44](https://github.com/6529-Collections/6529-works/pull/44)), solc 0.8.37, `prague` |
 | Not included | [#46](https://github.com/6529-Collections/6529-works/pull/46): a bounded read in `ArtistRegistry.bindStatementLog`. It is a one-shot genesis binding; r2's genesis already bound its own statement log, and Verify reads that back. |
-| Later on `main` | The fixes from the internal review of October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)). r2 does not have them; [r3](#sepolia-r3-15-october-2026-superseded-by-r4) does. |
+| Later on `main` | The fixes from the internal review of 14 October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)). r2 does not have them; [r3](#sepolia-r3-15-october-2026-superseded-by-r4) does. |
 | Record | [`1791750816.json`](1791750816.json). Here `delegationMock` is `false`: since [#42](https://github.com/6529-Collections/6529-works/pull/42) the script compares the delegation's code hash with mainnet's and records it. |
 | Genesis | [`config/sepolia-r2/genesis.json`](../../config/sepolia-r2/genesis.json): the committed policy at `400f96d` with r1's holders |
 | Epoch-0 manifest | [`config/sepolia-r2/manifest-epoch0.json`](../../config/sepolia-r2/manifest-epoch0.json) |
