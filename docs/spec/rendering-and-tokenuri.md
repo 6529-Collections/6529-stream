@@ -48,7 +48,8 @@ than `"` and `\`. The renderer never prints an `ONCHAIN` answer, whether or not 
 on-chain complete, because an on-chain complete work is served from the content store. A missing
 RECORDS module or delivery contract, a revert, and any other answer each count as "no locator".
 
-Two other reads fail without a revert. A collection name that cannot be read, is over 128 bytes
+Three other reads fail without a revert. The renderer asks the token by ERC-165 whether it is an
+ERC-1155 token, and if that read fails it treats the token as a Stream token. A collection name that cannot be read, is over 128 bytes
 (`MAX_NAME_BYTES`) or is not UTF-8 is no name, and the work still renders. A record file the
 store does not answer for counts as incomplete. Every other read that fails reverts the whole
 call, and any read that runs short of gas reverts with `BoundedCallShortfall`.
@@ -204,7 +205,7 @@ and they log the figure without asserting a ceiling.
 | RND-3 | Finalize pins the token's current RENDERER module with its code hash; an address is pinned with one code hash. | `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheArtistAtAnyTimePinsTheRenderer`, `test_Finalize_RefusesADelegatedRendererModule` |
 | RND-4 | A new RENDERER module is installed only after `moduleDelay`, announced by `ModuleProposed`. | `testFuzz_Activate_NeverBeforeTheWait` |
 | RND-5 | The network repins a finalized work through the RECORDS module until the pin is locked. | `test_RepinRenderer_TheNetworkAloneAfterFinalize`, `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Record_PinnedRendererRepinBeforeLockThenFixed` |
-| RND-6 | Every read forwards all the gas it can, with its own return cap. A failed read reverts with `RendererReadFailed`, except the locator reads (RND-20), the collection name and the record file's store entry (RND-9). | `test_Token_ReturnDataBombsAndGasBurnersFailClosed`, `test_FailsClosed_EveryReadOfTheStreamAndRecords` |
+| RND-6 | Every read forwards all the gas it can, with its own return cap. A failed read reverts with `RendererReadFailed`, except the ERC-165 read of the token, the locator reads (RND-20), the collection name and the record file's store entry (RND-9). | `test_Token_ReturnDataBombsAndGasBurnersFailClosed`, `test_FailsClosed_EveryReadOfTheStreamAndRecords` |
 | RND-7 | A read that runs short of gas reverts with `BoundedCallShortfall`; an answer is always the full answer. | `test_NotEnoughGasRevertsInsteadOfMisreporting` |
 | RND-8 | A store chunk must have the layout length, or the call reverts. | `test_Store_ChunksOfTheWrongLengthRevert` |
 | RND-9 | A record that is not open, not complete or not acceptable gives core-only metadata with `record_status`, never a revert. | `test_CoreOnly_UntilTheRecordIsOpen`, `test_CoreOnly_WhenTheRecordFileIsNotCompleteYet` |
@@ -226,7 +227,6 @@ and they log the figure without asserting a ceiling.
 | RND-25 | The inline threshold is between 1 and 1,048,576. | `test_Constructor_RejectsBadThresholds` |
 | RND-26 | `tokenURI` and `uri` cost at most 8M Prague gas with every cap at once. | `test_Budget_*` |
 | RND-27 | Every visible change to a work's record emits ERC-4906 on its token. | `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Finalize_EmitsMetadataUpdateOnTheToken`, `test_Relicense_EmitsMetadataUpdateOnTheToken`, `test_RepinRenderer_EmitsMetadataUpdateOnTheToken`, `test_SetFileStore_EmitsMetadataUpdateOnTheToken`, `test_MarkOnChainComplete_EmitsMetadataUpdateOnceOnTheToken`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways`, `test_Delivery_APreferenceAndADeadLocatorEmitMetadataUpdateOnTheToken`, `test_Setters_RefreshTheTokenAndItsEditions`, `test_Refresh_NotifiesTheEditionOfAMaster`, `test_NoOps_EmitNoMetadataUpdate` |
-| RND-28 | Retired: there is no default renderer and no fallback path (RND-1, RND-2). | |
 | RND-29 | `rendererOf` answers for every work that was minted, a burned one included, by the same rule (RND-1, RND-2). It reverts for an ID that was never minted. | `test_Burn_LeavesTheRecordAndTheGap`, `test_RendererOf_RefusesAnIdNeverMinted`, `test_RendererOf_ABurnedWorkKeepsThePinTheModuleAndTheCodeCheck`, `test_Uri_StillDrawnAfterTheMasterIsBurned`, `test_BurnedMaster_CopiesOfAFinalizedWorkKeepTheirUri`, `test_BurnedMaster_CopiesOfAnUnfinalizedWorkKeepTheirUri`, `test_BurnedMaster_ARecordNeverOpenedStaysCoreOnly`, `test_BurnedMaster_CopiesOf6529StreamEditionsKeepTheirUri` |
 
 RND-29. Burning a master does not stop `uri` of its edition. The renderer draws the edition from
@@ -234,6 +234,14 @@ the record the master keeps, with the dispute statement when the renderer reads 
 and that log holds one. `uri` reverts where it would for a live master: no renderer (not
 finalized and no RENDERER module), a failing renderer, or a pinned renderer whose code changed.
 `tokenURI` of the burned token itself reverts.
+
+### Retired rule IDs
+
+These IDs are not reused. Each row says where the behavior is specified now.
+
+| ID | Rule | Tests |
+| --- | --- | --- |
+| RND-28 | Retired: there is no default renderer and no fallback path (RND-1, RND-2). | |
 
 ## Events
 
