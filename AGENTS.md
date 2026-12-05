@@ -1,31 +1,45 @@
 # Agent operating guide
 
-Instructions for automated coding agents working in this repository. Human contributors read
-[CONTRIBUTING.md](CONTRIBUTING.md); the system itself is described in the
-[three-page overview](docs/overview.md).
+Automated coding agents follow these rules when they change this repository. Human contributors
+follow [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Scope
 
-- Scope is [ADR 0001](docs/adr/0001-v1-scope.md) as amended, most recently by
+- [ADR 0001](docs/adr/0001-v1-scope.md) sets the scope, as amended, most recently by
   [ADR 0010](docs/adr/0010-plain-permanent-core.md) (the plain permanent core). Anything
   outside it needs a new ADR first.
-- Maturity: pre-audit. Never claim an audit, beta or production readiness.
-- Deployments: Sepolia only, with throwaway keys. Never mainnet.
+- The code is pre-audit. Never claim an audit, beta or production readiness.
+- Deploy to Sepolia only, with throwaway keys. Never deploy to mainnet.
 
-## Permanent code (`src/core/`, the split ledger and vaults, the escrow, the content store)
+## Permanent code
 
-- Holds only token ownership and the collection address, the facts of a finished work, and
-  money already owed. Every rule lives in a replaceable module.
-- Plain: OpenZeppelin style, one struct per thing, no assembly, no hand-packed words, no hash
-  tables, no `try`/`catch`, no gas numbers, no `delegatecall`; `pragma solidity 0.8.37;`;
-  custom errors; an event for every state change, sufficient to rebuild the state from that
-  contract's logs alone.
-- No fixed waiting periods. Every wait is a network setting: a stored value with a launch
-  value, changed by the network at once (no floor, zero allowed), with an event carrying old
-  and new. Tests read the setting; they never assume the number. Limits on the work of one
-  transaction (payees, chunks, name lengths) stay compiled.
-- Every contract under `src/core/` keeps at least 3,000 bytes of EIP-170 margin; every other
-  contract at least 512 (`tools/size-margins.json`).
+Permanent code is `src/core/`, the split ledger and its vaults, the escrow, the two governed
+vaults, the content store and each Independent Stream token.
+
+- Permanent code holds only token ownership and the collection address, the facts of a
+  finished work, the network's settings for its waiting periods, and money already owed.
+  The rules a module can carry live in replaceable modules: sale terms, fee shares, who may
+  edit a record and when, identity and rescue routing.
+- In all permanent code:
+  - no `try`/`catch`, no gas numbers and no `delegatecall`;
+  - `pragma solidity 0.8.37;` and custom errors;
+  - an event for every state change, enough to rebuild the state from that contract's logs
+    alone.
+- In the tokens and records of `src/core/`, also:
+  - OpenZeppelin style, with one struct per thing;
+  - no assembly, no hand-packed words and no hash tables.
+- The Independent Stream tokens inherit `StreamBase` and `EditionsBase` from `src/core/`. The
+  no-assembly rule does not reach the other permanent contracts: the split ledger, the two
+  governed vaults and the content store use assembly, and so do libraries they share with the
+  escrow.
+- The [glossary](docs/glossary.md#permanent-contract) lists every permanent contract.
+  `ClaimRouter` is not one, so the permanent-code rules do not bind it.
+- Fix no waiting period in permanent code. Every wait is a network setting: a stored value
+  with a launch value. The network changes it at once, with no floor and zero allowed, and
+  the event carries the old and the new value. Tests read the setting and never assume the
+  number. Limits on the work of one transaction (payees, chunks, name lengths) stay compiled.
+- Every contract under `src/core/` keeps at least 3,000 bytes of EIP-170 margin
+  (`tools/size-margins.json`), and every other contract at least 512.
 
 ## Writing
 
@@ -47,7 +61,7 @@ changed in your hand-over.
 
 ## Comments
 
-NatSpec is complete (`python tools/check_natspec.py`). A comment may cite only:
+Keep NatSpec complete (`python tools/check_natspec.py`). A comment may cite only:
 
 - a rule ID of the specification that exists today (`AUC-3`, `WS-17`, `ED-30`);
 - an invariant or property ID of [docs/audit/invariants.md](docs/audit/invariants.md);
@@ -55,26 +69,43 @@ NatSpec is complete (`python tools/check_natspec.py`). A comment may cite only:
   (`LIM-SAL-9`) of [known limitations](docs/audit/known-limitations.md);
 - a file, contract, function or error in this repository.
 
+<!-- writing: allow process: the sentence names the process labels a comment may not cite -->
 It may not cite owner decisions by number, review or finding labels, pass or lane names,
 pull request numbers or any other code a reader cannot look up here.
 `python tools/check_comment_codes.py` lists every remaining code.
 
 ## Engineering rules
 
-- At most 17,000 non-comment lines of Solidity under `src/`; at most 5 linked libraries; no
-  delegatecall and no proxies; no unreviewed High or Medium Slither finding
-  ([triage](docs/security/slither-triage.md)).
-- Every start row of the English auction costs at most 370,000 Prague gas and writes at most 8
-  new storage slots, with or without a bid ([ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md)
-  as amended by ADR 0010); `tokenURI` at most 8M Prague gas.
-- Pull payments with exact balance checks; storage-backed replay protection; `abi.encode` for
-  structured hashing; fail closed (no read that returns a plausible default); no `tx.origin`.
-- Tests: forge-std assertions; `vm.expectRevert` with specific selectors; stateful invariants
-  (256 runs, depth 128) for anything that moves money; hostile-module tests for every side of
-  the seam (a module that lies, reverts, burns all gas or re-enters: no token moves, no fact or
-  balance changes, transfers still work).
+Size and structure:
 
-## Documentation: one owner per fact
+- at most 17,000 non-comment, non-blank lines of Solidity under `src/`;
+- at most 5 linked libraries;
+- no `delegatecall` and no proxies;
+- no unreviewed High or Medium Slither finding ([triage](docs/security/slither-triage.md)).
+
+Gas, in Prague gas ([ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md) as amended by
+ADR 0010):
+
+- every start row of the English auction costs at most 370,000 gas and writes at most 8 new
+  storage slots, with or without a bid;
+- `tokenURI` costs at most 8M gas.
+
+Code:
+
+- pull payments with exact balance checks;
+- storage-backed replay protection;
+- `abi.encode` for structured hashing;
+- fail closed: no read returns a plausible default;
+- no `tx.origin`.
+
+Tests:
+
+- forge-std assertions, and `vm.expectRevert` with specific selectors;
+- stateful invariants (256 runs, depth 128) for anything that moves money;
+- hostile-module tests for every side of the seam. Against a module that lies, reverts, burns
+  all gas or re-enters, no token moves, no fact or balance changes, and transfers still work.
+
+## The owner page of each fact
 
 | Fact | Owner |
 | --- | --- |
@@ -86,8 +117,8 @@ pull request numbers or any other code a reader cannot look up here.
 | Accepted risks and known gaps | [Known limitations](docs/audit/known-limitations.md) |
 | Sizes and nSLOC | [Audit scope](docs/audit/scope.md), refreshed by `check_docs_facts.py --update` |
 
-- ADRs are history: never rewrite one; add a dated amendment note. ADR 0004's table is kept
-  current.
+- ADRs are history. Never rewrite one: add a dated amendment note. The exception is ADR 0004's
+  table, which is kept current.
 - Module READMEs under `src/` are code maps of at most about 800 words.
 
 ## Workflow
@@ -98,13 +129,14 @@ forge test --no-match-test "^invariant"
 python tools/check_markdown_links.py
 ```
 
-- One focused change per PR, branched from `origin/main`; state the summary, the validation
-  run and the security impact.
-- A behaviour change updates its specification page in the same PR. A change to the genesis
+- Make one focused change per PR, branched from `origin/main`. State what changed, how you
+  checked it and the security consequence.
+- A behavior change updates its specification page in the same PR. A change to the genesis
   configuration regenerates the role matrix (`python tools/gen_role_matrix.py`). A change that
   moves sizes runs `python tools/check_docs_facts.py --artifacts out --update`.
 - Use `python`, not `python3`. Read and write text as UTF-8.
-- Request CodeRabbit review (`@coderabbitai review`); verify bot findings before acting.
+- Request CodeRabbit review (`@coderabbitai review`), and verify each bot finding before you act
+  on it.
 
 ## Security and secrets
 

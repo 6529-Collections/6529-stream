@@ -1,45 +1,66 @@
 # interfaces
 
-The external surfaces of every v1 contract and the types they exchange. Contracts depend on
-these files, not on each other's implementations. The frozen interfaces of the permanent core
-(`IStream`, `IEditions`, `IModules`, `IDirectory`, `IWorkFacts` and the module interfaces they
-call) are in [`core/`](core/). What each function does is specified by
-area in the [specification](../../docs/spec/README.md); the ABIs, ERC-165 interface IDs and
-EIP-712 domains integrators need are in
+This folder declares the external functions, events and errors of the 6529 Stream contracts,
+and the types they exchange. The interfaces of the permanent core (`IStream`, `IEditions`,
+`IModules`, `IDirectory`, `IWorkFacts` and the module interfaces they call) are in
+[`core/`](core/). The [specification](../../docs/spec/README.md) says what each function does,
+by area, and the [architecture page](../../docs/architecture.md) shows how the contracts call
+each other. [ADR 0001](../../docs/adr/0001-v1-scope.md) sets the scope of v1. Integrators find
+the ABIs, the ERC-165 interface IDs and the EIP-712 domains in
 [ABIs and interface IDs](../../docs/integrators/abis-and-interface-ids.md).
 
 ## Files
 
 | Path | What it holds |
 | --- | --- |
-| `I*.sol` | One interface per module: `IArtistRegistry`, `IArtistRoleResolver`, `IChunkStore`, `IContentStore`, `ICurationVerifier`, `IDependencyRegistry`, `IEconomicsResolver`, `IEnglishAuction`, `IEnglishAuctionClock`, `IEnglishAuctionRefusal`, `IEntropyModule`, `IIndependentStreamDeployer`, `IIndependentStreamMembership`, `IIndependentStream`, `IIndependentStreamRegistry`, `IItemApprovals`, `IPackageRegistry`, `IRenderer`, `IRevokedRoots`, `ISaleAdapter`, `IStatementLog`, `IUniformEditionAuction`, `IUniformEditionAuctionLens`, `IUniformEditionAuctionStorage`, `IWorkDelivery`, `IWorkPowers` (`IWorkPowers`: the renounceable work powers the RECORDS module reports through ERC-165, ADR 0006) |
-| [`types/`](types/) | Shared structs and constants: `PackageTypes` (the package item), `SaleTypes`, `EconomicsTypes`, `IdentityTypes`, `ContentTypes`, `HashRef`, `StatementKinds`, `Limits` (every bound on user-supplied arrays), `Typehashes` (EIP-712 type strings and domain names), `StreamHashing` (item hashes, package leaves, media and record hashes) and `StepLadder` (the edition auction's price ladder) |
-| [`../economics/interfaces/`](../economics/interfaces/) | The economics module's own interfaces (`ISplitFactory`, `ISplitWallet`, `IAssetAllowlist`, `IRevenueEscrow`, `IReleaseVerifier`, `IClaimRouter`, `IArtistPayoutResolver`) |
+| `I*.sol` | The interfaces of the other contracts: 26 files. |
+| [`core/`](core/) | The interfaces of the permanent core, and `CoreTypes.sol` with the `Outcome` enum, its structs and the `Slots` and `Core` constants. |
+| [`types/`](types/) | Shared structs, enums, and libraries of constants and internal functions: 11 files. |
+| [`../economics/interfaces/`](../economics/interfaces/) | The economics module's own interfaces: 9 files. |
+
+Four files declare a second interface beside the one they are named for:
+`ICurationVerifier.sol` (`ICurationSignerVerifier`), `IArtistRegistry.sol`
+(`IConsolidationSource`), `IWorkDelivery.sol` (`IDeliveryHost`) and `core/IModules.sol`
+(`IModuleSlots`).
+
+The files in `types/` are:
+
+- `PackageTypes`: the package item, and the structs and enums around it.
+- `SaleTypes`, `EconomicsTypes`, `IdentityTypes`, `ContentTypes` and `HashRef`: the structs
+  and enums of those areas, and the `SaleKind` library.
+- `StatementKinds`: the well-known statement kind labels.
+- `Limits`: bounds on the user-supplied arrays and blobs the interfaces accept. The
+  content-store bounds are in `IContentStore`, and the payee bound is `Splits.MAX_PAYEES`.
+- `Typehashes`: the EIP-712 domain names and typehashes of the package registry, the curation
+  verifier and the accounts module.
+- `StreamHashing`: item hashes, package leaves, media-list hashes and license keys.
+- `StepLadder`: the edition auction's price ladder.
 
 ## Developer notes
 
-- **Interface IDs are pinned.** [`InterfacesCompile.t.sol`](../../test/interfaces/InterfacesCompile.t.sol)
-  pins every `type(I).interfaceId`, and `tools/check_docs_facts.py` checks the IDs published in
-  the integrator docs against it (and, with `--artifacts out`, against the compiled selectors).
-  Adding, removing or retyping a function changes the ID: update the pin and the docs in the
-  same PR, and expect every ERC-165 install check that names the interface to change with it.
-- **Hashes have golden vectors.** `StreamHashing` and `Typehashes` are checked against
-  independently computed values in [`StreamHashing.t.sol`](../../test/interfaces/StreamHashing.t.sol)
-  and [`Typehashes.t.sol`](../../test/interfaces/Typehashes.t.sol) (rule CUR-20 in
-  [Curation](../../docs/spec/curation.md#rules-and-invariants)). Signers, the uploader and
-  off-chain tooling compute the same values, so a change here is a breaking change for them.
-- **Roles in NatSpec are hints.** Some governed functions name the role their selector is meant
-  to map to; the binding mapping is [`config/genesis.core.example.json`](../../config/genesis.core.example.json),
-  rendered as the [role and permission matrix](../../docs/audit/roles.md).
-- **Events and errors.** Event signatures and topic0 values are owned by
-  [Events and indexing](../../docs/integrators/events-and-indexing.md), which the docs checker
-  verifies against the ABIs; rename an event there in the same PR.
-- **Size.** Interfaces and types count toward the nSLOC budget
-  ([scope](../../docs/audit/scope.md#interfaces-and-shared-types)).
-- **Tests:** `forge test --match-path 'test/interfaces/**'`; the whole suite is described in
-  [Testing](../../docs/testing/README.md).
-
-## See also
-
-[ADR 0001](../../docs/adr/0001-v1-scope.md) (scope),
-[architecture overview](../../docs/architecture.md), [glossary](../../docs/glossary.md).
+- [`InterfacesCompile.t.sol`](../../test/interfaces/InterfacesCompile.t.sol) pins the ERC-165
+  interface ID of 25 interfaces. An ID covers the functions an interface declares itself, not
+  the ones it inherits. Adding, removing or changing an external function of one of them
+  changes its ID. Update the pin, every implementation and caller, and the integrator docs in
+  the same pull request. The other interfaces have no pinned ID.
+- `tools/check_docs_facts.py` compares the IDs in the integrator docs with the pinned values.
+  With `--artifacts out` it also compares them with the IDs computed from the compiled
+  selectors.
+- [`StreamHashing.t.sol`](../../test/interfaces/StreamHashing.t.sol) and
+  [`Typehashes.t.sol`](../../test/interfaces/Typehashes.t.sol) check `StreamHashing` and
+  `Typehashes` against fixed values (rule `CUR-20` in
+  [Curation](../../docs/spec/curation.md#rules-and-invariants)). Every off-chain tool must
+  produce the same bytes, so a change to either library breaks the tools that sign or verify.
+- The mapping of each governed selector to a role is
+  [`config/genesis.core.example.json`](../../config/genesis.core.example.json), which the
+  [role and permission matrix](../../docs/audit/roles.md) renders. A role named in the NatSpec
+  of an interface is a hint and binds nothing.
+- [Events and indexing](../../docs/integrators/events-and-indexing.md) lists the event
+  signatures and their topic0 values. `tools/check_docs_facts.py` checks each topic0 against
+  the signature the page gives, and with `--artifacts out` against the compiled ABIs. When you
+  rename an event in an interface, rename it on that page in the same pull request.
+- Interfaces and types count toward the line budget
+  ([audit scope](../../docs/audit/scope.md#interfaces-and-shared-types)).
+- `forge test --match-path 'test/interfaces/**'` runs four test files of the suite that
+  [Testing](../../docs/testing/README.md) describes: `InterfacesCompile.t.sol` with the
+  interface ID pins, and the tests of `StreamHashing`, `Typehashes` and `StepLadder`.

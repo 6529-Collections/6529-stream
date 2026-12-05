@@ -1,75 +1,185 @@
 # economics
 
-Money routing for 6529 Stream: the per-product economics new works lock at mint, the currency
-allowlist, the permanent split ledger and its 66-byte CREATE2 wallets that artists and fixed
-payees pull from, the escrow that catches refused payments, signed releases, batch claims, and
-the governed vault for the network's own accounts. The rules are in
-[Economics and payouts](../../docs/spec/economics-and-payouts.md) (`ECO-*`).
+These contracts route the money of 6529 Stream. `EconomicsResolver` holds the economics that a
+new work locks at mint. `SplitLedger` deploys the split wallets that pay artists and other payees, and keeps their
+accounting. `RevenueEscrow` holds a payment that a wallet refused.
+`ClaimRouter` batches claims, and `GovernedVault` holds the network's own money.
+
+The rules are the `ECO-*` rows of
+[Economics and payouts](../../docs/spec/economics-and-payouts.md). The `AUC-*` rules cited
+here are in [Stream and auctions](../../docs/spec/stream-and-auctions.md), and the `EA-*` rules
+are in [Editions and sales](../../docs/spec/editions-and-sales.md). The decisions behind the
+`ECO-*` rules are in
+[ADR 0001, section 7, economics](../../docs/adr/0001-v1-scope.md#7-economics) and
+[ADR 0003, economics](../../docs/adr/0003-build-time-decisions.md#economics-amends-adr-0001-7).
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `EconomicsResolver.sol` | Governed per-product economics for new works (fee share and recipient, royalty rate, default license), and `newWorkTerms`; and the 6529 Network Museum (`museum`, `setMuseum`), where an unbid canonical work goes (ECO-37). |
-| `AssetAllowlist.sol` | Replaceable (no permanent contract references it; withdrawals never read it). ETH only: the English auction's opening bid (`setOpeningBid`) and increment floor (`setIncrementFloor`), read when a bid is placed, each compare-and-set on ETH's revision. No other asset can be admitted and ETH is always active. |
-| `SplitLedger.sol` | Permanent, permissionless, unowned. `walletFor` predicts and `createWallet` deploys a split wallet (a `SplitVault`) at its CREATE2 address; keeps every wallet's accounting; executes `release`, `releaseTo` and signed `releaseWithAuthorization` (EIP-712, per-account nonce bitmaps shared across wallets, `revokeNonce`). Fixed payees by account, artist-resolved payees by artist ID through the artist registry's `payoutAddress`. Every release also pays the network fee vault (`network`, a constructor argument) its due share when it is a payee (ECO-43); `mark` and, once the unclaimed period has passed (`StreamDirectory6529.unclaimedPeriod`, a network setting, 180 days at launch, read when the forfeit is attempted), `forfeit` send an unclaimed share to the network (ECO-44). A payee who cannot release (a frozen or unresolved artist account) can still be marked and forfeited. |
-| `SplitVault.sol` | The wallet's 66 bytes of raw EVM code (documented byte by byte): holds ETH and ERC-20s, accepts plain ETH from anyone, moves funds only on its ledger's instruction. The same vault in plain Solidity is `test/economics/SplitVaultReference.sol`; `SplitVaultDifferential.t.sol` runs every call shape against both. |
-| `GovernedVault.sol` | The network fee recipient and the museum as contracts: receive ETH, ERC-20s, ERC-721s and ERC-1155s; forward only to a destination the network sets (3 days for the fee vault, 7 days for the museum's). Deployed before the ledger, which names the fee vault. |
-| `RevenueEscrow.sol` | Credits a wallet whose payment failed; anyone flushes; governed `recover` (identical wallets; the network's own credits without consent; anyone else's with its `consentToRecovery`); `expire` to the network of credits whose window's last credit has waited the unclaimed period (`StreamDirectory6529.unclaimedPeriod`, 180 days at launch), so each waits from one period to under two (ECO-45); the period is read at every deposit, recovery and expiry, and an amount already counted as aged stays aged; `locked()` for callers that must not run inside it; governed `sweepExcess` of what nobody is owed. |
-| `ClaimRouter.sol` | Stateless batch claims through the ledger: up to 50 plain items (fixed payees) or 20 signed items. |
-| `RevenuePayment.sol` | Internal library for payers: pay the wallet with a fixed gas allowance, else credit the escrow. |
-| `TokenTransfer.sol`, `Splits.sol` | Internal libraries: exact-delta ERC-20 moves; payee-list validation, royalty payees and share maths. |
-| [`interfaces/`](interfaces/) | This module's interfaces, `IArtistPayoutResolver` included. |
+| `EconomicsResolver.sol` | The governed economics of each product for new works, and the address of the 6529 Network Museum. |
+| `AssetAllowlist.sol` | The English auction's opening bid and increment floor, for ETH. |
+| `SplitLedger.sol` | The split contract: it deploys every split wallet, keeps its accounting and executes every release. |
+| `SplitVault.sol` | The 66 bytes of EVM code of a split wallet, documented byte by byte. |
+| `GovernedVault.sol` | The network fee recipient and the museum, as contracts. |
+| `RevenueEscrow.sol` | Credits for payments that a wallet refused. |
+| `ClaimRouter.sol` | Batch claims through the ledger. It has no storage. |
+| `RevenuePayment.sol` | Internal library for payers: pay the wallet in ETH with exactly the gas limit the payer passes, and credit the escrow if the wallet refuses. |
+| `TokenTransfer.sol`, `Splits.sol` | Internal libraries: ERC-20 moves checked by exact balance deltas; payee-list validation, royalty payees and share arithmetic. |
+| [`interfaces/`](interfaces/) | The interfaces of these contracts, `IArtistPayoutResolver` included, except `IEconomicsResolver`, which is in [`src/interfaces/`](../interfaces/). |
+
+### `EconomicsResolver`
+
+For each product the resolver holds the fee share, the fee recipient, the royalty rate and the
+default license. `newWorkTerms` answers the terms a new work locks. The resolver also holds
+`museum`, the address an unbid 6529 Stream work goes to (`ECO-37`). A change applies to new
+works only (`ECO-6`), with two exceptions. A sale pays the network's fee to the fee recipient
+current at settlement, and the auction reads `museum` when it settles an unbid work.
+
+### `AssetAllowlist`
+
+The allowlist holds two settings for ETH, the opening bid and the increment floor.
+`setOpeningBid` and `setIncrementFloor` are each compare-and-set on ETH's revision. The English
+auction reads both settings when a bid is placed. No
+other asset can be admitted, and no function deprecates ETH (`ECO-38`). A withdrawal never
+reads the allowlist (`ECO-25`).
+
+### `SplitLedger` and `SplitVault`
+
+The ledger has no owner, no governed function and no `delegatecall`. `walletFor` predicts a
+wallet's CREATE2 address from its payee list and a salt, and `createWallet` deploys a
+`SplitVault` there. A vault holds ETH and ERC-20s, accepts ETH from anyone, and moves funds
+only on the ledger's instruction (`ECO-39`).
+
+A payee can release `floor(observed × share / 100,000)` less what it has already released,
+where `observed` is the wallet's balance plus everything released from it. Anyone releases a
+fixed payee's share, and only to that payee's own account (`ECO-15`). An artist-resolved payee
+is paid only on the call or the signature of the artist's current payout address (`ECO-16`).
+The ledger reads that address from `resolver`, which is `StreamDirectory6529`.
+
+A signed release (`releaseWithAuthorization`) pays on an EIP-712 authorization that the
+payee's current payout address signed. The ledger records each used nonce in a per-account
+bitmap shared across wallets, and `revokeNonce` marks one used (`ECO-20`, `ECO-21`).
+
+Money leaves a wallet for someone other than its payees in one case. Anyone can `mark` a
+payee's unreleased share. Once the unclaimed period has passed since the mark, anyone can
+`forfeit` what is still unreleased of the marked amount to the network (`ECO-44`). The period
+is `StreamDirectory6529.unclaimedPeriod`, 180 days at launch, and the ledger reads it when a
+forfeit is attempted. A payee who cannot release, such as a frozen or unresolved artist
+account, can still be marked and forfeited (`LIM-ECO-13`).
+
+`network`, a constructor argument, is the network fee vault. Every release from a wallet that
+names it as a payee also pays the fee vault its share of the same asset (`ECO-43`).
+
+`test/economics/SplitVaultReference.sol` is the same vault in Solidity, and
+`SplitVaultDifferential.t.sol` runs every call shape against both.
+
+### `GovernedVault`
+
+A governed vault receives ETH, ERC-20s, ERC-721s and ERC-1155s. Anyone can forward what it
+holds, and only to its destination (`ECO-41`). Only the network changes the destination, after
+a delay of 3 days for the fee vault and 7 days for the museum vault. The fee vault is
+deployed before the ledger, which names it as `network`.
+
+### `RevenueEscrow`
+
+A payer that cannot deliver to a wallet credits the escrow for that wallet, and anyone can
+`flush` a credit to the wallet it was made for (`ECO-26`, `ECO-27`).
+
+`recover` is governed. It moves a split wallet's credit only to a wallet with an identical
+payee configuration. It moves a credit of the network's own accounts anywhere the network names except the zero
+address, the escrow and the account itself. It moves any other account's credit only to the replacement that account named with
+`consentToRecovery` (`ECO-28`).
+
+`expire` moves a credit to the network fee vault's credit once the money has itself waited the
+unclaimed period. The escrow groups an account's credits in one asset in windows. A window takes credits for one
+period from its first credit, and all of its credits can move once a period has passed since
+its last one. An amount stays the account's for at least one period after
+it was credited, and `expire` can move it less than two periods after it was credited
+(`ECO-45`). The escrow reads
+the period at every deposit, recovery and expiry,
+and an amount it has already counted as aged stays aged. The fee vault's own credit never
+expires.
+
+`sweepExcess` is governed. It moves at most the escrow's balance of the asset it names, less
+that asset's `totalOwed` (`ECO-40`). The bound is per token address, so it does not hold for a
+token with two addresses over one balance (`LIM-ECO-8`). `locked()` is true while a call holds
+the escrow's reentrancy guard. The English auction reads it before a settlement attempt
+(`ECO-47`).
+
+### `ClaimRouter`
+
+One batch holds at most 50 plain items or 20 signed items. In continue mode, where a failed
+item is skipped, a batch holds at most 8 items (`ECO-30`). A plain item pays only a fixed
+payee's own account, and a signed item pays only where the payee signed. The router has no
+`receive` function and holds no funds (`ECO-29`).
 
 ## Entry points
 
 | Caller | Calls | Rules |
 | --- | --- | --- |
-| The mint policies at a start; the edition auction's lens at `open` | The package registry calls `newWorkTerms(PRODUCT_STREAM, payees)` when a 6529 Stream work starts; the Independent Stream module reads `economics(PRODUCT_INDEPENDENT)` (the share at a listing, the recipient at a start); the edition auction's lens calls `newWorkTerms(PRODUCT_EDITIONS, payees)` when an edition sale opens, which creates the edition. Either way the terms are locked into the work or the sale. | ECO-6, ECO-7 |
-| Sale adapters | `openingBid(ETH)` and `incrementFloor(ETH)` on the allowlist (the English auction reads both when a bid is placed); `newWorkTerms(PRODUCT_STREAM, payees)` in the package registry at a start; `newWorkTerms(PRODUCT_EDITIONS, payees)` when an edition sale opens; `museum()` and `networkFeeRecipient(product)` at settlement; `RevenuePayment` to the seller and fee recipient | ECO-26, ECO-34, AUC-15, EA-2, EA-12 |
-| Anyone | `createWallet`, `release` for a fixed payee, `mark`, `forfeit`, `flush`, `expire`, `claim`; a governed vault's `forward`, `releaseToDestination` | ECO-9 to ECO-15, ECO-27, ECO-29, ECO-30, ECO-41, ECO-43 to ECO-45 |
-| An artist's current payout address | `release`, `releaseTo`, or a signature submitted with `releaseWithAuthorization` / `claimSigned`; `revokeNonce` | ECO-16, ECO-17, ECO-20 to ECO-22 |
-| A non-wallet account with escrow credits that is not the network's | `consentToRecovery(replacement)` | ECO-28 |
-| Governance | resolver and allowlist setters, `recover`, `sweepExcess`, `GovernedVault.setDestination` | ECO-2 to ECO-5, ECO-32, ECO-33; [role matrix](../../docs/audit/roles.md#economicsresolver) |
+| `PackageRegistry.authorize`, which `EnglishAuction` calls when a sale starts | `newWorkTerms(PRODUCT_STREAM, payees)` | `ECO-6`, `ECO-7` |
+| `IndependentStreamRegistry` | `economics(PRODUCT_INDEPENDENT)` | `ECO-6` |
+| The edition auction's lens, in `masterTerms`, which the auction's `open` calls | `newWorkTerms(PRODUCT_EDITIONS, payees)` | `ECO-6`, `ECO-7`, `EA-2` |
+| The English auction, at a bid | `openingBid(ETH)`, `incrementFloor(ETH)` | `AUC-15` |
+| A sale contract, at settlement | `museum()`, `networkFeeRecipient(product)`, and `RevenuePayment` to the seller and the fee recipient | `ECO-26`, `EA-12` |
+| Anyone | `createWallet`, `release` for a fixed payee, `mark`, `forfeit`, `flush`, `expire`, `claim`, and a governed vault's `forward` and `releaseToDestination` | `ECO-9` to `ECO-15`, `ECO-27`, `ECO-29`, `ECO-30`, `ECO-41`, `ECO-43` to `ECO-45` |
+| An artist's current payout address | `release`, `releaseTo`, `revokeNonce`, or a signature that anyone submits with `releaseWithAuthorization` or `claimSigned` | `ECO-16`, `ECO-17`, `ECO-20` to `ECO-22` |
+| An account with an escrow credit | `consentToRecovery(replacement)` | `ECO-28` |
+| The `PARAMETER_SETTER` role, 24 hours | `setRoyaltyRate`, `setDefaultLicense`, `setOpeningBid`, `setIncrementFloor` | `ECO-2`, `ECO-4`, `ECO-5` |
+| The `FUNDS_SETTER` role, 3 days | `setFeeTerms`, `setMuseum`, `recover`, `sweepExcess`, the fee vault's `setDestination` | `ECO-2` to `ECO-5`, `ECO-28`, `ECO-40` |
+| The `SUCCESSOR_SETTER` role, 7 days | The museum vault's `setDestination` | `ECO-41` |
 
-Payment, release and recovery sequences are under
-[Flows](../../docs/spec/economics-and-payouts.md#flows); events under
-[Events and indexing](../../docs/integrators/events-and-indexing.md).
+The spec gives the payment and release sequences under
+[Flows](../../docs/spec/economics-and-payouts.md#flows), and recovery under
+[Failure modes and recovery](../../docs/spec/economics-and-payouts.md#failure-modes-and-recovery). The
+[role matrix](../../docs/audit/roles.md#economicsresolver) lists each selector, and
+[Events and indexing](../../docs/integrators/events-and-indexing.md) lists the events.
+Integrators start at
+[Buying, bidding and settling](../../docs/integrators/buying-bidding-settling.md).
 
 ## Developer notes
 
-- **Sale adapters never compute wallets.** They pay the token's `primaryTerms` through
-  `RevenuePayment` (escrow fallback); a wallet is paid before it is deployed (EA-20, LIM-ECO-7).
-- **Wallets are named by configuration.** The ledger stores only `configOf` and derives each
-  address from payees and salt; `recover` compares `configOf`, so both wallets must be deployed.
-- **Constant wallet init code.** Every address is a function of the documented vault bytes, not
-  of a compiler. Never add constructor arguments.
-- **Payee checks read no state.** A `Splits.validate` check that read another contract could
-  flip after a wallet's address was paid and leave it undeployable.
-- **Keep the allowlist out of the wallet and escrow** (ECO-25).
-- **Deployment order.** The fee vault (`GovernedVault`) first, then the ledger with it as
-  `network`; the ledger checks only that it has code, so the deploy script must pass the right
-  vault.
-- **The network push looks up a sorted list.** `_payNetwork` binary-searches the canonical payee
-  list; it runs only after the main release succeeded, which proves the list is the wallet's.
-- **Token strictness.** Only a wallet release, the escrow sweep and a governed vault's forward
-  accept a no-return token (ECO-23); every path that takes a sale currency in stays on
-  `transferExact` / `pullExact`.
-- **The vault copies a callee's whole return;** the ledger copies one word (`SplitVault`
-  NatSpec). Its bytes are pinned by `test_Golden_InitCodeHashAndRuntime`.
-- **Transaction cap.** Rerun [`GasCap.t.sol`](../../test/economics/GasCap.t.sol) after changing a
-  batch bound, a per-item minimum or the continue-mode signature bound (ECO-31, LIM-GAS-6).
-- **Bytecode:** [audit scope](../../docs/audit/scope.md#the-permanent-core); gas:
-  [ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md#the-table).
-- **Tests:** `forge test --match-path 'test/economics/**'`; Halmos proofs of `Splits` in
-  `test/symbolic/` ([Testing](../../docs/testing/README.md)); end to end,
-  `EscrowRecovery.t.sol`.
-
-## See also
-
-[ADR 0001 §7](../../docs/adr/0001-v1-scope.md#7-economics) (with §5 currencies and §11 the
-artist-resolved payout), [ADR 0003, economics](../../docs/adr/0003-build-time-decisions.md#economics-amends-adr-0001-7);
-[known limitations](../../docs/audit/known-limitations.md#economics-and-payouts) LIM-ECO-1 to
-LIM-ECO-8 (LIM-ECO-5: no settlement recorder in v1) and LIM-GAS-6;
-[invariants](../../docs/audit/invariants.md);
-[buying, bidding and settling](../../docs/integrators/buying-bidding-settling.md).
+- A sale contract pays the seller and the fee recipient through `RevenuePayment`, which
+  credits the escrow when the wallet refuses the payment (`ECO-26`).
+- A payment can reach a wallet address before the vault is deployed. The funds are split once
+  someone calls `createWallet` (`ECO-11`, `LIM-ECO-7`). The edition auction deploys a sale's
+  wallets when the sale opens (`EA-20`).
+- Of a wallet's payee list the ledger stores one word, the payee hash (`configOf`), and takes
+  the list in calldata. `recover` compares the `configOf` of both wallets, so both must be deployed.
+- A wallet's init code is constant, so its address depends on the documented vault bytes and
+  on no compiler. Do not add a constructor argument.
+- `Splits.validate` reads no state. A check that read another contract could change its answer
+  after a wallet's address was paid, and leave the wallet impossible to deploy.
+- Keep the allowlist out of the wallet and the escrow (`ECO-25`).
+- Deploy the fee vault first, then the ledger with the vault as `network`. The ledger checks
+  only that `network` has code and is not an EIP-7702 delegated account, so the deploy script
+  must pass the right vault.
+- `_payNetwork` finds the fee vault in the payee list by binary search. It runs only after the
+  main release succeeded. A release succeeds only for a deployed wallet, whose list is
+  canonical, so the search is valid.
+- Only a wallet release, the escrow sweep and a governed vault's forward accept an ERC-20 that
+  returns nothing from `transfer` (`ECO-23`). The escrow's deposit uses `pullExact`, which
+  counts only a `transferFrom` that returns `true`. Its flush uses `transferExact`, which
+  counts only a `transfer` that returns `true`.
+- The vault copies a callee's whole return data, and the ledger copies one word of it (the
+  NatSpec of `SplitVault`). `test_Golden_InitCodeHashAndRuntime` pins the vault's bytes.
+- Rerun [`GasCap.t.sol`](../../test/economics/GasCap.t.sol) after you change a batch bound, a
+  per-item minimum or the signature bound of continue mode (`ECO-31`, `LIM-GAS-6`).
+- The [audit scope](../../docs/audit/scope.md#contracts-in-scope) gives the bytecode sizes:
+  `SplitLedger` and `RevenueEscrow` under the permanent core, `EconomicsResolver` and
+  `ClaimRouter` under modules.
+  [ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md#the-table) gives the gas
+  budgets.
+- `test/economics/` holds the unit and fuzz tests and `GovernedVaultInvariant.t.sol`, and
+  `test/economics/invariant/` holds `EconomicsInvariant.t.sol` with its handler.
+  [Testing](../../docs/testing/README.md) gives the command for one module's unit tests,
+  `forge test --match-path "test/<module>/*"`. `test/symbolic/` holds Halmos proofs of
+  the payee rules of `Splits` and of the state rules of the ledger and the escrow, for ETH
+  only.
+  `test/integration/EscrowRecovery.t.sol` runs an escrow recovery with the other contracts
+  deployed.
+- [Known limitations](../../docs/audit/known-limitations.md#economics-and-payouts) lists
+  `LIM-ECO-1` to `LIM-ECO-13` for these contracts. All are accepted except `LIM-ECO-5`, a gap:
+  v1 has no settlement recorder. Two accepted gas limits in the same file also apply,
+  `LIM-GAS-2` and `LIM-GAS-6`.
