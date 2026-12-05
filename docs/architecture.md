@@ -1,11 +1,13 @@
 # 6529 Stream architecture
 
-The contracts and how they call each other. Read the [three-page overview](overview.md) first;
-the rules are in the [specification](spec/README.md), by rule ID.
+Each permanent contract of 6529 Stream finds its replaceable modules in named slots and its
+sale contracts in a list of minters. The network, one address acting through the AccessManager,
+changes both. The [three-page overview](overview.md) says what each contract is for, and the
+[specification](spec/README.md) states the rules, by rule ID.
 
 > Pre-audit. See the [project status](../README.md#status).
 
-## At a glance
+## The contracts
 
 ```
                          network (one address, through the AccessManager)
@@ -34,8 +36,8 @@ the rules are in the [specification](spec/README.md), by rule ID.
 
 A permanent contract finds each module in a named slot (`moduleOf(slot)`) and each sale
 contract in its minter list (`isMinter`). Both change only as
-[`Modules`](../src/core/Modules.sol) allows: the network announces, anyone installs after
-`moduleDelay`, the network removes at once.
+[`Modules`](../src/core/Modules.sol) allows: the network announces an addition, anyone installs
+it after `moduleDelay`, and the network removes a module or a minter at once.
 
 | Slot or list | In | Module | What the permanent contract accepts from it |
 | --- | --- | --- | --- |
@@ -48,20 +50,30 @@ contract in its minter list (`isMinter`). Both change only as
 | `INDEPENDENT_STREAM` | `StreamDirectory6529` | `IndependentStreamRegistry` | Answers which sale contracts may mint for an Independent Stream token |
 | `INDEPENDENT_TERMS`, `INDEPENDENT_RECORDS` | `StreamDirectory6529` | `StreamTerms`, `WorkRules` (token-keyed) | As TERMS and RECORDS, for every Independent Stream token |
 
-Modules that no permanent contract calls (the mint policy, the economics resolver, the
-statement log, the entropy module) are wired to the sale contracts and to each other through
-the AccessManager's governed setters.
+No permanent contract calls the mint policy, the economics resolver, the statement log or the
+entropy module. The network wires them to the sale contracts and to each other through the
+AccessManager's governed setters.
 
 ## Deployment order
 
-Every address is predicted before deployment, so the permanent contracts take their genesis
-modules and minters as constructor arguments; every later addition waits `moduleDelay`.
-[`script/DeployCore.sol`](../script/DeployCore.sol) deploys, in order: the AccessManager →
-`ContentStore` → `StreamWorkFacts6529` → `StreamDirectory6529` → `SplitLedger` (with
-`StreamDirectory6529` as its payout resolver) → vaults and `RevenueEscrow` → `Stream6529` →
-`StreamEditions6529` → the modules. `VerifyCore` reads every slot, minter and setting back, and the configuration the modules'
-constructors stored; the tokens' `MinterAdded` logs must name only the two genesis minters. The
-genesis policy is [`config/genesis.core.example.json`](../config/genesis.core.example.json).
+The deploy library predicts every address before it deploys, so the permanent contracts take
+their genesis modules and minters as constructor arguments. Every later addition waits
+`moduleDelay`. [`script/DeployCore.sol`](../script/DeployCore.sol) deploys in this order:
+
+1. the AccessManager;
+2. `ContentStore`;
+3. `StreamWorkFacts6529`;
+4. `StreamDirectory6529`;
+5. `SplitLedger`, with `StreamDirectory6529` as its payout resolver;
+6. the vaults and `RevenueEscrow`;
+7. `Stream6529`;
+8. `StreamEditions6529`;
+9. the modules.
+
+`VerifyCore` then reads back every slot, minter and setting, and the configuration the modules'
+constructors stored. It also requires the tokens' `MinterAdded` logs to name only the two
+genesis minters. The genesis policy is
+[`config/genesis.core.example.json`](../config/genesis.core.example.json).
 
 ## Identifiers and hashes
 
@@ -84,39 +96,46 @@ Shares and rates are out of 100,000 (6.529% is 6,529). Payments are in ETH only.
 
 ## Call flows
 
-**Curated sale.** `EnglishAuction.start` → `PackageRegistry.authorize` (checks and consumes the
-item, answers `MintFacts` and `MintTerms`) → `Stream6529.mint(auction, facts)` → bids → `settle` →
-`Stream6529.recordPrimarySale` → token transfer to the buyer → payment to the seller's split vault
-and the fee recipient (a refused payment goes to `RevenueEscrow`). Unsold: the auction transfers
-the token to the museum.
+**Curated sale.**
+
+1. Anyone calls `EnglishAuction.start`.
+2. The auction calls `PackageRegistry.authorize`, which checks and consumes the item and
+   answers `MintFacts` and `MintTerms`.
+3. The auction calls `Stream6529.mint(auction, facts)` and takes bids.
+4. Anyone calls `settle`. The auction calls `Stream6529.recordPrimarySale`, transfers the token
+   to the buyer, and pays the seller's split vault and the fee recipient. A payment that is
+   refused goes to `RevenueEscrow`.
+5. If the work is unsold, the auction transfers the token to the museum.
 
 **Edition.** `UniformEditionAuction.open` checks the master on `Stream6529`, deploys the vaults and
-calls `StreamEditions6529.create`; after clearing it calls `seal` and mints to each winner who
-claims.
+calls `StreamEditions6529.create`. After clearing, the auction calls `seal` and mints to each
+winner who claims.
 
-**Records.** `StreamWorkFacts6529.open` (anyone, checked against the token's item) fixes the media.
-`WorkRules` edits the record and finalizes; `StreamWorkFacts6529.finalize` pins the token's RENDERER
-module and its code hash. `ContentStore.attestComplete` then
-`StreamWorkFacts6529.markOnChainComplete` records that every file is on-chain.
+**Records.** Anyone calls `StreamWorkFacts6529.open`, which checks the media against the token's
+item and fixes it. `WorkRules` edits the record and finalizes it, and
+`StreamWorkFacts6529.finalize` pins the token's RENDERER module and its code hash.
+`ContentStore.attestComplete` and then `StreamWorkFacts6529.markOnChainComplete` record that
+every file is on-chain.
 
-**Payout.** Anyone calls `SplitLedger.release` for a vault; for an artist payee the ledger asks
-`StreamDirectory6529.payoutAddress`, which asks the ACCOUNTS module. If that call fails, the money
-stays.
+**Payout.** Anyone calls `SplitLedger.release` for a vault. For an artist payee the ledger asks
+`StreamDirectory6529.payoutAddress`, which asks the ACCOUNTS module. If that call fails, the
+money stays in the vault.
 
 ### Dispute pause
 
-A pauser key pauses an auction once, for at most 3 days, citing a dispute. If the dispute is
-upheld (a dispute outcome statement in `StatementLog` recorded after the pause), the network
-cancels the sale: the bid is credited back and the auction burns the token. Otherwise the sale
-resumes. Rules: [stream and auctions](spec/stream-and-auctions.md).
+A pauser key pauses an auction once, for at most 3 days, citing a dispute. The dispute is upheld
+when `StatementLog` holds a dispute outcome statement recorded after the pause. The network then
+cancels the sale: the auction credits the bid back and burns the token. Otherwise the sale
+resumes. The rules are in [stream and auctions](spec/stream-and-auctions.md).
 
 ## Trust boundaries
 
 - A collector's token depends on no other contract: transfers, approvals and `ownerOf` call
   nothing outside the token, and `royaltyInfo` reads two storage values.
 - `tokenURI` depends on the renderer: the pinned one for a finalized work, the RENDERER module
-  otherwise. It reverts rather than fall back.
-- An artist's payout depends on the ACCOUNTS module; a missing or failing module leaves the money
-  in the vault.
-- Modules are the network's choice. What the network can do, to whom and how fast:
-  [trust assumptions](audit/trust-assumptions.md) and the [role matrix](audit/roles.md).
+  otherwise. It never falls back to another renderer: when the renderer is missing or fails, `tokenURI`
+  reverts.
+- An artist's payout depends on the ACCOUNTS module. A missing or failing module leaves the
+  money in the vault.
+- The network chooses the modules. [Trust assumptions](audit/trust-assumptions.md) and the
+  [role matrix](audit/roles.md) say what the network can do, to whom and how fast.

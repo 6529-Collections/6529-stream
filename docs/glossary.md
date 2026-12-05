@@ -1,9 +1,9 @@
 # Glossary
 
-The terms a reader meets in this repository, in plain English, as the plain-core stack defines
-them ([ADR 0010](adr/0010-plain-permanent-core.md)). Start with the
-[three-page overview](overview.md). Each entry links the page that owns its rules. Shares and
-rates are out of 100,000.
+Each entry defines one term as the contracts of the plain core use it
+([ADR 0010](adr/0010-plain-permanent-core.md)), and links to the page that owns its rules.
+Shares and rates are out of 100,000. The [three-page overview](overview.md) shows how the terms
+fit together.
 
 > Pre-audit. See the [project status](../README.md#status).
 
@@ -13,9 +13,9 @@ rates are out of 100,000.
 
 The protocol and its family of contracts. Used of a token, it means the protocol's curated 1/1
 contract: the one shared, network-curated ERC-721 of 1/1 works (`Stream6529`). Permanent. See
-[stream and auctions](spec/stream-and-auctions.md). Records dated before 28 November 2026
-(deployment records, validation records, earlier changelog entries and the ADRs) call the
-protocol by its earlier name, "6529 Works".
+[stream and auctions](spec/stream-and-auctions.md). The protocol was named "6529 Works" until
+28 November 2026, and records dated before that day keep the earlier name: deployment records,
+validation records, earlier changelog entries and the ADRs.
 
 ### 6529 Stream Editions
 
@@ -43,9 +43,9 @@ adds and removes modules.
 
 ### seam
 
-The four things a permanent token accepts from modules: a minter mints and records an outcome;
-the TERMS module sets royalties; the RENDERER module draws an unfinalized work; the RECORDS
-module edits a record within what `StreamWorkFacts6529` allows. Nothing else. See the
+The four things a permanent token accepts from modules, and the only four. A minter mints and
+records an outcome. The TERMS module sets royalties. The RENDERER module draws an unfinalized
+work. The RECORDS module edits a record within what `StreamWorkFacts6529` allows. See the
 [overview](overview.md#2-the-permanent-core-and-its-promise).
 
 ### module slot
@@ -62,9 +62,10 @@ Stream module's answer.
 
 ### WorkFacts
 
-`StreamWorkFacts6529`: the permanent record of every work, keyed by token and token ID: media files
-(fixed when the record opens), descriptive record (fixed at finalize), license, pinned renderer and
-one-way locks. Unowned. See [works and storage](spec/works-and-storage.md).
+`StreamWorkFacts6529`, the permanent record of every work, keyed by token and token ID. It holds
+the media files (fixed when the record opens), the descriptive record (fixed at finalize), the
+license, the pinned renderer and the one-way locks. Nobody owns it. See
+[works and storage](spec/works-and-storage.md).
 
 ### WorkRules
 
@@ -79,9 +80,9 @@ share (only down). Replaceable. See [economics and payouts](spec/economics-and-p
 
 ### Directory
 
-`StreamDirectory6529`: the permanent address of the network's shared modules (accounts, Independent
+`StreamDirectory6529`, the permanent address of the network's shared modules (accounts, Independent
 Stream, the Independent Stream tokens' terms and records). The split ledger asks it for payout
-addresses; it holds the [unclaimed period](#unclaimed-period).
+addresses, and it holds the [unclaimed period](#unclaimed-period).
 
 ### Accounts
 
@@ -111,7 +112,20 @@ one. See [entropy](spec/entropy.md).
 The contract the statement log asks who may speak as ARTIST for a subject: the accounts module.
 See [disputes and statements](spec/disputes-and-statements.md).
 
+### split vault
+
+A contract that holds the money owed to one fixed list of payees, at an address the split
+ledger derives from that list and a salt. Each payee's share is released from it. The code and
+some pages call it a split wallet (`walletFor`, `createWallet`). See
+[economics and payouts](spec/economics-and-payouts.md).
+
 ## Network and settings
+
+### network
+
+The one address with authority over everything that is not fixed: it chooses the modules, the
+sale contracts and the settings. It acts through the AccessManager. It is a 2-of-n Safe until
+the TDH bridge exists. See [governance](spec/governance.md).
 
 ### TDH
 
@@ -160,8 +174,9 @@ read when the forfeit or expiry is attempted. Only money that has itself waited 
 
 ### binding
 
-Removed in the plain core (ADR 0010): the one-shot contract-to-contract links set at genesis.
-Genesis modules and minters are now constructor arguments.
+The one-shot contract-to-contract links that earlier code set at genesis. The plain core
+([ADR 0010](adr/0010-plain-permanent-core.md)) removed them: genesis modules and minters are
+constructor arguments.
 
 ## Works
 
@@ -205,8 +220,8 @@ The mint policy's mark that an item may never mint again.
 
 ### seed policy
 
-Whether a work has no seed, an artist's seed, or a VRF seed. Recorded in the token, not
-interpreted by it.
+Whether a work has no seed, an artist's seed, or a VRF seed. The token records the policy and
+does not interpret it.
 
 ### seed
 
@@ -263,7 +278,7 @@ compiled value of the replaceable auction. See [stream and auctions](spec/stream
 
 ### dispute outcome
 
-A network statement deciding a dispute; an upheld one lets the network cancel the sale and burn
+A network statement deciding a dispute. An upheld one lets the network cancel the sale and burn
 the unsold token.
 
 ### statement
