@@ -1,7 +1,7 @@
 # Agent operating guide
 
 Automated coding agents follow these rules when they change this repository. Human contributors
-read [CONTRIBUTING.md](CONTRIBUTING.md), and the [three-page overview](docs/overview.md)
+read [CONTRIBUTING.md](CONTRIBUTING.md), and the [overview](docs/overview.md)
 describes the system.
 
 ## Scope

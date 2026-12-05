@@ -10,15 +10,15 @@ The known limits and accepted risks are listed in
 
 Do not open a public issue for an exploitable vulnerability.
 
-1. Report it through GitHub private vulnerability reporting:
-   <https://github.com/6529-Collections/6529-stream/security/advisories/new>
-2. If that is unavailable, contact a maintainer privately and keep exploit details out of
-   public channels.
+1. Report it through GitHub private vulnerability reporting, which is enabled for this
+   repository: <https://github.com/6529-Collections/6529-stream/security/advisories/new>
+2. If you cannot use that form, contact a maintainer listed in
+   [CODEOWNERS](.github/CODEOWNERS) privately. Keep exploit details out of public channels.
 
 Include:
 - the affected contract or script path;
 - the impact and preconditions;
-- a minimal proof of concept where safe;
+- the steps to reproduce it, with a minimal proof of concept if you have one;
 - the commit you tested.
 
 Never include private keys or secrets.

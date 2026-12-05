@@ -1,4 +1,4 @@
-# 6529 Stream in three pages
+# 6529 Stream overview
 
 A few permanent contracts hold who owns each 6529 Stream token, the facts of a finished work
 and money already owed. Replaceable modules, which the network adds and removes, run

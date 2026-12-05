@@ -2,7 +2,7 @@
 
 A permanent contract of 6529 Stream finds each replaceable module in a named slot and each sale
 contract in its list of minters. The network, one address acting through the AccessManager,
-announces and removes modules and minters. The [three-page overview](overview.md) introduces the
+announces and removes modules and minters. The [overview](overview.md) introduces the
 contracts, and the [specification](spec/README.md) states the rules, by rule ID.
 
 > Pre-audit. See the [project status](../README.md#status).

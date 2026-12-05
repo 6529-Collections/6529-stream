@@ -4,7 +4,7 @@
 
 ## Before you start
 
-1. Read the [three-page overview](docs/overview.md). Two architecture decision records (ADRs)
+1. Read the [overview](docs/overview.md). Two architecture decision records (ADRs)
    bound every change: [ADR 0001, the v1 scope](docs/adr/0001-v1-scope.md), sets the scope, and
    [ADR 0010, a plain permanent core](docs/adr/0010-plain-permanent-core.md), says what is
    permanent.

@@ -3,38 +3,38 @@
 [![CI](https://github.com/6529-Collections/6529-stream/actions/workflows/ci.yml/badge.svg)](https://github.com/6529-Collections/6529-stream/actions/workflows/ci.yml)
 
 6529 Stream is the 6529 network's art protocol on Ethereum and the family of contracts that
-runs it. It has four token contracts:
+runs it. It has four kinds of token contract:
 
 | Contract | Standard | What it holds |
 | --- | --- | --- |
 | 6529 Stream | One shared ERC-721 | Curated 1/1 artworks |
-| 6529 Stream Editions | One shared ERC-1155 | Editions, each anchored by a Stream work |
-| 6529 Independent Stream and 6529 Independent Stream Editions | An artist's own ERC-721 and ERC-1155 | That artist's 1/1s and editions, built from the same code |
+| 6529 Stream Editions | One shared ERC-1155 | Editions, each anchored by a Stream work, its master |
+| 6529 Independent Stream | An artist's own ERC-721 | That artist's 1/1s |
+| 6529 Independent Stream Editions | An artist's own ERC-1155 | That artist's editions |
 
-Sales are in ETH. A 1/1 sells in an English auction and an edition in a uniform-price auction,
-and anyone may start a sale and settle it. Proceeds collect in a split vault whose payee list
+An artist's own pair is built from the same code as the shared pair. Sales are in ETH. A 1/1
+sells in an English auction and an edition in a uniform-price auction. Anyone may start an
+approved work's sale, and anyone may settle it. Proceeds collect in a split vault whose payee list
 never changes, and a release pays a payee's share out of it. Anyone may release a fixed
 payee's share to that payee's account, and only an artist's current payout address releases
 the artist's share. A share left unclaimed can go to the network after a wait the network
 sets, 180 days at launch.
 
-The **permanent** contracts are deployed once and never replaced. They hold who owns
-which token and the collection's address, the facts of each finished work, money already owed,
-and the network's settings for its waiting periods. Every rule lives in a **replaceable
-module**. The network is one address, today a Safe that needs at least two of its owners to
-sign. It adds a module after a waiting period and removes one at once. The waiting period is
-the network's own setting, 7 days at launch. The [three-page overview](docs/overview.md)
-explains the design, and the architecture decision record (ADR) on
-[a plain permanent core](docs/adr/0010-plain-permanent-core.md) gives its reasons.
+The **permanent** contracts are deployed once and never replaced. They hold who owns which
+token and the collection's address, the facts of each finished work, money already owed, and
+the network's settings for its waiting periods. Every rule lives in a **replaceable module**.
+The network is one address. On the Sepolia instances it is a Safe that needs two of its three
+owners to sign. It adds a module after a waiting period and removes one at once. The waiting
+period is the network's own setting, 7 days at launch.
 
 ## Status
 
 | Item | State |
 | --- | --- |
-| Maturity | **Pre-audit.** AI agents have reviewed the code. No external audit has taken place. Do not use this code to custody value. |
-| Release | [`v1.0.0-rc.3`](docs/releases/v1.0.0-rc.3.md), 23 November 2026. Its contracts and its deploy and verify scripts are the code that Sepolia instance r8 runs (`961bc956`). |
+| Maturity | **Pre-audit.** AI agents have reviewed the code and no external auditor has. Do not use this code to hold value. |
+| Release | [`v1.0.0-rc.3`](docs/releases/v1.0.0-rc.3.md), 23 November 2026. Its contracts and its deploy and verify scripts are the code deployed as Sepolia instance r8 (`961bc956`). |
 | Mainnet | Not deployed. |
-| Testnet | Five [Sepolia instances](#sepolia-instances), with throwaway signers. The current one, r10, is open to any wallet. |
+| Testnet | Five [Sepolia instances](#sepolia-instances) of the plain permanent core, with throwaway signers. The current one, r10, is open to any wallet. |
 | Tests | The [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) reports one run of every test layer. [What is not tested](docs/testing/README.md#what-is-not-tested) lists the gaps. |
 | Known limits | [Known limitations](docs/audit/known-limitations.md) |
 
@@ -43,13 +43,14 @@ the plain permanent core.
 
 The protocol was named "6529 Works" until 28 November 2026. Records made before the rename keep
 the earlier name: the deployment records, the validation records, the release notes, the
-earlier changelog entries and the ADRs. The Sepolia instances deployed before the rename, r1
-to r9, keep it in their contracts.
+earlier changelog entries and the architecture decision records (ADRs). The Sepolia
+deployments made before the rename, r1 to r9, keep it in their contracts.
 
 ## Quickstart
 
-You need [Foundry](https://book.getfoundry.sh/) v1.7.1 and Python 3.12 or later. The Python
-tools use the standard library only.
+You need [Foundry](https://book.getfoundry.sh/) v1.7.1 and Python 3.10 or later. CI runs the
+Python tools on 3.12.13, and no other version is tested. The tools use the standard library
+only.
 
 ```bash
 git clone --recurse-submodules https://github.com/6529-Collections/6529-stream.git
@@ -60,8 +61,8 @@ forge test --no-match-test "^invariant"
 
 The second `forge` command runs every unit, fuzz, integration, replay and example test and
 names each one that fails. It skips the stateful invariant campaigns. The
-[quickstart](docs/quickstart.md) explains each step, runs the CI checks and sells two works on a
-local node.
+[quickstart](docs/quickstart.md) has you run the CI checks and then a script that sells two
+works on a local node.
 
 ## Sepolia instances
 
@@ -77,8 +78,8 @@ Each instance is a separate deployment of the whole system, from `main` at the c
 
 The [open gate](script/sepolia/open-gate.md) is a test-only contract that removes the curation
 step, so any wallet can use r10 and r9. The gate refuses every chain but Sepolia and a local
-development chain, and must never be deployed on mainnet. The five Sepolia
-deployments before r6 ran the code from before the plain permanent core.
+development chain, and must never be deployed on mainnet. The five Sepolia deployments before
+r6 ran the code from before the plain permanent core.
 
 ## Documentation
 
@@ -89,7 +90,7 @@ deployments before r6 ran the code from before the plain permanent core.
 | Review or audit | The [auditor pack](docs/audit/README.md) |
 | Deploy | The [deploy runbook](script/README.md) and the [genesis configuration](config/README.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md); automated agents read [AGENTS.md](AGENTS.md) |
-| Know why a decision was made | The [architecture decision records](docs/adr/README.md) |
+| Know why a decision was made | The [ADRs](docs/adr/README.md), starting with the one on [a plain permanent core](docs/adr/0010-plain-permanent-core.md) |
 | Look up a term | The [glossary](docs/glossary.md) |
 
 ## Repository layout
@@ -99,7 +100,7 @@ src/core/    the two tokens, the work record, the directory, and Modules
 src/         the modules, the permanent money and content contracts, shared libraries
 test/        unit, fuzz, invariant, integration, fork, symbolic and log-replay tests
 script/      the deploy library, deploy and verify scripts, Sepolia tools
-config/      the genesis policy and the Sepolia instances' copies
+config/      the genesis policy and the Sepolia instances' inputs
 deployments/ deployment records and measured flows, per chain
 tools/       standard-library Python: CI gates and generators
 docs/        overview, specification, auditor pack, integrator guide, glossary, ADRs
@@ -107,8 +108,10 @@ lib/         OpenZeppelin Contracts 5.7.0 and forge-std 1.17.0
 ```
 
 The four permanent contracts in `src/core/` are `Stream6529`, `StreamEditions6529`,
-`StreamWorkFacts6529` and `StreamDirectory6529`. The other permanent contracts are `SplitLedger` and its vaults and
-`RevenueEscrow` in `src/economics/`, and `ContentStore` in `src/content/`.
+`StreamWorkFacts6529` and `StreamDirectory6529`. The other permanent contracts are
+`SplitLedger` and its vaults, `RevenueEscrow` and `GovernedVault` in `src/economics/`,
+`ContentStore` in `src/content/`, and each artist's Independent Stream tokens, whose code is in
+`src/independent/`.
 
 ## Security
 

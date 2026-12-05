@@ -3,7 +3,7 @@
 Every term here is defined as the contracts of the plain core use it
 ([ADR 0010, a plain permanent core](adr/0010-plain-permanent-core.md)). Where an entry links to
 a page, that page owns the term's rules. Shares and
-rates are out of 100,000. The [three-page overview](overview.md) shows how the terms fit
+rates are out of 100,000. The [overview](overview.md) shows how the terms fit
 together.
 
 > Pre-audit. See the [project status](../README.md#status).

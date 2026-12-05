@@ -11,7 +11,7 @@ every command from the repository root.
 | Tool | Version | Notes |
 | --- | --- | --- |
 | [Foundry](https://book.getfoundry.sh/getting-started/installation) (`forge`, `cast`, `anvil`) | v1.7.1, as CI pins it | `foundryup --install 1.7.1`. Forge downloads solc 0.8.37 itself on the first build. |
-| Python | 3.12 or later | The tools use the standard library only. The docs write `python`. Where your system has only `python3`, use that. |
+| Python | 3.10 or later | CI runs the tools on 3.12.13, and no other version is tested. The tools use the standard library only. The docs write `python`. Where your system has only `python3`, use that. |
 | Git | any recent | The OpenZeppelin and forge-std libraries are git submodules. |
 | Bash | any | For the local walkthrough. On Windows, use Git Bash. The other commands also work in PowerShell. |
 
@@ -24,8 +24,8 @@ forge build
 ```
 
 - If you cloned without submodules, run `git submodule update --init` first.
-- The first build compiles every file and runs solc as a single job: it took 5 to 6 minutes
-  on a recent machine. Later builds compile only what changed.
+- The first build compiles every file and runs solc as a single job, so it is the slowest.
+  Later builds compile only what changed.
 - `forge build` also lints `src/` and `script/`. The build output leaves out three lints:
   `unsafe-typecast`, `incorrect-shift` and `block-timestamp`. Every hit of theirs was reviewed,
   and `foundry.toml` gives the reason for each. When you review a change to `src/`, list their

@@ -2,7 +2,7 @@
 
 The documentation of 6529 Stream has one page per job, and each fact has one owner page that
 the others link to. If you are new to the system, start with the
-[three-page overview](overview.md).
+[overview](overview.md).
 
 > Pre-audit. See the [project status](../README.md#status).
 
