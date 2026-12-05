@@ -232,7 +232,8 @@ interface IIndependentStreamRegistry is IERC165 {
     error NotListable(address token);
     /// @notice The transition is not allowed from the template's current status.
     error TemplateStatusInvalid(address deployer, TemplateStatus current);
-    /// @notice The token is not listed.
+    /// @notice The token is not listed; with the zero address, `setStatus` was given the
+    ///         status NONE.
     error NotListed(address token);
     /// @notice The share is not lower than the current one.
     error FeeShareNotLowered(address token, uint32 current);
@@ -241,7 +242,8 @@ interface IIndependentStreamRegistry is IERC165 {
     error SaleContractInvalid(address minter);
     /// @notice A batch longer than `MAX_BATCH`.
     error BatchTooLarge(uint256 length);
-    /// @notice The caller is not a wallet of the token's artist's account.
+    /// @notice The token is not a listed 1/1 contract, or the caller is not a wallet of its
+    ///         artist's account.
     error NotArtist(address token, address caller);
     /// @notice The item is not approved for this token, already minted, or barred.
     error ItemNotApproved(address token, bytes32 itemHash);
@@ -254,8 +256,8 @@ interface IIndependentStreamRegistry is IERC165 {
     error InvalidMintRequest();
     /// @notice The VRF seed for this token and content is not delivered.
     error SeedNotDelivered(address token, bytes32 contentHash);
-    /// @notice The release is refused: the token is live or not the content's token, or the
-    ///         beneficiary is not the token's artist.
+    /// @notice The release is refused: the contract is not a listed 1/1 contract, the token is
+    ///         live or not the content's token, or the beneficiary is not the contract's artist.
     error ReleaseRefused(address token, uint256 tokenId);
 
     /// @notice Lists `token` under its artist, ACTIVE, with the network's current Independent
@@ -266,7 +268,9 @@ interface IIndependentStreamRegistry is IERC165 {
     ///         stream, which must be listed ACTIVE under the same artist and not yet paired. If the
     ///         artist has no identity, it is created from its own signature
     ///         (`IArtistRegistry.registerIndependent`). A wallet of the artist's account must
-    ///         consent (`listingSubject`).
+    ///         consent (`listingSubject`). Reverts with `NotListable`,
+    ///         `SignatureVerifier.SignatureExpired` after `j.deadline`, and as
+    ///         `IAccounts.requireConsent` does for a consent that is not good.
     /// @param token The Independent Stream contract.
     /// @param j The deployer, identity fields and signatures (`Join`).
     function register(address token, Join calldata j) external;

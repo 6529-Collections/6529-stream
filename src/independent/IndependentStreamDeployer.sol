@@ -11,10 +11,12 @@ import { SSTORE2 } from "../libraries/SSTORE2.sol";
 ///         any other initcode could write at any address.
 /// @dev Ownerless and immutable: no owner, role, fee, upgrade, delegatecall or selfdestruct. The
 ///      constructor writes the creation code to data contracts it creates itself (`SSTORE2`)
-///      and records their keccak256; nothing changes them afterwards. Every value is in
-///      storage, written once by the constructor, so every deployer has one runtime code hash
-///      (`VerifyV1` checks it against the build). A copy is created with CREATE2, which fails
-///      at an occupied address, so the record names only contracts this deployer created.
+///      and records their keccak256; nothing changes them afterwards. No value is an
+///      immutable: the creation code's hash, size and pointers are in storage, written once by
+///      the constructor, and `deployed` is written by `deploy` alone. Every deployer therefore
+///      has one runtime code hash (`VerifyCore.checkCode` compares it with the build). A copy is
+///      created with CREATE2, which fails at an occupied address, so the record names only
+///      contracts this deployer created.
 contract IndependentStreamDeployer is IIndependentStreamDeployer {
     /// @inheritdoc IIndependentStreamDeployer
     bytes32 public creationHash;
@@ -23,6 +25,8 @@ contract IndependentStreamDeployer is IIndependentStreamDeployer {
     uint256 private _size;
     address[] private _pointers;
 
+    /// @notice Stores the creation code of one template version in data contracts and records
+    ///         its keccak256. Reverts with `EmptyCreationCode` for empty code.
     /// @param creationCode The template version's creation code (constructor arguments
     ///        excluded).
     constructor(bytes memory creationCode) {

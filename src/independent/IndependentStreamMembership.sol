@@ -29,6 +29,8 @@ abstract contract IndependentStreamMembership is IIndependentStreamMembership {
     /// @inheritdoc IIndependentStreamMembership
     uint256 public immutable artistId;
 
+    /// @notice Fixes the token's directory and artist. Reverts with `InvalidConfig` for a zero
+    ///         directory, a zero artist ID or one over 160 bits.
     /// @param directory_ The permanent directory (nonzero).
     /// @param artistId_ The artist (nonzero, at most 160 bits).
     constructor(address directory_, uint256 artistId_) {

@@ -75,17 +75,19 @@ interface IPackageRegistry is IERC165 {
     /// @param next The module now, or zero (VRF items are then refused).
     event EntropyModuleSet(address previous, address next);
 
-    /// @notice The verifier rejected the attestation.
+    /// @notice The verifier rejected the attestation, or the evidence hash is zero.
     error NotApproved(bytes32 packageRoot);
     /// @notice The package root is already registered.
     error PackageExists(bytes32 packageRoot);
-    /// @notice The package root is not approved (unknown or revoked).
+    /// @notice The package root is not approved: unknown, revoked, its signer's approvals
+    ///         killed since it was registered, or reported as revoked by a replaced policy.
     error PackageNotApproved(bytes32 packageRoot);
     /// @notice The Merkle proof does not place the item in the package.
     error ItemNotInPackage(bytes32 packageRoot, bytes32 itemHash);
     /// @notice A listed party has not accepted the package root.
     error PartyNotAccepted(bytes32 packageRoot, address account);
-    /// @notice The parties, payees, kind, seed or edition fields are inconsistent.
+    /// @notice The content hash is zero, or the parties, payees, kind, seed or edition fields are
+    ///         inconsistent.
     error InvalidItem(bytes32 itemHash);
     /// @notice The caller is not a wallet of `artistId`'s account now.
     error NotAuthority(uint256 artistId, address caller);
@@ -104,10 +106,11 @@ interface IPackageRegistry is IERC165 {
     error InvalidItemSale();
     /// @notice The item names no parties.
     error InvalidLeadArtist();
-    /// @notice The item's seed does not fit its seed policy, or it is a VRF item and no entropy
-    ///         module is set.
+    /// @notice The item's seed policy is unknown or does not fit its seed, or it is a VRF item
+    ///         and no entropy module is set.
     error InvalidSeedPolicy();
-    /// @notice The item's license ID does not follow the `SpdxId` rule.
+    /// @notice The item's license ID does not follow the `SpdxId` rule, or it is CC0 with a text
+    ///         other than the deployment's CC0 text.
     error InvalidLicenseId();
     /// @notice The economics resolver's terms cannot be locked.
     error InvalidWorkTerms();
@@ -115,15 +118,23 @@ interface IPackageRegistry is IERC165 {
     error SeedNotDelivered(bytes32 itemHash);
 
     /// @notice Binds 6529 Stream, the only token this policy admits works for, once (ERC-165
-    ///         for `IStream`, not an EIP-7702 delegated account). Governed.
+    ///         for `IStream`, not an EIP-7702 delegated account, its facts naming this registry's
+    ///         CC0 text). Governed. Reverts with `AlreadyBound` once bound and
+    ///         `Dependency.InvalidDependency` for a refused target.
     /// @param target The 6529 Stream contract.
     function bindStream(address target) external;
     /// @notice Sets the VRF entropy module a VRF item's seed is read from. Governed,
-    ///         compare-and-set. A nonzero module must support `IEntropyModule` (ERC-165).
-    /// @param expected The module the caller expects now; a stale value reverts.
+    ///         compare-and-set. A nonzero module must support `IEntropyModule` (ERC-165), or the
+    ///         call reverts with `Dependency.InvalidDependency`.
+    /// @param expected The module the caller expects now; a stale value reverts with
+    ///        `ExpectedValueMismatch`.
     /// @param next The new module, or zero to refuse VRF items.
     function setEntropyModule(address expected, address next) external;
     /// @notice Registers an approved package root. Permissionless; the verifier decides.
+    ///         Reverts with `PackageExists` for a root already registered or revoked here,
+    ///         `PackageNotApproved` for a root a replaced policy reports as revoked,
+    ///         `Dependency.DependencyCodeChanged` when the verifier's code is not the pinned
+    ///         code, and `NotApproved` when the verifier refuses or `evidenceHash` is zero.
     /// @param packageRoot The package root: the Merkle root over its items'
     ///        `StreamHashing.leaf(itemHash)` values.
     /// @param evidenceHash The nonzero hash committing to the approval evidence.
@@ -139,7 +150,10 @@ interface IPackageRegistry is IERC165 {
     /// @param reasonHash The hash of the public reason, emitted unchecked.
     function revokePackage(bytes32 packageRoot, bytes32 reasonHash) external;
     /// @notice Records a party's acceptance of a package root. Permissionless relay of the
-    ///         party's `Typehashes.PACKAGE_ACCEPTANCE` signature.
+    ///         party's `Typehashes.PACKAGE_ACCEPTANCE` signature. Reverts with
+    ///         `PackageNotApproved`, `SignatureVerifier.SignatureExpired`,
+    ///         `SignatureVerifier.InvalidSignature`, and `ProfileMismatch` when a first acceptance
+    ///         by an existing artist names other profile fields than its record.
     /// @param packageRoot The approved package root to accept.
     /// @param acceptance The party's account, profile fields and signature deadline.
     /// @param proof `abi.encodePacked(wallet, signature)`, checked by the artist registry
@@ -153,7 +167,8 @@ interface IPackageRegistry is IERC165 {
     ) external returns (uint256 artistId);
     /// @notice Revokes one of the account's unused move nonces. The caller must be a wallet of
     ///         `artistId`'s account (`IAccounts.isWallet`).
-    /// @param artistId The artist whose move nonce is revoked.
+    /// @param artistId The artist whose move nonce is revoked; a caller that is not a wallet of
+    ///        its account reverts with `NotAuthority`.
     /// @param nonce The move nonce; a used or revoked one reverts with `MoveNonceUsed`.
     function revokeMove(uint256 artistId, uint256 nonce) external;
     /// @notice Swaps the curation verifier: it must support `ICurationVerifier` (ERC-165), have
@@ -195,7 +210,7 @@ interface IPackageRegistry is IERC165 {
     /// @notice A package root's status, evidence hash and attesting signer.
     /// @param packageRoot The package root.
     /// @return status NONE, APPROVED or REVOKED (also when its signer's approvals were killed
-    ///         after it was registered).
+    ///         after it was registered, or a replaced policy reports the root as revoked).
     /// @return evidenceHash The evidence hash it was registered with, or zero if never registered.
     /// @return signer The curation signer that attested it, or zero if never registered.
     function packageOf(bytes32 packageRoot)
