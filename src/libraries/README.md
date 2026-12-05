@@ -32,8 +32,16 @@ call. `check` reverts with `InvalidSignature(signer)` and `checkDeadline` with
 `SignatureExpired(deadline)`.
 
 The library tracks no replay. It accepts a 65-byte signature and its ERC-2098 form, so a
-caller binds each digest to a nonce or a deadline and never keys replay protection on the
-signature bytes.
+caller must never key replay protection on the signature bytes. The caller makes a signed
+payload single-use, in one of three ways:
+
+- a nonce it spends: `PackageRegistry` spends a move nonce, `StatementLog` a relay nonce and
+  `SplitLedger` a release nonce;
+- a one-time record: `PackageRegistry` records an acceptance once per root and account;
+- a state hash that the approved change replaces: `WorkRules` binds each consent to one.
+
+A deadline (`checkDeadline`) only ends a signature's validity. It does not stop a replay before
+that time, so a new signed path also needs a nonce, a one-time record or such a state hash.
 
 ### Install checks
 
@@ -54,8 +62,9 @@ copy at most 32.
 
 A shortfall is a call that fails and leaves the caller at most 1/8 of the gas it held before
 the call. The function then reverts with `BoundedCallShortfall(target)`, so a shortfall is not
-returned as a refusal, an empty answer or a default. A callee that runs out of gas up to eight frames below
-the caller leaves it at most 11.8% of that gas, which is under 1/8 whatever gas the
+returned as a refusal, an empty answer or a default. Take a callee that runs out of gas
+up to eight frames below the caller, through frames that each forward all the gas EIP-150
+allows. It leaves the caller at most 11.8% of that gas, which is under 1/8 whatever gas the
 transaction carries. The library accepts two residual cases. A refusal that consumes more
 than about 7/8 of the gas forwarded reverts as a shortfall, and the caller retries with more
 gas. A callee that catches its own out-of-gas and then returns successfully has answered.
@@ -63,7 +72,9 @@ gas. A callee that catches its own out-of-gas and then returns successfully has 
 The fixed-gas family caps both the gas forwarded and the return data. No contract in `src/`
 calls its read functions (`tryRead`, `read`, `readWord`, `readString`). `RevenuePayment` and
 `EnglishAuction` call `hasSufficientGas`, which tells a caller whether it holds enough gas to
-forward a fixed amount in full.
+forward a fixed amount in full. It counts regular gas only: `LIM-GAS-2` in
+[known limitations](../../docs/audit/known-limitations.md) covers the state gas of the
+EIP-8037 draft.
 
 The forward-all family removes the gas cap and keeps the return-data bound, so a callee cannot
 make its caller copy more than the caller asked for. The statement log's rule is `DSP-26` in
@@ -95,10 +106,10 @@ the edition auction's lens use it too, and so do `SignatureVerifier`, `Dependenc
   `Utf8`, `BoundedCallForwardAll.t.sol` for the forward-all family, and
   `GasRuleLibraries.t.sol`, which runs the gas-rule stress on the libraries that call
   `BoundedCall`. `ProtocolContracts` and `AgedCredits` have no test file of their own in that
-  folder.
+  folder. `GasRuleLibraries.t.sol` covers the `ProtocolContracts` probe, and
+  `test/integration/invariant/StreamLifecycleInvariant.t.sol` exercises `AgedCredits`.
 - Halmos proofs of `BoundedCall`, `Utf8` and `JsonEscape` are in
-  [`test/symbolic/`](../../test/symbolic/). The proofs of `Utf8` and `JsonEscape` cover every
-  input of up to 4 bytes and do not reach the word-at-a-time paths, which need at least 32
-  bytes. The differential fuzz tests in `test/libraries` and `test/content/renderer` cover
-  those paths.
-  [Testing](../../docs/testing/README.md) says how to run the proofs.
+  [`test/symbolic/`](../../test/symbolic/), and [Testing](../../docs/testing/README.md) says
+  how to run them. The proofs of `Utf8` and `JsonEscape` cover every input of up to 4 bytes
+  and do not reach the word-at-a-time paths, which need at least 32 bytes. The differential
+  fuzz tests in `test/libraries` and `test/content/renderer` cover those paths.
