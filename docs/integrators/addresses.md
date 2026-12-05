@@ -76,7 +76,7 @@ You need Foundry and an endpoint that serves the state of `forkBlock` and `eth_g
 1. Check out the instance's source commit, from the Source column of the table above.
 2. Copy into that checkout, from `main`, the instance's record and its `config/sepolia-rN/`
    directory. The source commit does not hold the record, which was written after the
-   broadcast. For r7 to r10 it does not hold the directory's `deploy.env` either.
+   broadcast. For r7 to r10 it does not hold the `config/sepolia-rN/` directory either.
 3. Export the variables of the instance's `deploy.env` into your shell, for example
    [`config/sepolia-r10/deploy.env`](../../config/sepolia-r10/deploy.env).
 4. Set `DEPLOYMENT` to the instance's record, for example

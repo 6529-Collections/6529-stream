@@ -2,8 +2,8 @@
 
 A 6529 Stream work or a 6529 Stream Editions edition answers `tokenURI` or `uri` with its whole
 metadata as on-chain JSON. A marketplace, wallet, indexer or front end fetches that JSON,
-decodes it, finds the media, and refreshes it on the events listed under
-[When to refresh](#when-to-refresh).
+decodes it, finds the media, and refreshes it
+[when the token signals a change](#when-to-refresh).
 
 > Pre-audit. See the [project status](../../README.md#status).
 
@@ -71,8 +71,9 @@ and Editions do not have that function, so call it on the token's renderer:
 ```sh
 RENDERER=$(cast call "$STREAM" "rendererOf(uint256)(address)" 12 --rpc-url "$RPC_URL")
 cast call "$RENDERER" "fullTokenURI(address,uint256)(string)" "$STREAM" 12 --rpc-url "$RPC_URL"
-# an edition: same renderer (rendererOf the edition ID), token = the Editions address
-cast call "$RENDERER" "fullTokenURI(address,uint256)(string)" "$EDITIONS" 42 --rpc-url "$RPC_URL"
+# an edition: ask Stream for the renderer of the edition ID, and pass the Editions address as the token
+EDITION_RENDERER=$(cast call "$STREAM" "rendererOf(uint256)(address)" 42 --rpc-url "$RPC_URL")
+cast call "$EDITION_RENDERER" "fullTokenURI(address,uint256)(string)" "$EDITIONS" 42 --rpc-url "$RPC_URL"
 ```
 
 - It inlines a primary file of up to 1 MiB of attested base64 text, or 128 KiB of raw bytes.
@@ -84,15 +85,15 @@ cast call "$RENDERER" "fullTokenURI(address,uint256)(string)" "$EDITIONS" 42 --r
   `fullTokenURI`: inlining 1 MiB of base64 costs about 30M gas, which `test_FullForm_1MiB` in
   `RendererGas.t.sol` measures with Foundry
   ([fullTokenURI](../spec/rendering-and-tokenuri.md#fulltokenuri)). Use `eth_call` against a
-  node whose call gas cap allows that. The default cap of geth and reth is 50M
-  ([uploader](../../tools/content/README.md#glamsterdam)).
+  node whose call gas cap allows that. The default cap of geth and reth is 50M gas
+  ([the uploader's README](../../tools/content/README.md#glamsterdam)).
 
 ### Supply enough gas
 
 The renderer has no gas figure compiled in. Every read forwards all the gas it can, with a cap
 only on the size of the answer ([RND-6][rnd]). A finalized work pins its renderer, and a
 locked pin never changes. With no gas figure in the renderer, a later repricing of the EVM
-makes `tokenURI` cost more and changes nothing else.
+changes what `tokenURI` costs. Supply the new cost and the call returns the same metadata.
 
 When a read fails and at most 1/8 of the gas it held is left, the whole call reverts with
 `BoundedCallShortfall(target)`. Your call supplied too little gas, or `target` burns all the
@@ -101,8 +102,10 @@ gas it is given.
 The Sepolia runs of 11 October 2026 give measured figures, on two instances of an earlier
 design ([flows.md](../../deployments/11155111/flows.md), section 4). There a `tokenURI` that
 inlined 1,024 to 24,572 bytes of base64 used 0.31M to 0.39M gas. The worst case the protocol
-allows uses about 7.8M gas, the figure of the budget proof in
-`test/integration/TokenUriBudget.t.sol`, which Foundry runs under Prague rules.
+allows uses 7,695,805 gas of the 8M bound. That is the worst figure of the budget proof in
+`test/integration/TokenUriBudget.t.sol`, measured with Foundry under Prague rules.
+The [decision record on gas budgets under Glamsterdam](../adr/0004-gas-budgets-under-glamsterdam.md)
+records it.
 
 - Leave `gas` unset in `eth_call` (nodes then use their call gas cap), or set at least
   10,000,000 for `tokenURI` and `uri`, and 40,000,000 for `fullTokenURI`.
@@ -229,9 +232,9 @@ Work 40 is serial 12 of "Spring", a VRF-seeded work whose record nobody has open
   the address the artist first registered with, as a number. Treat it as an ID and never pay
   it as a wallet.
 - `Seed` appears from mint for every seeded work, because the token stores the seed at mint.
-- Anyone can open a record, because `StreamWorkFacts6529.open` is permissionless. `SaleStarter`
-  opens it in the transaction that starts the sale, so a work leaves this state when its sale
-  starts.
+- Anyone can call `StreamWorkFacts6529.open`. `SaleStarter` calls it in the transaction that
+  starts the sale, so a work whose sale `SaleStarter` starts stops being `not_open` in that
+  transaction. A sale started directly on the auction can leave the record to a later call.
 
 ### An edition
 
@@ -296,9 +299,9 @@ Show the page in a sandboxed iframe, as you would any HTML artwork.
 | --- | --- | --- | --- |
 | `name` | always | always | The record's title; core-only: `<collection> #<serial>` |
 | `description` | always | always | The record's description (`""` if it has none); core-only: `The work record is not available.` |
-| `image` | optional | never | A still image: the primary if it is an image, else the preview |
+| `image` | optional | never | A still image. For an image primary: the primary if it is inlined, else the preview if the work has one, else the primary's locator. For any other primary: the preview, if the work has one |
 | `animation_url` | optional | never | The primary when it is not an image (HTML, video, audio, a script page) |
-| `media_url` | optional | never | The primary's preferred off-chain copy, whenever the primary is not inlined |
+| `media_url` | optional | never | The primary's preferred off-chain copy, when the primary is not inlined and has one |
 | `content_type` | always | never | The primary file's MIME type |
 | `content_hash` | always | never | SHA-256 of the decoded primary media, `0x` and 64 hex digits |
 | `license` | always | never | SPDX identifier in its original case (`CC0-1.0`), or a `LicenseRef-…` |
@@ -322,7 +325,7 @@ refuses a record that uses one of them, in any case or spacing ([RND-13][rnd]).
 | `Collection` | always for a Stream work or edition | string |
 | `Serial` | always for a Stream work or edition | number, the serial within the collection |
 | `Edition of` | editions | number, the master's token ID |
-| `Seed` | seeded works, once the seed is readable | string, `0x` and 64 hex digits |
+| `Seed` | seeded works, from mint | string, `0x` and 64 hex digits |
 | `Dispute statement` | when a dispute outcome is recorded | string, the statement's entry hash |
 
 ### The record's own attributes
@@ -379,7 +382,7 @@ the encoded stream, which you decode first. The uploader and verifier in
 shows that the gateway returned the bytes the package committed to. It trusts the RPC endpoint
 that gave you `content_hash`.
 
-The STORAGE_OPERATOR role chooses which registered copy is preferred ([WS-21][ws],
+The `STORAGE_OPERATOR` role chooses which registered copy is preferred ([WS-21][ws],
 [WS-22][ws]) and can switch it at any time. Each switch emits an ERC-4906 event, so re-read the
 metadata on those events and do not store a locator for good.
 
@@ -423,7 +426,7 @@ outcome document restates the earlier disputes it keeps in force. For an edition
 master: `(stream, editionId)`. The log refuses an outcome about an ERC-1155 subject, so none is
 ever recorded against the edition itself ([DSP-11][dsp]).
 
-## Declarations, statements and the fact sheet
+## Declarations and conventions
 
 Beyond the metadata, a work can carry promises and records that no contract checks. They are
 conventions, specified with their JSON Schemas in
@@ -471,8 +474,9 @@ who made them.
 | `moduleOf(slot)`, `isMinter(account)`, `moduleDelay()`, `rescueDelay()` | Stream | the current modules, minters and settings | |
 | `contractURI()`, `owner()` | Stream, Editions | ERC-7572 metadata; the marketplace owner (no on-chain powers) | |
 
-The TERMS module can change an unlocked royalty rate, with the consent of every party and of
-the network, or lower the network's share of the royalty. Both tokens report ERC-4906
+An unlocked royalty rate changes only through the RECORDS module, which checks every party's
+consent and the network's call. The TERMS module then writes the new rate to the work and its
+edition. The network alone lowers its share of a work's royalties, and never raises it. Both tokens report ERC-4906
 (`0x49064906`) and ERC-2981 through ERC-165.
 
 ## When to refresh
@@ -483,20 +487,28 @@ the network, or lower the network's share of the royalty. Both tokens report ERC
 | --- | --- | --- |
 | `MetadataUpdate(tokenId)` | Stream | that work |
 | `BatchMetadataUpdate(1, totalMinted)` | Stream | every work (a global or collection storage preference changed) |
-| `MetadataUpdate(editionId)` | Editions | that edition |
+| `MetadataUpdate(editionId)` | Editions | that edition, if the ID has one |
 | `BatchMetadataUpdate(1, totalMinted)` | Editions | every edition; `totalMinted` is Stream's count |
 
 Stream emits `MetadataUpdate` for a work when:
 
-- its record opens, changes or is finalized;
+- its record opens;
 - it becomes on-chain complete;
-- a locator is added or a file preference set;
-- it is relicensed, its royalty changes or its renderer is repinned.
+- its record is replaced or finalized;
+- it is relicensed or its renderer is repinned;
+- a file's store is set, a locator is added or a file preference is set.
 
-Editions emits the same for its editions ([RND-27][rnd]). The events page lists
-[every trigger](events-and-indexing.md#erc-4906-refresh-triggers).
+`StreamWorkFacts6529` emits the first two on Stream only. The RECORDS module emits the rest on
+Stream and, when the token has an Editions contract, on Editions with the same ID
+([RND-27][rnd]). It does not check that the ID has an edition. So
+Editions emits nothing when its master's record opens or its master becomes on-chain
+complete, although both change what `uri` returns. Watch the master's `MetadataUpdate` on
+Stream and refresh the edition with it.
 
-Three changes to a work's content reach `tokenURI` without an ERC-4906 event. For the first
+A royalty change emits no ERC-4906 event, and the royalty is not part of the JSON. Its signals
+are `RoyaltySet` on the token and `FeeShareLowered` on the TERMS module.
+
+These changes reach `tokenURI` without an ERC-4906 event. For the first
 two, the content store does not know which works use the file.
 
 | Change | Signal to watch | Refresh |
@@ -527,7 +539,7 @@ you do not poll reaches you only through `StatementAppended`.
 - Collections cannot be renamed, and serials never change.
 - A CC0 license is irrevocable ([WS-12][ws]), and a locked license never changes.
 
-Four things can still change after finalize:
+Besides the renderer pin, four things can still change after finalize:
 
 - the media members: new copies, a new preference, on-chain completion, attestation;
 - a non-CC0 license, until it is locked: a relicense needs every party plus the network

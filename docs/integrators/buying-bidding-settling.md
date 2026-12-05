@@ -1,8 +1,8 @@
 # Buying, bidding, settling and claiming
 
 Anyone can start, bid on and settle a 6529 Stream auction, and every sale is in ETH. A
-marketplace, wallet, relayer or keeper needs four flows: the 1/1 auction, the edition auction,
-claiming what is owed, and reading royalties.
+marketplace, wallet, relayer or keeper calls the contracts to run the 1/1 auction and the
+edition auction, to claim what is owed and to read royalties.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
@@ -14,8 +14,9 @@ in [Editions and sales](../spec/editions-and-sales.md#rules-and-invariants), and
 payouts in [Economics and payouts](../spec/economics-and-payouts.md#rules-and-invariants).
 Each specification page names the Foundry tests beside the rule they cover. Sales also ran on
 Sepolia. The log of each run lists every transaction and what did not run:
-[r7](../../deployments/11155111/flows-r7.md), [r8](../../deployments/11155111/flows-r8.md)
-and [r10](../../deployments/11155111/flows-r10.md).
+[round r7](../../deployments/11155111/flows-r7.md),
+[round r8](../../deployments/11155111/flows-r8.md) and
+[round r10](../../deployments/11155111/flows-r10.md).
 
 ## Contracts you call
 
@@ -53,12 +54,12 @@ function saleIdOf(address token, uint256 tokenId) external pure returns (uint256
 
 ### Check before you submit
 
-Before you send a start, check that:
+Check that:
 
 - the root is `APPROVED`, and every party accepted it;
 - the move is unexpired and its nonce unused;
-- no live token holds the content (`Stream6529.tokenOfContent`), or the content was released
-  for this artist;
+- no live token holds the content (`Stream6529.tokenOfContent`), and content that a burned
+  work held was released for this artist (`PackageRegistry.releasedTo`);
 - for a VRF item, the seed is delivered;
 - the lead artist's account is not frozen or changing;
 - the auction is not paused.
@@ -105,8 +106,8 @@ at the start:
 
 Any wallet of the lead artist's account signs
 `MoveToStream(bytes32 packageRoot,bytes32 itemHash,uint256 nonce,uint64 deadline)` in the
-package registry's EIP-712 domain. `PackageRegistry.moveDigest` returns the digest. Use nonces
-in order from 0. Any wallet of the account revokes an unused nonce with `revokeMove`.
+package registry's EIP-712 domain. `PackageRegistry.moveDigest` returns the digest. A nonce
+is a bit in a per-artist bitmap, so any unused nonce works, in any order. You can count up from 0. Any wallet of the account revokes an unused nonce with `revokeMove`.
 
 ## Bidding
 
@@ -196,15 +197,16 @@ closed because the network rescued its work (`RescuedSaleClosed`) counts as canc
 
 | What | How |
 | --- | --- |
-| Auction credits | the credited account calls `claim(to)` on the auction |
+| Auction credits | the credited account calls `claim(to)` on `EnglishAuction`, or `claim(currency, to)` on an edition auction |
 | Escrow credits | anyone calls `flush(wallet, asset)`; the escrow pays only `wallet` |
 | A fixed payee's vault share | anyone calls `release` for it; it pays only that payee |
 | An artist's vault share | the artist's current payout address calls `release` or `releaseTo`, or signs a release someone else submits |
 | Several vault shares in one transaction | call `ClaimRouter` |
 
-Anyone can call `expireCredit` on an auction to send the network's fee recipient a credit that
-has waited longer than the unclaimed period in force (180 days at launch). Only the part that
-has itself waited that long moves.
+Anyone can call `expireCredit(account)` on `EnglishAuction`, or
+`expireCredit(account, currency)` on an edition auction, once a credit has waited longer than
+the unclaimed period in force (180 days at launch). The call sends the network's fee recipient
+only the part that has itself waited that long.
 
 ## Royalties for marketplaces
 

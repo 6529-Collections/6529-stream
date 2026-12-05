@@ -321,7 +321,8 @@ stateHash = keccak256(abi.encode(STATE_DOMAIN, module, token, tokenId, version, 
             // types: (bytes32, address, address, uint256, uint32, bytes32, bytes32, bytes32, uint24, address)
 ```
 
-The license is the stored one, or the deployment's CC0 when none is stored. `renderer` is the
+`licenseKey` is the key of the stored license ID. For a record that is not open,
+`workStateHash` reverts with `RecordNotOpen`. `renderer` is the
 pinned renderer once finalized, else the token's current RENDERER module, so a new module
 changes every unfinalized work's state hash
 ([WS-10](../spec/works-and-storage.md#rules-and-invariants)). The renounced-powers mask is not
@@ -340,7 +341,7 @@ an input; a renunciation moves the state hash through the version it bumps.
 | Product ID | `keccak256("PRODUCT_STREAM")` `0x8d6f9a23…`, `keccak256("PRODUCT_EDITIONS")` `0xdda24e9b…`, `keccak256("PRODUCT_INDEPENDENT")` `0xceae10ee…` | [`EconomicsTypes.sol`](../../src/interfaces/types/EconomicsTypes.sol) |
 | Reserved statement kinds | `keccak256("DISPUTE_OUTCOME")` `0xd529e549…`, `keccak256("CURATION_EVIDENCE")` `0x10d8533b…`, `keccak256("GOVERNANCE_MANIFEST")` `0xda3e4cfe…` | [`StatementKinds.sol`](../../src/interfaces/types/StatementKinds.sol) |
 | Currency | ETH is `address(0)` (sales are ETH only) | [`EconomicsTypes.sol`](../../src/interfaces/types/EconomicsTypes.sol) |
-| Curation signer epoch | `since << 128 \| salt << 64 \| changes`; read `signerEpoch(signer)` | `Eip712CurationVerifier.signerEpoch` |
+| Curation signer epoch | `grants << 176 \| since << 128 \| salt << 64 \| changes`; read `signerEpoch(signer)` | `Eip712CurationVerifier.signerEpoch` |
 | AccessManager operation ID | `keccak256(abi.encode(caller, target, data))` | OpenZeppelin `AccessManager.hashOperation` |
 
 ## Golden tests

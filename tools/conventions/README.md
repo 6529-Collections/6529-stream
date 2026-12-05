@@ -118,7 +118,7 @@ this repository reaches a node over JSON-RPC with `urllib`
 `IWorkPowers` is an optional member of `reads`. Leave it out when `WorkRecords`, the tool's
 name for the records reads, does not report the powers. When `IWorkPowers` is absent, the
 sheet says `"available": false`. When `IWorkPowers` is present, it holds `renouncedMask`, the
-`renouncedPowers(tokenId)` read, as `0x` hex. The names default to `ROYALTY_RATE`
+`renouncedPowers(token, tokenId)` read, as `0x` hex. The names default to `ROYALTY_RATE`
 (bit 0), `RELICENSE` (bit 1) and `RENDERER_REPIN` (bit 2). The covered rows default to
 `royalty_rate`, `license` and `renderer` (`DCL-8`, `DCL-27`). You can give `powers` and `covers`
 explicitly, but the sheet schema accepts only the `WorkPowers` names.
