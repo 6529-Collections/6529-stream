@@ -84,7 +84,8 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
     }
 
     /// @inheritdoc ICurationSignerVerifier
-    /// @dev A network action with no delay. Any address may be disabled in advance.
+    /// @dev Restricted (role and delay: docs/audit/roles.md). Any address may be disabled in
+    ///      advance.
     ///      Ends the signer's epoch, so no approval it signed so far counts again.
     function disableSigner(address signer) external restricted {
         SignerState storage s = _signers[signer];
@@ -95,8 +96,8 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
     }
 
     /// @inheritdoc ICurationSignerVerifier
-    /// @dev A network action (7-day class). The signer starts a new epoch, salted
-    ///      from this block, so nothing signed while it was disabled counts.
+    /// @dev Restricted (role and delay: docs/audit/roles.md). The signer starts a new epoch,
+    ///      salted from this block, so nothing signed while it was disabled counts.
     function enableSigner(address signer) external restricted {
         SignerState storage s = _signers[signer];
         if (!s.disabled) revert SignerNotDisabled(signer);

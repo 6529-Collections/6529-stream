@@ -29,8 +29,8 @@ import { IVRFV2PlusWrapper } from "./IVRFV2PlusWrapper.sol";
 ///      {rawFulfillRandomWords}, which stores the seed and emits `SeedDelivered`, with no call into
 ///      the token or the auction. The auction never calls this module: its start calls the mint
 ///      policy (`PackageRegistry.authorize`), which requires {isDeliveredContent} for a VRF item
-///      and puts {seedOfContent} in the facts 6529 Stream's `mint` stores. No contract in this
-///      repository calls the reads by item hash ({isDelivered}, {seedOf}, {requestOf}).
+///      and puts {seedOfContent} in the facts 6529 Stream's `mint` stores. No contract in
+///      `src/` calls the reads by item hash ({isDelivered}, {seedOf}, {requestOf}).
 ///      Nothing is in custody while a seed is outstanding, so nothing can be stuck.
 ///
 ///      One draw per content. The draw is keyed by the item's content hash, the registry's
@@ -83,12 +83,13 @@ import { IVRFV2PlusWrapper } from "./IVRFV2PlusWrapper.sol";
 ///      tenures, each within its own bound.
 ///
 ///      Trust. The coordinator can only deliver the seed of a content it was asked for, and the
-///      first delivery is final: a delivered seed never changes. Governance chooses the
-///      coordinator ({setCoordinator}, 7-day class, compare-and-set, code hash pinned and
-///      checked again at every request and delivery, so code that replaced the reviewed code at
-///      the pinned address is refused) and the request parameters ({setConfig}, 24-hour class,
-///      compare-and-set, with a raise-only callback gas limit; {lowerCallbackGasLimit} lowers it
-///      in the 7-day class). Request IDs are scoped to their coordinator, so a coordinator swap
+///      first delivery is final: a delivered seed never changes. Restricted functions choose
+///      the coordinator ({setCoordinator}, compare-and-set, code hash pinned and checked again
+///      at every request and delivery, so code that replaced the reviewed code at the pinned
+///      address is refused) and the request parameters ({setConfig}, compare-and-set, with a
+///      raise-only callback gas limit; {lowerCallbackGasLimit} lowers it). The AccessManager's
+///      role map sets each one's role and delay (docs/audit/roles.md); this contract enforces
+///      neither. Request IDs are scoped to their coordinator, so a coordinator swap
 ///      orphans in-flight requests of the old one; each content may be requested again at once
 ///      from the new one, its repeat count restarting.
 ///
@@ -203,8 +204,9 @@ contract VrfEntropyModule is IEntropyModule, AccessManaged, ERC165 {
     ///         are refused until {setWrapper}.
     /// @dev Reverts with `InvalidRetryDelay` outside `MIN_RETRY_DELAY` to `MAX_RETRY_DELAY`,
     ///      `Dependency.InvalidDependency` for a coordinator or package registry that fails its
-    ///      install check, `BoundedParameter.ParameterZero` or `ParameterAboveCeiling` for the
-    ///      callback gas limit, and `InvalidConfig` for any other parameter out of bounds.
+    ///      install check, `BoundedParameter.ParameterZero` for a zero callback gas limit and
+    ///      `ParameterAboveCeiling` for one above `MAX_CALLBACK_GAS`, and `InvalidConfig` for one
+    ///      below `MIN_CALLBACK_GAS` or for any other parameter out of bounds.
     ///      `directory_` is not checked.
     /// @param authority_ The AccessManager that governs this module.
     /// @param coordinator_ The VRF v2.5 coordinator.
@@ -435,8 +437,8 @@ contract VrfEntropyModule is IEntropyModule, AccessManaged, ERC165 {
         emit SeedDelivered(contentHash, requestId, word);
     }
 
-    /// @notice Sets the request parameters. Governed (map to the 24-hour `PARAMETER_SETTER`
-    ///         class), non-payable, compare-and-set: `expected` must equal the current value.
+    /// @notice Sets the request parameters. Restricted (role and delay: docs/audit/roles.md),
+    ///         non-payable, compare-and-set: `expected` must equal the current value.
     /// @dev The callback gas limit may only be raised (`BoundedParameter.raise`: at most doubled
     ///      per step, never above `MAX_CALLBACK_GAS`) or left as it is, so a hostile or mistaken
     ///      setter can neither starve the callback nor overspend the subscription.
@@ -462,16 +464,17 @@ contract VrfEntropyModule is IEntropyModule, AccessManaged, ERC165 {
         emit ConfigSet(current, updated);
     }
 
-    /// @notice Lowers the callback gas limit, never below `MIN_CALLBACK_GAS`. Governed (map to
-    ///         the 7-day `SUCCESSOR_SETTER` class), non-payable, compare-and-set: `expected` must
+    /// @notice Lowers the callback gas limit, never below `MIN_CALLBACK_GAS`. Restricted (role
+    ///         and delay: docs/audit/roles.md), non-payable, compare-and-set: `expected` must
     ///         equal the current limit.
     /// @dev The coordinator refuses a request whose limit exceeds its own maximum, and Chainlink
-    ///      may lower that maximum. {setConfig} only raises the limit, so that a 24-hour setter
-    ///      cannot starve the callback; this slower path lets the module follow the coordinator
+    ///      may lower that maximum. {setConfig} only raises the limit, so that its caller cannot
+    ///      starve the callback; this separate function lets the module follow the coordinator
     ///      down (with a limit stuck above the maximum, every request would revert until the
-    ///      module itself was replaced), while the floor and the 7-day delay, public while it
-    ///      runs, still protect the callback. Reverts with `ExpectedValueMismatch`, or with
-    ///      `InvalidConfig` unless `next` is below `expected` and at least `MIN_CALLBACK_GAS`.
+    ///      module itself was replaced). The floor is enforced here; the delay that protects the
+    ///      callback is the one the role map gives this function. Reverts with
+    ///      `ExpectedValueMismatch`, or with `InvalidConfig` unless `next` is below `expected` and
+    ///      at least `MIN_CALLBACK_GAS`.
     /// @param expected The current callback gas limit.
     /// @param next The new, lower limit.
     function lowerCallbackGasLimit(uint32 expected, uint32 next) external restricted {
@@ -505,7 +508,8 @@ contract VrfEntropyModule is IEntropyModule, AccessManaged, ERC165 {
     }
 
     /// @notice Sets the VRF v2.5 wrapper that takes paid Independent Stream requests, or zero to
-    ///         turn them off. Governed (the dependency class), compare-and-set; a nonzero `next`
+    ///         turn them off. Restricted (role and delay: docs/audit/roles.md), compare-and-set;
+    ///         a nonzero `next`
     ///         must have code, not be an EIP-7702 delegated account, not be the coordinator, and
     ///         have the pinned code hash. It starts a new Independent Stream tenure: requests of
     ///         the old wrapper can no longer deliver, and each undelivered Independent Stream draw

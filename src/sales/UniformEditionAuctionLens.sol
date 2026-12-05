@@ -52,7 +52,8 @@ import { UniformClearing } from "./UniformClearing.sol";
 ///      clock) uses `BoundedCall`'s forward-all read, which reverts with `BoundedCallShortfall`
 ///      when a failure left at most 1/8 of the gas: a shortfall is never read as a refusal.
 ///      `feeRecipient` is the exception: it asks the economics resolver in a `try`, and a call
-///      that fails for any reason falls back to the recipient the sale recorded at open.
+///      that fails for any reason falls back to the recipient the sale recorded at open; a
+///      call that names no sale has no fallback and answers zero then.
 ///
 ///      Two reads are permissive by design, and stay so: in `_oneOfOne` (on the path of `open`)
 ///      a 1/1 auction that refuses to answer or answers malformed is reported as
@@ -171,8 +172,8 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         WorkTerms memory w = _terms(token, id, item.payees);
         (m.seller, m.feeShare, m.feeRecipient) = (w.seller, w.feeShare, w.feeRecipient);
         (m.royaltyReceiver, m.royaltyRate) = (w.royaltyReceiver, work.royaltyRate);
-        // No payment from this sale may reach an undeployed wallet (EA-20: no fund movement
-        // depends on the future price of deploying code): deploy the seller's split wallet now,
+        // No payment from this sale may reach an undeployed wallet (EA-20), so no fund movement
+        // depends on the future price of deploying code: deploy the seller's split wallet now,
         // before anything is owed to it, and, for a new edition, the royalty receiver's, before
         // any copy can trade. A wallet the ledger already deployed is confirmed, not deployed
         // again. An adopted edition keeps the royalty receiver it has.

@@ -9,9 +9,11 @@ pragma solidity 0.8.37;
 ///      Adding a sale method (ADR 0005) needs no new token contract: a new
 ///      adapter claims a fresh label, `keccak256("<NAME>")`, and reports it (an edition adapter
 ///      from `ISaleAdapter.saleKind()`); packages approved afterwards name it in their terms; and
-///      the network adds the adapter as a minter of each token it may mint (`IModules.addMinter`,
-///      active after the token's `moduleDelay`). Each adapter sells only items whose terms name
-///      its own kind, and no token hard-wires one minter.
+///      the network adds the adapter as a minter of 6529 Stream or 6529 Stream Editions
+///      (`IModules.addMinter`, active after the token's `moduleDelay`); an Independent Stream
+///      token asks the Independent Stream module instead (`IIndependentStreamGate.canMint`).
+///      Each adapter sells only items whose terms name its own kind, and no token hard-wires
+///      one minter.
 ///      Labels are never reused for a different method. FIXED_PRICE and DUTCH name the adapters
 ///      of an earlier release, which ADR 0005 removes; FIXED_PRICE stays reserved for a restored
 ///      fixed-price sale.
@@ -50,7 +52,7 @@ struct PrimaryTerms {
 
 /// @notice The settlement answer of an earlier token interface. No contract in this repository
 ///         uses the type: the English auction records a sale with `IStream.recordPrimarySale`
-///         and pays by the terms it stored at the start.
+///         and pays by the seller and fee share it stored at the start.
 /// @dev `seller`, `feeRecipient` and `feeShare` are as in `PrimaryTerms`; `holder` is an
 ///      address that holds the work.
 struct PrimarySettlement {

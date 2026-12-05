@@ -598,7 +598,7 @@ abstract contract UniformEditionAuctionBase is
 
     // ------------------------------------------------------------------------- governance
 
-    /// @notice Sets the governed parameters for sales opened afterwards; PARAMETER_SETTER,
+    /// @notice Sets the governed parameters for sales opened afterwards; restricted,
     ///         compare-and-set (`IUniformEditionAuction.setConfig`).
     /// @param expected The parameters the caller expects are current.
     /// @param next The new parameters.
@@ -612,7 +612,7 @@ abstract contract UniformEditionAuctionBase is
         _setConfig(next);
     }
 
-    /// @notice Sets the governed payout gas; PARAMETER_SETTER, compare-and-set
+    /// @notice Sets the governed payout gas; restricted, compare-and-set
     ///         (`IUniformEditionAuction.setLimits`).
     /// @param expected The payout gas the caller expects is current.
     /// @param next The new payout gas.
@@ -621,7 +621,7 @@ abstract contract UniformEditionAuctionBase is
         _setLimits(next);
     }
 
-    /// @notice Stops new opens (`ISaleAdapter.pause`); PAUSER.
+    /// @notice Stops new opens (`ISaleAdapter.pause`); restricted.
     /// @dev Stops new opens only: running sales bid, settle and claim as usual.
     function pause() external restricted {
         if (_settings.pausedAt != 0) revert ISaleAdapter.SalePaused();
@@ -641,13 +641,14 @@ abstract contract UniformEditionAuctionBase is
     // ------------------------------------------------------------------------------ views
 
     /// @notice Answers every view of `IUniformEditionAuction` and `ISaleAdapter` this contract
-    ///         does not declare, and the lens's own (`auction`, `endTimes`, `clearing`,
+    ///         does not declare, and every other function the lens declares
+    ///         (`IUniformEditionAuctionLens`). The views are `auction`, `endTimes`, `clearing`,
     ///         `settlement`, `bidOf`,
     ///         `bidOutcome`, `quote`, `lowestWinningStep`, `stepPrice`, `ladder`, `stepTotals`,
     ///         `departures`, `settlementOrder`, `abandonable`, `config`, `limits`, `saleIdOf`,
     ///         `creditExpiresAt`, `creditOf`, `feeRecipient`, `directory`, `economics`,
     ///         `englishAuction`, `escrow`, `saleKind`, `paused`, `isTarget`, `claimable`,
-    ///         `independentStreamRegistry`, `supportsInterface`): it sends this call's calldata
+    ///         `independentStreamRegistry` and `supportsInterface`. It sends this call's calldata
     ///         unchanged to the lens, which declares each with the same signature, and returns or
     ///         reverts with its answer. Any other call reverts there. ETH is refused.
     /// @dev A read-only `staticcall` to the fixed, stateless lens this contract pinned; no
@@ -1480,7 +1481,7 @@ contract UniformEditionAuction is UniformEditionAuctionBase {
         _stream = stream_;
     }
 
-    /// @notice Lists or unlists `token` (`ISaleAdapter.setTarget`); SUCCESSOR_SETTER.
+    /// @notice Lists or unlists `token` (`ISaleAdapter.setTarget`); restricted.
     /// @dev Only `_editions` can be listed. Unlisting stops new opens; running sales finish.
     ///      This deployment serves no Independent Stream token, so it keeps no Independent Stream
     ///      registry: the lens answers `independentStreamRegistry` with zero and refuses

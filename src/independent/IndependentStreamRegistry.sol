@@ -186,8 +186,9 @@ contract IndependentStreamRegistry is
         _move(deployer, TemplateStatus.REVOKED, TemplateStatus.APPROVED);
     }
 
-    /// @notice Adds (`admitted`) or removes an Independent Stream sale contract, at once. The
-    ///         network. A sale contract mints for one form of token only: the English auction for
+    /// @notice Adds (`admitted`) or removes an Independent Stream sale contract; the change
+    ///         applies in the call. Restricted (role and delay: docs/audit/roles.md). A sale
+    ///         contract mints for one form of token only: the English auction for
     ///         ERC721 (1/1) contracts, the edition auction for ERC1155 contracts. A removed one may
     ///         be added again, with a form again. Removal stops new works only: the sale contract
     ///         still finishes the sales it started, and from then the rescue and rebind waits of

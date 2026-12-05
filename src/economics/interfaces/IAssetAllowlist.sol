@@ -35,8 +35,9 @@ interface IAssetAllowlist {
     event IncrementFloorChanged(
         address indexed asset, uint256 previous, uint256 current, uint64 revision
     );
-    /// @notice The opening bid of `asset` (the least first bid of an English auction in it)
-    ///         changed from `previous` to `current`; its revision is now `revision`.
+    /// @notice The opening bid of `asset` changed from `previous` to `current`; its revision is
+    ///         now `revision`. The least first bid of an English auction in it is the largest
+    ///         of the opening bid, the sale's reserve and 1 wei.
     /// @param asset The asset whose opening bid changed.
     /// @param previous The opening bid before the change, in the asset's base units.
     /// @param current The opening bid after the change, in the asset's base units.
@@ -63,7 +64,8 @@ interface IAssetAllowlist {
     function isActive(address asset) external view returns (bool);
 
     /// @notice The increment floor of an active `asset`; reverts with {AssetNotActive} unless
-    ///         it is active. The English auction reads it when a bid is placed.
+    ///         it is active. The English auction reads it when a bid is placed over a standing
+    ///         bid.
     /// @param asset The asset to look up (ETH is `address(0)`).
     /// @return The minimum bid increment, in the asset's base units (wei for ETH).
     function incrementFloor(address asset) external view returns (uint256);
@@ -80,7 +82,8 @@ interface IAssetAllowlist {
         returns (Status status, uint256 floor, uint64 revision);
 
     /// @notice An asset's opening bid (zero when never set), whatever its status. The English
-    ///         auction reads it when a bid is placed.
+    ///         auction reads it when a first bid is placed, and logs it when a sale starts or
+    ///         restarts.
     /// @param asset The asset.
     /// @return The opening bid, in the asset's base units.
     function openingBid(address asset) external view returns (uint256);
@@ -92,8 +95,8 @@ interface IAssetAllowlist {
     function activeOpeningBid(address asset) external view returns (uint256);
 
     /// @notice Sets the increment floor of active `asset` to `floor`, if the asset is at
-    ///         `expectedRevision`. Applies to bids placed afterwards, in a running auction too.
-    ///         PARAMETER_SETTER role (the network, 24 hours).
+    ///         `expectedRevision`. Applies to bids placed afterwards over a standing bid, in a
+    ///         running auction too. Restricted (role and delay: docs/audit/roles.md).
     /// @dev Reverts with {AssetNotActive}, {RevisionMismatch} or {InvalidIncrementFloor}.
     /// @param asset The asset whose floor to set; must be active.
     /// @param expectedRevision The revision the asset must be at.
@@ -103,7 +106,7 @@ interface IAssetAllowlist {
     /// @notice Sets an active asset's opening bid, raising or lowering it (zero included) to any
     ///         value up to `type(uint96).max` (a storage bound, not a price cap), if the asset is
     ///         at `expectedRevision`. Applies to every first bid placed afterwards, in a running
-    ///         auction too. PARAMETER_SETTER role (the network, 24 hours).
+    ///         auction too. Restricted (role and delay: docs/audit/roles.md).
     /// @dev Reverts with {AssetNotActive}, {RevisionMismatch} or {OpeningBidAboveCeiling}.
     /// @param asset The asset; must be active.
     /// @param expectedRevision The revision the asset must be at.

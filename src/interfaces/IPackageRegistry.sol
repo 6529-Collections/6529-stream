@@ -174,7 +174,8 @@ interface IPackageRegistry is IERC165 {
     /// @notice Swaps the curation verifier: it must support `ICurationVerifier` (ERC-165), have
     ///         code hash `nextCodeHash`, not be an EIP-7702 delegated account, and never have
     ///         been installed before (a replaced verifier is retired for good).
-    ///         A network action (7-day class), compare-and-set. Registered approvals stay.
+    ///         Restricted (role and delay: docs/audit/roles.md), compare-and-set. Registered
+    ///         approvals stay.
     /// @param expected The verifier the proposer saw; a stale value reverts with
     ///        `ExpectedValueMismatch`.
     /// @param next The new curation verifier.
@@ -186,8 +187,8 @@ interface IPackageRegistry is IERC165 {
     ///         not yet minted can no longer mint, and an edition sale can no longer open on them
     ///         (`IItemApprovals.isApprovedItem`). Packages the signer approves later are not
     ///         affected, nor attestations signed before and registered after: disable the
-    ///         signer in the verifier for those, in the same batch. A network action with
-    ///         no delay.
+    ///         signer in the verifier for those, in the same batch. Restricted (role and delay:
+    ///         docs/audit/roles.md).
     /// @param signer The curation signer whose registered approvals stop.
     function killSignerApprovals(address signer) external;
 

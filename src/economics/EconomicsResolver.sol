@@ -33,10 +33,8 @@ import { Splits } from "./Splits.sol";
 ///      settlement (the fee address current at settlement), and the English auction reads
 ///      {museum} when it moves a work there: an unbid 6529 Stream work at settlement, and a
 ///      rescued work it holds (`EnglishAuction.settle`, `EnglishAuction.sendRescuedToMuseum`).
-///      Governed through AccessManager with
-///      `Roles` (src/governance/Roles.sol): {setFeeTerms} and {setMuseum} map to
-///      `Roles.FUNDS_SETTER` (the network, 3 days); {setRoyaltyRate} and {setDefaultLicense} map
-///      to `Roles.PARAMETER_SETTER` (the network, 24 hours). Each setter compares its own
+///      The four setters are restricted: the AccessManager's role map decides who may call
+///      each and after what delay (docs/audit/roles.md). Each setter compares its own
 ///      revision, bumped by every change to that setting (the museum's is {museumRevision}).
 ///      A fee recipient must be able to accept payments, because works lock it at mint and a
 ///      running sale pays its stored share to the recipient current at settlement: the resolver

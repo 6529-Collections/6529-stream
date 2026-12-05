@@ -38,8 +38,8 @@ interface IDependencyRegistry {
     function store() external view returns (IContentStore);
 
     /// @notice Registers `fileId` as `(name, version)`. The file must be registered and
-    ///         on-chain complete in the store. PARAMETER_SETTER role (the network at 24 hours, so a
-    ///         version is public before it is permanent).
+    ///         on-chain complete in the store. Restricted (role and delay:
+    ///         docs/audit/roles.md).
     /// @dev Reverts with `DependencyLabelInvalid` for a malformed name or version,
     ///      `DependencyVersionExists` for a pair already registered, `ContentFileUnknown` for a
     ///      file the store does not know and `DependencyContentIncomplete` for one that is not
@@ -51,7 +51,8 @@ interface IDependencyRegistry {
     function register(bytes32 name, bytes32 version, bytes32 fileId) external;
 
     /// @notice Marks `(name, version)` deprecated. A flag only: nothing is deleted, and works
-    ///         that pin the version keep rendering. Cannot be undone. NETWORK role (no delay).
+    ///         that pin the version keep rendering. Cannot be undone. Restricted (role and
+    ///         delay: docs/audit/roles.md).
     /// @dev Reverts with `DependencyUnknown` for a pair that is not registered and
     ///      `DependencyAlreadyDeprecated` for one already deprecated.
     /// @param name A registered library name.

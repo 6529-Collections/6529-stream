@@ -162,7 +162,8 @@ contract Accounts is IArtistRegistry, AccessManaged, EIP712 {
     /// @notice Deploys the module against its wiring. Reverts with
     ///         `Dependency.InvalidDependency` unless `source` is a contract that declares
     ///         `IConsolidationSource` and has code hash `sourceCodeHash`, and a nonzero
-    ///         `w.previous` is a contract that declares `IArtistRegistry`.
+    ///         `w.previous` is a contract that declares `IArtistRegistry`. An EIP-7702
+    ///         delegated account is refused as either.
     /// @param initialAuthority The AccessManager.
     /// @param source The consolidation source (the v1 `ConsolidationAdapter`).
     /// @param sourceCodeHash The reviewed code hash of `source`.
@@ -912,7 +913,8 @@ contract Accounts is IArtistRegistry, AccessManaged, EIP712 {
     /// @dev False for payouts that would strand pull-only artist funds: none of these can call
     ///      `release`, and the split ledger pays an artist's share only on the payout address's
     ///      own call or signature (`ISplitWallet.NotPayoutAddress`), so the share would stay in
-    ///      its vault.
+    ///      its vault until the unclaimed-share rule sent it to the network (`ISplitLedger.mark`,
+    ///      `forfeit`).
     ///      Refused: the contracts this module knows (its wiring, its AccessManager, its
     ///      consolidation source and the list fixed at deployment); the split factory's
     ///      vaults; any contract that declares (ERC-165) a network contract's interface; and

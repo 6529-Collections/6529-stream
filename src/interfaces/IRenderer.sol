@@ -45,7 +45,8 @@ interface IRenderer is IERC165 {
     ///         chunk linked from more parts than the renderer reads, is too large, is not
     ///         attested `Base64`, or is not stored as `Identity` or `Base64`; or a JavaScript
     ///         primary is not stored as `Identity`, is not UTF-8, holds more `<` than the
-    ///         renderer neutralizes, or has a record that declares `dependencies`.
+    ///         renderer neutralizes, or has a record whose `dependencies` member is longer
+    ///         than two bytes (more than `[]`).
     error RendererNotInlineable(address token, uint256 tokenId);
 
     /// @notice The compact metadata URI (`data:application/json;...`) for `tokenId` of

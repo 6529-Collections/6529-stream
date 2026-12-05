@@ -45,7 +45,8 @@ import { StatementKinds } from "../interfaces/types/StatementKinds.sol";
 ///      resolver's code, whatever governs the resolver's answers, {setArtistResolver}, and the
 ///      AccessManager that can call it or replace this contract's authority. The code-hash pin
 ///      binds bytecode, not behaviour; it is checked again at every ARTIST authorization. So
-///      {setArtistResolver} must map to the 7-day class, and every ARTIST entry records the
+///      {setArtistResolver} needs a delay in the role map (docs/audit/roles.md), which this
+///      contract cannot enforce, and every ARTIST entry records the
 ///      resolver that vouched for it, in its hash and its event, so a swap can never pass
 ///      unnoticed. OWNER authority is only as strong as the token contract.
 ///      No statement is ever attributed to the AccessManager, with one exception: a governance
@@ -62,8 +63,8 @@ import { StatementKinds } from "../interfaces/types/StatementKinds.sol";
 ///      Content hashes. `HashRef.algorithm` is an open numeric ID that the log records and never
 ///      interprets: 1 is keccak256, 2 SHA-256 and 3 BLAKE3 (`HashRef.sol`); 4 to 6 are kept
 ///      for a multihash, a CID and an Arweave ID, which a 32-byte digest cannot carry, so
-///      conventions do not assign them; any other non-zero ID is accepted, and readers give it
-///      meaning. Zero is invalid: it would mark an untagged digest.
+///      conventions do not assign them. The log accepts every non-zero ID, those included,
+///      and readers give it meaning. Zero is invalid: it would mark an untagged digest.
 ///
 ///      Logs only: every state change is reconstructible from events without a call.
 ///      `StatementAppended` carries the subject key, kind, signer, role, resolver, index, time,
@@ -148,10 +149,11 @@ contract StatementLog is IStatementLog, AccessManaged, EIP712 {
     /// @inheritdoc IStatementLog
     /// @dev The one path that records `signer = authority()` (with role PLATFORM) and the only one
     ///      that may write GOVERNANCE_MANIFEST. The subject is `(authority, 0)`, so a governance
-    ///      chain lives under the manager's address. The deploy configuration must map this
-    ///      selector to the 7-day class and schedule each call through the AccessManager with
-    ///      the epoch's operations; the log cannot enforce the delay, which belongs to the
-    ///      mapping, and a zero-delay mapping would let its role holder write at once.
+    ///      chain lives under the manager's address. The deploy configuration maps this
+    ///      selector to a role with a delay (docs/audit/roles.md) and schedules each call
+    ///      through the AccessManager with the epoch's operations; the log cannot enforce the
+    ///      delay, which belongs to the mapping, and a zero-delay mapping would let its role
+    ///      holder write at once.
     function appendGovernanceManifest(Statement calldata statement)
         external
         restricted
@@ -195,12 +197,13 @@ contract StatementLog is IStatementLog, AccessManaged, EIP712 {
     }
 
     /// @notice Replaces the artist resolver (compare-and-set, code-hash pinned).
-    /// @dev Governed. It decides who may speak as an artist, so the deploy configuration must
-    ///      map it to the 7-day verifier class (ADR 0001 section 13) and no faster. Zero disables
-    ///      ARTIST statements. Non-payable, as every governed function is. Reverts with
-    ///      `ExpectedValueMismatch` on a stale `expected`, and with
-    ///      `Dependency.InvalidDependency` unless a nonzero `next` is a contract that declares
-    ///      `IArtistRoleResolver` and has code hash `nextCodeHash`.
+    /// @dev Restricted. It decides who may speak as an artist, so its protection is the delay
+    ///      the role map gives it (docs/audit/roles.md; ADR 0001 section 13), which this
+    ///      contract cannot enforce. Zero disables ARTIST statements. Non-payable, as every
+    ///      governed function is. Reverts with `ExpectedValueMismatch` on a stale `expected`, and
+    ///      with `Dependency.InvalidDependency` unless a nonzero `next` is a contract, not an
+    ///      EIP-7702 delegated account, that declares `IArtistRoleResolver` and has code hash
+    ///      `nextCodeHash`.
     /// @param expected The resolver the proposer saw; a stale proposal reverts.
     /// @param next The new resolver, or zero.
     /// @param nextCodeHash The reviewed code hash `next` must have.

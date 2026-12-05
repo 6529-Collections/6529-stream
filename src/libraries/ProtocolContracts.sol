@@ -25,8 +25,7 @@ import { BoundedCall } from "./BoundedCall.sol";
 ///      ledger that derives it. Contracts that declare none of these interfaces (the split
 ///      ledger and release verifier, the split vaults and governed vaults, the content store,
 ///      the statement log, the AccessManager, the renderer and the other dependencies) are not
-///      recognised here; callers that know one compare its address, and nothing on-chain
-///      refuses the rest.
+///      recognized here; a caller that must refuse one checks for it itself.
 ///      Each ERC-165 probe forwards all the gas EIP-150 allows (`BoundedCall`), and a probe that
 ///      runs short reverts with `BoundedCall.BoundedCallShortfall`: running short never reads as
 ///      "not a protocol contract", which would let a payout be routed to one.

@@ -16,8 +16,8 @@ import { Limits } from "../interfaces/types/Limits.sol";
 /// @title WorkDelivery
 /// @notice The first delivery contract of the RECORDS module `WorkRules`: where copies of a
 ///         work's media are served from, for every token the module serves. Append-only,
-///         content-addressed locators per media file (the artist's before finalize, the
-///         PLATFORM role's at any time), the storage operator's preferences among them and its
+///         content-addressed locators per media file (the artist's before finalize, a
+///         restricted caller's at any time), the storage operator's preferences among them and its
 ///         mark on a locator that died. Replaceable as a whole (`IWorkRules.setDelivery`); it
 ///         has no authority over any fact of a work.
 /// @dev Reads what it needs on every call (open, finalized, on-chain complete and the media
@@ -83,7 +83,8 @@ contract WorkDelivery is AccessManaged, ERC165, IWorkDelivery {
     }
 
     /// @inheritdoc IWorkDelivery
-    /// @dev After finalize the call goes through the PLATFORM role only. A URI already
+    /// @dev After finalize the call is restricted (role and delay: docs/audit/roles.md), and
+    ///      before it for any caller but a wallet of the lead artist's account. A URI already
     ///      registered for the file is refused, compared as exact bytes; the set is shared, so
     ///      whichever side adds a URI first holds it.
     function addLocator(address token, uint256 tokenId, bytes32 fileId, Locator calldata locator)

@@ -35,7 +35,7 @@ interface IDeliveryHost {
 ///      "no locator". This contract checks the grammar of each URI when it is added.
 ///
 ///      The first delivery contract keeps append-only, content-addressed locators per media
-///      file (the artist's before finalize, the PLATFORM role's at any time), the storage
+///      file (the artist's before finalize, a restricted caller's at any time), the storage
 ///      operator's preferences among them (per token, per collection, per file) and its mark on
 ///      a locator that died. Every bit of state has a getter and every change an event naming
 ///      who made it, so a successor or an indexer can rebuild it.
@@ -64,7 +64,7 @@ interface IWorkDelivery {
     /// @param locator The locator added.
     /// @param addedBy The account that added it.
     /// @param byArtist True when a wallet of the work's artist account added it (before
-    ///        finalize), false for the PLATFORM role.
+    ///        finalize), false for a caller the AccessManager admitted.
     event LocatorAdded(
         address indexed token,
         uint256 indexed tokenId,
@@ -137,7 +137,8 @@ interface IWorkDelivery {
     function directory() external view returns (address);
 
     /// @notice Appends an ARWEAVE or IPFS locator for one of a work's media files. A wallet of
-    ///         the lead artist's account until finalize; the PLATFORM role at any time. Before
+    ///         the lead artist's account until finalize; at any time, a caller the AccessManager
+    ///         admits (the platform; role and delay: docs/audit/roles.md). Before
     ///         finalize each side has half of `Limits.MAX_LOCATORS_PER_FILE`; after it only the
     ///         platform adds, up to the whole limit. A URI already registered for the file is
     ///         refused.

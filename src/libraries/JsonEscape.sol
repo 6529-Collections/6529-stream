@@ -5,7 +5,8 @@ pragma solidity 0.8.37;
 /// @notice Byte-exact escaping for JSON string values. Text placed inside a `<script>` element
 ///         goes through `HtmlScript.neutralize` instead.
 /// @dev `test/libraries/JsonEscape.t.sol` checks the output byte for byte against the reference
-///      encoder in `test/helpers/Pr744Escape.sol`. Escaping preserves every other byte,
+///      encoder in `test/helpers/ReferenceJsonEscape.sol`, an earlier 6529 Stream renderer's
+///      encoder kept unchanged for the comparison. Escaping preserves every other byte,
 ///      including malformed UTF-8; validate UTF-8 separately with `Utf8`. Inputs are never
 ///      modified, and an input that needs no change is returned as the same memory reference.
 ///      The encoder walks the input twice (count, then write): it skips whole 32-byte words

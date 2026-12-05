@@ -6,7 +6,8 @@ pragma solidity 0.8.37;
 /// @dev Rejects overlong forms (0xC0 and 0xC1 lead bytes, E0 80-9F, F0 80-8F), UTF-16
 ///      surrogates (ED A0-BF), code points above U+10FFFF (F4 90-BF, F5-FF), stray continuation
 ///      bytes and truncated sequences. `test/libraries/Utf8.t.sol` checks {isValid} against
-///      the reference validator in `test/helpers/Pr744Utf8.sol`.
+///      the reference validator in `test/helpers/ReferenceUtf8.sol`, an earlier 6529 Stream
+///      validator kept unchanged for the comparison.
 ///
 ///      Each code point is checked from one word load. ASCII is skipped a word at a time (a short
 ///      run bytewise, so text that alternates does not pay for a word each time), and every

@@ -158,10 +158,10 @@ interface ISaleAdapter is IERC165 {
     /// @return `SaleKind.UNIFORM_AUCTION` for the edition auction; a later adapter's own label.
     function saleKind() external view returns (bytes32);
     /// @notice Pauses the adapter: no new opens (`open`, `adopt`). Bids, settlements and claims
-    ///         of open sales continue. PAUSER role (immediate). Reverts with `SalePaused` when
-    ///         already paused.
+    ///         of open sales continue. Restricted (role and delay: docs/audit/roles.md). Reverts
+    ///         with `SalePaused` when already paused.
     function pause() external;
-    /// @notice Unpauses the adapter. The network's role map decides who may; no wait. Reverts
+    /// @notice Unpauses the adapter. Restricted (role and delay: docs/audit/roles.md). Reverts
     ///         with `NotPaused` when not paused.
     function unpause() external;
     /// @notice Whether the adapter is paused.
@@ -173,11 +173,12 @@ interface ISaleAdapter is IERC165 {
     /// @param token The token contract.
     /// @return True if served.
     function isTarget(address token) external view returns (bool);
-    /// @notice Lists or unlists the adapter's token for new opens. SUCCESSOR_SETTER role. Open
-    ///         sales finish. 6529 Stream Editions' deployment lists only its own Editions
-    ///         contract, which its constructor checked, and reverts with `TargetNotAllowed` for
-    ///         any other token; the Independent Stream deployment always reverts with it,
-    ///         because the Independent Stream module decides what it serves.
+    /// @notice Lists or unlists the adapter's token for new opens. Restricted (role and delay:
+    ///         docs/audit/roles.md). Open sales finish. 6529 Stream Editions' deployment lists only
+    ///         its own Editions contract, which its constructor checked, and reverts with
+    ///         `TargetNotAllowed` for any other token; while that contract is unlisted,
+    ///         `closeEdition` reverts with it too. The Independent Stream deployment always reverts
+    ///         with it, because the Independent Stream module decides what it serves.
     /// @param token The token contract.
     /// @param listed True to list the token, false to unlist it.
     function setTarget(address token, bool listed) external;

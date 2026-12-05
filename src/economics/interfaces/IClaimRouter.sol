@@ -96,9 +96,11 @@ interface IClaimRouter is IERC165 {
     /// @return The minimum gas per plain item.
     function MIN_ITEM_GAS() external view returns (uint256);
 
-    /// @notice The most signed claims one batch may carry, so a batch whose items each verify
-    ///         an ERC-1271 signature of 4 KiB fits the EIP-7825 cap. The router sets no limit
-    ///         on one signature; the ledger refuses one above 65,536 bytes.
+    /// @notice The most signed claims one batch may carry. A batch whose items each verify an
+    ///         ERC-1271 signature of 4 KiB with a check of 190,000 gas fits the EIP-7825 cap in
+    ///         Prague gas (`test/economics/GasCap.t.sol`). The router sets no limit on one
+    ///         signature, and in continue mode it bounds their total length; the ledger refuses
+    ///         one above 65,536 bytes.
     /// @return The maximum number of items in a {claimSigned} batch.
     function MAX_SIGNED_CLAIMS() external view returns (uint256);
 
@@ -128,7 +130,8 @@ interface IClaimRouter is IERC165 {
         returns (uint256[] memory amounts);
 
     /// @notice Executes every signed claim in order, with the same failure modes as {claim}.
-    /// @dev Reverts as {claim} does, and with {SignaturesTooLong} before any item runs.
+    /// @dev Reverts as {claim} does, and in continue mode with {SignaturesTooLong} before any
+    ///      item runs.
     /// @param claims The signed releases, at most {MAX_SIGNED_CLAIMS} (at most 8 in continue
     ///        mode, as for {claim}, with at most 131,072 signature bytes in all, the router's
     ///        `MAX_CONTINUE_SIGNATURE_BYTES`; `SignaturesTooLong` otherwise).

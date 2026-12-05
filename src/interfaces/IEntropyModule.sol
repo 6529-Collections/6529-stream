@@ -19,13 +19,12 @@ import { PackageItem } from "./types/PackageTypes.sol";
 ///      limits what a caller can spend from the subscription to one draw per approved VRF content
 ///      and its repeats. An item whose content already has a delivered draw, or a pending one
 ///      whose wait still runs, only joins it. While no seed is fixed, anyone may add another
-///      request with
-///      an exponential backoff: the k-th repeat once `retryDelay() * 2^(k-1)` (the base at least
-///      3 days) has passed since the previous request, the wait capped at 30 days for the VRF
-///      module, so a repeat always stays possible; the VRF module restarts the count when its
-///      coordinator is replaced. The first delivery wins:
-///      any outstanding request from the coordinator that issued it may deliver until the
-///      content's seed is fixed, and later deliveries are no-ops. Seeds are permanent.
+///      request with an exponential backoff: the k-th repeat once `retryDelay() * 2^(k-1)` (the
+///      base at least 3 days) has passed since the previous request, the wait capped at 30 days
+///      for the VRF module, so a repeat always stays possible; the VRF module restarts the count
+///      when its coordinator is replaced. The first delivery wins: any outstanding request from
+///      the coordinator that issued it may deliver until the content's seed is fixed, and later
+///      deliveries are no-ops. Seeds are permanent.
 interface IEntropyModule is IERC165 {
     /// @notice The item was linked to its content's draw; it reads that draw's seed.
     /// @param itemHash The linked item's hash (`StreamHashing.itemHash`).
@@ -64,8 +63,9 @@ interface IEntropyModule is IERC165 {
 
     /// @notice The item is not in an approved package, is already consumed, has no content hash,
     ///         or is not VRF. For an Independent Stream request: the item is not VRF or has no
-    ///         content hash, no provider is set, the contract is not listed as served, or the
-    ///         caller is not a wallet of its artist.
+    ///         content hash, no provider is set, the directory names no Independent Stream or
+    ///         accounts module, the contract is not listed as served, or the caller is not a
+    ///         wallet of its artist.
     error NotRequestable(bytes32 itemHash);
     /// @notice The seed was already delivered.
     error SeedAlreadyDelivered(bytes32 itemHash);
@@ -158,7 +158,8 @@ interface IEntropyModule is IERC165 {
     ///         asked for.
     function coordinator() external view returns (address);
     /// @notice Sets the VRF coordinator (Chainlink migrations): code hash `nextCodeHash`, not an
-    ///         EIP-7702 delegated account. SUCCESSOR_SETTER role (7-day class), compare-and-set.
+    ///         EIP-7702 delegated account. Restricted (role and delay: docs/audit/roles.md),
+    ///         compare-and-set.
     /// @param expected The current coordinator; any other value reverts with
     ///        `ExpectedValueMismatch`.
     /// @param next The new coordinator, which must differ from the current one and from the

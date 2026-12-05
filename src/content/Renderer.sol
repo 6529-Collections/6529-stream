@@ -64,7 +64,7 @@ import { JsonScan } from "./JsonScan.sol";
 ///      once, with a string `trait_type` and a string or number `value`, or whose name is not
 ///      printable ASCII, has a backslash or two spaces in a row, or is one the renderer writes
 ///      itself in any case or spacing. These bounds are chosen together, so that a record at
-///      every one of them at once still costs under 8M gas, whatever its bytes
+///      every one of them at once still costs under 8M Prague gas, whatever its bytes
 ///      (`RendererGas.t.sol`: a row for every class of byte, and every cap at once;
 ///      `TokenUriBudget.t.sol`: the budget proof on the real stack, with the record's caps).
 ///
@@ -82,7 +82,8 @@ import { JsonScan } from "./JsonScan.sol";
 ///      it cannot break out of the JSON string) and `Identity` (encoded here, and counted eight
 ///      times). `Gzip` and `GzipBase64` hold a compressed stream, not the media, so they are
 ///      served by locator only. A JavaScript primary (stored as `Identity`, of at most
-///      `SCRIPT_LIMIT` bytes in `tokenURI`, and whose record declares no `dependencies`) is
+///      `SCRIPT_LIMIT` bytes in `tokenURI`, and whose record has no `dependencies` member
+///      longer than two bytes, so none or `[]`) is
 ///      wrapped in a small HTML page that sets `window.stream` in a script of its own (see
 ///      `SHELL_HEAD`), with `</script` and `<!--` neutralized in the artist's (see `HtmlScript`
 ///      for what that changes; a script with more than `MAX_SCRIPT_LT` `<`, or one that is not
@@ -140,9 +141,9 @@ contract Renderer is IRenderer {
     ///         with a chunk over it is not inlined (a record with one is not shown) until that
     ///         chunk is written whole or linked from fewer parts, which anyone may do. A bound on
     ///         the work of a read, chosen with the others so that every cap at once stays within
-    ///         the 8M budget (`TokenUriBudget.t.sol`), not a gas figure. Three parts of at most
-    ///         8,192 bytes make a full 24,575-byte chunk, so a chunk can still be built from
-    ///         parts a third of a chunk long.
+    ///         the 8M Prague-gas budget (`TokenUriBudget.t.sol`), not a gas figure. Three parts
+    ///         of at most 8,192 bytes make a full 24,575-byte chunk, so a chunk can still be
+    ///         built from parts a third of a chunk long.
     uint256 internal constant MAX_PARTS_PER_CHUNK = 3;
 
     /// @notice The content store the media and records are read from (immutable).

@@ -583,9 +583,12 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         keeper that strands its own sweep settles from another address. A call on a
     ///         SETTLED sale returns `true` and changes nothing; on a VOID sale it reverts with
     ///         `InvalidAuctionState`.
-    /// @dev Reverts with `UnknownAuction`, `SettlementNotReady`, `InvalidSettlementOrder`, and
+    /// @dev Reverts with `UnknownAuction`, `InvalidAuctionState` for a VOID sale,
+    ///      `SettlementNotReady`, `InvalidSettlementOrder`, `ClockOverflow`,
     ///      `RevenuePayment.PaymentInsufficientGas` when the caller cannot forward the payout gas
-    ///      in full.
+    ///      in full, as `IEnglishAuctionClock.auctionClock` does if the read of the 1/1 fails,
+    ///      and as `IEditions.seal` does at the clearing call (`IEditions.NotEditionMinter`
+    ///      while this adapter, removed and added again as a minter, waits to become active).
     /// @param saleId The sale ID.
     /// @param order The next departure indexes of the caller's own sweep, in position order;
     ///        empty when not rationed.
@@ -630,25 +633,26 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         bid becomes a credit through `claimBidFor`. Emits `CreditExpired` with that
     ///         recipient as `to`.
     /// @dev Reverts with `NothingToClaim` for an account with no ETH credit or another currency,
-    ///      `InvalidRecipient` when the resolver names no recipient, and `ClaimFailed` when the
-    ///      recipient refuses the ETH.
+    ///      `InvalidRecipient` when the resolver names no recipient or its call fails, and
+    ///      `ClaimFailed` when the recipient refuses the ETH.
     /// @param account The credited account.
     /// @param currency `CURRENCY_ETH`; any other currency has nothing to send.
     /// @return amount The wei sent.
     function expireCredit(address account, address currency) external returns (uint256 amount);
 
-    /// @notice Sets the governed parameters for sales that open afterwards. PARAMETER_SETTER role
-    ///         (24 hours), compare-and-set. Bounds: a ladder `StepLadder.isValid` accepts (24,
-    ///         48, 96 or 192 steps per decade; a base price that is a power of ten from 10^12 up
-    ///         to the 96-bit field, `StepLadder.isBasePrice`; 64 to 512 steps; a top step of at
-    ///         least 10 ETH), a margin of at most 50,000, a soft-close window of 1 minute to 1
-    ///         hour, and a maximum extension of 1 hour to 7 days.
+    /// @notice Sets the governed parameters for sales that open afterwards. Restricted (role and
+    ///         delay: docs/audit/roles.md), compare-and-set. Bounds: a ladder `StepLadder.isValid`
+    ///         accepts (24, 48, 96 or 192 steps per decade; a base price that is a power of ten
+    ///         from 10^12 up to the 96-bit field, `StepLadder.isBasePrice`; 64 to 512 steps; a top
+    ///         step of at least 10 ETH), a margin of at most 50,000, a soft-close window of 1
+    ///         minute to 1 hour, and a maximum extension of 1 hour to 7 days.
     /// @param expected The parameters the caller expects are current; a stale value reverts with
     ///        `ExpectedValueMismatch`.
     /// @param next The new parameters, within the bounds above (`InvalidConfig`).
     function setConfig(AuctionConfig calldata expected, AuctionConfig calldata next) external;
 
-    /// @notice Sets the governed payout gas. PARAMETER_SETTER role, compare-and-set. Bounds,
+    /// @notice Sets the governed payout gas. Restricted (role and delay: docs/audit/roles.md),
+    ///         compare-and-set. Bounds,
     ///         fixed in code: 30,000 to 3,000,000, and after construction it only rises and at
     ///         most doubles per change, checked against the figure current when the change
     ///         executes. It applies to every later payout.
@@ -668,8 +672,9 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         adapter is not removed as a minter, so an edition whose master was burned stays
     ///         created with a zero seal. Reverts with `UnknownAuction`, `NotAbandonable` (too
     ///         early, the 1/1 still answers active, paused, ended or settled, so `settle`
-    ///         completes the sale, or the sale was adopted to run on its own), or
-    ///         `InvalidAuctionState` for a sale that has paid.
+    ///         completes the sale, the sale was adopted to run on its own, or the sale has
+    ///         paid), `BoundedCall.BoundedCallShortfall` when the read of the 1/1 runs short of
+    ///         gas, or as `IEditions.seal` does when the seal is refused (see `settle`).
     /// @param saleId The sale ID.
     function abandon(uint256 saleId) external;
 

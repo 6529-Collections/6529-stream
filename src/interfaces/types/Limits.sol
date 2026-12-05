@@ -12,9 +12,10 @@ pragma solidity 0.8.37;
 ///        (at most one payee per party), so at most 16 cold reads of acceptances on the start
 ///        path;
 ///      - `IWorkFacts.open`: per media file, one content-store read and two stored words (the
-///        file ID and its role): 1,809,025 Prague gas at 32 files, 16 parties and a 64-byte
-///        license ID, measured cold by `test/records/WorkGasCap.t.sol` (the descriptive record
-///        is a content-store file, so only its ID is stored);
+///        file ID and its role): under 2,000,000 Prague gas of execution at 32 files, 16
+///        parties and a 64-byte license ID, called cold, which
+///        `WorkGasCapTest.test_txCap_openRecordAtEveryBound` asserts (the descriptive record is
+///        a content-store file, so only its ID is stored);
 ///      - locators: under 1M gas at this bound, and `preferredLocator` scans at most 16
 ///        locators inside `tokenURI`'s 8M budget.
 library Limits {

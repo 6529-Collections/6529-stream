@@ -283,9 +283,11 @@ interface IEnglishAuction {
     /// @notice Admits an item through the token's mint policy, mints it into this auction's
     ///         custody and opens its auction. Permissionless. Refused while starts are paused.
     /// @dev Reverts with `SalePaused`, `TargetNotAllowed` for a token with no policy, as the
-    ///      policy's `authorize` and the token's `mint` do, and `InvalidSaleTerms` for terms
-    ///      this auction cannot sell by: another sale kind, sale parameters, no seller, the
-    ///      escrow or this auction as seller, or a fee share above 100,000.
+    ///      policy's `authorize` and the token's `mint` do, `InvalidSaleTerms` for terms this
+    ///      auction cannot sell by (another sale kind, sale parameters, no seller, the escrow
+    ///      or this auction as seller, a fee share above 100,000) or when the minted token is
+    ///      not in this auction's custody after the mint, and `InvalidAuctionState` when a
+    ///      sale of that token already exists here.
     /// @param token The token contract.
     /// @param request The policy's request (for 6529 Stream, `abi.encode(StreamMintRequest)`).
     /// @return saleId `saleIdOf(token, tokenId)`.
@@ -332,9 +334,11 @@ interface IEnglishAuction {
     function withdrawBid(uint256 saleId) external;
 
     /// @notice Settles an ended auction. Permissionless.
-    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is ENDED, and
+    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is ENDED,
     ///      `RevenuePayment.PaymentInsufficientGas` or `DeliveryInsufficientGas` when the caller
-    ///      cannot forward the payout or delivery gas in full.
+    ///      cannot forward the payout or delivery gas in full, and as the token's
+    ///      `recordPrimarySale` does (`IStream.NotInPrimarySale` while this auction, removed
+    ///      and added again as a minter, waits to become active).
     /// @param saleId The sale.
     function settle(uint256 saleId) external;
 

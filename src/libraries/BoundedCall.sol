@@ -280,7 +280,8 @@ library BoundedCall {
 
     /// @notice STATICCALLs `target` with `input`, forwarding exactly `gasLimit` gas.
     /// @dev Reverts with {BoundedCallInsufficientGas} when the caller cannot forward `gasLimit`
-    ///      in full and keep `completionBuffer + CALL_RESERVE`.
+    ///      in full and keep `completionBuffer + CALL_RESERVE`. A target without code returns
+    ///      `ok` false before that check.
     /// @param target The contract to read.
     /// @param input The calldata.
     /// @param gasLimit The gas forwarded to `target`.

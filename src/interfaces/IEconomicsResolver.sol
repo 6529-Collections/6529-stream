@@ -55,13 +55,13 @@ interface IEconomicsResolver is IERC165 {
     error InvalidLicense();
     /// @notice `recipient` cannot take the network fee: it is the resolver itself, its asset
     ///         allowlist, split factory or release verifier, or a protocol contract that cannot
-    ///         accept a payment (the revenue escrow, the claim router, a sale adapter, a token
-    ///         contract, or the artist or package registry).
+    ///         accept a payment (the revenue escrow, the claim router, a sale adapter, the
+    ///         English auction, a token contract, or the artist or package registry).
     error InvalidFeeRecipient(address recipient);
     /// @notice `museum` cannot hold the network's works: zero, or a contract the
     ///         fee-recipient rule refuses (the resolver itself, its asset allowlist or split
-    ///         factory, a sale adapter, a token contract, a registry, the revenue escrow or the
-    ///         claim router).
+    ///         factory, a sale adapter, the English auction, a token contract, a registry, the
+    ///         revenue escrow or the claim router).
     error InvalidMuseum(address museum);
 
     /// @notice The terms a new work of `product` locks at mint, for the artist-portion payees of
@@ -128,10 +128,12 @@ interface IEconomicsResolver is IERC165 {
     /// @return The museum revision: 1 at deployment, bumped by every change.
     function museumRevision() external view returns (uint64);
 
-    /// @notice Sets a product's network fee recipient and fee share for new works. FUNDS_SETTER
-    ///         role (the network, 3 days). Reverts with {InvalidFeeRecipient} for a recipient
-    ///         that could never be paid: a work locks its fee recipient at mint, so such a
-    ///         recipient would make every sale of every work minted under it unsettleable.
+    /// @notice Sets a product's network fee recipient and fee share for new works. Restricted
+    ///         (role and delay: docs/audit/roles.md). Reverts with {InvalidFeeRecipient} for a
+    ///         recipient that could never be paid. A work minted under a recipient keeps it as
+    ///         a payee of its royalty wallet, and a sale pays its fee to the recipient this
+    ///         resolver names at settlement ({networkFeeRecipient}), so such a recipient would
+    ///         block those royalties and those settlements.
     /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
     ///      with {InvalidEconomics} for a zero recipient or a share of 100,000 or more.
     /// @param product The product identifier; reverts with {UnknownProduct} if not configured.
@@ -147,15 +149,17 @@ interface IEconomicsResolver is IERC165 {
         address feeRecipient,
         uint32 feeShare
     ) external;
-    /// @notice Sets a product's royalty rate for new works. PARAMETER_SETTER role (24 hours).
-    /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
-    ///      with {InvalidEconomics} for a rate above 100,000.
+    /// @notice Sets a product's royalty rate for new works. Restricted (role and delay:
+    ///         docs/audit/roles.md).
+    /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, with
+    ///      {InvalidEconomics} for a rate above 100,000, and with {InvalidFeeRecipient} when
+    ///      the product's stored fee recipient is one the fee-recipient rule now refuses.
     /// @param product The product identifier; reverts with {UnknownProduct} if not configured.
     /// @param expectedRevision The royalty-rate revision the product must be at.
     /// @param royaltyRate The ERC-2981 royalty rate, out of 100,000; at most 100,000.
     function setRoyaltyRate(bytes32 product, uint64 expectedRevision, uint32 royaltyRate) external;
-    /// @notice Sets a product's default license for new packages. PARAMETER_SETTER role
-    ///         (24 hours). A CC0 license must name the deployment's CC0 text, as
+    /// @notice Sets a product's default license for new packages. Restricted (role and delay:
+    ///         docs/audit/roles.md). A CC0 license must name the deployment's CC0 text, as
     ///         `IWorkFacts.open` requires.
     /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
     ///      with {InvalidLicense} for a license the rules on `next` refuse.
@@ -165,12 +169,12 @@ interface IEconomicsResolver is IERC165 {
     ///        `Limits.MAX_LICENSE_ID_BYTES` bytes, and a non-zero text file ID.
     function setDefaultLicense(bytes32 product, uint64 expectedRevision, License calldata next)
         external;
-    /// @notice Sets the 6529 Network Museum for settlements from now on. FUNDS_SETTER role
-    ///         (the network, 3 days), compare-and-set on the museum
-    ///         revision. Reverts with {InvalidMuseum} for zero or a contract the fee-recipient
-    ///         rule refuses. No check shows that `next` exists or can move an ERC-721 on: the
-    ///         auction sends works with `transferFrom`, which calls no receiver. A work already
-    ///         delivered or pending for the previous museum stays with it.
+    /// @notice Sets the 6529 Network Museum for settlements from now on. Restricted (role and
+    ///         delay: docs/audit/roles.md), compare-and-set on the museum revision. Reverts with
+    ///         {InvalidMuseum} for zero or a contract the fee-recipient rule refuses. No check
+    ///         shows that `next` exists or can move an ERC-721 on: the auction sends works with
+    ///         `transferFrom`, which calls no receiver. A work already delivered or pending for the
+    ///         previous museum stays with it.
     /// @dev Reverts with {RevisionMismatch} unless the museum is at `expectedRevision`.
     /// @param expectedRevision The museum revision the resolver must be at.
     /// @param next The new museum: nonzero, and not a protocol contract.
