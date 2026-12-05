@@ -2,9 +2,10 @@
 
 A mutation campaign measured the kill rate of every `src/` contract on 23 November 2026. It ran
 on the contracts as restructured into a
-[plain permanent core](../adr/0010-plain-permanent-core.md). Each survivor in the permanent contracts, and
-in the modules that hold money or authorize mints, has a verdict. The floors in
-[`tools/mutation-floors.json`](../../tools/mutation-floors.json) come from these scores. The [testing guide](README.md#mutation-testing) has the commands, and the
+[plain permanent core](../adr/0010-plain-permanent-core.md). Each survivor in the permanent
+contracts, and in the modules that hold money or authorize mints, has a verdict. The floors in
+[`tools/mutation-floors.json`](../../tools/mutation-floors.json) come from these scores. The
+[testing guide](README.md#mutation-testing) has the commands, and the
 [historical baseline](mutation-baseline.md) has the campaigns on the earlier contracts.
 
 ## How it was measured
@@ -305,7 +306,7 @@ equivalent. Its final rate is 563 of 599, which is 93.99%, so its floor is 91 wh
   - `test_SetRoyalty_AZeroReceiverWithAZeroRateClearsTheRoyalty` (EditionsBase L160)
   - `test_SupportsInterface_NothingBelowTheSupportedIds` (EditionsBase L234, StreamEditions6529 L46)
 - `test/core/Modules.t.sol`
-  - `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive` (Modules L143, which `test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales` in `test/core/Stream.t.sol` kills too)
+  - `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive` (Modules L143)
 - `test/core/Stream.t.sol`
   - `test_EmitMetadataUpdate_ADescendingRangeIsLoggedAsARange` (StreamBase L229)
   - `test_SetRoyalty_AcceptsARateOfExactlyTheDenominator` (StreamBase L203)

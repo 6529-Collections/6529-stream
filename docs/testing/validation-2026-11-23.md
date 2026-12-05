@@ -72,10 +72,10 @@ that they are correct.
 five runs of the test strength workflow on `main`. The solver needs about 90 seconds of its
 120-second limit for one fact: a 256-bit division by the denominator gives back the rate. It
 took 92 seconds in each of five runs on the rented machine and 88 seconds on a CI run that
-passed, so a slower runner went over the limit. The proof now takes that division as given and proves the
-rest for every rate, and `test_DividesBackToTheRate_EveryRate` in the same contract checks the
-division for each of the 100,001 rates an edition can store. Together they cover what the
-proof covered before. Eight runs of the whole contract on four cores, while the machine was
+passed, so a slower runner went over the limit. The proof now takes that division as given
+and proves the rest for every rate, and `test_DividesBackToTheRate_EveryRate` in the same
+contract checks the division for each of the 100,001 rates an edition can store. Together
+they cover what the proof covered before. Eight runs of the whole contract on four cores, while the machine was
 busy with the other rows, took 0.19 to 0.42 seconds for this proof and at most 3.3 seconds
 for all six. A proof with a wrong expected amount, and one with a false claim about a single rate,
 both fail with a counterexample, so the given fact does not make the proof vacuous.

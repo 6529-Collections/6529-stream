@@ -131,8 +131,8 @@ The suite reads the delegation contract through the deployed `ConsolidationAdapt
 - `requestSeed` reaches the coordinator, which logs the request with the Sepolia key hash, the
   confirmations and the callback gas.
 - The test simulates the fulfillment, because the coordinator's own fulfillment needs the
-  oracle's VRF proof. The simulated fulfillment fits the callback gas and lets the VRF work start. The work
-  carries and renders its seed.
+  oracle's VRF proof. The simulated fulfillment fits the callback gas and lets the VRF work
+  start. The work carries and renders its seed.
 - Nobody but the coordinator fulfills.
 
 ### `ReadbackLogsFork.t.sol`: the read-back's log requests
@@ -166,6 +166,6 @@ It checks four things:
 ## How the network is accepted
 
 In the Safe suites the integration base accepts the network at genesis: it calls
-`acceptNetwork` from the Safe's address. The handover test shows an acceptance by a Safe transaction. In the
-deploy simulation the acceptance is a prank of r5's Safe, because the test does not hold that
-Safe's keys.
+`acceptNetwork` from the Safe's address. The handover test shows an acceptance by a Safe
+transaction. In the deploy simulation the acceptance is a prank of r5's Safe, because the
+test does not hold that Safe's keys.

@@ -63,6 +63,8 @@ floors, are in [Testing](../docs/testing/README.md).
 | `script/` | [`deploy/`](deploy/): `DeployCore`, `DeployCoreSafety`, `DeployGuardsSafe` |
 | `script/sepolia/` | [`sepolia/`](sepolia/): `SepoliaOpenGate` |
 
+Five of these suite names do not say what the suite covers:
+
 - `CoreSeam` tests the calls between the tokens and their modules. `CoreTokenFixes` and
   `WorkFactsFixes` hold the regression tests of review fixes.
 - `DeployCore` tests the deploy library and reads the whole stack back.

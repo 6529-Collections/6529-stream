@@ -151,8 +151,8 @@ python tools/check_coverage.py --uncovered
 ```
 
 Coverage instruments unoptimized code, so it runs under the `lite` profile: the same sources
-and compiler, with fewer fuzz and invariant runs. The tests that hold a gas ceiling, a memory budget
-or a contract size fail on unoptimized code, so `--allow-failure` keeps the run going.
+and compiler, with fewer fuzz and invariant runs. The tests that hold a gas ceiling, a memory
+budget or a contract size fail on unoptimized code, so `--allow-failure` keeps the run going.
 
 [`tools/coverage-floors.json`](../../tools/coverage-floors.json) holds a line floor and a branch
 floor per `src/` contract. A contract below either floor fails, and a file with no entry must

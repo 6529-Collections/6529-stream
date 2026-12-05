@@ -100,9 +100,10 @@ brake. The manager's logs name every holder.
 
 The stateful suites in [`invariant/`](invariant/) run on the same real stack:
 `StreamLifecycleInvariant` (handler `StreamLifecycleHandler`, with `StreamLifecycleHostile`),
-`StreamStatesInvariant` and `EditionAuctionInvariant` (handler `EditionAuctionHandler`). Each
-action is bounded and never reverts, because the campaigns run with `fail_on_revert`. An action
-predicts its outcome from the rules and records any disagreement. The invariant function
+`StreamStatesInvariant` and `EditionAuctionInvariant` (handler `EditionAuctionHandler`). The
+campaigns run with `fail_on_revert`, so a revert fails the campaign. Each handler action is
+therefore bounded and written never to revert. An action predicts its outcome from the rules
+and records any disagreement. The invariant function
 asserts there is none, then checks the state. Each suite has a self-test that replays
 sequences from fixed seeds. It asserts that every action ran, and that the paths the
 invariants are about ran too.
