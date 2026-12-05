@@ -1,41 +1,79 @@
 # src/terms
 
-The royalty policy of existing works: a replaceable module behind the permanent tokens.
+`StreamTerms` is the royalty policy of existing works. It is a replaceable module behind the
+tokens, and the only caller of their royalty setters.
 
 | File | What it is |
 | --- | --- |
-| `StreamTerms.sol` | The TERMS module ([`ITerms`](../interfaces/core/ITerms.sol)) of 6529 Stream and 6529 Stream Editions, and, through the directory's `INDEPENDENT_TERMS` slot, of Independent Stream tokens. The only caller of the tokens' royalty setters. |
+| `StreamTerms.sol` | The TERMS module ([`ITerms`](../interfaces/core/ITerms.sol)) of 6529 Stream and 6529 Stream Editions. Independent Stream tokens reach it through the directory's `INDEPENDENT_TERMS` slot. |
 
 ## Rules it holds
 
-- **The royalty rate changes only through the token's RECORDS module** (`WorkRules`), which
-  has checked every party's consent and the network's call. The receiver stays as it is. A
-  master's edition takes the same rate. Locking the rate for good also comes only from the
-  RECORDS module, when the lead artist renounces the royalty power.
-- **The network's share of a work's royalties only goes down.** `lowerFeeShare` is the
-  network's. The caller states the seller, the fee recipient and the share in force; they must
-  derive the receiver the token stores (`ISplitFactory.walletFor(Splits.royaltyPayees(...), 0)`,
-  or the seller at a zero share), so this module stores nothing per work. The fee recipient
-  must be the split ledger's network fee vault (`ISplitFactory.network()`, fixed in permanent
-  code): the share that goes down is always the network's, and the two parties cannot be
-  stated the other way round. A work whose vault names another fee recipient is not lowered by
-  this module. The new split vault is deployed (`createWallet`) before it is set, so royalties
-  never point at an address without code.
-- **Editions.** A master's edition moves with it when the edition's receiver is the master's
-  old receiver. An edition with a receiver of its own is lowered by naming the editions
-  contract as the token. The network pairs each editions contract with its token contract
-  (`setEditions`).
-- **Independent Stream tokens.** Any token but 6529 Stream counts as Independent Stream: a new share
-  may not exceed the Independent Stream module's current share for that token
-  (`IIndependentStreamGate.feeShareOf`), which only ever goes down.
+### The royalty rate
+
+Only the token's RECORDS module (`WorkRules`) can change a work's royalty rate, through
+`setRoyaltyRate`. `WorkRules` calls it after it has checked every party's consent and the
+network's call. The receiver stays as it is. If the work has an edition, the edition takes the
+same rate.
+
+Only the RECORDS module can lock a rate, through `lockRoyaltyRate`. `WorkRules` calls it when
+the lead artist renounces the royalty power, which also needs the network's call. The lock is
+stored in the ERC-721 token, which then refuses any other rate. An edition has no lock of its
+own. `setRoyaltyRate` sets the master's rate first, so a call with any other rate reverts at
+the master before it reaches the edition. A call with the locked rate passes and sets the
+edition to that rate.
+
+### The network's share of royalties
+
+`lowerFeeShare` lowers the network's share of a work's royalties and never raises it. Only the
+network can call it. The [role matrix](../../docs/audit/roles.md#streamterms) sets a 24-hour
+delay on the call.
+
+The module stores nothing per work. The caller states the seller, the fee recipient and the
+share in force, and the call reverts unless those three derive the receiver the token stores.
+That receiver is the seller at a zero share, and otherwise the split vault at
+`ISplitFactory.walletFor(Splits.royaltyPayees(...), 0)`.
+
+The fee recipient must be the split ledger's network fee vault, `ISplitFactory.network()`. The
+share that goes down is therefore the network's, and the caller cannot state the two parties
+the other way round. A work whose vault names another fee recipient cannot be lowered here.
+
+At a nonzero share the module deploys the new split vault with `createWallet` before it sets
+it as receiver, so that receiver has code. At a zero share the receiver is the seller, which
+the module neither deploys nor checks for code.
+
+### Editions
+
+When a master's share is lowered, its edition moves with it if the edition's receiver is the
+master's old receiver. An edition with a receiver of its own is lowered by a call that names
+the editions contract as the token.
+
+The constructor pairs 6529 Stream with 6529 Stream Editions, unless it is given the zero
+address for the editions. The network can pair a token with its editions contract through
+`setEditions`, which replaces any earlier pairing of the token. The call reverts with
+`InvalidEditions` unless the editions contract names the token as its `stream()` and is not
+paired already. The role matrix sets a 7-day delay on the call. An Independent Stream token
+needs no pairing. Unless the network paired it, its partner is the one the Independent Stream
+module lists, and that partner counts only if it names the token as its `stream()`.
+
+### Independent Stream tokens
+
+Any token other than 6529 Stream and its editions counts as Independent Stream. A new share
+for such a token, or for one of its editions, cannot exceed the share the Independent Stream
+module holds for the token (`IIndependentStreamGate.feeShareOf`), and that module only lowers
+its share.
 
 ## What it cannot do
 
-It cannot move a token, change a fact of a work, or touch money already paid into a vault.
-The token refuses a rate over 100,000 and any change of a locked rate, whatever this module
-asks. If the module is removed, the last receiver and rate stand: `royaltyInfo` reads only the
-token's own storage.
+`StreamTerms` has no function that moves a token or moves money held in a vault. Its only
+writes to a token are the royalty receiver, the royalty rate and the rate lock. Whatever it asks, the tokens refuse a rate over 100,000, and the ERC-721 refuses to
+change a locked rate. If the network removes the module, the last receiver and rate stand:
+`royaltyInfo` reads only the token's own storage.
 
 ## Tests
 
-`forge test --match-path "test/terms/*"`.
+`forge test --match-path "test/terms/*"` runs three test files with 23 tests, 2 of them fuzz
+tests. They cover rate changes through the RECORDS module only, the fee share that only goes
+down and the deployed receiver. They also cover an edition's share lowered with its master's
+or on its own, and the pairing of an Independent Stream token through its module. No invariant
+suite covers this module.

@@ -1,57 +1,104 @@
 # libraries
 
-Shared internal libraries compiled into the contracts that use them: signature verification,
-dependency install checks, EIP-7702 detection, bounded external reads, SSTORE2 chunk storage, JSON escaping,
-UTF-8 validation and the recognition of protocol contracts that cannot be paid. Every function
-is `internal`, so nothing here is deployed or linked, and nothing counts against the
-five-linked-library budget. The rules these libraries enforce are stated where they are used,
-in the [specification](../../docs/spec/README.md); the users of each library are listed in the
-[audit scope](../../docs/audit/scope.md#internal-libraries).
+These libraries are compiled into the contracts that use them. No function is `external` or
+`public`, so no library here is deployed or linked, and none counts against the budget of five
+linked libraries. They cover signature verification, install checks for contracts, EIP-7702
+detection, bounded external calls, chunk storage in contract code, JSON escaping, UTF-8
+validation, the recognition of protocol contracts, and the aging of unclaimed credits.
 
 ## Files
 
-| File | What it does | Main users |
+| File | What it does | Used by |
 | --- | --- | --- |
-| `SignatureVerifier.sol` | The one signature check: low-s ECDSA (65 bytes, or 64 in ERC-2098 form), EIP-7702 delegated accounts (`ecrecover` first, then ERC-1271 through the delegate), ERC-1271 forwarding all gas (a shortfall reverts) with exactly one 32-byte magic word, signatures of at most 65,536 bytes. It tracks no replay. `check` and `checkDeadline` revert with the shared `InvalidSignature(signer)` and `SignatureExpired(deadline)`. | Every signed payload: curation, identity, records, statement relay, releases |
-| `Dependency.sol` | The one install check for a contract another contract calls, binds, lists or pins: code, not an EIP-7702 delegated account, ERC-165 for its role where implemented, and the pinned code hash (`InvalidDependency`); and the use-time check of a pinned code hash (`DependencyCodeChanged`). | Every install, bind and listing check; every code-hash pin re-checked at use |
-| `DelegatedEOA.sol` | Detects an EIP-7702 delegation designator (`0xef0100 ‖ address`). | `Dependency`, `SignatureVerifier` |
-| `BoundedCall.sol` | Two families of external call. **Forward-all** (permanent contracts; no gas number): `tryReadAll`, `tryCallAll`, `tryReadWordAll` and the ERC-165 probes `supportsERC165`, `supportsInterface`, `supportsInterfaceUnchecked`; each forwards all the gas EIP-150 allows, copies a bounded return, and reverts with `BoundedCallShortfall(target)` when a failed call left at most 1/8 of the gas held before it. **Fixed-gas** (replaceable contracts): `tryRead`, `read`, `readWord`, `readString` with a gas and return-size cap that revert when the caller cannot forward the gas in full (`BoundedCallInsufficientGas`), and `hasSufficientGas`. | Forward-all: Stream, WorkRecords, Editions, content store, artist registry, split ledger, revenue escrow, statement log, the renderer (pinned by finalized works), the edition auction's lens, signature verifier, dependency and protocol-contract checks. Fixed-gas: consolidation adapter, English auction, token transfers and revenue payments |
-| `SSTORE2.sol` | Stores a chunk as the code of a CREATE2 contract and reads it back verified against its keccak256. | Content store, renderer |
-| `JsonEscape.sol` | JSON string escaping, a word at a time (`escape`). Script text is neutralized by `HtmlScript`, not here. | Renderer |
-| `Utf8.sol` | RFC 3629 UTF-8 validation, resumable across chunks. | Renderer, Stream, statement log |
-| `ProtocolContracts.sol` | Whether an address declares, by ERC-165, the interface of a protocol contract that can neither pull a payout nor accept an ETH payment; a probe that runs short reverts, never answering "not one". | Artist registry (payout validation), economics resolver (fee recipient) |
+| `SignatureVerifier.sol` | The shared signature check. | The package registry, the curation verifier, `Accounts`, `WorkRules`, the statement log, the split ledger, `IndependentStreamRegistry` |
+| `Dependency.sol` | The install check for a contract that another contract calls, binds, lists or pins, and the check of a pinned code hash at use. | 12 contracts, among them the package registry, `Accounts`, the statement log, the split ledger and both auctions |
+| `DelegatedEOA.sol` | Detects an EIP-7702 delegation designator (`0xef0100` and an address). | `Dependency`, `SignatureVerifier` |
+| `BoundedCall.sol` | External calls that copy a bounded return and revert when the call ran short of gas. | See [Bounded calls](#bounded-calls) |
+| `SSTORE2.sol` | Stores a chunk of at most 24,575 bytes as the code of a CREATE2 contract. `readVerified` checks the bytes it reads against a keccak256 hash. | `ContentStore`, `IndependentStreamDeployer`; the renderer uses its size constant |
+| `JsonEscape.sol` | JSON string escaping (`escape`). | `Renderer` |
+| `Utf8.sol` | RFC 3629 UTF-8 validation, resumable across chunks. | `Renderer`, the statement log |
+| `ProtocolContracts.sol` | Whether an address declares, by ERC-165, the interface of a protocol contract that can neither pull a payout nor accept an ETH payment. | `Accounts` (payout validation), `EconomicsResolver` (fee recipient) |
+| `AgedCredits.sol` | The rule for unclaimed credits: only money that has itself waited the unclaimed period goes to the network. | `EnglishAuction`, the edition auctions |
+
+### Signatures
+
+`SignatureVerifier` is the one shared signature library that the "Hardening" part of
+[ADR 0001, section 11](../../docs/adr/0001-v1-scope.md#11-artist-identity-and-recovery) asks
+for. It accepts a low-s ECDSA signature of 65 bytes, or 64 bytes in ERC-2098 form.
+For an EIP-7702 delegated account it tries `ecrecover` first and then ERC-1271 through the
+delegate. For any other contract it uses ERC-1271, and accepts only a return of exactly 32
+bytes that holds the magic value. It rejects a signature longer than 65,536 bytes before any
+call. `check` reverts with `InvalidSignature(signer)` and `checkDeadline` with
+`SignatureExpired(deadline)`.
+
+The library tracks no replay. It accepts a 65-byte signature and its ERC-2098 form, so a
+caller binds each digest to a nonce or a deadline and never keys replay protection on the
+signature bytes.
+
+### Install checks
+
+`Dependency.check` reverts with `InvalidDependency` unless the address has code and is not an
+EIP-7702 delegated account. The overloads add ERC-165 support for a given interface, and
+`checkPinned` adds a match with a pinned code hash. `checkUnchanged` reverts with
+`DependencyCodeChanged` when a pinned contract's code hash differs at use. The module slots and
+minter lists of the permanent core do not use this library: they check only that the address
+has code.
+
+### Bounded calls
+
+The forward-all family is `tryReadAll`, `tryCallAll`, `tryReadWordAll` and the ERC-165 probes
+`supportsERC165`, `supportsInterface` and `supportsInterfaceUnchecked`. Each function forwards
+all the gas EIP-150 allows, which is all but 1/64, and compiles in no gas number. `tryReadAll`
+and `tryCallAll` copy at most `maxReturn` bytes of return data. `tryReadWordAll` and the probes
+copy at most 32.
+
+A shortfall is a call that fails and leaves the caller at most 1/8 of the gas it held before
+the call. The function then reverts with `BoundedCallShortfall(target)`, so a shortfall is not
+returned as a refusal, an empty answer or a default. A callee that runs out of gas up to eight frames below
+the caller leaves it at most 11.8% of that gas, which is under 1/8 whatever gas the
+transaction carries. The library accepts two residual cases. A refusal that consumes more
+than about 7/8 of the gas forwarded reverts as a shortfall, and the caller retries with more
+gas. A callee that catches its own out-of-gas and then returns successfully has answered.
+
+The fixed-gas family caps both the gas forwarded and the return data. No contract in `src/`
+calls its read functions (`tryRead`, `read`, `readWord`, `readString`). `RevenuePayment` and
+`EnglishAuction` call `hasSufficientGas`, which tells a caller whether it holds enough gas to
+forward a fixed amount in full.
+
+The forward-all family removes the gas cap and keeps the return-data bound, so a callee cannot
+make its caller copy more than the caller asked for. The statement log's rule is `DSP-26` in
+[Disputes and statements](../../docs/spec/disputes-and-statements.md#rules-and-invariants),
+and the renderer's rules are `RND-6` and `RND-7` in
+[Rendering and tokenURI](../../docs/spec/rendering-and-tokenuri.md#rules-and-invariants).
+
+The forward-all family is used by the content store, the renderer, `Accounts`, the
+consolidation adapter, the package registry and the curation verifier. The split ledger, the
+revenue escrow, `GovernedVault`, the statement log, the entropy module, `GovernanceConfig` and
+the edition auction's lens use it too, and so do `SignatureVerifier`, `Dependency` and
+`ProtocolContracts`.
 
 ## Developer notes
 
-- **Replay is the caller's job.** `SignatureVerifier` accepts a signature and its ERC-2098 form,
-  so callers key replay protection on a nonce or a digest, never on signature bytes.
-- **Fail closed on gas.** `BoundedCall` reverts rather than report a starved call as failed or
-  empty. Forward-all is for permanent contracts and the renderer, fixed-gas for replaceable
-  callers: the [specification's conventions](../../docs/spec/README.md#conventions) (DSP-26) and
-  RND-6, RND-7 in [Rendering and tokenURI](../../docs/spec/rendering-and-tokenuri.md#rules-and-invariants).
-- **Bounded return data, always.** The gas rule removes the gas cap, not the return-data bound:
-  every call to code the caller does not control passes a `maxReturn` sized to the answer it
-  accepts, so a callee cannot make its caller copy an unbounded answer.
-- **Why 1/8, and the residuals:** `BoundedCall`'s NatSpec.
-- **Stress harness.** [`test/helpers/GasRule.sol`](../../test/helpers/GasRule.sol): wrap any
-  dependency in a `Burner` (each call costs a multiple of a base) and assert, with
-  `GasRuleAssertions`, the same answer at 1x to 100x and a shortfall that never answers. Tests
-  that use it are named `test_GasRule_*`.
-- **What `ProtocolContracts` cannot see** (codeless addresses, contracts declaring none of the
-  listed interfaces): LIM-ECO-4 and LIM-ID-12 in
-  [known limitations](../../docs/audit/known-limitations.md).
-- **Hot paths.** `Utf8`, `JsonEscape` and `SSTORE2` sit inside `tokenURI`; rerun
-  `test/integration/TokenUriBudget.t.sol` after any change here.
-- **Tests:** `forge test --match-path 'test/libraries/**'` (unit and fuzz tests per library;
-  `BoundedCallForwardAll.t.sol` for the forward-all family, `GasRuleLibraries.t.sol` for the
-  stress of its library users).
-  Halmos proofs of `BoundedCall`, `Utf8` and `JsonEscape` are in
-  [`test/symbolic/`](../../test/symbolic/); how to run them, and coverage and mutation
-  testing: [Testing](../../docs/testing/README.md).
-
-## See also
-
-[ADR 0001](../../docs/adr/0001-v1-scope.md) §11 ("Hardening": one shared signature library),
-§8 (content storage and the renderer's bounded read) and §17 (reuse plan);
-[trust assumptions](../../docs/audit/trust-assumptions.md),
-[trust assumptions](../../docs/audit/trust-assumptions.md).
+- [`test/helpers/GasRule.sol`](../../test/helpers/GasRule.sol) is the stress harness for the
+  gas rule. Wrap a dependency in a `Burner`, which makes each call cost a multiple of a base
+  amount. `GasRuleAssertions` then asserts the same answer at 1x to 100x, and that a shortfall
+  never answers. Tests that use it are named `test_GasRule_*`.
+- `ProtocolContracts` does not recognize an address without code, or a contract that declares
+  none of the interfaces `isProtocolContract` asks for. A split vault's predicted address
+  before deployment is such an address: no on-chain check can tell it from an empty account.
+  `LIM-ID-12` and `LIM-ECO-4` in [known limitations](../../docs/audit/known-limitations.md)
+  are the limits this leaves in `Accounts` and `EconomicsResolver`.
+- `Utf8` and `JsonEscape` run inside `tokenURI`. Rerun `test/integration/TokenUriBudget.t.sol`
+  after you change either.
+- `forge test --match-path 'test/libraries/**'` runs nine test files: one each for
+  `BoundedCall`, `DelegatedEOA`, `Dependency`, `JsonEscape`, `SSTORE2`, `SignatureVerifier` and
+  `Utf8`, `BoundedCallForwardAll.t.sol` for the forward-all family, and
+  `GasRuleLibraries.t.sol`, which runs the gas-rule stress on the libraries that call
+  `BoundedCall`. `ProtocolContracts` and `AgedCredits` have no test file of their own in that
+  folder.
+- Halmos proofs of `BoundedCall`, `Utf8` and `JsonEscape` are in
+  [`test/symbolic/`](../../test/symbolic/). The proofs of `Utf8` and `JsonEscape` cover every
+  input of up to 4 bytes and do not reach the word-at-a-time paths, which need at least 32
+  bytes. The differential fuzz tests in `test/libraries` and `test/content/renderer` cover
+  those paths.
+  [Testing](../../docs/testing/README.md) says how to run the proofs.
