@@ -8,17 +8,22 @@ import { DelegatedEOA } from "./DelegatedEOA.sol";
 
 /// @title SignatureVerifier
 /// @notice The one shared signature check for artist, collaborator, identity and curation
-///         payloads (ADR 0001 section 11 "Hardening"). It never tracks replay: callers bind digests
-///         to nonces or deadlines and must never key replay protection on signature bytes,
-///         because a 65-byte signature and its ERC-2098 form are both accepted.
+///         payloads (ADR 0001 section 11 "Hardening"). It never tracks replay, and a deadline
+///         only ends a signature's validity. Each caller prevents replay in its own storage: a
+///         nonce it spends (`PackageRegistry` moves, `StatementLog` relays, `SplitLedger`
+///         releases), a record it writes once (`PackageRegistry` acceptances), or a state hash
+///         the approved change replaces (`WorkRules` consents). A caller must never key replay
+///         protection on signature bytes, because a 65-byte signature and its ERC-2098 form are
+///         both accepted.
 /// @dev Built on OpenZeppelin 5 `ECDSA.parse`/`ECDSA.tryRecover` (low-s, non-zero signer).
 ///      Differences from OpenZeppelin `SignatureChecker.isValidSignatureNow`:
 ///      - 64-byte ERC-2098 signatures are accepted for EOAs (OZ's bytes overload rejects them);
 ///      - an EIP-7702 delegated EOA is first checked by `ecrecover` against the account itself,
 ///        then by ERC-1271 through its delegate (OZ only tries ERC-1271);
-///      - ERC-1271 forwards all the gas EIP-150 allows, as OZ does, but a check that fails while
-///        leaving only the retained share reverts with `BoundedCall.BoundedCallShortfall`
-///        instead of reading as "invalid" (`BoundedCall.tryReadWordAll`), and it requires
+///      - ERC-1271 forwards all the gas EIP-150 allows, as OZ does, but a check that fails and
+///        leaves at most 1/8 of the gas held before it reverts with
+///        `BoundedCall.BoundedCallShortfall` instead of reading as "invalid"
+///        (`BoundedCall.tryReadWordAll`), and it requires
 ///        exactly 32 bytes of return data holding exactly the magic value (OZ accepts longer
 ///        return data);
 ///      - signatures longer than {MAX_SIGNATURE_LENGTH} are rejected before any call.
@@ -65,8 +70,8 @@ library SignatureVerifier {
     /// @param signature The signature bytes: 65 or 64 (ERC-2098) bytes for an EOA, anything up to
     ///        {MAX_SIGNATURE_LENGTH} for an ERC-1271 contract.
     /// @return Whether the signature verifies.
-    /// @dev Reverts with `BoundedCall.BoundedCallShortfall` when an ERC-1271 check fails while
-    ///      leaving only the share of gas EIP-150 retained: the transaction needs more gas.
+    /// @dev Reverts with `BoundedCall.BoundedCallShortfall` when an ERC-1271 check fails and
+    ///      leaves at most 1/8 of the gas held before it: the transaction needs more gas.
     function isValid(address signer, bytes32 digest, bytes memory signature)
         internal
         view

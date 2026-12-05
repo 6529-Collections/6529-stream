@@ -6,7 +6,7 @@ import { DelegatedEOA } from "./DelegatedEOA.sol";
 
 /// @title Dependency
 /// @notice The one install check for a contract that another v1 contract calls, binds, lists or
-///         pins (ADR 0003, "Governance"; GV-22), and the use-time check of a pinned code hash.
+///         pins (ADR 0003, "Governance"; GV-20), and the use-time check of a pinned code hash.
 ///         Installing requires code that is not an EIP-7702 delegation designator,
 ///         ERC-165 support for the interface the dependency is installed as (where it implements
 ///         ERC-165), and, where pinned, the reviewed code hash. The function a call site uses

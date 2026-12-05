@@ -25,8 +25,8 @@ import { BoundedCall } from "./BoundedCall.sol";
 ///      ledger that derives it. Contracts that declare none of these interfaces (the split
 ///      ledger and release verifier, the split vaults and governed vaults, the content store,
 ///      the statement log, the AccessManager, the renderer and the other dependencies) are not
-///      recognised here;
-///      callers that know one compare its address, and the runbook covers the rest.
+///      recognised here; callers that know one compare its address, and nothing on-chain
+///      refuses the rest.
 ///      Each ERC-165 probe forwards all the gas EIP-150 allows (`BoundedCall`), and a probe that
 ///      runs short reverts with `BoundedCall.BoundedCallShortfall`: running short never reads as
 ///      "not a protocol contract", which would let a payout be routed to one.
@@ -34,6 +34,9 @@ library ProtocolContracts {
     /// @notice Whether `account` declares the interface of the revenue escrow, the claim
     ///         router, a sale adapter, the English auction, a core token contract, the accounts
     ///         module or the package registry.
+    /// @dev Reverts with `BoundedCall.BoundedCallShortfall` when a probe runs short of gas.
+    /// @param account The address to test.
+    /// @return Whether `account` is one of those contracts; false for an address without code.
     function isProtocolContract(address account) internal view returns (bool) {
         if (account.code.length == 0 || !BoundedCall.supportsERC165(account)) return false;
         return _declares(account, type(IRevenueEscrow).interfaceId)

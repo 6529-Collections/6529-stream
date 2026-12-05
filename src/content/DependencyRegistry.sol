@@ -30,6 +30,11 @@ contract DependencyRegistry is IDependencyRegistry, AccessManaged {
 
     mapping(bytes32 name => mapping(bytes32 version => Entry)) private _entries;
 
+    /// @notice Fixes the AccessManager and the content store.
+    /// @dev Reverts with `Dependency.InvalidDependency` when `store_` has no code or is an
+    ///      EIP-7702 delegated account.
+    /// @param authority The AccessManager that governs `register` and `deprecate`.
+    /// @param store_ The content store.
     constructor(address authority, IContentStore store_) AccessManaged(authority) {
         Dependency.check(address(store_));
         store = store_;

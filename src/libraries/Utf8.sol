@@ -5,9 +5,8 @@ pragma solidity 0.8.37;
 /// @notice RFC 3629 UTF-8 validation, whole-buffer or streamed across chunks.
 /// @dev Rejects overlong forms (0xC0 and 0xC1 lead bytes, E0 80-9F, F0 80-8F), UTF-16
 ///      surrogates (ED A0-BF), code points above U+10FFFF (F4 90-BF, F5-FF), stray continuation
-///      bytes and truncated sequences. Ported from 6529Stream's `StreamStaticText.isValidUtf8`
-///      (word-skip over ASCII) and `StreamScriptBundles._utf8` (state carried across chunk
-///      boundaries).
+///      bytes and truncated sequences. `test/libraries/Utf8.t.sol` checks {isValid} against
+///      the reference validator in `test/helpers/Pr744Utf8.sol`.
 ///
 ///      Each code point is checked from one word load. ASCII is skipped a word at a time (a short
 ///      run bytewise, so text that alternates does not pay for a word each time), and every
@@ -26,12 +25,16 @@ library Utf8 {
         0x8080808080808080808080808080808080808080808080808080808080808080;
 
     /// @notice Returns whether `data` is complete, well-formed UTF-8.
+    /// @param data The bytes to check.
+    /// @return Whether every byte belongs to a well-formed sequence that ends inside `data`.
     function isValid(bytes memory data) internal pure returns (bool) {
         (bool ok, uint256 state) = validate(0, data);
         return ok && state == 0;
     }
 
     /// @notice Validates `chunk` as the continuation of a stream in `state`.
+    /// @param state Zero for the start of a stream, or the state the previous chunk returned.
+    /// @param chunk The next bytes of the stream.
     /// @return ok False as soon as an ill-formed byte is found.
     /// @return next The state after `chunk` (0 when `ok` is false). A stream is complete and
     ///         valid only if every chunk returned `ok` and the final state is 0.
