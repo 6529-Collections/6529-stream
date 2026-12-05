@@ -41,7 +41,7 @@ The RECORDS module changes a work's record in `StreamWorkFacts6529`, within what
 allows.
 
 No module can move a token or change a fact fixed at mint. No module can move money held in a
-vault or the escrow: the split ledger, its vaults and the escrow read no module slot, and the
+vault or the escrow. The split ledger, its vaults and the escrow read no module slot. The
 escrow's two governed functions, `recover` and `sweepExcess`, answer to the AccessManager.
 A token moves by its owner or an address its owner approved, with one exception: the network's
 [`rescue`](#rescue).
