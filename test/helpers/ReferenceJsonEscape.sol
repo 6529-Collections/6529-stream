@@ -6,7 +6,7 @@ pragma solidity ^0.8.24;
 ///         `origin/codex/v1-integration` (19432ea43). Test-only: proves byte parity with, and
 ///         measures gas against, the implementation the v1 library ports. Not formatted.
 // forgefmt: disable-start
-library Pr744Escape {
+library ReferenceJsonEscape {
     /// @dev Count exact expansion first; ordinary spans are copied in words. The old encoder's
     /// byte rules deliberately preserve arbitrary non-special bytes, including malformed UTF-8.
     function escape(string memory value) internal pure returns (string memory) {

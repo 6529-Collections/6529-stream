@@ -191,7 +191,10 @@ contract WorkGasCapTest is RulesFixture {
         (PackageItem memory item, MediaFile[] memory media) = _widestItem(1);
         uint256 id = sale.mint(s, _mintFacts(item));
         bytes memory data = abi.encodeCall(IWorkFacts.open, (s, id, item, media));
-        _fitsTheCap("open", data, _measure(stranger, address(facts), data));
+        uint256 used = _measure(stranger, address(facts), data);
+        _fitsTheCap("open", data, used);
+        // The ceiling `Limits` quotes for an open at every bound.
+        assertLt(used, 2_000_000, "open at every bound, execution");
         assertEq(facts.factsOf(s, id).media.length, Limits.MAX_MEDIA_FILES);
     }
 

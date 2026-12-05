@@ -4,26 +4,26 @@ pragma solidity ^0.8.24;
 import { Test, console2 } from "forge-std/Test.sol";
 import { Utf8 } from "src/libraries/Utf8.sol";
 import { TextOracles as O } from "../helpers/TextOracles.sol";
-import { Pr744Utf8 } from "../helpers/Pr744Utf8.sol";
+import { ReferenceUtf8 } from "../helpers/ReferenceUtf8.sol";
 
 /// @dev Measures inside a fresh call frame, so the test contract's memory never inflates it.
 contract Utf8Harness {
     function measure(bytes calldata data)
         external
         view
-        returns (bool valid, uint256 used, uint256 pr744Used, uint256 oracleUsed)
+        returns (bool valid, uint256 used, uint256 referenceUsed, uint256 oracleUsed)
     {
         bytes memory copy = data;
         uint256 start = gasleft();
         valid = Utf8.isValid(copy);
         used = start - gasleft();
         start = gasleft();
-        bool pr744Valid = Pr744Utf8.isValidUtf8(string(copy));
-        pr744Used = start - gasleft();
+        bool referenceValid = ReferenceUtf8.isValidUtf8(string(copy));
+        referenceUsed = start - gasleft();
         start = gasleft();
         bool oracleValid = O.isValidUtf8(copy);
         oracleUsed = start - gasleft();
-        require(valid == pr744Valid && valid == oracleValid, "validators disagree");
+        require(valid == referenceValid && valid == oracleValid, "validators disagree");
     }
 }
 
@@ -34,13 +34,15 @@ contract Utf8Test is Test {
     function _check(bytes memory data, bool expected) internal pure {
         assertEq(Utf8.isValid(data), expected);
         assertEq(O.isValidUtf8(data), expected, "oracle disagrees with the vector");
-        assertEq(Pr744Utf8.isValidUtf8(string(data)), expected, "#744 disagrees with the vector");
+        assertEq(
+            ReferenceUtf8.isValidUtf8(string(data)), expected, "#744 disagrees with the vector"
+        );
     }
 
     function _parity(bytes memory data) internal pure {
         bool valid = Utf8.isValid(data);
         assertEq(valid, O.isValidUtf8(data), "oracle parity");
-        assertEq(valid, Pr744Utf8.isValidUtf8(string(data)), "#744 parity");
+        assertEq(valid, ReferenceUtf8.isValidUtf8(string(data)), "#744 parity");
     }
 
     // ---------------------------------------------------------------- vectors
@@ -354,12 +356,12 @@ contract Utf8Test is Test {
     }
 
     function _report(Utf8Harness h, string memory label, bytes memory data) internal view {
-        (bool valid, uint256 used, uint256 pr744Used, uint256 oracleUsed) = h.measure(data);
+        (bool valid, uint256 used, uint256 referenceUsed, uint256 oracleUsed) = h.measure(data);
         assertTrue(valid);
         console2.log(label);
         console2.log("  bytes", data.length);
-        console2.log("  gas: v1 / #744 / naive", used, pr744Used, oracleUsed);
-        assertLt(used, pr744Used, "no regression against #744");
+        console2.log("  gas: v1 / #744 / naive", used, referenceUsed, oracleUsed);
+        assertLt(used, referenceUsed, "no regression against #744");
     }
 
     function _split(bytes memory data, uint256 k)

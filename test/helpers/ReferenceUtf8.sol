@@ -6,7 +6,7 @@ pragma solidity ^0.8.24;
 ///         (19432ea43). Test-only: proves byte parity with, and measures gas against, the
 ///         implementation the v1 library ports. Not formatted.
 // forgefmt: disable-start
-library Pr744Utf8 {
+library ReferenceUtf8 {
     function isValidUtf8(string memory raw) internal pure returns (bool valid) {
         // Each load stays inside the allocated string word; only the indexed byte is used.
         // Keep the original optimizer posture: enabling its optional memory guard enlarged
