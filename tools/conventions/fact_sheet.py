@@ -14,7 +14,7 @@ reads:
   at:          {chainId, blockNumber, blockHash, timestamp}            # block B
   token, tokenId
   WorkMinted:  {contentHash}            # the event; no view returns the content hash
-  Stream:
+  Stream6529:
     ownerOf:         address | null     # null when it reverted: a burned token has no sheet
     coreOf:          {itemHash, artistId, collectionId, kind, seedPolicy}
     primarySale:     {outcome, currency, price}
