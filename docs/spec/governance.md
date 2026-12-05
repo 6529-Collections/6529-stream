@@ -3,32 +3,32 @@
 One OpenZeppelin 5.7.0 `AccessManager`, subclassed as `StreamAccessManager`, governs every
 6529 Stream contract.
 
-- **One authority, the network.** A single address holds every network power. Today that is one
-  6529 Safe; later it is the executor of TDH governance, bridged from 6529chain. The network can
-  hand over to a new address in two steps.
-- **Delay classes.** Each network power is in a class: at once, 24 hours, 3 days or 7 days. The
-  classes are the network's too: one 7-day action can remap a function to another class or
-  change a class, so a class's delay holds until such a remap changes it. No delay is a
-  guarantee.
-- **Settings of the permanent contracts.** The waits inside the permanent contracts are not role
-  delays. They are stored settings with launch values, which the network changes at once
-  (below).
-- **One optional brake.** A second address that can make one scheduled network action wait 7
-  more days, once. There may be no brake at all.
-- **Operational keys.** Pauser, curation signers, storage operator, platform and curator keys
-  are ordinary roles that the network grants and revokes at once.
+- One address, the network, holds every network power. Today that is one 6529 Safe. A handover
+  to a new address, such as the planned executor of TDH governance bridged from 6529chain, takes
+  two steps: the network proposes and the new address accepts.
+- Each network power is in a delay class: at once, 24 hours, 3 days or 7 days. One 7-day action
+  of the network can remap a function to another class or change a class, so a class's delay
+  holds only until such a remap.
+- The waits inside the permanent contracts are stored settings with launch values, separate
+  from the role delays. The network changes them
+  [at once](#settings-of-the-permanent-contracts).
+- The brake is an optional second address. It can make each scheduled network action wait 7
+  more days, once. A zero brake address means no brake.
+- Pauser, curation signer, storage operator, platform and curator keys are operational roles
+  that the network grants and revokes at once.
 
-`GovernanceConfigurator` installs the genesis configuration in one transaction. The
-selector-by-selector view is the generated [role and permission matrix](../audit/roles.md).
+`GovernanceConfigurator` installs the genesis configuration in one transaction. The generated
+[role and permission matrix](../audit/roles.md) gives the role of each selector.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
 ## Settings of the permanent contracts
 
-There are no fixed waiting periods in the permanent contracts
-([ADR 0010](../adr/0010-plain-permanent-core.md)). Each wait is a stored value with a launch
-value. The network changes it at once through the `NETWORK` role (no floor, no delay on the
-change, zero allowed), and the contract emits the old and the new value.
+The permanent contracts hold no fixed waiting period
+([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Each wait is a
+stored value with a launch value. The network changes it through the `NETWORK` role with no
+delay on the change and no floor, zero included, and the contract emits the old and the new
+value.
 
 | Setting | Contract | Launch value | Rule for what is already running |
 | --- | --- | --- | --- |
@@ -37,8 +37,8 @@ change, zero allowed), and the contract emits the old and the new value.
 | `rebindDelay` | `StreamEditions6529`, each Independent Stream Editions token | 14 days | Read when a rebind is attempted |
 | `unclaimedPeriod` | `StreamDirectory6529` (read by `SplitLedger` and `RevenueEscrow`) | 180 days | Read when a forfeit or expiry is attempted |
 
-Adding a module or a minter waits `moduleDelay`; removing one is immediate. Anyone may install
-an announced module once its time has come.
+Adding a module or a minter waits `moduleDelay`, and removing one is immediate. Anyone can
+install an announced module once its time has come.
 
 ## Roles
 
@@ -57,31 +57,36 @@ an announced module once its time has come.
 | `SUCCESSOR_SETTER` | 11 | The network | 7 days | Long changes on managed modules |
 | `CURATOR` | 12 | Operational key | none | Curator statements |
 
-`PUBLIC` is never mapped. Which selector is in which class: the
-[role matrix](../audit/roles.md), generated from
-[`config/genesis.core.example.json`](../../config/genesis.core.example.json).
+`PUBLIC` is never mapped. The [role matrix](../audit/roles.md), generated from
+[`config/genesis.core.example.json`](../../config/genesis.core.example.json), names the class of
+each selector.
 
 ### Roles that targets read directly
 
-Some modules read a role by hand: `StatementLog.appendSigned` accepts a `CURATOR` or `PLATFORM`
-signer only when the role answers with no delay; the curation verifier accepts a signer only
-with `CURATION_SIGNER` and no delay, and not disabled; locators added by someone other than the
-work's artist need `PLATFORM` with no delay. A revoked key fails all of them in the same block.
+Three checks read a role from the manager themselves, and a revoked key fails each of them in
+the block of its revocation:
+
+- `StatementLog.appendSigned` accepts a `CURATOR` or `PLATFORM` signer only when the role answers
+  with no delay.
+- The curation verifier accepts a signer only if it holds `CURATION_SIGNER` with no delay and is
+  not disabled.
+- A locator added by someone other than the work's artist needs `PLATFORM` with no delay.
 
 ### Configuration epochs and governance manifests
 
-Each epoch (roles, holders, delays and mappings in force) has a JSON manifest. Genesis emits its
-hash in `GovernanceConfigured`, beside the hash of the installed configuration and the hash of
-the wiring calls, and records it in the statement log; a later epoch's hash is recorded (7 days)
-before its operations take effect. The deployment read-back (`script/VerifyCore.s.sol`)
-recomputes the three hashes from the genesis file and compares them with the log.
+An epoch is the roles, holders, delays and mappings in force, and each epoch has a JSON
+manifest. Genesis emits the manifest's hash in `GovernanceConfigured`, beside the hash of the
+installed configuration and the hash of the wiring calls, and records it in the statement log.
+A later epoch's hash is recorded, at the 7-day class, before its operations take effect. The
+deployment read-back (`script/VerifyCore.s.sol`) recomputes the three hashes from the genesis
+file and compares them with the log.
 
 ## A scheduled network action
 
-A delayed call is scheduled, waits its class delay, then runs by `execute` or a direct call. The
-brake may mark it once to run no earlier than 7 days after its ready time; cancelling and
-scheduling it again keeps the mark. An operation not run within 14 days of its ready time
-expires.
+The network schedules a delayed call, which waits its class delay and then runs by `execute`
+or a direct call. The brake can mark the operation once (`brakeOnce`), and it then runs no
+earlier than 7 days after its ready time. Cancelling and scheduling it again keeps the mark. An
+operation not run within 14 days of its ready time expires.
 
 ## Cancellation rules
 
@@ -90,35 +95,42 @@ pausers and outsiders cannot.
 
 ## Suspension of operational keys
 
-The network revokes an operational key at once (`NETWORK` administers every operational role); a
-key may renounce its own role. A curation signer is also stopped at once by the verifier's
-`disableSigner`.
+The network revokes an operational key at once, because `NETWORK` administers every
+operational role. A key can renounce its own role. The verifier's `disableSigner` also stops a
+curation signer at once.
 
 ## Genesis configure
 
-The deployer deploys the configurator (which deploys the manager), deploys every target with the
-manager as authority, then calls `configure(cfg, manifestHash, wiring)` once: it runs the
-allow-listed wiring calls, maps every selector, grants the operational keys, sets the brake if
-named, proposes the network and renounces. The network then calls `acceptNetwork`, and
-`verify(cfg)` reads everything back by `eth_call`, reverting on the first difference. Any
-reverting wiring call aborts the whole configuration.
+1. The deployer deploys the configurator, whose constructor deploys the manager.
+2. The deployer deploys every target with the manager as its authority.
+3. The deployer calls `configure(cfg, manifestHash, wiring)` once. The call runs the allow-listed
+   wiring calls, maps every selector, grants the operational keys, sets the brake if one is
+   named, proposes the network and renounces the configurator's own role. A wiring call that
+   reverts aborts the whole configuration.
+4. The network calls `acceptNetwork`.
+5. `verify(cfg)`, called by `eth_call`, reads the roles, holders and mappings back and reverts
+   on the first difference.
 
-In the plain core, the permanent contracts take their genesis modules and minters as constructor
-arguments, so wiring no longer binds them; it only sets the modules' own genesis values.
+The permanent contracts take their genesis modules and minters as constructor arguments, so
+wiring sets only the modules' own genesis values.
 
 ## Handing the network over
 
-The network schedules `transferNetwork(next)` (7 days); `next` takes over only by calling
-`acceptNetwork`. That call moves the network address and, with it, the five network roles: from
-that block the former network holds none of them and its scheduled operations cannot run.
+The network schedules `transferNetwork(next)` at the 7-day class, and `next` takes over only by
+calling `acceptNetwork`. That call moves the network address and, with it, the five network
+roles (`ADMIN`, `NETWORK`, `PARAMETER_SETTER`, `FUNDS_SETTER`, `SUCCESSOR_SETTER`). From that
+block the former network holds none of them, and the operations it scheduled under a network
+role cannot run.
 
-It moves nothing else. Operational roles (`PAUSER`, `CURATION_SIGNER`, `STORAGE_OPERATOR`,
-`PLATFORM`, `CURATOR`) are ordinary grants: every holder, the former network's own address
-included if it granted itself one, keeps its role until the new network revokes it, which takes
-one call with no delay. A brake stays the brake until the new network replaces or removes it
-(`setBrake`, 7 days). The manager keeps no list of a role's members; they are read from its
-`RoleGranted` and `RoleRevoked` logs (`script/VerifyCore.s.sol --sig "holders()"`). The
-procedure is [Handing the network over](../operations/network-handover.md).
+The call moves nothing else. The operational roles (`PAUSER`, `CURATION_SIGNER`,
+`STORAGE_OPERATOR`, `PLATFORM`, `CURATOR`) are ordinary grants. Every holder keeps its role
+until the new network revokes it with one call and no delay, and that includes the former
+network's own address if it granted itself one. The brake stays the brake until the new network
+replaces or removes it with `setBrake`, at the 7-day class.
+
+The manager keeps no list of a role's members. `script/VerifyCore.s.sol --sig "holders()"` reads
+them from the manager's `RoleGranted` and `RoleRevoked` logs.
+[Handing the network over](../operations/network-handover.md) is the operator's procedure.
 
 ## Rules and invariants
 
@@ -128,14 +140,14 @@ Rule IDs use the prefix `GV`.
 | --- | --- | --- | --- |
 | GV-1 | Only `network()` holds the network roles; nobody can be granted one; the installer holds them only until it renounces. | `StreamAccessManager.hasRole`, `_grantRole` | `test_NobodyCanBeGrantedANetworkRole`, `testFuzz_OnlyTheNetworkHoldsTheNetworkRoles`, `test_NoNetworkBeforeAcceptance`, `test_ConfiguratorDeploysAndOwnsAStreamAccessManager` |
 | GV-2 | The network acts through each class at the class's configured delay (genesis: none, 24 hours, 3 days, 7 days); nothing runs before the delay in force. The classes are the network's to remap with one 7-day action. | `Roles.executionDelay`, OpenZeppelin `schedule` | `test_EachClassRunsAtItsDelayAndNotBefore`, `test_ManagerAdministrationIsTheSevenDayClass`, `test_TheNetworkActsAtOnceThroughTheNetworkRole`, `test_UnmappedSelectorFallsBackToTheSevenDayClass` |
-| GV-3 | Operational keys act with no delay; the network grants and revokes them at once; a key may renounce its role. | `GovernanceConfig.install` | `test_OperationalKeysAreGrantedAndRevokedAtOnce`, `test_EveryRoleIsLabelledAndOperationalKeysAnswerToTheNetworkAtOnce` |
-| GV-4 | `transferNetwork(next)` only proposes; `next` takes over by `acceptNetwork`; afterwards the former network holds none of the network roles. Operational roles, whoever holds them, and the brake are unchanged by the handover and last until the new network revokes or replaces them. | `StreamAccessManager.transferNetwork`, `acceptNetwork` | `test_TransferNetworkTakesEffectOnlyOnAccept`, `test_TransferCanBeWithdrawnOrReplaced`, `test_OnlyTheNetworkCanStartATransfer`, `test_Handover_AnOperationalRoleOfTheFormerNetworkLastsUntilTheNewNetworkRevokesIt`, `test_Handover_KeysTheFormerNetworkGrantedToOthersStayUntilRevoked`, `test_Handover_TheBrakeStaysUntilTheNewNetworkReplacesIt`, `test_Handover_TheLogsNameEveryKeyTheNewNetworkMustReview` |
+| GV-3 | Operational keys act with no delay; the network grants and revokes them at once; a key can renounce its role. | `GovernanceConfig.install` | `test_OperationalKeysAreGrantedAndRevokedAtOnce`, `test_EveryRoleIsLabelledAndOperationalKeysAnswerToTheNetworkAtOnce` |
+| GV-4 | `transferNetwork(next)` only proposes, and `next` takes over by `acceptNetwork`. The former network then holds no network role. The handover leaves every operational role and the brake as they are until the new network revokes or replaces them. | `StreamAccessManager.transferNetwork`, `acceptNetwork` | `test_TransferNetworkTakesEffectOnlyOnAccept`, `test_TransferCanBeWithdrawnOrReplaced`, `test_OnlyTheNetworkCanStartATransfer`, `test_Handover_AnOperationalRoleOfTheFormerNetworkLastsUntilTheNewNetworkRevokesIt`, `test_Handover_KeysTheFormerNetworkGrantedToOthersStayUntilRevoked`, `test_Handover_TheBrakeStaysUntilTheNewNetworkReplacesIt`, `test_Handover_TheLogsNameEveryKeyTheNewNetworkMustReview` |
 | GV-5 | `setBrake` is the network at the 7-day class; zero means no brake. | `StreamAccessManager.setBrake` | `test_OnlyTheBrakeCanBrake`, `test_TheBrakeCanDelayItsOwnRemovalOnce`, `test_NoBrakeIsAllowed` |
 | GV-6 | Only the brake brakes, once per scheduled operation until it runs; the operation then cannot run before its ready time plus 7 days. | `StreamAccessManager.brakeOnce` | `test_TheBrakeDelaysAnOperationOnce`, `test_TheBrakeAlsoHoldsADirectDelayedCall`, `test_CancelAndRescheduleDoesNotEscapeTheBrake`, `test_AnActionWithNoDelayCannotBeBraked` |
 | GV-7 | A scheduled operation expires 14 days after its ready time. | `StreamAccessManager.expiration` | `test_ABrakedOperationDoesNotExpireBeforeItCanRun` |
 | GV-8 | Only the scheduler or the network can cancel an operation. | OpenZeppelin `_canCancel` | `test_CancellationIsTheSchedulerOrTheNetwork` |
 | GV-9 | The manager's own selectors cannot be remapped and the manager cannot be closed. | `StreamAccessManager._setTargetFunctionRole`, `_setTargetClosed` | `test_TheManagerCannotBeRemappedOrClosed` |
-| GV-10 | A configuration names a network; grants are of operational roles only, never repeated; targets have code and this manager; selectors appear once and never map to `ADMIN`, `CURATION_SIGNER` or `PUBLIC`. | `GovernanceConfig.validate` | `test_RejectsAMissingNetwork`, `test_RejectsGrantsOfNetworkRoles`, `test_RejectsInvalidGrants`, `test_RejectsInvalidTargets`, `test_RejectsOneSelectorInTwoClasses` |
+| GV-10 | A configuration names a network. Its grants are of operational roles only and none is repeated. Each target has code and this manager as its authority. Each selector appears once and never maps to `ADMIN`, `CURATION_SIGNER` or `PUBLIC`. | `GovernanceConfig.validate` | `test_RejectsAMissingNetwork`, `test_RejectsGrantsOfNetworkRoles`, `test_RejectsInvalidGrants`, `test_RejectsInvalidTargets`, `test_RejectsOneSelectorInTwoClasses` |
 | GV-11 | Only `deployer` configures, once; the configurator ends with no role. | `GovernanceConfigurator.configure` | `test_OnlyDeployerCanConfigure`, `test_ConfigureIsOneShot` |
 | GV-12 | Genesis wiring has at most 64 allow-listed calls on configured targets, runs before mapping, and any revert aborts the configuration. | `GovernanceConfig.validateWiring` | `test_RejectsMoreThanTheWiringBound`, `testFuzz_OnlyGenesisSelectorsPassValidation`, `test_RejectsWiringOnAnUnconfiguredTarget`, `test_WiringRunsBeforeSelectorsAreMapped`, `test_RevertingWiringCallAbortsTheWholeConfiguration` |
 | GV-13 | Readback reverts on any difference from the configuration. | `GovernanceConfigurator.verify` | `test_ConfigureInstallsTheWholeEpochInOneTransaction`, `test_ReadbackDetectsRemappedSelector`, `test_ReadbackDetectsMissingHolder` |
@@ -148,23 +160,23 @@ Rule IDs use the prefix `GV`.
 | GV-20 | A contract installed by a governed setter is checked for code where it is set (most through `Dependency`, which also refuses an EIP-7702 delegated account and, where the setter names an interface, requires it through ERC-165), and pinned to a code hash where the module says so. `IndependentStreamRegistry.setEntropyModule` refuses an address without code too (zero, for no module, is accepted); it is not compare-and-set. | `Dependency`, each setter | Per module: `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`, `test_setVerifier_rejectsBadVerifier`, `test_setEntropyModule`, `test_SetCoordinator_RejectsStaleAndCodelessValues`, `test_SetCoordinator_PinsTheCodeHash`, `test_SetWrapper_RefusesAnAccountWithoutCode`, `test_SetWrapper_RefusesADelegatedAccount`, `test_SetWrapper_IsGovernedCompareAndSetAndPinned`, `test_SetConsolidationSource_SwapsTheSourceWithItsPin`, `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`, `test_SetArtistResolver_RejectsUnsuitableResolvers`, `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_Stores_TheNetworkAddsAndRetires`, `test_SetStreamPolicy_CompareAndSetAndChecked`, `test_SetAdapter_Refusals`, `test_CheckUnchanged_RefusesCodeOnEitherSideOfThePin`, `test_SetEntropyModule_RefusesAnAddressWithoutCode`, `test_SetEntropyModule_SetsAndLogs` |
 | GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
 | GV-22 | Retired: the one-shot bind steps are gone; the permanent contracts take their genesis modules and minters as constructor arguments. | | |
-| GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed; a later change of the setting leaves it alone; zero installs at once; removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
+| GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. A zero setting installs at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
 | GV-24 | A rescue or a rebind is refused until the setting in force when it is attempted has passed since the minter's removal; zero allows it at once; only the network changes the settings, with old and new in the event. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
 | GV-25 | Every module, minter and setting function of the permanent contracts maps to `NETWORK`; nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
 
 ## Events
 
 The manager adds `NetworkTransferStarted`, `NetworkTransferred`, `BrakeSet` and
-`OperationBraked` to OpenZeppelin's events; the settings emit `ModuleDelaySet`,
-`RescueDelaySet`, `RebindDelaySet` and `UnclaimedPeriodSet`. Full list:
-[events and indexing](../integrators/events-and-indexing.md).
+`OperationBraked` to OpenZeppelin's events. The settings emit `ModuleDelaySet`,
+`RescueDelaySet`, `RebindDelaySet` and `UnclaimedPeriodSet`.
+[Events and indexing](../integrators/events-and-indexing.md) has every signature and topic.
 
 ## Failure modes and recovery
 
 | Failure | Recovery |
 | --- | --- |
-| The network's key is compromised | Its holders replace the address with `transferNetwork`; the brake, if any, can add 7 days once per scheduled action. The new network then reviews every operational holder and the brake, which the handover leaves in place ([checklist](../operations/network-handover.md#if-the-outgoing-key-is-not-trusted)) |
-| The network address is lost | None on chain; today the network is a Safe whose signers can rotate |
+| The network's key is compromised | Its holders replace the address with `transferNetwork`. The brake, if there is one, can add 7 days once per scheduled action. The new network then reviews every operational holder and the brake ([checklist](../operations/network-handover.md#if-the-outgoing-key-is-not-trusted)) |
+| The network address is lost | None on chain. Today the network is a Safe, whose signers can rotate |
 | The brake is compromised | The network replaces or removes it with `setBrake` |
 | An operational key is compromised | The network revokes it at once |
 | An operation expires or is stale | Schedule it again with the current value |

@@ -2,9 +2,10 @@
 
 A work has two halves. Its **facts** live in `StreamWorkFacts6529`, a permanent, unowned contract
 that serves 6529 Stream and every Independent Stream token, keyed by token contract and token ID.
-The **rules** for changing a work (who may edit, when, with whose consent) live in the token's
-`RECORDS` module, `WorkRules`, which the network can replace. The bytes of a work live in the
-permanent `ContentStore`; where else copies are served from lives in the replaceable `WorkDelivery`.
+The **rules** for changing a work live in the token's `RECORDS` module, `WorkRules`, which the
+network can replace. The rules say who edits a work, when, and with whose consent. The bytes of
+a work live in the permanent `ContentStore`, and the replaceable `WorkDelivery` lists the other
+places that serve copies.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
@@ -13,7 +14,7 @@ permanent `ContentStore`; where else copies are served from lives in the replace
 | Contract | Kind | What it does |
 | --- | --- | --- |
 | [`StreamWorkFacts6529`](../../src/core/StreamWorkFacts6529.sol) ([`IWorkFacts`](../../src/interfaces/core/IWorkFacts.sol)) | permanent, unowned | Media, descriptive record, license, finalize flag, pinned renderer, locks, on-chain-complete flag. Accepts changes only from the token's RECORDS module, within its own rules. |
-| `WorkRules` ([`IWorkRules`](../../src/interfaces/core/IWorkRules.sol)) | module (RECORDS) | Who edits a record and when; finalize timing and its 14-day notice; relicense and royalty-rate consent; repin; renouncing powers; the state hash and version; added stores; the delivery pointer. One instance serves Stream; Independent Stream tokens use the instance in `StreamDirectory6529.INDEPENDENT_RECORDS`. |
+| `WorkRules` ([`IWorkRules`](../../src/interfaces/core/IWorkRules.sol)) | module (RECORDS) | The rules for editing, finalizing, relicensing, repinning and renouncing, with the state hash, the added stores and the delivery pointer. Stream has one instance, and Independent Stream tokens share the one in the directory's `INDEPENDENT_RECORDS` slot. |
 | [`WorkDelivery`](../../src/stream/WorkDelivery.sol) ([`ILocators`](../../src/interfaces/core/ILocators.sol)) | module | Locators (Arweave and IPFS addresses) and the preferred copy of each file. |
 | [`ContentStore`](../../src/content/ContentStore.sol) | permanent, unowned | Chunks, manifests, file IDs, verified reads, base64 attestation, completeness attestation. |
 | [`DependencyRegistry`](../../src/content/DependencyRegistry.sol) | module | Names and versions of script libraries, each one complete file. |
@@ -25,13 +26,13 @@ permanent `ContentStore`; where else copies are served from lives in the replace
 `StreamWorkFacts6529` holds these whatever any module does:
 
 - A record opens only with the exact item the token was minted from (checked against
-  `IStream(token).itemHashOf`), and its media are the files that item committed to. Anyone may
+  `IStream(token).itemHashOf`), and its media are the files that item committed to. Anyone can
   open it. Media never change.
 - After finalize the descriptive record never changes.
 - A CC0 license is never left. A locked license never changes.
 - Finalize pins the token's current RENDERER module and its code hash. After that the renderer
   changes only by `repin`, and never once the pin is locked. A pinned renderer whose code
-  changed is refused, so `tokenURI` reverts rather than show another picture.
+  changed is refused, so `tokenURI` reverts and never shows another renderer's picture.
 - Locks are one-way.
 - "On-chain complete" is checked against the content store by anyone: one `isComplete` read
   per media file, after the file has been attested complete (`attestComplete`, in steps of the
@@ -39,21 +40,21 @@ permanent `ContentStore`; where else copies are served from lives in the replace
 
 ### Rules: who changes a work (WorkRules)
 
-- **Edit and finalize.** Any wallet of the lead artist's account (from the accounts module) sets
-  the record and finalizes, before finalize, against the current state hash. Once the first
-  sale has an outcome, anyone may record a finalize notice and finalize 14 days later (a
-  compiled constant of this module). The artist is never held back by a notice.
-- **Relicense and royalty rate.** Need the network's call and every party's signature, counted
-  by account, before a deadline and bound to the state hash. CC0 is never left. A rate change
-  goes through the TERMS module to the token.
-- **Repin.** The network alone may repin a finalized work's renderer until the artist locks it.
-- **Renounce.** The artist gives up the royalty-rate, relicense or repin power for good. Giving up
-  the royalty or license power also needs the network's call. Renouncing maps to
-  `StreamWorkFacts6529.lock` and `ITerms.lockRoyaltyRate`.
-- **Replay.** Every applied change bumps the version and the state hash, so no signature applies
-  twice. A successor module starts every work at a new state hash.
-- **Stores and delivery.** The network adds stores (append-only, code hash pinned) and replaces
-  the delivery contract.
+- Any wallet of the lead artist's account, as the accounts module answers, sets the record and
+  finalizes, against the current state hash. Once the first sale has an outcome, anyone can
+  record a finalize notice and finalize 14 days later (`FINALIZE_NOTICE`, a compiled constant of
+  this module). A notice never holds the artist back.
+- A relicense and a royalty-rate change each need the network's call and every party's
+  signature, counted by account, before a deadline and bound to the state hash. CC0 is never
+  left. A rate change goes through the TERMS module to the token.
+- The network alone can repin a finalized work's renderer, until the artist locks the pin.
+- The artist can renounce the royalty-rate, relicense or repin power, and a renounced power does
+  not come back for that work (WS-38). Renouncing the royalty-rate or relicense power also needs
+  the network's call. A renounce calls `StreamWorkFacts6529.lock` and `ITerms.lockRoyaltyRate`.
+- Every applied change bumps the version and the state hash, so no signature applies twice. A
+  successor module starts every work at a new state hash.
+- The network adds stores, which are append-only with a pinned code hash, and replaces the
+  delivery contract.
 
 ### Add a locator and switch the preferred location
 
@@ -96,7 +97,7 @@ after that, completeness is one read.
 | WS-8 | A record file is accepted only if it is registered, `Identity`, SHA-256, one chunk and complete. | `test_SetRecord_Refusals`, `test_SetRecord_ApprovedRecordsTheRulesRefuseOpenAndAreFixable`, `test_Finalize_TheRecordIsOneCompleteChunkStoredAsItIs`, `test_DigestKind_EveryFileNeedsSha256` |
 | WS-9 | Finalize needs a complete license text, and pins the token's current RENDERER module with its code hash. | `test_Finalize_TheLicenseTextMustBeStored`, `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheDeploymentsCc0TextMustBeCompleteToo` |
 | WS-10 | The state hash commits to the token, version, record file, license, royalty rate and renderer. | `test_StateHash_Golden`, `test_StateHash_FollowsTheRendererModuleOnlyBeforeFinalize` |
-| WS-11 | Every change the rules module applies bumps the work's version; a call that changes nothing (setting the record the work already has) is a no-op that leaves the version. Marking a record complete on-chain and recording a finalize notice, which anyone may do, leave the version and the state hash as they are; the finalize that anyone may make once the notice period has passed is an applied change and bumps the version. | `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_SetRecord_TheSameRecordIsANoOp`, `test_StateHash_IsThisModulesOwnAndIgnoresPermissionlessActions`, `test_Finalize_ANoticeLeavesTheVersionAndTheStateHash` |
+| WS-11 | Every change the rules module applies bumps the work's version. A call that changes nothing (setting the record the work already has) is a no-op that leaves the version. Marking a record complete on-chain and recording a finalize notice, which anyone can do, leave the version and the state hash as they are. The finalize that anyone can make once the notice period has passed is an applied change and bumps the version. | `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_SetRecord_TheSameRecordIsANoOp`, `test_StateHash_IsThisModulesOwnAndIgnoresPermissionlessActions`, `test_Finalize_ANoticeLeavesTheVersionAndTheStateHash` |
 | WS-12 | CC0 is never left, whatever module asks. | `testFuzz_SetLicense_CC0IsNeverLeft`, `test_Relicense_ACc0WorkStaysCc0`, `test_Hostile_ARecordsModuleCannotBreakAnyGuarantee` |
 | WS-13 | A relicense needs the network's call and every party's signature, by a wallet of that party's account, before the deadline. | `test_Relicense_WithEveryConsentAndTheNetwork`, `test_Relicense_TheNetworkOnly`, `test_Relicense_RefusesMissingOrBadConsents`, `test_Relicense_RefusesAnExpiredDeadlineAndAStaleState` |
 | WS-14 | A royalty-rate change needs the network's call and every party's signature, counted by account; it reaches the token through the TERMS module. | `test_SetRoyaltyRate_WithEveryConsentUpOrDown`, `test_SetRoyaltyRate_TheSameRateIsANoOpAndTheNetworkOnly`, `test_SetRoyaltyRate_EveryPartyByAccountThenThroughTheTermsModule` |
@@ -119,7 +120,7 @@ after that, completeness is one read.
 | WS-31 | `attestBase64` accepts only valid base64 files, resumes across calls, once per file. | `test_Attest_LargeFileTakesSeveralCalls`, `test_Attest_LengthMustBeAMultipleOfFour` |
 | WS-32 | Every store operation has a form that fits the transaction gas cap. | `test_Constants_ArePinned`, `test_Attest_AtMaxChunksEveryCallFitsTheTransactionGasCap` |
 | WS-33 | The uploader's file IDs, chunk hashes and verdicts equal the contract's. | `test_Inline_ChunkHashesFileIdAndCalldataMatch` |
-| WS-34 | A dependency `(name, version)` maps to one complete file forever. | `test_Register_VersionsAreImmutable`, `test_Register_RequiresCompleteContent` |
+| WS-34 | A registered dependency `(name, version)` maps to one complete file, and no function rewrites or removes the entry. | `test_Register_VersionsAreImmutable`, `test_Register_RequiresCompleteContent` |
 | WS-35 | Deprecating a dependency is a one-way flag; nothing is deleted. | `test_Deprecate_IsAFlagOnly` |
 | WS-36 | The governed selectors of the records and dependency modules match the role map. | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_EveryListedFunctionIsInstalledAndRestricted` |
 | WS-37 | `renounce` needs the artist's signature on the current state; the royalty and license powers also need the network. | `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Renounce_TheRoyaltyAndLicensePowersNeedTheNetwork`, `test_Renounce_TheNetworkAloneCannot`, `test_Renounce_RefusesAnExpiredOrStaleSignatureAndNeverAppliesTwice` |
