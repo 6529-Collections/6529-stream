@@ -815,13 +815,18 @@ transaction.
 | IndependentEditionAuction | [`0x2A43Aa389dB559B6F0b61613fe8fc0F070572587`](https://sepolia.etherscan.io/address/0x2A43Aa389dB559B6F0b61613fe8fc0F070572587) | 12,193,756 | [Sourcify](https://repo.sourcify.dev/11155111/0x2A43Aa389dB559B6F0b61613fe8fc0F070572587) |
 | SaleStarter | [`0xA26A94bb4b01B842A5e91be14732bfD5e2574CdC`](https://sepolia.etherscan.io/address/0xA26A94bb4b01B842A5e91be14732bfD5e2574CdC) | 12,193,757 | [Sourcify](https://repo.sourcify.dev/11155111/0xA26A94bb4b01B842A5e91be14732bfD5e2574CdC) |
 
-## sepolia-r5: 22 November 2026 (current)
+<a id="sepolia-r5-22-november-2026-current"></a>
+
+## sepolia-r5: 22 November 2026
 
 > r6 replaced r5 as the current instance on 23 November 2026.
 
 r5 rehearsed `main` at commit `ca02473` on Sepolia. The code has not been audited. r5 is the
-first rehearsal that includes the second permanence pass, federation, the single network
-address and `SaleStarter`. Its `src/` is exactly that commit's. The branch that records it
+first rehearsal that includes federation, the single network address, `SaleStarter` and the
+second permanence pass
+([ADR 0009](../../docs/adr/0009-second-permanence-pass.md)). That pass gave the protocol a
+single network authority, consolidated accounts and fixed timers, and removed the exit from
+federation. Its `src/` is exactly that commit's. The branch that records it
 changes only `script/sepolia/`, `config/sepolia-r5/` and documentation. Every signer is a
 throwaway testnet key. All were made for r5 on 22 November 2026 except the platform key, which
 r1 to r4 also used. The network address is a new 2-of-3 Safe.
@@ -919,8 +924,8 @@ These follow-ups were open on 22 November 2026, and no later run of them is reco
 
 - From 23 November 2026, 11:09:36 UTC, until 14 days later, the network Safe can execute
   `Stream.lowerFeeShare(1, 20000)` through the manager's `execute`. The Safe scheduled the call
-  under the `PARAMETER_SETTER` role, which has a 24-hour delay, as operation
-  `0x9d7a91a1…87e2`. Verify fails while the operation is pending unless
+  under the `PARAMETER_SETTER` role, which has a 24-hour delay. The record holds the
+  operation's ID only in this shortened form: `0x9d7a91a1…87e2`. Verify fails while the operation is pending unless
   `ALLOW_PENDING_OPERATIONS=1`, so execute it before you run Verify.
 - From 27 November 2026, 09:21:24 UTC, the full `Verify.s.sol` can run (5-day `minSetback` from
   the `configure` block). Use an RPC that serves the deploy blocks' logs.
@@ -1205,29 +1210,44 @@ The Prague column is forge's simulation of the same run with the final manifest.
 
 r3 stays deployed as a rehearsal record.
 
-r3 is the release-candidate code. It is `main` after the fixes of 14 October 2026
-([#51](https://github.com/6529-Collections/6529-works/pull/51) to
-[#57](https://github.com/6529-Collections/6529-works/pull/57)). It also has the gas reduction
-for state growth ([#63](https://github.com/6529-Collections/6529-works/pull/63)) and the
-source-quality changes ([#66](https://github.com/6529-Collections/6529-works/pull/66)). It uses
-the same Safes and keys as r1 and r2 ([r1's holders](#holders)), a new namespace and its own
-VRF subscription. Sourcify reports `exact_match` for the runtime and the creation code of all 23
-contracts.
+r3 is the release-candidate code. It is `main` with pull requests that r2 lacks. Seven of them
+carry the fixes from the internal review of October 2026:
+
+- [#51](https://github.com/6529-Collections/6529-works/pull/51): identity fixes;
+- [#52](https://github.com/6529-Collections/6529-works/pull/52): governance and deploy fixes;
+- [#53](https://github.com/6529-Collections/6529-works/pull/53): the artist role is restrained
+  while a recovery override is pending;
+- [#54](https://github.com/6529-Collections/6529-works/pull/54): economics fixes, and lower gas
+  for split wallets;
+- [#55](https://github.com/6529-Collections/6529-works/pull/55): curation, records, dispute and
+  entropy fixes;
+- [#56](https://github.com/6529-Collections/6529-works/pull/56): content and rendering fixes;
+- [#57](https://github.com/6529-Collections/6529-works/pull/57): sales and auction fixes.
+
+Two more change gas use and the contract surface:
+
+- [#63](https://github.com/6529-Collections/6529-works/pull/63) writes fewer new storage slots
+  on `start`, `openSale`, `createEdition` and purchase;
+- [#66](https://github.com/6529-Collections/6529-works/pull/66) leaves one install check,
+  consolidates the errors and completes the NatSpec.
+
+r3 uses the same Safes and keys as r1 and r2 ([r1's holders](#holders)), a new namespace and
+its own VRF subscription.
 
 | Field | Value |
 | --- | --- |
 | Status | Deployed and configured in blocks 11,922,739 to 11,922,763, on 15 October 2026 between 20:16:48 and 20:21:36 UTC. |
-| Live Verify | Possible from **20 October 2026, 20:21:36 UTC**, when the manager's 5-day `minSetback` ended, counted from the `configure` block (20:21:36 UTC). No live Verify is recorded. |
-| Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders, with every address and code hash, the CC0 text, the manifest and the VRF subscription's single consumer. |
+| Live Verify | Possible from 20 October 2026, 20:21:36 UTC, when the manager's 5-day `minSetback` ended. The setback counts from the `configure` block, mined on 15 October 2026 at 20:21:36 UTC. No passing live Verify is recorded. |
+| Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders. It also checked every address and code hash, the CC0 text, the manifest and the VRF subscription's single consumer. |
 | Source | `main` at `e5fe78c` ([#66](https://github.com/6529-Collections/6529-works/pull/66)), solc 0.8.37, `prague` |
 | Source verification | [Sourcify](https://sourcify.dev): all 23 contracts, `exact_match` for both the runtime and the creation code (linked in the contracts table). Etherscan verification was not submitted: it needs an Etherscan API key, which this run did not have. |
-| Record | [`1792095396.json`](1792095396.json) (`"confirmed": false`) |
+| Record | [`1792095396.json`](1792095396.json). Its `confirmed` field is `false`: no live Verify has confirmed it. |
 | Running Verify | Run it from `e5fe78c` or any later commit whose committed policy is unchanged: step 11 of that commit's runbook, with `DEPLOYMENT=deployments/11155111/1792095396.json` and `MANIFEST_PATH=config/sepolia-r3/manifest-epoch0.json`. |
 | Genesis | [`config/sepolia-r3/genesis.json`](../../config/sepolia-r3/genesis.json): the committed policy at `e5fe78c` with r1's holders; `tools/check_genesis.py --config` passes on it |
 | Epoch-0 manifest | [`config/sepolia-r3/manifest-epoch0.json`](../../config/sepolia-r3/manifest-epoch0.json), SHA-256 `aa2d15fdd4853ca62c0ddbb4e6ea7bb6de56a7f99eac622c1b29ad1437f9fcb5` |
 | Namespace | `keccak256("6529-works/sepolia/r3")` = `0x1e2d250a5836f85ae457635f32970b1a8d9bdf46fb78f0a9d69cbd9905ec59f1` |
 | CC0 text | The committed fixture `test/fixtures/cc0-legalcode.txt`, the same file ID as r1 and r2 |
-| Cost | 25 transactions, 476,686,821 gas (6.22x Foundry's Prague estimate of 76,583,081), 0.0238 Sepolia ETH. r2's deployment used 447,912,784 gas; the contracts grew with the fixes of 14 October 2026. |
+| Cost | 25 transactions, 476,686,821 gas (6.22x Foundry's Prague estimate of 76,583,081), 0.0238 Sepolia ETH. r2's deployment used 447,912,784 gas. Of r3's 25 transactions, 22 used more gas than r2's, two used the same and the Renderer creation used less. |
 
 Before the setback ended, `Verify.s.sol` stopped on the live chain at the first role delay,
 which was still pending (`RoleMismatch(0)`).
@@ -1321,11 +1341,11 @@ and its own VRF subscription.
 
 | Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 11,894,139 to 11,894,163. The live Verify became possible when the 5-day `minSetback` ended, on 16 October 2026 at about 20:30 UTC. No live Verify is recorded. |
+| Status | Deployed and configured in blocks 11,894,139 to 11,894,163. The live Verify became possible when the 5-day `minSetback` ended, on 16 October 2026. That time is after 20:33:36 UTC, five days after the record's `timestamp`. No passing live Verify is recorded. |
 | Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders. It also checked every address and code hash, the CC0 text and the manifest. |
 | Source | `main` at `400f96d` ([#44](https://github.com/6529-Collections/6529-works/pull/44)), solc 0.8.37, `prague` |
 | Not included | [#46](https://github.com/6529-Collections/6529-works/pull/46): a bounded read in `ArtistRegistry.bindStatementLog`. It is a one-shot genesis binding; r2's genesis already bound its own statement log, and Verify reads that back. |
-| Later on `main` | The fixes of 14 October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)). r2 does not have them; [r3](#sepolia-r3-15-october-2026-superseded-by-r4) does. |
+| Later on `main` | The fixes from the internal review of October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)). r2 does not have them; [r3](#sepolia-r3-15-october-2026-superseded-by-r4) does. |
 | Record | [`1791750816.json`](1791750816.json). Here `delegationMock` is `false`: since [#42](https://github.com/6529-Collections/6529-works/pull/42) the script compares the delegation's code hash with mainnet's and records it. |
 | Genesis | [`config/sepolia-r2/genesis.json`](../../config/sepolia-r2/genesis.json): the committed policy at `400f96d` with r1's holders |
 | Epoch-0 manifest | [`config/sepolia-r2/manifest-epoch0.json`](../../config/sepolia-r2/manifest-epoch0.json) |
@@ -1333,10 +1353,14 @@ and its own VRF subscription.
 | CC0 text | The committed fixture `test/fixtures/cc0-legalcode.txt` (the default since [#42](https://github.com/6529-Collections/6529-works/pull/42)) |
 | Cost | 25 transactions, 447,912,784 gas (6.17x Foundry's Prague estimate of 72,554,849), 0.0224 Sepolia ETH |
 
-The fixes of 14 October 2026 that r2 lacks include the identity reservations, the fail-closed
-consolidation reads with a 200,000-gas stipend per getter, the no-return rule for authorities,
-the restraint while an override is pending, the code-hash re-checks at use, and the sales and
-auction fixes.
+[r3's record](#sepolia-r3-15-october-2026-superseded-by-r4) lists those seven pull requests.
+Their fixes include:
+
+- identities are reserved;
+- consolidation reads fail closed, with a 200,000-gas stipend for each getter;
+- an artist's authority cannot return to an earlier authority;
+- the artist role is restrained while an override is pending;
+- code hashes are checked again at each use.
 
 To run the live Verify, use r2's source commit, because later policy changes (new governed
 selectors, wiring and genesis keys) make the current committed policy differ:
@@ -1424,11 +1448,11 @@ r1 stays deployed as a rehearsal record.
 
 | Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 11,893,778 to 11,893,802. The live Verify became possible when the manager's 5-day `minSetback` ended, on 16 October 2026 at 19:21 UTC. No live Verify is recorded. |
+| Status | Deployed and configured in blocks 11,893,778 to 11,893,802. The live Verify became possible when the manager's 5-day `minSetback` ended, on 16 October 2026 at 19:21 UTC. No passing live Verify is recorded. |
 | Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days. It checked the 15 targets, 18 wiring calls and 17 holders, every address and code hash, the CC0 text and the manifest. |
 | Source | `main` at `60edd9b` ([#40](https://github.com/6529-Collections/6529-works/pull/40)), solc 0.8.37, `prague` |
 | Not included | The Editions gas changes ([#41](https://github.com/6529-Collections/6529-works/pull/41), merged after this run) and the contested-override recovery (ADR 0003, decision 1), which was in progress when r1 ran. r2 has both. |
-| Record | [`1791746472.json`](1791746472.json) (`"confirmed": false`) |
+| Record | [`1791746472.json`](1791746472.json). Its `confirmed` field is `false`: no live Verify has confirmed it. |
 | Genesis | [`config/sepolia-r1/genesis.json`](../../config/sepolia-r1/genesis.json): the committed policy with [r1's holders](#holders) |
 | Epoch-0 manifest | [`config/sepolia-r1/manifest-epoch0.json`](../../config/sepolia-r1/manifest-epoch0.json), SHA-256 `cfb688aa73c8dc4912577d1d5adc8902001d44d80548b66769728bad7ad27c56` |
 | Namespace | `keccak256("6529-works/sepolia/r1")` = `0x5d0566b3b4854d5a8d38387508bfc2b14e37a9fd718f27cf58d3a402c4ce2454` |
