@@ -91,17 +91,18 @@ The network can replace the resolver with `setArtistResolver` (DSP-8). Each ARTI
 resolver, so a reader can discard the entries of a resolver it does not trust. An OWNER entry is as
 trustworthy as the token contract that answers `ownerOf` or `balanceOf`.
 
-<!-- writing: allow gas-figure: EIP-150 names a standard and 1/8 is a ratio in the code; the paragraph gives no measured gas figure -->
+<!-- writing: allow gas-figure: EIP-150 is a standard and 1/8 a ratio, not measured gas -->
 The log compiles in no gas number (DSP-26). Its reads of a token (the ERC-165 probes, `ownerOf`,
 `balanceOf` and `itemHashOf`) and its ERC-1271 check each forward all the gas EIP-150 allows. When
 one of them fails and at most 1/8 of the gas the log held before the call is left, the log reverts
-with `BoundedCallShortfall(target)`. A callee that runs out of gas up to eight call frames below the log therefore never yields "no
-outcome", an unchecked dispute subject, "not the owner" or "invalid signature", whatever gas the
-transaction carries. The rule does not cover a callee that catches its own out-of-gas and then
-returns successfully: that callee has answered. A refusal that itself consumes more than about 7/8
-of the gas forwarded reads as a shortfall, and the sender resends with more gas. The resolver's `isArtist` and the AccessManager's `canCallWithDelay`
-are plain calls, outside this rule. Inside `Accounts.isArtist`, a token read that fails, for lack
-of gas included, answers false, and the append reverts with `NotAuthorized`.
+with `BoundedCallShortfall(target)`. A callee that runs out of gas up to eight call frames below the
+log therefore never yields "no outcome", an unchecked dispute subject, "not the owner" or "invalid
+signature", whatever gas the transaction carries. The rule does not cover a callee that catches its
+own out-of-gas and then returns successfully: that callee has answered. A refusal that itself
+consumes more than about 7/8 of the gas forwarded reads as a shortfall, and the sender resends with
+more gas. The resolver's `isArtist` and the AccessManager's `canCallWithDelay` are plain calls,
+outside this rule. Inside `Accounts.isArtist`, a token read that fails, for lack of gas included,
+answers false, and the append reverts with `NotAuthorized`.
 
 ### Dispute outcome
 

@@ -155,7 +155,7 @@ Use a dedicated subscription with this module as its only consumer. Its balance 
 risk: a hostile approved package can spend it until the network revokes the root. As an example of
 scale, the Sepolia subscription created for the r5 instance on 22 November 2026 was funded with
 0.02 ETH and topped up with 0.3 ETH. Its first request stayed pending until the top-up. The
-[deployment record](../../deployments/11155111/README.md#sepolia-r5-22-november-2026-current)
+[deployment record](https://github.com/6529-Collections/6529-stream/blob/2b00cc53c05249080a05d7c9daf72530d9befdc1/deployments/11155111/README.md#sepolia-r5-22-november-2026-current)
 gives the transactions. Keep a
 subscription the module no longer uses funded until its pending requests deliver
 ([LIM-ENT-3](../audit/known-limitations.md#entropy)).

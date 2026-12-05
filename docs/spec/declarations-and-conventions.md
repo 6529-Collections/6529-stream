@@ -289,7 +289,7 @@ contract rules each one rests on in place of contract tests. The reference tools
 | DCL-4 | The floor's facts. The artist can waive each with a reason where the wave's policy lists it as waivable. Each storage receipt declares the form of the bytes it holds, and a stored copy reproduces the committed chunks. | Artists' tooling | none |
 | DCL-5 | When a wave runs the check, the signer checks the floor before attesting, by the steps under [The conservation floor](#the-conservation-floor). It checks stored copies by their bytes and ties each file's declared SHA-256 to its chunks at least once (WS-30). | Curation signer | The evidence hash the package registry stores ([curation](curation.md#concepts)); DSP-4 |
 | DCL-6 | Birth custodians and citations are the artist's approved claims. | Readers | WS-6 |
-| DCL-7 | Nothing on chain enforces a time capsule. Its ciphertext is an AUXILIARY media file, and it is outside the v1 curation policy. | Curation signer; readers | WS-6 |
+| DCL-7 | Nothing on chain enforces a time capsule. Its ciphertext is an AUXILIARY media file, and it is outside the v1 curation policy: the floor check refuses one unless the wave's policy sets `allowsTimeCapsule`. | Curation signer; readers | WS-6 |
 | DCL-8 | The work powers are `ROYALTY_RATE`, `RELICENSE` and `RENDERER_REPIN`, in bit order; which are renounced comes from `IWorkPowers.renouncedPowers`. | Readers | WS-37, WS-38 |
 | DCL-9 | A living work's change emits no refresh event; readers re-render or date their cache. | Readers | none |
 | DCL-10 | A proposal counts only as ARTIST about a 6529 Stream token. | Readers | ID-11, DSP-7 |

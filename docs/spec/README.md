@@ -49,9 +49,11 @@ generated [role matrix](../audit/roles.md).
 
 - A permanent contract is deployed once and never replaced. A module is replaceable, in one of
   two ways. The network adds the module of a module slot, or a minter, after `moduleDelay`, and
-  removes one at once. A dependency that a module names is swapped by a compare-and-set setter
-  under `SUCCESSOR_SETTER`, 7 days in the example genesis. The dependencies are the mint policy in
-  the sale contract, the curation verifier, the entropy module and the VRF coordinator.
+  removes one at once. A dependency that a module names is swapped by a governed setter of that
+  module. Examples are the mint policy in the sale contract, the curation verifier, the entropy
+  module, the VRF coordinator and wrapper, and the statement log's artist resolver. Each of these
+  has a compare-and-set setter under `SUCCESSOR_SETTER`, 7 days in the example genesis. The
+  [role matrix](../audit/roles.md) lists every governed setter with its role and delay.
 - The waiting periods in permanent contracts are the network's settings. The network changes each
   at once, and zero is allowed, so no period is a guarantee. The launch values are `moduleDelay`
   7 days, `rescueDelay` 14 days, `rebindDelay` 14 days and `unclaimedPeriod` 180 days.
