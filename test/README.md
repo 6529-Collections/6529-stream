@@ -7,19 +7,19 @@ floors, are in [Testing](../docs/testing/README.md).
 
 ## Finding the tests
 
-- **For a contract:** look in its module's directory, `test/<module>/`, for the suite named
+- For a contract, look in its module's directory, `test/<module>/`, for the suite named
   after it. [Contracts and their suites](#contracts-and-their-suites) lists them. A large
   contract has its main suite and a few suites for one area each (disputes, payments, gas,
   hostile callers, the deployed stack).
-- **For a function:** test names start with the function, so one filter finds them all, in every
-  suite and on the real stack:
+- For a function: test names start with the function, so one filter finds them all, in every
+  suite and on the deployed stack:
 
   ```bash
   forge test --match-test "test_Settle_"            # every settle test
   grep -rn "function test_acceptPackage_" test/     # every acceptPackage test, with its file
   ```
 
-- **For a review finding:** a regression test carries the finding's ID in a NatSpec line,
+- For a review finding: a regression test carries the finding's ID in a NatSpec line,
   `/// Regression: <ID> (<where the ID is defined>)`. A finding of the October 2026 internal
   review names that review's report, `docs/security/internal-review-2026-10.md`, a file this
   repository does not hold. A finding raised in a pull request's review names the pull request.
@@ -28,12 +28,12 @@ floors, are in [Testing](../docs/testing/README.md).
   grep -rn "Regression: CONTENT-5" test/            # every test for CONTENT-5
   ```
 
-- **For a rule of the specification:** every rule row in [`docs/spec/`](../docs/spec/README.md)
+- For a rule of the specification: every rule row in [`docs/spec/`](../docs/spec/README.md)
   (`AUC-3`, `WS-17`, ...) cites the tests that pin it. `tools/check_rules.py` fails when a rule
   cites no test that exists, unless `tools/rules-uncovered.txt` lists the rule. It also fails
   when an invariant in [`docs/audit/invariants.md`](../docs/audit/invariants.md) does not name
   its function.
-- **For a flow across contracts:** [`test/integration/`](integration/README.md) lists the flows
+- For a flow across contracts: [`test/integration/`](integration/README.md) lists the flows
   on the deployed stack, with the delegation contract and the VRF coordinator mocked.
   [`test/fork/`](fork/README.md) runs flows against those two contracts and Safe wallets on a
   fork.
@@ -42,27 +42,25 @@ floors, are in [Testing](../docs/testing/README.md).
 
 | `src/` | Tests |
 | --- | --- |
-| `core/` (`Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, `StreamWorkFacts6529`, `Modules`) | [`core/`](core/): `Stream6529`, `StreamSettings`, `StreamHostile`, `StreamEditions6529`, `EditionsHostile`, `EditionsInvariant` with `EditionsHandler`, `StreamDirectory6529`, `Modules`, `StreamWorkFacts6529`, `WorkFactsPorted`, `WorkFactsRules`, `WorkFactsInvariant`, `CoreSeam`, `CoreTokenFixes`, `WorkFactsFixes`; the proofs `symbolic/StreamCoreSymbolic`, `EditionsCoreSymbolic`, `WorkFactsSymbolic`, `ModulesSymbolic`; the harnesses `medusa/StreamCoreMedusa`, `WorkFactsMedusa`; the replays `replay/LogReplayStream`, `LogReplayEditions`, `LogReplayWorkFacts` |
-| `records/WorkRules.sol`, `stream/WorkDelivery.sol`, `stream/SpdxId.sol` | [`records/`](records/): `WorkRules`, `WorkRulesPorted`, `WorkRulesHostile`, `WorkRulesRules`, `WorkRulesMetadata` (ERC-4906 on every visible change); [`stream/`](stream/): `WorkDelivery`, `WorkDeliveryPorted`, `WorkDeliveryRules`, `PreferredLocation`, `SpdxId`; on the real stack `integration/WorkRecordsStackPorted`, `RecordLifecycle`, `SyncOnChainResumePorted` |
-| `terms/StreamTerms.sol` | [`terms/`](terms/): `StreamTerms`, `StreamTermsFixes`, `StreamTermsRules`; on the real stack `integration/LoweredShareRoyalties` |
+| `core/` (`Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, `StreamWorkFacts6529`, `Modules`) | [`core/`](core/): `Stream6529`, `StreamSettings`, `StreamHostile`, `StreamEditions6529`, `EditionsHostile`, `EditionsInvariant` with `EditionsHandler`, `StreamDirectory6529`, `Modules`, `StreamWorkFacts6529`, `WorkFactsPorted`, `WorkFactsRules`, `WorkFactsInvariant`, `CoreSeam`, `CoreTokenFixes`, `WorkFactsFixes`. The proofs are `symbolic/StreamCoreSymbolic`, `EditionsCoreSymbolic`, `WorkFactsSymbolic` and `ModulesSymbolic`. The harnesses are `medusa/StreamCoreMedusa` and `WorkFactsMedusa`. The replays are `replay/LogReplayStream`, `LogReplayEditions` and `LogReplayWorkFacts` |
+| `records/WorkRules.sol`, `stream/WorkDelivery.sol`, `stream/SpdxId.sol` | [`records/`](records/): `WorkRules`, `WorkRulesPorted`, `WorkRulesHostile`, `WorkRulesRules`, `WorkRulesMetadata` (ERC-4906 on every visible change); [`stream/`](stream/): `WorkDelivery`, `WorkDeliveryPorted`, `WorkDeliveryRules`, `PreferredLocation`, `SpdxId`; on the deployed stack `integration/WorkRecordsStackPorted`, `RecordLifecycle`, `SyncOnChainResumePorted` |
+| `terms/StreamTerms.sol` | [`terms/`](terms/): `StreamTerms`, `StreamTermsFixes`, `StreamTermsRules`; on the deployed stack `integration/LoweredShareRoyalties` |
 | `sales/EnglishAuction.sol`, `SaleStarter.sol` | [`sales/auction/`](sales/auction/): `EnglishAuction`, `EnglishAuctionCredits`, `EnglishAuctionDisputes`, `EnglishAuctionIndependent`, `EnglishAuctionIndependentFixes`, `EnglishAuctionHostile`, `EnglishAuctionPorted`, `EnglishAuctionEndToEnd`, `EnglishAuctionRules`, `EnglishAuctionDisputeRules`; [`sales/PauseWindow.t.sol`](sales/PauseWindow.t.sol) |
 | `sales/UniformEditionAuction.sol`, `UniformEditionAuctionLens.sol`, `independent/IndependentEditionAuction*.sol` | [`sales/edition/`](sales/edition/): `UniformEditionAuction`, `UniformEditionAuctionLens`, `UniformEditionAuctionSettlement`, `UniformEditionAuctionWindow`, `UniformEditionAuctionAbandon`, `UniformEditionAuctionRestart`, `UniformEditionAuctionAdopt`, `UniformEditionAuctionHoldings`, `UniformEditionAuctionHostile`, `UniformEditionAuctionVectors`, `UniformEditionAuctionGasRule`, `UniformEditionAuctionPorted`, `SweepSkipRegression`, `EditionAuctionFixes`, `IndependentEditionAuction`, `IndependentEditionAuctionFixes` |
 | `sales/UniformClearing.sol`, `interfaces/types/StepLadder.sol` | [`sales/uniform/`](sales/uniform/): `UniformClearing`, `UniformClearingGas`; [`interfaces/StepLadder.t.sol`](interfaces/StepLadder.t.sol); the proofs in `symbolic/UniformClearingSymbolic` |
 | `curation/PackageRegistry.sol`, `Eip712CurationVerifier.sol` | [`curation/`](curation/): `PackageRegistry`, `PackageRegistryFixes`, `PackageRegistryGas`, `PackageRegistryInvariant`, `Eip712CurationVerifier`, `CurationSignerInvariant`, `ConsolidatedAccounts`; `symbolic/CurationEpochSymbolic` |
-| `identity/Accounts.sol`, `ConsolidationAdapter.sol` | [`identity/`](identity/): `Accounts`, `AccountsFreeze`, `FreezeAndContest`, `AccountsResolvers`, `AccountsWiring`, `AccountsGasRule`, `AccountsPayoutCheck`, `AccountsSuccessorModule`, `Accounts.invariant`, `SignatureAgility`, `ConsolidationAdapter`; on the real stack `integration/IdentityRecovery`, `AccountsSuccessor`, `ReplacementCheck`, `RecipientValidationPorted`; against the real delegation contract in `fork/` |
+| `identity/Accounts.sol`, `ConsolidationAdapter.sol` | [`identity/`](identity/): `Accounts`, `AccountsFreeze`, `FreezeAndContest`, `AccountsResolvers`, `AccountsWiring`, `AccountsGasRule`, `AccountsPayoutCheck`, `AccountsSuccessorModule`, `Accounts.invariant`, `SignatureAgility`, `ConsolidationAdapter`; on the deployed stack `integration/IdentityRecovery`, `AccountsSuccessor`, `ReplacementCheck`, `RecipientValidationPorted`; against the real delegation contract in `fork/` |
 | `records/StatementLog.sol` | [`records/`](records/): `StatementLog`, `StatementLogPolicy`, `StatementLogGolden`, `StatementLogOwnerRead`, `StatementLogCoreStream`, `StatementLogGasRule`, `StatementLog.invariant`; `symbolic/StatementLogSymbolic`, `medusa/LogMedusa`, `replay/LogReplayStatements` |
 | `content/ContentStore.sol`, `DependencyRegistry.sol`, `Base64Validator.sol` | [`content/`](content/): `ContentStore`, `ContentStoreAttestComplete`, `ContentStoreCompletenessGas`, `ContentStorePermanence`, `ContentStoreInvariant`, `Base64Attest`, `DependencyRegistry`; `symbolic/Base64ValidatorSymbolic`, `replay/LogReplayContent` |
-| `content/Renderer.sol`, `JsonScan.sol`, `DataUri.sol`, `HtmlScript.sol` | [`content/renderer/`](content/renderer/): `Renderer`, `RendererCore`, `RendererRecords`, `RendererMedia`, `RendererHostile`, `RendererGas`, `RendererOracles`, `JsonScan`, `TextHelpers`; `symbolic/TextSymbolic`; the budget on the real stack in `integration/TokenUriBudget` |
-| `economics/*` | [`economics/`](economics/): one suite per contract (`AssetAllowlist`, `EconomicsResolver`, `ClaimRouter`, `GovernedVault*`, `RevenueEscrow*`, `RevenuePayment`, `SplitFactory`, `SplitVault`, `SplitWallet`, `SplitMath`), `HostileTokens`, `LedgerEdgeCases`, `NetworkShare`, `GasCap`, `SplitLedgerStress`, `SplitLedgerUnclaimedPeriod`, `SplitLedgerMarkLayout`, `SplitsLowerBoundDifferential`, `SplitVaultDifferential` (the 66 bytes against `SplitVaultReference`), and [`invariant/`](economics/invariant/); `symbolic/LedgerSymbolic`, `EscrowSymbolic`, `SplitsSymbolic`; `medusa/LedgerMedusa`; `replay/LogReplayLedger` |
-| `independent/*` | [`independent/`](independent/): `IndependentStream6529`, `IndependentStreamEditions6529`, `IndependentStreamDeployer`, `IndependentHostile`, `IndependentFlow`, `IndependentStreamRegistryGovernance`, `IndependentStreamRegistryListing`, `IndependentStreamRegistryPolicy`, `IndependentStreamRegistryFixes`, `IndependentStreamRegistryRules`, `IndependentStreamRegistryTemplateEvents`, and [`invariant/`](independent/invariant/); `symbolic/IndependentSymbolic`, `replay/LogReplayIndependent`; on the real stack `integration/IndependentPair`, `IndependentEditionSale` |
-| `entropy/VrfEntropyModule.sol` | [`entropy/`](entropy/): `VrfEntropyModule`, `VrfEntropyManaged`, `VrfEntropyIndependent` (the paid draw of an Independent Stream contract), `VrfEntropyGovernance`, `VrfEntropySetters`, `VrfEntropyFuzz`, `VrfEntropyInvariant`; on the real stack `integration/VrfWork` |
+| `content/Renderer.sol`, `JsonScan.sol`, `DataUri.sol`, `HtmlScript.sol` | [`content/renderer/`](content/renderer/): `Renderer`, `RendererCore`, `RendererRecords`, `RendererMedia`, `RendererHostile`, `RendererGas`, `RendererOracles`, `JsonScan`, `TextHelpers`; `symbolic/TextSymbolic`; the budget on the deployed stack in `integration/TokenUriBudget` |
+| `economics/*` | [`economics/`](economics/): one suite per contract (`AssetAllowlist`, `EconomicsResolver`, `ClaimRouter`, `GovernedVault*`, `RevenueEscrow*`, `RevenuePayment`, `SplitFactory`, `SplitVault`, `SplitWallet`, `SplitMath`), `HostileTokens`, `LedgerEdgeCases`, `NetworkShare`, `GasCap`, `SplitLedgerStress`, `SplitLedgerUnclaimedPeriod`, `SplitLedgerMarkLayout`, `SplitsLowerBoundDifferential`, `SplitVaultDifferential` (`SplitVault`'s 66 bytes against `SplitVaultReference`), and [`invariant/`](economics/invariant/). Also `symbolic/LedgerSymbolic`, `EscrowSymbolic`, `SplitsSymbolic`, `medusa/LedgerMedusa` and `replay/LogReplayLedger` |
+| `independent/*` | [`independent/`](independent/): `IndependentStream6529`, `IndependentStreamEditions6529`, `IndependentStreamDeployer`, `IndependentHostile`, `IndependentFlow`, `IndependentStreamRegistryGovernance`, `IndependentStreamRegistryListing`, `IndependentStreamRegistryPolicy`, `IndependentStreamRegistryFixes`, `IndependentStreamRegistryRules`, `IndependentStreamRegistryTemplateEvents`, and [`invariant/`](independent/invariant/); `symbolic/IndependentSymbolic`, `replay/LogReplayIndependent`; on the deployed stack `integration/IndependentPair`, `IndependentEditionSale` |
+| `entropy/VrfEntropyModule.sol` | [`entropy/`](entropy/): `VrfEntropyModule`, `VrfEntropyManaged`, `VrfEntropyIndependent` (the paid draw of an Independent Stream contract), `VrfEntropyGovernance`, `VrfEntropySetters`, `VrfEntropyFuzz`, `VrfEntropyInvariant`; on the deployed stack `integration/VrfWork` |
 | `governance/*` | [`governance/`](governance/): `NetworkAndBrake`, `GovernanceInvariant`, `GovernanceConfigurator`, `Roles`, `BoundedParameter`, `CoreNetwork`, `CoreRoleMap`, `RoleMapComplete`, `GenesisConfig*`, `GenesisWiring*` |
 | `libraries/*` | [`libraries/`](libraries/): one suite per library; the proofs in `symbolic/` |
 | `interfaces/*` | [`interfaces/`](interfaces/): pinned interface IDs, typehashes, `StreamHashing` |
 | `script/` | [`deploy/`](deploy/): `DeployCore`, `DeployCoreSafety`, `DeployGuardsSafe` |
 | `script/sepolia/` | [`sepolia/`](sepolia/): `SepoliaOpenGate` |
-
-Some suite names need a word more:
 
 - `CoreSeam` tests the calls between the tokens and their modules. `CoreTokenFixes` and
   `WorkFactsFixes` hold the regression tests of review fixes.
@@ -75,14 +73,14 @@ Some suite names need a word more:
 
 ## The tree
 
-| Directory | What lives there | Layers |
+| Directory | Contents | Layers |
 | --- | --- | --- |
 | `content/`, `core/`, `curation/`, `economics/`, `entropy/`, `independent/`, `governance/`, `identity/`, `interfaces/`, `libraries/`, `records/`, `stream/`, `terms/` | The suites of one `src/` module each, with the module's base or fixture (`*Base.sol`, `*Fixture.sol`) and its invariant handlers (`*Handler.sol`) | unit, fuzz, invariant, gas |
 | `sales/` | The two sale adapters: `auction/` for the English auction and `edition/` for the edition auction; `uniform/` for the clearing library; at the top, `PauseWindow` | unit, fuzz, invariant, gas, integration |
 | `*/invariant/` | Larger stateful campaigns, each test contract with its handler | invariant |
-| `integration/` | The whole stack, deployed by the deploy library with the committed genesis ([its README](integration/README.md)); the gas report and its harness; `invariant/` runs campaigns on the same stack | integration, gas, invariant |
+| `integration/` | The deployed stack, which the deploy library builds with the committed genesis ([its README](integration/README.md)); the gas report and its harness; `invariant/` runs campaigns on the same stack | integration, gas, invariant |
 | `deploy/` | The deploy library, the deploy and Verify scripts, genesis | integration |
-| `sepolia/` | The Sepolia test tooling's one contract, `SepoliaOpenGate`, on the real stack | integration |
+| `sepolia/` | The Sepolia test tooling's one contract, `SepoliaOpenGate`, on the deployed stack | integration |
 | `fork/` | The stack against the 6529 delegation contract, the Chainlink VRF coordinator and Safe v1.4.1 wallets (`Safe*`) on a fork; skipped without an RPC URL ([its README](fork/README.md)) | fork |
 | `symbolic/` | Halmos proofs (`check_*`), compiled only under the `symbolic` profile: the pure libraries, and the permanent contracts' state rules (`LedgerSymbolic`, `EscrowSymbolic`, `StatementLogSymbolic`, `StreamCoreSymbolic`, `EditionsCoreSymbolic`, `WorkFactsSymbolic`, `ModulesSymbolic`, `IndependentSymbolic`, with stand-ins named `Sym*`) | symbolic |
 | `medusa/` | Cheatcode-free harnesses with their own model of the rules (`LedgerMedusa`, `StreamCoreMedusa`, `LogMedusa`, `WorkFactsMedusa`, on `MedusaBase`), run by Medusa (`medusa.json`) and by a Forge runner each (`*Medusa.t.sol`); `MedusaClock` is the Forge runner's clock | second fuzzer |
@@ -112,13 +110,15 @@ A file may hold more than one test contract when tests of one subject need diffe
 
 ## Naming
 
-**Files.** `<Contract>.t.sol` is a contract's main suite and `<Contract><Area>.t.sol` one area
+### Files
+
+`<Contract>.t.sol` is a contract's main suite and `<Contract><Area>.t.sol` one area
 of it (`EnglishAuctionDisputes`, `EnglishAuctionHostile`, `RendererRecords`). Suites on the
 deployed stack are named for the behavior they pin (`RescuedSale`, `PauseWindow`). Invariant
 suites are `*Invariant.t.sol` or `*.invariant.t.sol`, beside their `*Handler.sol`. Gas suites
 are `*Gas.t.sol`, `*GasRule.t.sol`, `GasCap.t.sol` and `GasReport.t.sol`.
 
-**Tests.**
+### Tests
 
 | Kind | Name | Example |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ name says whose view it is (`CurationArtistRegistryMock`).
 
 ## What a file's place decides
 
-- **CI.** The `Tests` job of [`ci.yml`](../.github/workflows/ci.yml) splits `forge test` into
+- The `Tests` job of [`ci.yml`](../.github/workflows/ci.yml) splits `forge test` into
   seven parts by test name and contract name:
 
   1. `--no-match-test ^invariant`: every test that is not an invariant.
@@ -185,9 +185,9 @@ name says whose view it is (`CurationArtistRegistryMock`).
   `EconomicsInvariant*` contract needs one of the eight prefixes of parts 2 and 3, or no part
   selects it. `tools/check_invariant_shards.py` fails in CI when two parts select an invariant
   or none does.
-- **Mutation testing.** [`tools/mutation.py`](../tools/mutation.py) first runs a mutant of
+- [`tools/mutation.py`](../tools/mutation.py), the mutation tool, first runs a mutant of
   `src/<module>/` against `test/<module>/`, then runs every survivor against the whole suite.
   A governance mutant also runs against `deploy/` in the first pass. A mutant of a library or
   an interface runs against `libraries/`, `interfaces/` and `helpers/`. A test placed in its
   module's directory kills mutants in the first, faster pass.
-- **Coverage** counts every test, wherever it lives.
+- Coverage counts every test, wherever it lives.

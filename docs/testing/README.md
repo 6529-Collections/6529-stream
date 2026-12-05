@@ -6,15 +6,15 @@ runs every unit, fuzz, integration, replay and example test and names each one t
 28 November 2026, on commit `c6d49658`, it ran 3,403 tests in 289 suites and skipped 9 more
 ([validation record](validation-2026-11-28-freeze-candidate.md)).
 
-The contracts are not audited, and the suite does not replace an audit.
-[What is not tested](#what-is-not-tested) lists where the suite stops.
-[The test map](../../test/README.md) says where the tests for a contract live.
+The contracts are not audited, and the suite does not replace an audit
+([What is not tested](#what-is-not-tested)). To find the tests for a contract, use
+[the test map](../../test/README.md).
 
 ## Run it
 
 ```bash
 forge build
-forge test --no-match-test "^invariant"               # unit, fuzz, replay, examples
+forge test --no-match-test "^invariant"               # unit, fuzz, integration, replay, examples
 forge test --match-test "^invariant"                  # the invariant campaigns, 256 x 128
 python tools/check_snapshots.py                       # ABI and storage layout, after forge build
 python tools/check_rules.py --uncovered               # every rule names a test that exists
@@ -41,7 +41,7 @@ examples alone. Three more commands run what `forge test` does not:
 
 ## Layers
 
-| Layer | Files | What it proves | Run it |
+| Layer | Files | What it checks | Run it |
 | --- | --- | --- | --- |
 | Unit | `test/<module>/*.t.sol` | Every function's happy path, every revert by its exact error and arguments, events and access control | `forge test --match-path "test/<module>/*"` |
 | Property fuzz | `testFuzz_*` beside the unit tests | The same properties over random inputs, 256 runs (10,000 under `deep`) | `forge test --match-test testFuzz` |
@@ -150,8 +150,8 @@ python tools/check_coverage.py --uncovered
 ```
 
 Coverage instruments unoptimized code, so it runs under the `lite` profile: the same sources
-and compiler, with fewer fuzz and invariant runs. The gas-ceiling tests fail without the
-optimizer, so `--allow-failure` keeps the run going.
+and compiler, with fewer fuzz and invariant runs. The tests that hold a gas ceiling, a memory budget
+or a contract size fail on unoptimized code, so `--allow-failure` keeps the run going.
 
 [`tools/coverage-floors.json`](../../tools/coverage-floors.json) holds a line floor and a branch
 floor per `src/` contract. A contract below either floor fails, and a file with no entry must
@@ -170,14 +170,14 @@ python tools/mutation.py report mutation --markdown mutation/report.md
 [`requirements-tools.lock`](../../requirements-tools.lock). `tools/mutation.py` runs it and
 adds four things:
 
-- **A constant rule.** The tool moves every integer-literal constant one up and one down,
-  because slither-mutate never changes a `constant`.
-- **Shards.** The tool plans one shard per `src/` file and splits the files whose shard does
-  not finish in a CI job.
-- **Every contract of a file.** slither-mutate mutates only the contract named like its file.
-  The tool runs it once for every contract a file declares, so a base contract beside the
-  concrete one is mutated too.
-- **Floors.** The tool compares each file's score with its floor in
+- It moves every integer-literal constant one up and one down, because slither-mutate never
+  changes a `constant`.
+- It plans one shard per `src/` file and splits the files whose shard does not finish in a
+  CI job.
+- It runs slither-mutate once for every contract a file declares, so a base contract beside
+  the concrete one is mutated too. slither-mutate alone mutates only the contract named like
+  its file.
+- It compares each file's score with its floor in
   [`tools/mutation-floors.json`](../../tools/mutation-floors.json).
 
 A group too slow for one job runs in parts that together make exactly the group's mutants. The
@@ -188,10 +188,10 @@ A run of slither-mutate that stops before it has mutated its target fails its sh
 whose tests run past the time limit counts as killed, and the report gives those apart from the
 other kills.
 
-[Mutation scores](mutation-scores.md) has the scores measured on the current contracts, with
-their survivors triaged. [mutation-baseline.md](mutation-baseline.md) keeps the figures
-measured on the contracts before the plain permanent core of
-[ADR 0010](../adr/0010-plain-permanent-core.md).
+[Mutation scores](mutation-scores.md) has each file's latest measured score, the commit it was
+measured on and the triaged survivors. Those measurements date from 23 to 28 November 2026.
+[mutation-baseline.md](mutation-baseline.md) keeps the figures measured on the contracts
+before the plain permanent core of [ADR 0010](../adr/0010-plain-permanent-core.md).
 
 `tools/gen_mutation_scores.py` generates the tables of the scores page and the floors file
 from [`tools/mutation-scores.json`](../../tools/mutation-scores.json). That file holds each
@@ -209,8 +209,8 @@ data file and run the generator again.
 
 ## Validation records
 
-A validation record holds one pass of every layer over one commit, with the counts and what
-was not run. Two of the three records ran one row again on a later commit:
+A validation record holds one pass of the layers over one commit, with the counts and what
+was not run. Two of the three records ran a failed row again on a later commit:
 
 - [28 November 2026, the freeze candidate](validation-2026-11-28-freeze-candidate.md), commit
   `c6d49658`; the fork row on `801917fc`.
@@ -220,25 +220,24 @@ was not run. Two of the three records ran one row again on a later commit:
 
 ## What is not tested
 
-- **No external audit.** No auditor has reviewed the contracts
-  ([SECURITY.md](../../SECURITY.md)).
-- **Stateful campaigns.** Some invariants that campaigns checked on the contracts before the
-  plain permanent core ([ADR 0010](../adr/0010-plain-permanent-core.md)) have no stateful
-  campaign on the current ones. [Invariants: Gaps](../audit/invariants.md#gaps) lists them.
-  Unit, fuzz and integration tests cover those rules.
-- **Survivors not triaged.** Every file's mutation floor is measured, but only the survivors
-  of the permanent contracts and of the modules that hold money or authorize mints are triaged
+- No auditor has reviewed the contracts ([SECURITY.md](../../SECURITY.md)).
+- Some invariants that campaigns checked on the contracts before the plain permanent core
+  ([ADR 0010](../adr/0010-plain-permanent-core.md)) have no stateful campaign on the current
+  ones. [Invariants: Gaps](../audit/invariants.md#gaps) lists them. Unit, fuzz and
+  integration tests cover those rules.
+- Every file with mutants has a measured mutation floor, but only the survivors of the
+  permanent contracts and of the modules that hold money or authorize mints are all triaged
   ([Mutation scores](mutation-scores.md#not-triaged)).
-- **Bounded proofs only.** The Halmos proofs cover every input within their stated bounds.
-  They do not prove the share arithmetic across payees (256-bit division), the interleavings
-  of releases to several payees, or ECDSA and ERC-1271 themselves. No other prover has been
-  run.
-- **The second fuzzer's stand-ins.** The Medusa harnesses replace the AccessManager with a stub
-  authority that has no role matrix and no delays, and they stand in for the modules.
-- **Replay coverage.** Logs do not carry balances or chunk bytes, by design. The accounts
-  module and the delivery module are not replayed.
-- **Rules without a test.** `python tools/check_rules.py --uncovered` lists the rules that
-  name no test. The declaration rules are conventions kept off-chain.
-- **Live rehearsal.** The current contracts run on Sepolia only, in the deployments r6 to r10
+- The Halmos proofs cover every input within their stated bounds. They do not prove the share
+  arithmetic across payees (256-bit division), the interleavings of releases to several
+  payees, or ECDSA and ERC-1271 themselves. No other prover has been run.
+- The Medusa harnesses replace the AccessManager with a stub authority that has no role
+  matrix and no delays, and they stand in for the modules.
+- Logs do not carry balances or chunk bytes, by design. The accounts module and the delivery
+  module are not replayed.
+- [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) lists the rules that name no
+  test: 30 declaration rules, which are conventions kept off-chain, and 55 rules that were
+  removed. `python tools/check_rules.py --uncovered` prints the counts.
+- The current contracts run on Sepolia only, in the five deployments r6 to r10
   ([records](../../deployments/11155111/README.md)). Each deployment's flows page ends with
   what it did not run. There is no mainnet deployment.
