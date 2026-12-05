@@ -81,7 +81,7 @@ the `urn:6529-stream:schema:<name>:v1` string in the linked schema file. The log
 | OWNER | `append(Role.OWNER, s)`, `appendSigned` | ERC-721 `ownerOf(id) == signer`. When `ownerOf` does not answer exactly one 32-byte word, ERC-1155 `balanceOf(signer, id) > 0`. |
 | CURATOR | `appendCurator(s)`, `appendSigned` | A holder of the role mapped to `appendCurator` (`CURATOR`, no delay). |
 | PLATFORM | `appendPlatform(s)`, `appendSigned` | A holder of the role mapped to `appendPlatform` (`PLATFORM`, no delay). |
-| PLATFORM, signed by the AccessManager | `appendGovernanceManifest(s)` | A scheduled operation (`SUCCESSOR_SETTER`, 7 days); subject `(authority(), 0)` only. The delay is the AccessManager's, set in its role map; the log does not enforce it. |
+| PLATFORM, signed by the AccessManager | `appendGovernanceManifest(s)` | A scheduled operation (`SUCCESSOR_SETTER`, 7 days); subject `(authority(), 0)` only. The first manifest is a genesis wiring call with no delay. The delay is the AccessManager's, set in its role map; the log does not enforce it. |
 
 Every path but `appendGovernanceManifest` refuses the AccessManager as signer. No governance role
 has a direct path to an ARTIST or OWNER entry: those two roles never consult the AccessManager
@@ -116,11 +116,12 @@ check that citation; readers verify it against the chain rebuilt from events.
   declares `IStream` by ERC-165, the latest outcome about the item it was minted from
   (`itemHashOf`). Read by the renderer for the `Dispute statement` trait.
 
-A token that does not declare `IStream` reads zero, whatever its `itemHashOf` answers. For a
-token that declares it, a failed item read reverts with `BoundedCallFailed`, with one exception:
-when `itemHashOf` reverts with OpenZeppelin's `ERC721NonexistentToken`, as it does for a burned or
-unminted token, the read returns zero. A read that runs short of gas reverts with
-`BoundedCallShortfall` (DSP-26).
+A token with an outcome of its own reads that outcome, burned or not: the item fallback runs only
+when the token has none. In the fallback, a token that does not declare `IStream` reads zero,
+whatever its `itemHashOf` answers. For a token that declares it, a failed item read reverts with
+`BoundedCallFailed`, with one exception: when `itemHashOf` reverts with OpenZeppelin's
+`ERC721NonexistentToken`, as it does for a burned or unminted token, the read returns zero. A read
+that runs short of gas reverts with `BoundedCallShortfall` (DSP-26).
 
 ## Flows
 
@@ -146,10 +147,20 @@ time if longer.
 
 ### After a sale
 
-A dispute after a sale moves nothing. No function lets the network or a sale contract burn or
-transfer a settled work. `burn` needs the token in a minter's custody with no sale outcome
-recorded, and `rescue` takes only a token with no outcome recorded. The owner's own ERC-721
-transfers are unaffected. The outcome shows in metadata.
+Once a work has a sale outcome recorded, a dispute moves nothing and burns nothing: `burn` and
+`rescue` both need a token with no outcome. The outcome of the dispute shows in metadata. The
+owner's own ERC-721 transfers are unaffected.
+
+`settle` records a sale's outcome and moves the work in the same transaction: a sold work to the
+buyer's recipient, an unsold 6529 Stream work to the museum. After that the sale contract moves a
+work in two cases, and neither depends on a dispute. `claimDelivery` hands a sold work that awaits
+delivery to the buyer's recipient. A rescued work that came back to the auction goes on to the
+museum: `settle` sends it when it closes the work's sale, and `sendRescuedToMuseum` sends one that
+arrived after the sale closed.
+
+An Independent Stream work whose sale settled with no bid is a separate case: it has no outcome
+recorded and stays in the auction. Its sale can be restarted, and the restarted sale can be paused
+and cancelled like a first one, so an upheld dispute then burns the work.
 
 <a id="relayed-artist-statement"></a>
 
@@ -205,7 +216,7 @@ the contest began ([identity](identity-and-recovery.md)).
 | DSP-9 | A relayed entry needs an unexpired deadline (inclusive), an unused nonce of the signer, a valid signature over the full authorization under this log and chain, and the signer's role; a nonce is spent once, a failed append spends none. | `StatementLog.appendSigned`, `_spendNonce`, `revokeNonce` | `test_Relay_ReplayIsRejected`, `test_Relay_DeadlineIsInclusive`, `test_Relay_RevokeBeforeUse`, `test_Relay_WrongChainIsRejected`, `test_Relay_WrongContractIsRejected`, `test_Relay_AnyTamperedFieldIsRejected`, `test_Relay_FailedAppendDoesNotSpendTheNonce`; `invariant_SpentNoncesStaySpent`; `check_relay_deadlineNonceAndSigner` |
 | DSP-10 | Type hashes, the domain, the entry hash and the head follow the formulas under [Relayed statements](#relayed-statements). | `StatementLog._statementHash`, `_authorizationHash`, `_write` | [`StatementLogGolden.t.sol`](../../test/records/StatementLogGolden.t.sol) `test_Golden_TypeHashesAndDomainTags`, `test_Golden_DigestMatchesForgeTypedDataEncoder`, `test_Golden_EntryHashAndHead`; `check_head_followsTheFormula` |
 | DSP-11 | A `DISPUTE_OUTCOME` about a contract that declares ERC-721 by ERC-165 needs `ownerOf(id)` to return a non-zero owner. One about a contract that declares ERC-1155 reverts with `UnknownDisputeSubject`. A contract that declares neither is not checked. | `StatementLog._checkDisputeSubject` | `test_DisputeOutcome_SubjectRules` |
-| DSP-12 | `latestDisputeOutcome` returns the subject's own latest outcome, else, only for a token that declares `IStream`, its item's. A burned or unminted token reads zero; another failed item read reverts. `disputeOutcomeOf` returns only the subject's own latest outcome and its index. | `StatementLog.latestDisputeOutcome`, `disputeOutcomeOf` | `test_LatestDisputeOutcome_TracksOnlyDisputeEntries`, `test_DisputeOutcomeOf_IsTheOwnLatestOutcomeAndItsPosition`, `test_LatestDisputeOutcome_AStreamWhoseCoreReadFailsReverts`, `test_LatestDisputeOutcome_ANonStreamTokenStillReadsZero`, `test_LatestDisputeOutcome_AnUndeclaredTokensAnswerNamesNoItem`; `invariant_LatestDisputeOutcomeMatchesEvents` |
+| DSP-12 | `latestDisputeOutcome` returns the subject's own latest outcome. With none, and only for a token that declares `IStream`, it returns its item's: zero for a burned or unminted token, a revert on another failed item read. `disputeOutcomeOf` has no fallback. | `StatementLog.latestDisputeOutcome`, `disputeOutcomeOf` | `test_LatestDisputeOutcome_TracksOnlyDisputeEntries`, `test_DisputeOutcomeOf_IsTheOwnLatestOutcomeAndItsPosition`, `test_LatestDisputeOutcome_AStreamWhoseCoreReadFailsReverts`, `test_LatestDisputeOutcome_ANonStreamTokenStillReadsZero`, `test_LatestDisputeOutcome_AnUndeclaredTokensAnswerNamesNoItem`; `invariant_LatestDisputeOutcomeMatchesEvents` |
 | DSP-13 | Only a pauser key pauses, only a live auction, and only once per sale; a `restart` allows one more pause. | `EnglishAuction.pause` | `test_Pause_OncePerSale`, `test_Pause_OnlyALiveSale`, `test_Governance_OnlyTheNetwork`, `test_Resume_TheNetworkResumesAtOnce` |
 | DSP-14 | A pause is live through `pausedAt + 3 days` inclusive and then ends by itself (`MAX_PAUSE`, compiled). | `EnglishAuction._state`, `_require`, `_endPause` | `test_Pause_EndsByItselfAfterMaxPause`, `test_Dispute_APauseLapsesAfterThreeDays`, `test_Resume_LandsInTheFirstAndTheLastSecondOfTheLivePause` |
 | DSP-15 | While paused, nobody bids or settles; only the high bidder can withdraw, and the withdrawn amount stays as the reserve the next bid must reach. | `EnglishAuction._bid`, `settle`, `withdrawBid`, `_minimumBid`, `_refundHighBid` | `test_Paused_RefusesBidsAndSettlement`, `test_WithdrawBid_OnlyTheHighBidderWhilePaused`, `test_Dispute_WithdrawWhilePausedThenResumeAfterARejectedDispute` |
@@ -215,8 +226,8 @@ the contest began ([identity](identity-and-recovery.md)).
 | DSP-19 | `cancel` runs only while the pause is live, credits the high bid and burns the token. | `EnglishAuction.cancel`, `Stream6529.burn` | `test_Cancel_BurnsAndCreditsAfterARecordedOutcome`, `test_Cancel_RefusedOnceThePauseRanOut`, `test_Dispute_UpheldCancelBurnsReleasesAndTheRightfulArtistMints` |
 | DSP-20 | Only a sale contract that is or was a minter burns a token, while holding it and before any sale outcome is recorded. | `Stream6529.burn` | `test_Burn_OnlyInSaleCustodyBeforeAnOutcome`, `test_Burn_ByARemovedMinter`, `test_Burn_OnlyTheMinterHoldingTheWork` |
 | DSP-21 | `releaseContent` is the network's, needs the token `tokenOfContent` names to be burned and a registered beneficiary, reserves the content for the beneficiary's items and bars the burned item. | `PackageRegistry.releaseContent` | `test_releaseContent_onlyTheNetwork`, `test_releaseContent_refusesAnythingButABurnedTokensOwnContent`, `test_releaseContent_recordsTheReleaseAndBarsTheItem`, `test_releasedContent_mintsOnlyForTheBeneficiary` |
-| DSP-22 | After a sale, a dispute moves nothing: no function lets the network or a sale contract burn or transfer a settled work. | `Stream6529.burn` (`NotInPrimarySale`) | `test_Burn_OnlyInSaleCustodyBeforeAnOutcome`, `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `test_Museum_RescueRefusals`, `test_Dispute_AfterASaleIsAStatementOnly` |
-| DSP-23 | Through pauses, withdrawals, resumptions and cancels, the auction's balance equals its standing bids plus its credits, and every token is held where its sale says. Once everything is settled and claimed, the auction holds nothing. | `EnglishAuction` | `invariant_BalanceIsStandingBidsPlusCredits`, `test_Dispute_BalanceCoversBidsAndCreditsAndCustodyIsExactAtEveryStep`, `test_Cancel_ThenNothingSettles` |
+| DSP-22 | Once a work has a sale outcome recorded, a dispute moves and burns nothing: `burn` and `rescue` need a token with no outcome. An Independent Stream work settled with no bid has none, and its restarted sale can be cancelled. | `Stream6529.burn` (`NotInPrimarySale`) | `test_Burn_OnlyInSaleCustodyBeforeAnOutcome`, `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `test_Museum_RescueRefusals`, `test_Dispute_AfterASaleIsAStatementOnly` |
+| DSP-23 | Through pauses, withdrawals, resumptions and cancels, the auction's balance covers its standing bids plus its credits, exceeding them only by ETH forced into it, and every token is held where its sale says. | `EnglishAuction` | `invariant_BalanceIsStandingBidsPlusCredits`, `test_Dispute_BalanceCoversBidsAndCreditsAndCustodyIsExactAtEveryStep`, `test_Cancel_ThenNothingSettles` |
 | DSP-24 | Metadata shows the display rule's answer for a work, and the master's for an edition, and fails closed when the log cannot be read. | `Renderer._chainTraits` | [`Renderer.t.sol`](../../test/content/renderer/Renderer.t.sol) `test_Dispute_ShownWhenTheLogHasAnOutcome`, `test_Dispute_ReadsTheMastersSubjectForAnEdition`, `test_Dispute_ABrokenLogFailsClosed` |
 | DSP-25 | A contest resolves only with the artist's latest outcome, recorded after the contest began. | `Accounts.resolveContested` | `test_Contest_UpheldByAVoteRecordedAfterIt`, `test_Contest_VoidedByAVote` |
 | DSP-26 | The log compiles in no gas number. Its ERC-165 probes, `ownerOf`, `balanceOf`, `itemHashOf` and ERC-1271 check forward all the gas EIP-150 allows, and one that runs short reverts with `BoundedCallShortfall(target)`. | `StatementLog.latestDisputeOutcome`, `_checkDisputeSubject`, `_owns`, the forward-all functions of `BoundedCall`, `SignatureVerifier.isValidERC1271` | [`StatementLogGasRule.t.sol`](../../test/records/StatementLogGasRule.t.sol) `test_GasRule_LatestDisputeOutcome_ItemOutcomeAtEveryCostNeverZeroWhenShort`, `test_GasRule_LatestDisputeOutcome_UnknownWorkAtEveryCost`, `test_GasRule_DisputeSubject_NonexistentTokenRefusedAtEveryCostNeverAccepted`, `test_GasRule_Owner_Erc721OwnerAuthorisedAtEveryCostNeverRefusedWhenShort`, `test_GasRule_Owner_Erc1155HolderAuthorisedAtEveryCostNeverRefusedWhenShort`, `test_GasRule_Relay_Erc1271SignerAcceptedAtEveryCostNeverInvalidWhenShort`; `test_Owner_HostileTokensRevertWithTheShortfallError` |

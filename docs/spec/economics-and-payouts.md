@@ -117,8 +117,8 @@ since the mark, anyone can send the network the part of the marked level that is
 The escrow groups the credits to an account in one asset in windows. A credit that finds no open
 window opens one. The window takes every credit for one unclaimed period from its first credit,
 and all of it is due one period after its last credit. A window's due time is therefore at least
-one period and less than two periods after its first credit, and money expires only after it has
-itself waited the period.
+one period after its first credit and, for a period above zero, less than two periods after it.
+Money expires only after it has itself waited the period.
 
 Anyone can deposit into an open window. Such a deposit can move the window's due time later,
 within that bound, and never earlier. A deposit made once an amount has waited the period never
@@ -163,7 +163,7 @@ then reverts whole, and the caller splits it.
 | ECO-11 | Funds sent to a predicted address before deployment are split once the vault exists. | `test_FundsSentBeforeDeploymentAreSplitAfterwards` |
 | ECO-12 | The ledger pins no code hash of its resolver; the resolver must have code at deployment. | `test_CreateWalletIgnoresTheResolversCodeHash` |
 | ECO-13 | A payee's releases never exceed its entitlement; dust stays below the payee count. | `invariant_ReleasedWithinEntitlement`, `invariant_DustIsBounded` |
-| ECO-14 | For each vault and asset, the amount released plus the vault's balance equals the amount received, and the payees' releases add up to the vault's total released. | `invariant_WalletConservesValue` |
+| ECO-14 | For each vault and asset, the released total plus the balance is what the ledger counts as received (`observed`), and the payees' releases sum to the total released. The test checks the first against deposits, except for a rebasing token. | `invariant_WalletConservesValue` |
 | ECO-15 | Anyone releases a fixed payee with `release`, only to its own account. A fixed payee that can neither receive ETH nor call blocks only its own share. | `test_AnyoneMayReleaseAFixedPayeeButOnlyToItsAccount`, `test_MutePayeeBlocksOnlyItsOwnShare` |
 | ECO-16 | Only an artist's current payout address releases an artist-resolved payee. | `test_ArtistPayeeIsPullOnly`, `test_ArtistPayeeFollowsResolverAtReleaseTime` |
 | ECO-17 | `releaseTo` is callable only by the payee's current payout address; no release pays the zero address, the vault it releases from or the ledger. | `test_ReleaseToRequiresTheCurrentPayoutAddress` |
@@ -191,10 +191,10 @@ then reverts whole, and the caller splits it.
 | ECO-39 | A split vault is the 66-byte code and obeys only its ledger. | `test_RuntimeIsTheDocumentedSixtySixBytes`, `check_vault_obeysOnlyItsLedger`, `SplitVaultDifferential.t.sol` (every call shape against a plain Solidity vault) |
 | ECO-40 | `sweepExcess` moves at most the escrow's balance of the asset it names less `totalOwed` of that asset. The bound is for each token address: it does not cover a token with two addresses over one balance, or one that rebases. | `test_SweepExcess_TakesOnlyWhatNobodyIsOwed`, `invariant_EscrowExcessIsExactlyTheUnowed` |
 | ECO-41 | A governed vault moves what it holds only to its destination, which only the network changes. | `test_AnyoneForwardsETHToTheDestinationOnly`, `invariant_HoldingsLeaveOnlyToTheDestination` |
-| ECO-42 | The ledger's code holds no gas constant. A call that fails for lack of gas reverts; the ledger never counts it as a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
+| ECO-42 | The ledger's code holds no gas constant. A call that runs out of gas up to eight call frames deep reverts (`BoundedCall`), so the ledger does not count it as a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
 | ECO-43 | Every release from a vault that lists the network fee vault as a fixed payee also pushes the fee vault its due share. If the fee vault's payment is refused, the release stands and the share stays due. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork` |
 | ECO-44 | Anyone can mark a payee's share. Once the unclaimed period in force has passed since the mark, anyone can send the network the part of the marked level still unreleased, never money that arrived later. | `test_AShareClaimedInTimeIsNotForfeited`, `testFuzz_AMarkNeverTakesLaterMoney`, `test_ARunningMarkCannotBeRestarted` |
-| ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, to less than two periods after the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
+| ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, within two periods of the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
 | ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
 | ECO-47 | The escrow's `locked()` is true exactly while it is inside a guarded call. | `test_Locked_IsTrueOnlyWhileACallHoldsTheGuard` |
 

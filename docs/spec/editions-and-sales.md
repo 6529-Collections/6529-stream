@@ -31,8 +31,10 @@ The sale contract creates an edition once, in one call:
 one, and the edition's minter is that sale contract.
 
 Only the edition's minter mints: `mint(to, editionId, amount, unitPrice)`. The unit price is logged
-and not stored. The token checks the amount against the room left and sets no minimum. Copies minted
-never exceed the maximum, and burned copies still count as minted.
+and not stored. The token checks the amount against the room left and sets no minimum: a mint of
+zero copies moves nothing and logs `EditionMinted` with amount 0. No test mints zero. The uniform
+auction mints only for a bid that won at least one copy. Copies minted never exceed the maximum, and
+burned copies still count as minted.
 
 The minter seals the supply once, at a number between the copies minted and the maximum. A sealed
 maximum never grows. A removed minter seals nothing, and it mints only an edition it sealed before
@@ -60,11 +62,11 @@ within bounds in its code.
 ### Create an edition
 
 Anyone opens a sale from the 1/1's start until the edition close. The auction checks the item
-against `IStream.itemHashOf` and checks that the master's kind is 1. It takes the seller, the fee
-share and the royalty receiver from the economics resolver, deploys the split wallets, then calls
-`StreamEditions6529.create`. It stores the seller and the fee share itself. For a 6529 Stream
-master, the package the item was approved in must still be approved in the package registry and
-must contain the item (`isApprovedItem`, CUR-24).
+against the master's stored item hash (`IStream.workOf(id).itemHash`) and checks that the master's
+kind is 1. It takes the seller, the fee share and the royalty receiver from the economics resolver,
+deploys the split wallets, then calls `StreamEditions6529.create`. It stores the seller and the fee
+share itself. For a 6529 Stream master, the package the item was approved in must still be approved
+in the package registry and must contain the item (`isApprovedItem`, CUR-24).
 
 The package registry checks an edition's terms when it admits the master: a nonzero sale kind and
 at most 64 bytes of params (`EditionRules.isValid`, ED-4). The sale contract checks the terms of
@@ -104,23 +106,22 @@ is later (EA-10). Settlement waits for the 1/1 to settle or be cancelled.
 
 An edition sale follows the 1/1 sale it was opened in. `IEnglishAuction.restart` offers an
 Independent Stream work again, and no other work, from 15 minutes after the end of the work's last
-sale (AUC-55). By the time a restart is allowed, 15 minutes have passed since the end of that
-last sale as the English auction wrote it. An edition sale that followed that sale is therefore
-closed, with two exceptions. One is a soft close that is still running. The other is an edition
-sale that recorded a later end than the one written: the end of a dispute pause that ran out,
-read before the auction's duration was lowered. When its 1/1 restarts after the edition
-sale opened, the edition sale reads the 1/1 as settled and keeps the end it recorded. A restart
-does not move its close or shorten its bidding. A cancelled 1/1 still reads as cancelled (EA-17).
+sale (AUC-55). By the time a restart is allowed, 15 minutes have passed since the end of that last
+sale as the English auction wrote it. An edition sale that followed that sale is therefore closed,
+unless its soft close is still running or it recorded a later end than the one written. That later
+end is the end of a dispute pause that ran out, read before the auction's duration was lowered. When
+its 1/1 restarts after the edition sale opened, the edition sale reads the 1/1 as settled and keeps
+the end it recorded. A restart does not move its close or shorten its bidding. A cancelled 1/1 still
+reads as cancelled (EA-17).
 
 A 1/1 sale that closed because the network rescued its work reads as cancelled (EA-22). An
 edition sale that followed it is void as EA-13 says: every bid is refunded in full and no copy is
 minted. After the rescue, `open` opens no edition sale for that master.
 
 An Independent Stream work keeps one sale ID across restarts. A rescue during a later sale of the
-work therefore also voids an edition sale that was opened in an earlier one and has paid nothing,
-as a cancellation does (IND-56). An edition sale that has paid stands. An adopted sale differs:
-when the master's sale already has an outcome, a rescue included, the adopted sale runs on its own
-(EA-21).
+work therefore also voids an edition sale that was opened in an earlier one and has paid nothing, as
+a cancellation does (IND-56). An edition sale that has paid stands. An adopted sale whose master's
+sale already has an outcome, a rescue included, runs on its own (EA-21).
 
 ### Settlement, payouts and claims
 
@@ -129,19 +130,27 @@ count sold. A payout that an account refuses goes to the revenue escrow. Each wi
 which mints its copies and refunds the rest of its bid.
 
 A void sale mints and pays nothing and refunds every bid. When a sale becomes void, the auction
-seals its edition at zero if the auction is still the edition's minter and has not been removed.
-Otherwise the edition stays unsealed, for its new minter or for the network's rebind (ED-25,
-ED-30).
+seals its edition at zero if the edition has no seal and the auction is still its minter and is not
+reported removed. Otherwise the auction leaves the edition as it is. An edition the network moved to
+another minter is left to that minter, and one whose minter is reported removed stays unsealed for
+the network's rebind (ED-25, ED-30).
 
-From 21 days after the scheduled close, anyone can abandon a sale that paid nothing and has
-nothing to settle against (EA-19). The scheduled close is the 1/1's final end plus 15 minutes; a
-soft-close extension of the edition sale does not move it. A sale has nothing to settle against
-when its 1/1 was cancelled, when the 1/1's auction has no sale for it, or when that auction gives
-no usable answer. Abandoning voids the sale, which refunds every bid in full. A sale whose 1/1
-answers that it is running, paused, ended or settled is never abandoned, however late: anyone
-settles the ended 1/1 and then the sale. A 1/1 offered again since the sale opened counts as
-settled, so anyone settles the sale. An adopted sale is never abandoned either. Anyone settles
-one that runs on its own after its close.
+A sale contract that was removed and then added again cannot seal while it waits to become active.
+It is no longer reported removed, and `seal` refuses it until it is active, which takes
+`moduleDelay` (ED-25). During that wait a `settle` or `abandon` that has to seal reverts with
+`NotEditionMinter`, and it goes through once the wait ends.
+
+From 21 days after the scheduled close, anyone can abandon a sale that paid nothing and has nothing
+to settle against (EA-19). The scheduled close is the 1/1's end plus 15 minutes. The 1/1's end is
+the one its auction answers when that is later than the end the edition auction last stored, and the
+stored end otherwise. A soft-close extension of the edition sale does not move it. A sale has
+nothing to settle against when its 1/1 was cancelled, when the 1/1's auction has no sale for it, or
+when that auction gives no usable answer. Abandoning voids the sale, which refunds every bid in
+full. A sale whose 1/1 answers that it is running, paused, ended or settled is never abandoned,
+however late: anyone settles the ended 1/1 and then the sale. A 1/1 offered again since the sale
+opened counts as settled, so anyone settles the sale. An adopted sale that runs on its own is never
+abandoned either: anyone settles it after its close. An adopted sale that still follows its 1/1 can
+be abandoned on the same conditions as an opened one.
 
 A bidder claims with `claimBid`, which sends the copies and the refund to the address the bidder
 names and reverts with `ClaimFailed` if that address refuses the refund. Anyone can call
@@ -183,7 +192,7 @@ seals it at the copies it already has.
 | ED-2 | An edition's ID is its master's token ID; an edition is created at most once. | `test_Create_StoresTheEditionAndLogsIt`, `test_Create_RefusesAMissingOrBurnedMaster`, `test_Create_OnceOnlyEvenByAnotherMinter` |
 | ED-3 | Retired: one edition per master (ED-2) makes a separate content check unnecessary. | |
 | ED-4 | The package registry admits a master only with edition terms of a nonzero sale kind and at most 64 bytes of params (`EditionRules.isValid`). The uniform auction opens only its own kind, in ETH, with empty params. | `test_invalidItem_masterEditionTerms`, `test_invalidItem_masterEditionTermsSharedRule`, `test_Open_ChecksTheItem` |
-| ED-5 | Only the edition's own minter mints. The token sets no minimum amount: a mint of zero copies moves nothing and logs `EditionMinted` with amount 0. The uniform auction mints only for a bid that won at least one copy. | `test_Edition_CreateMintSealAndTheSealNeverGrows` |
+| ED-5 | Only the edition's own minter mints. | `test_Edition_CreateMintSealAndTheSealNeverGrows` |
 | ED-6 | Copies minted never exceed the maximum; burns never free room. | `test_Mint_UpToTheCapExactlyAndNotOneMore`, `testFuzz_Mint_NeverPassesTheMaximum`, `test_Burn_AHolderBurnsItsOwnCopiesAndTheyStillCount` |
 | ED-7 | Royalty receiver and rate are set at creation and changed only by the TERMS module. | `test_Create_StoresTheEditionAndLogsIt`, `test_SetRoyalty_OnlyTheTermsModule`, `test_HostileTerms_ReachesOnlyRoyaltiesAndMetadata` |
 | ED-8 | A holder burns only its own copies; burned copies still count as minted. | `test_Burn_AHolderBurnsItsOwnCopiesAndTheyStillCount`, `test_Burn_NeverMoreThanTheCallersOwn` |
@@ -204,7 +213,7 @@ seals it at the copies it already has.
 | EA-8 | Settlement sweeps the clearing step's departures in order; each settler sweeps on its own. | `test_Settle_CapWithFifoAndHoles_ChunkedSweep`, `test_Settle_RejectsAnOutOfOrderSweep` |
 | EA-9 | Exactly `count` copies have been minted once every winner has claimed. The winners of a sale that sealed its edition still claim after the sale contract is removed. | `test_Settle_PaysAndClaimsMintExactlyK` |
 | EA-10 | The sale ends at the later of the 1/1's end plus 15 minutes and the soft end. | `test_SoftClose_ExtendsOnlyInTheWindow`, `test_Coupling_FollowsTheOneOfOneAntiSnipe` |
-| EA-11 | Settlement waits for the end and a settled or cancelled 1/1. | `test_Settle_NotReady`, `test_Settle_ZeroBidsMintsNothing` |
+| EA-11 | Settlement waits for the sale's end and a settled 1/1. A cancelled 1/1 voids a sale still open at the next `settle` call, whatever the time. | `test_Settle_NotReady`, `test_Settle_ZeroBidsMintsNothing` |
 | EA-12 | Settlement pays `count × price` once, to the seller and the network; a refused payout goes to the revenue escrow. | `test_Settle_RefusedPayoutsGoToTheEscrow`, `test_Settle_PaysTheFeeRecipientCurrentAtSettlement` |
 | EA-13 | A cancelled 1/1 voids its edition sale: nothing minted or paid, every bid refunded. | `test_Settle_VoidOnCancel` |
 | EA-14 | The auction holds exactly the unclaimed escrow plus its credits. | `test_Holdings_AreTheUnclaimedEscrowPlusTheCredits`, `invariant_editionAuction` |
@@ -212,7 +221,7 @@ seals it at the copies it already has.
 | EA-16 | A refusing wallet blocks no claim: `claimBid` pays an address the bidder names, and `claimBidFor` credits the refund. Claims are not re-entered. Only money that has itself waited the unclaimed period in force goes from a credit to the network. | `test_Claims_RejectAndCredit` |
 | EA-17 | An edition sale closes 15 minutes after the end of the 1/1 it was opened in. After a later restart, it reads that 1/1 as settled and keeps the end it recorded. A cancelled 1/1 still reads as cancelled. | `test_Window_FifteenMinutesAfterTheOneOfOne`, `test_Restarted_TheSaleReadsItsOneOfOneAsSettledAndKeepsItsClose`, `test_Restarted_ABidNearTheCloseDoesNotRecordTheLaterEnd`, `test_Restarted_ARestartNotLaterThanTheOpeningIsTheSaleItFollows`, `test_Restarted_ACancelledOneOfOneStillVoidsTheSale`, `test_Restarted_ARestartTimePastSixtyFourBitsIsNoUsableAnswer`, `test_AThreeWordClockAnswerIsNoUsableAnswer`, `test_NotRestarted_ALaterEndStillMovesTheClose`, `test_Restart_AfterAResumedPauseTheEditionSaleKeepsItsLastFifteenMinutes`, `test_Restart_AfterAPauseRanOutTheEditionSaleKeepsItsLastFifteenMinutes`, `test_Restart_AfterABidWithdrawnInAPauseTheEditionSaleKeepsItsLastFifteenMinutes`, `test_Restart_ALateBidAfterAPauseIsTakenAndRecordsTheRealEnd` |
 | EA-18 | `setLimits` is compare-and-set within bounds; payout gas only rises. | `test_SetLimits_CompareAndSetBoundsAndEvent` |
-| EA-19 | From 21 days after the close, anyone can abandon, and so void, a sale that paid nothing and has nothing to settle against. A sale whose 1/1 answers usably is never abandoned, nor is an adopted sale. | `test_Abandon_TheFixedWaitThenVoidAndSealAtZero`, `test_Abandon_ACancelledMaster`, `test_Abandon_AMalformedAnswerCountsAsARefusal`, `test_Abandon_ABrokenEnglishAuction`, `test_Abandon_NeverWhileTheOneOfOneAnswersUsably`, `test_Abandon_NeverAPaidSale`, `test_Abandon_AScanInProgressWhoseOneOfOneStoppedAnswering`, `test_Abandon_TheAdapterRefusesALensThatAnswersEarly`, `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne` |
+| EA-19 | From 21 days after its close, anyone can abandon an unpaid sale with nothing to settle against. A sale whose 1/1 answers running, paused, ended or settled is never abandoned, nor an adopted sale that runs on its own. | `test_Abandon_TheFixedWaitThenVoidAndSealAtZero`, `test_Abandon_ACancelledMaster`, `test_Abandon_AMalformedAnswerCountsAsARefusal`, `test_Abandon_ABrokenEnglishAuction`, `test_Abandon_NeverWhileTheOneOfOneAnswersUsably`, `test_Abandon_NeverAPaidSale`, `test_Abandon_AScanInProgressWhoseOneOfOneStoppedAnswering`, `test_Abandon_TheAdapterRefusesALensThatAnswersEarly`, `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne` |
 | EA-20 | No payment reaches an undeployed wallet: `open` deploys the split wallets first. | `test_PayoutGas_IsTheGovernedFigure` |
 | EA-21 | After a `rebind`, the network can have the new auction `adopt` its edition, with no copy minted and no seal, and open its sale. If the master's sale has an outcome, the adopted sale settles without the 1/1. | `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne`, `test_Adopt_TheNetworkOnly`, `test_Adopt_RefusesAnEditionThatIsNotItsOwn`, `test_Rebind_TheNetworkMovesAnUnsoldEditionAndTheNewAdapterSellsIt` |
 | EA-22 | A 1/1 sale that closed because the network rescued its work reads as cancelled: an edition sale that followed it and has paid nothing is void (EA-13), and `open` opens no edition sale for that master afterwards. | `test_RescuedSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedSale_WorkWithItsRecipientAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItselfAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_SentBackToTheAuction_TheEditionSaleIsVoid`, `test_RescuedSale_NoEditionSaleOpensAfterTheClose`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_SentBackWithNoBid_TheEditionSaleIsVoid`, `test_Restart_ARescueOfTheRestartedOneOfOneVoidsAnUnpaidEditionSale`, `test_RescuedIndependentSale_ClosedBySettleOrRefund_TheEditionSaleIsVoid` |
@@ -221,9 +230,9 @@ seals it at the copies it already has.
 
 `StreamEditions6529` emits `EditionCreated`, `EditionMinted`, `EditionSupplySealed`,
 `EditionRebound`, `RoyaltySet`, `RebindDelaySet`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`,
-`ModuleCancelled`, `ModuleSet`, `ModuleDelaySet`, `OwnershipTransferred`, `ContractURISet` and
-`ContractURIUpdated`, and the ERC-1155 and ERC-4906 events. The
-[events page](../integrators/events-and-indexing.md) gives each signature.
+`ModuleCancelled`, `ModuleSet`, `ModuleDelaySet`, `OwnershipTransferred`, `ContractURISet`,
+`ContractURIUpdated` and `AuthorityUpdated` (from OpenZeppelin's `AccessManaged`), and the ERC-1155
+and ERC-4906 events. The [events page](../integrators/events-and-indexing.md) gives each signature.
 
 ## Failure modes and recovery
 
