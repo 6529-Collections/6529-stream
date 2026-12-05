@@ -1,10 +1,8 @@
 # Glossary
 
-Every term here is defined as the contracts of the plain core use it
-([ADR 0010, a plain permanent core](adr/0010-plain-permanent-core.md)). Where an entry links to
-a page, that page owns the term's rules. Shares and
-rates are out of 100,000. The [overview](overview.md) shows how the terms fit
-together.
+These terms carry the meaning they have in the plain core
+([ADR 0010, a plain permanent core](adr/0010-plain-permanent-core.md)). The page an entry links
+to owns the term's rules. Shares and rates are out of 100,000.
 
 > Pre-audit. See the [project status](../README.md#status).
 
@@ -32,10 +30,29 @@ without the curation vote. Each collection keeps the artist's own name and symbo
 
 ### permanent contract
 
-A contract deployed once and never replaced: `Stream6529`, `StreamEditions6529`,
-`StreamWorkFacts6529`, `StreamDirectory6529`, `SplitLedger` and its vaults, `RevenueEscrow`,
-`ContentStore`, and each Independent Stream token. Between them they hold ownership, the facts
-of a finished work, money already owed and the network's settings for its waiting periods.
+A contract deployed once and never replaced. The permanent contracts are:
+
+- `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529` and `StreamDirectory6529`, in
+  `src/core/`;
+- `SplitLedger` and the split vaults it deploys;
+- `RevenueEscrow`;
+- the two governed vaults, which are `GovernedVault` deployed as `FeeRecipientVault` and as
+  `MuseumVault`;
+- `ContentStore`;
+- each Independent Stream token.
+
+Between them they hold ownership, the facts of a finished work, money already owed and the
+network's settings for its waiting periods.
+
+`ClaimRouter` is not a permanent contract, although `DeployCore` deploys it among them. The
+[economics specification](spec/economics-and-payouts.md#contracts) lists it as a module. It
+keeps no state and holds no money, and no permanent contract calls it or stores its address, so
+a new one replaces it by being deployed.
+
+`DeployCore` deploys two governance contracts in the same group: `GovernanceConfigurator`, which
+configures once and ends with no role, and the `StreamAccessManager` it deploys, through which
+the network acts. The [governance specification](spec/governance.md) does not say whether the
+manager can be replaced, so this list leaves both out.
 
 ### module
 
@@ -70,9 +87,9 @@ license, the pinned renderer and the one-way locks. Nobody owns it. See
 
 ### WorkRules
 
-The RECORDS module: who may edit a record and when, finalize timing, consent to relicense or
-change the royalty rate, repin, renunciations. Replaceable. See
-[works and storage](spec/works-and-storage.md).
+The RECORDS module. It sets who may edit a record and when, the timing of finalize, the consent
+needed to relicense a work or change its royalty rate, the repinning of a renderer, and
+renunciations. Replaceable. See [works and storage](spec/works-and-storage.md).
 
 ### StreamTerms
 
@@ -127,12 +144,14 @@ or by a signature the ledger checks. The code calls it a split wallet (`walletFo
 ### network
 
 The one address that chooses the modules, the sale contracts and the settings. It acts through
-the AccessManager. It is a 2-of-n Safe until the TDH bridge exists. See
+the AccessManager. It is a 2-of-n Safe until the TDH bridge exists. `SplitLedger` uses `network`
+for a different address, the network fee vault, which is a constructor argument. See
 [governance](spec/governance.md).
 
 ### TDH
 
-The 6529 network's measure of holdings, behind its governance. See [network](#network).
+The 6529 network's measure of holdings. The network's governance is based on it. See
+[network](#network).
 
 ### delay class
 
@@ -229,7 +248,7 @@ does not interpret it.
 
 The value that decides how a generative work looks. Stored in the token at mint, never changed.
 
-### vrf
+### VRF
 
 Chainlink's verifiable randomness, used by the [entropy module](#entropy-module) for VRF seeds.
 
@@ -243,10 +262,10 @@ How a token's first sale ended: none, sold, unsold or rescued. Set once by the h
 Freezing a work's descriptive record and pinning the renderer that draws it, in
 `StreamWorkFacts6529`. Never undone.
 
-### windowstream
+### `window.stream`
 
-`window.stream`: the object `{ v: 1, tokenId, seed }` the renderer's page sets before a work's
-JavaScript runs. See [rendering and tokenURI](spec/rendering-and-tokenuri.md).
+The object `{ v: 1, tokenId, seed }` that the renderer's page sets before a work's JavaScript
+runs. See [rendering and tokenURI](spec/rendering-and-tokenuri.md).
 
 ## Curation, disputes and statements
 

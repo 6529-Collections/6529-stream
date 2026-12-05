@@ -4,7 +4,8 @@ A few permanent contracts hold who owns each 6529 Stream token, the facts of a f
 and money already owed. Replaceable modules, which the network adds and removes, run
 everything else.
 
-> Pre-audit. See the [project status](../README.md#status).
+> Pre-audit. The [project status](../README.md#status) links the record of the test runs and the
+> list of what is not tested.
 
 ## 1. What it is
 
@@ -25,7 +26,7 @@ Sales are in ETH. Anyone may start an approved work's English auction, and anyon
 Proceeds and royalties collect in split vaults, whose payee lists never change. A release pays
 a payee's share from its vault. Anyone may release a fixed payee's share to that payee's own
 account. Only an artist's current payout address releases an artist's share, directly or by a
-signature the ledger checks. A payment that fails waits in an escrow for its owner. Content is addressed by hash and stored on Arweave and IPFS, and anyone
+signature that `SplitLedger` checks. A payment that fails waits in an escrow for its owner. Content is addressed by hash and stored on Arweave and IPFS, and anyone
 can put a work's files on-chain.
 
 The **network** is one address: a 2-of-n Safe today, and the account governed by
@@ -46,12 +47,16 @@ the network's settings for its waiting periods.
 | `StreamDirectory6529` | Where the network's shared modules are (accounts, Independent Stream, the Independent Stream tokens' terms and records), and the unclaimed period |
 | `SplitLedger` and its vaults | Money owed to payees. Nobody owns the ledger |
 | `RevenueEscrow` | Payments that failed, held for their owner |
+| `GovernedVault`, deployed twice | What the network fee recipient and the museum hold. Each moves it only to a destination the network sets |
 | `ContentStore` | Bytes put on-chain, which it never removes |
 
 The four `src/core/` contracts are plain: OpenZeppelin tokens, one struct per token, no
-assembly, no hand-written decoders, no gas numbers. The ledger, the escrow and the content
-store do use assembly, for three jobs: the ledger's transient lock, low-level token calls, and
-reading chunks from contract code.
+assembly, no hand-written decoders, no gas numbers. Some of the other permanent contracts use
+assembly. `SplitLedger` uses it for its transient lock, `ContentStore` uses it to read chunks
+from contract code, and `GovernedVault` has one assembly block. The libraries `BoundedCall` and
+`TokenTransfer` use it too, low-level token calls included. `RevenueEscrow` imports both
+libraries, and its own file has no assembly. The two Independent Stream token files have none.
+The [glossary](glossary.md#permanent-contract) lists the permanent contracts.
 
 The decision record [ADR 0010, a plain permanent core](adr/0010-plain-permanent-core.md),
 states what "permanent" promises:
@@ -97,7 +102,7 @@ the network may move a token that a removed sale contract still holds unsold.
 
 [Architecture](architecture.md) shows the contracts and how they call each other.
 
-**Who changes them.** The network. It announces a module or adds a sale contract, and anyone
+**Who changes them.** The network announces a module or adds a sale contract, and anyone
 installs it once the waiting period has passed. It removes one at once. Each permanent contract
 counts the wait itself. One slot is not the network's: an Independent Stream artist chooses
 their own token's RENDERER module, after that token's `moduleDelay`, which the network sets.

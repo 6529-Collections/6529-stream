@@ -1,9 +1,9 @@
 # 6529 Stream architecture
 
-A permanent contract of 6529 Stream finds each replaceable module in a named slot and each sale
-contract in its list of minters. The network, one address acting through the AccessManager,
-announces and removes modules and minters. The [overview](overview.md) introduces the
-contracts, and the [specification](spec/README.md) states the rules, by rule ID.
+A permanent contract of [6529 Stream](overview.md) finds each replaceable module in a named
+slot and each sale contract in its list of minters. The network, one address acting through the
+AccessManager, announces and removes modules and minters, under the rules the
+[specification](spec/README.md) states by rule ID.
 
 > Pre-audit. See the [project status](../README.md#status).
 
@@ -28,15 +28,16 @@ contracts, and the [specification](spec/README.md) states the rules, by rule ID.
                                    (reads unclaimedPeriod from StreamDirectory6529)
    PERMANENT governed vaults (FeeRecipientVault, MuseumVault)
 
-   MODULES (replaceable): EnglishAuction, PackageRegistry, UniformEditionAuction (+ lens),
-   StreamTerms, WorkRules, WorkDelivery, Renderer, Accounts, IndependentStreamRegistry,
-   EconomicsResolver, StatementLog, DependencyRegistry, entropy module
+   MODULES (replaceable): EnglishAuction, PackageRegistry, UniformEditionAuction,
+   UniformEditionAuctionLens, StreamTerms, WorkRules, WorkDelivery, Renderer, Accounts,
+   IndependentStreamRegistry, EconomicsResolver, StatementLog, DependencyRegistry,
+   entropy module
 ```
 
 ## Modules
 
-A permanent contract finds each module in a named slot (`moduleOf(slot)`) and each sale
-contract in its minter list (`isMinter`). Both change only as
+A permanent contract reads a slot with `moduleOf(slot)` and its list of minters with
+`isMinter`. Both change only as
 [`Modules`](../src/core/Modules.sol) allows: the network announces an addition, anyone installs
 it after `moduleDelay`, and the network removes a module or a minter at once.
 
@@ -69,7 +70,8 @@ order:
 5. the two governed vaults, `FeeRecipientVault` and `MuseumVault`;
 6. `SplitLedger`, with `StreamDirectory6529` as its payout resolver (`DeployCore` lists it as
    `SplitFactory`, and it implements `ISplitFactory`);
-7. `ClaimRouter`;
+7. `ClaimRouter`, a module for stateless batch claims across vaults, which is deployed here but
+   is not a [permanent contract](glossary.md#permanent-contract);
 8. `RevenueEscrow`;
 9. `Stream6529`;
 10. `StreamEditions6529`;
@@ -110,8 +112,8 @@ also accepts any ERC-20 sent to it.
 3. The auction calls `Stream6529.mint(auction, facts)` and takes bids.
 4. Anyone calls `settle`. The auction calls `Stream6529.recordPrimarySale`, transfers the token
    to the buyer, and pays the seller's split vault and the fee recipient. A payment that is
-   refused goes to `RevenueEscrow`.
-5. If the work is unsold, the auction transfers the token to the museum.
+   refused goes to `RevenueEscrow`. If the work is unsold, the auction transfers the token to
+   the museum instead.
 
 ### Edition
 
@@ -124,8 +126,8 @@ who claims.
 Anyone calls `StreamWorkFacts6529.open`, which checks the call against the token's item and
 fixes the media. `WorkRules` edits the record and finalizes it, and
 `StreamWorkFacts6529.finalize` pins the token's RENDERER module and its code hash.
-`ContentStore.attestComplete` and then `StreamWorkFacts6529.markOnChainComplete` record that
-every file is on-chain.
+Anyone calls `ContentStore.attestComplete`. Anyone then calls
+`StreamWorkFacts6529.markOnChainComplete`, which records that every file is on-chain.
 
 ### Payout
 
@@ -137,8 +139,8 @@ If that call fails, the money stays in the vault.
 
 ### Dispute pause
 
-A pauser key pauses an auction once, for at most 3 days, citing a dispute, under the rules of
-[stream and auctions](spec/stream-and-auctions.md). If the dispute is upheld, by a dispute
+A pauser key pauses one sale, once per sale and for at most 3 days, citing a dispute, under
+the rules of [stream and auctions](spec/stream-and-auctions.md). If the dispute is upheld, by a dispute
 outcome statement recorded in `StatementLog` after the pause, the network cancels the sale: the
 bid is credited back and the auction burns the token. Otherwise the sale resumes.
 
@@ -156,6 +158,7 @@ bid is credited back and the auction burns the token. Otherwise the sale resumes
   already running.
 - The network chooses the modules and the minters. The [role matrix](audit/roles.md) lists its
   powers, and [trust assumptions](audit/trust-assumptions.md) says what it can do, to whom and
-  how fast. It removes a module or a minter at once. An addition waits `moduleDelay`, 7 days at
-  launch. The network changes `moduleDelay` at once, with no floor and zero allowed, and an
-  addition already announced keeps the time it was given.
+  how fast. One slot is not the network's: an Independent Stream artist chooses their own
+  token's RENDERER module, after that token's `moduleDelay`, which the network sets.
+  `moduleDelay` is 7 days at launch. The network changes it at once, with no floor and zero
+  allowed, and an addition already announced keeps the time it was given.

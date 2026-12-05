@@ -12,7 +12,7 @@ describes the system.
 - The code is pre-audit. Never claim an audit, beta or production readiness.
 - Deploy to Sepolia only, with throwaway keys. Never deploy to mainnet.
 
-## Permanent code (`src/core/`, the split ledger and vaults, the escrow, the content store)
+## Permanent code (`src/core/`, the split ledger and its vaults, the escrow, the governed vault, the content store)
 
 - Permanent code holds only token ownership and the collection address, the facts of a
   finished work, the network's settings for its waiting periods, and money already owed.
@@ -24,8 +24,12 @@ describes the system.
   - `pragma solidity 0.8.37;` and custom errors;
   - an event for every state change, sufficient to rebuild the state from that contract's logs
     alone.
-- The split ledger, the escrow and the content store use assembly for the three jobs the
-  [overview](docs/overview.md#2-the-permanent-core-and-its-promise) names. Add no other.
+- The Independent Stream tokens inherit `StreamBase` and `EditionsBase` from `src/core/`. The
+  other permanent contracts are not held to the no-assembly rule: the split ledger, the
+  governed vault and the content store use assembly, and so do libraries they share with the
+  escrow.
+- The [glossary](docs/glossary.md#permanent-contract) lists every permanent contract.
+  `ClaimRouter` is not one, so the permanent-code rules do not bind it.
 - Fix no waiting period in permanent code. Every wait is a network setting: a stored value
   with a launch value. The network changes it at once, with no floor and zero allowed, and
   the event carries the old and the new value. Tests read the setting and never assume the
