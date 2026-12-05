@@ -1,143 +1,192 @@
 # Sepolia (chain 11155111)
 
-> **Kept as deployed.** The rounds recorded here (r1 to r5) were deployed before the contracts
-> were renamed on 22 November 2026. Their records, this page and `config/sepolia-r1` to
-> `config/sepolia-r5` are kept exactly as deployed, with the names, role signatures and product
-> ID of that time; Etherscan and Sourcify show the same names. The scripts, the keeper and the
-> walkthrough in this repository read the current names and so work with r6 to r9, not
-> with these records.
->
-> | Name when deployed | Name now |
-> | --- | --- |
-> | `Stream` | `Stream6529` |
-> | `Editions` | `StreamEditions6529` |
-> | `WorkFacts` | `StreamWorkFacts6529` |
-> | `Directory` | `StreamDirectory6529` |
-> | `FederatedStream` | `IndependentStream6529` |
-> | `FederatedEditions` | `IndependentStreamEditions6529` |
-> | `FederationRegistry` | `IndependentStreamRegistry` |
-> | `FederatedDeployer` (`FederatedStreamDeployer`, `FederatedEditionsDeployer`) | `IndependentStreamDeployer` (`IndependentStream721Deployer`, `IndependentStreamEditionsDeployer`) |
-> | `FederatedEditionAuction`, `FederatedEditionAuctionLens` | `IndependentEditionAuction`, `IndependentEditionAuctionLens` |
-> | `PRODUCT_FEDERATED`, slot `FEDERATION` | `PRODUCT_INDEPENDENT`, slot `INDEPENDENT_STREAM` |
-> | other identifiers containing `Federation` / `Federated` | the same with `IndependentStream` / `Independent` |
+6529 Stream has been deployed on Sepolia ten times, as r1 to r10, between 11 October and
+28 November 2026. Each deployment is a testnet rehearsal with throwaway signers. The code has
+not been audited, and nothing here is a mainnet deployment.
 
-> **Renamed on 28 November 2026.** The protocol was renamed from "6529 Works" to "6529 Stream"
-> after every round on this page (r1 to r9) was deployed. Their records and this page keep the
-> earlier name, and so do their contracts: the signing domains (`6529 Works ...`), the hash
-> domains (`6529WORKS_...`), `WorksAccessManager` and the configurator's `worksManager()`. From
-> that date the scripts, the keeper and the walkthrough read the new names and do not work with
-> these instances. r10, deployed that day from the renamed code, is the first instance they
-> work with.
-
-Deployment records for 6529 Works on Sepolia. Each record is written by
-[`script/Deploy.s.sol`](https://github.com/6529-Collections/6529-works/blob/581cfb6f/script/Deploy.s.sol) and confirmed by
-[`script/Verify.s.sol`](https://github.com/6529-Collections/6529-works/blob/581cfb6f/script/Verify.s.sol); the runbook is
-[`script/README.md`](../../script/README.md).
-
-These are testnet rehearsals with throwaway signers. The code is pre-audit and nothing
-here is a mainnet deployment.
-
-Flow gas under Glamsterdam: [flows.md](flows.md). r5's flows: [flows.md](flows.md#r5-the-current-main-22-november-2026).
-
-Five instances of the plain core are live, with the same network Safe, holders and VRF
-subscription, at different addresses: r6, r7 and r8, deployed on 23 November 2026, and r9
-and r10, deployed on 28 November 2026. r6 and r7 run the same contracts; r8 runs the modules as changed
-at `961bc956` (no permanent contract changed); r9 runs `main` at `355a7a71` and r10 runs `main` at
-`c6d49658`, the first build under the name 6529 Stream; both are open to any wallet through a
-test-only gate.
-Their records are written by [`script/DeployCore.s.sol`](../../script/DeployCore.s.sol) and read
-back by [`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol).
+r6 to r10 are instances of the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), and all five are live. They share
+one network Safe, one set of holders and one VRF subscription, and each has its own addresses.
+[`script/DeployCore.s.sol`](../../script/DeployCore.s.sol) wrote their records, and
+[`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol) reads them back.
 
 | Instance | What it is for | Read-back | Flows |
 | --- | --- | --- | --- |
-| [r10](#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) | The current instance, from `main` at `c6d49658`, the first under the name 6529 Stream, with [the open gate](../../script/sepolia/open-gate.md): any wallet can run the curated path, with no curation step. A test convenience, never for mainnet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r10.md](flows-r10.md) |
-| [r9](#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | The earlier open instance, from `main` at `355a7a71`, under the earlier name (6529 Works), with [the open gate](../../script/sepolia/open-gate.md): any wallet can run the curated path, with no curation step. A test convenience, never for mainnet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r9.md](flows-r9.md) |
-| [r8](#sepolia-r8-23-november-2026-earlier-instance) | The earlier instance, from `main` at `961bc956`: it carries that commit's module fixes (an edition sale no longer follows a 1/1 offered again; `restart` waits 15 minutes; `auctionClock` answers four values; no zero fee recipient; an entropy module needs code). Its governance is as genesis installed it | Passes at the chain's head | [flows-r8.md](flows-r8.md) |
-| [r7](#sepolia-r7-23-november-2026-clean-reference-instance) | The reference instance at `5de6abaa`, without those module fixes: its governance is as genesis installed it, with no module announced and nothing pending | Passes at the chain's head, run from `5de6abaa` | [flows-r7.md](flows-r7.md) |
-| [r6](#sepolia-r6-23-november-2026-module-swap-test-instance) | The first round on the plain core, kept for a module-swap test: a renderer is announced for `Stream6529`'s `RENDERER` slot and can be activated from 30 November 2026, 06:18:12 UTC | Passes at a block before the announcement ([how](#reading-r6-back-later)); stops at the head while the proposal is pending or once it is activated | [flows-r6.md](flows-r6.md) |
+| [r10](#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) | The current instance, deployed on 28 November 2026 from `main` at `c6d49658`. It is the first under the name 6529 Stream, and [the open gate](../../script/sepolia/open-gate.md) opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r10.md](flows-r10.md) |
+| [r9](#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | The earlier open instance, deployed on 28 November 2026 from `main` at `355a7a71`, under the earlier name (6529 Works). Its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r9.md](flows-r9.md) |
+| [r8](#sepolia-r8-23-november-2026-earlier-instance) | The earlier instance, deployed on 23 November 2026 from `main` at `961bc956`, with that commit's module fixes. Its governance is as genesis installed it | Passes at the chain's head | [flows-r8.md](flows-r8.md) |
+| [r7](#sepolia-r7-23-november-2026-clean-reference-instance) | The reference instance, deployed on 23 November 2026 at `5de6abaa`, without those module fixes. Its governance is as genesis installed it, with no module announced and nothing pending | Passes at the chain's head, run from `5de6abaa` | [flows-r7.md](flows-r7.md) |
+| [r6](#sepolia-r6-23-november-2026-module-swap-test-instance) | The first deployment of the plain core, on 23 November 2026, kept for a module-swap test. A renderer is announced for `Stream6529`'s `RENDERER` slot and can be activated from 30 November 2026, 06:18:12 UTC | Passes at a block before the announcement ([how](#reading-r6-back-later)); stops at the head while the proposal is pending or once it is activated | [flows-r6.md](flows-r6.md) |
 
-Use r10 for a test page. r9 is the same design under the protocol's earlier name, with its
-own open gate; the current scripts do not work with it. r8 is the same design a few commits
-before r9, with its governance as
-genesis installed it (curated: only its curation signers approve packages); r7 shows the
-behaviour before the module fixes, and r6 is the one to follow for the module swap.
+Use r10 for a test page. Its open gate lets any wallet run the curated path with no curation
+step. The gate is a test convenience and must never be deployed on mainnet. r9 is the same
+design under the protocol's earlier name, with its own open gate, and the current scripts do
+not work with it.
 
-r1 to r3 deploy the edition token under its former name, 6529 Editions, with the fixed-price
-and Dutch sale adapters; r4, the rc.2 rehearsal, is the first deployment under the new name,
-6529 Stream Editions (ADR 0005, D139), with the uniform edition auction and without those
-adapters (decision 8).
+r8 is the same design at an earlier commit, `961bc956`, with its governance as genesis
+installed it. It is curated: only its curation signers approve packages. It carries these
+module fixes:
+
+- an edition sale no longer follows a 1/1 that is offered again;
+- `restart` waits 15 minutes;
+- `auctionClock` returns four values;
+- `EconomicsResolver` refuses a zero fee recipient;
+- `IndependentStreamRegistry.setEntropyModule` refuses an address with no code.
+
+r7 shows the behavior before those fixes, and r6 is the instance to follow for the module
+swap.
+
+r1 to r5 are earlier rehearsals, each superseded by the next. Their records were written by
+[`script/Deploy.s.sol`](https://github.com/6529-Collections/6529-works/blob/581cfb6f/script/Deploy.s.sol)
+and confirmed by
+[`script/Verify.s.sol`](https://github.com/6529-Collections/6529-works/blob/581cfb6f/script/Verify.s.sol),
+two scripts the plain core replaced. [flows.md](flows.md) records the flows that ran on them
+and their gas under the Glamsterdam fork; r5's are under
+[its own heading](flows.md#r5-the-current-main-22-november-2026). The runbook for a new
+deployment is [`script/README.md`](../../script/README.md).
+
+## Names the earlier records use
+
+The contracts and the protocol were renamed while these instances were being deployed. Each
+record, its section here and its `config/sepolia-r<n>` folder keep the names the instance was
+deployed with, and Etherscan and Sourcify show the same names.
+
+The contracts were renamed on 22 November 2026, after r1 to r5 were deployed. Those five keep
+the role signatures of that time, and the names, product ID and slot in the left column:
+
+| Name when deployed | Name now |
+| --- | --- |
+| `Stream` | `Stream6529` |
+| `Editions` | `StreamEditions6529` |
+| `WorkFacts` | `StreamWorkFacts6529` |
+| `Directory` | `StreamDirectory6529` |
+| `FederatedStream` | `IndependentStream6529` |
+| `FederatedEditions` | `IndependentStreamEditions6529` |
+| `FederationRegistry` | `IndependentStreamRegistry` |
+| `FederatedDeployer` (`FederatedStreamDeployer`, `FederatedEditionsDeployer`) | `IndependentStreamDeployer` (`IndependentStream721Deployer`, `IndependentStreamEditionsDeployer`) |
+| `FederatedEditionAuction`, `FederatedEditionAuctionLens` | `IndependentEditionAuction`, `IndependentEditionAuctionLens` |
+| `PRODUCT_FEDERATED`, slot `FEDERATION` | `PRODUCT_INDEPENDENT`, slot `INDEPENDENT_STREAM` |
+| other identifiers containing `Federation` / `Federated` | the same with `IndependentStream` / `Independent` |
+
+The protocol was renamed from "6529 Works" to "6529 Stream" on 28 November 2026, after r1 to r9
+were deployed. Those nine keep the earlier name in their contracts: the signing domains
+(`6529 Works ...`), the hash domains (`6529WORKS_...`), `WorksAccessManager` and the
+configurator's `worksManager()`. r10, deployed that day from the renamed code, is the first
+instance under the new name.
+
+The scripts, the keeper and the walkthrough in this repository use the names the code has had
+since 28 November 2026. They work with r10 and with none of r1 to r9.
+
+The edition token was renamed once before. r1 to r3 deployed it as 6529 Editions, with the
+fixed-price and Dutch sale adapters. r4 is the first deployment under the name 6529 Stream
+Editions, which the
+[decision on the Stream editions auction](../../docs/adr/0005-stream-editions-auction.md)
+sets. r4 has the uniform edition auction and none of those adapters, which that decision
+deleted.
 
 ## sepolia-r10: 28 November 2026 (current instance, with an open gate)
 
 r10 is the current Sepolia instance of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), from `main` at `c6d49658`. It is the
-first instance deployed under the name 6529 Stream: its signing domains (`6529 Stream ...`), its
-hash domains, `StreamAccessManager` and the configurator's `streamManager()` carry the new
-name, and the scripts, the keeper and the walkthrough of this repository work with it. It
-repeats r9 on the renamed code, which also carries the pre-freeze cleanups merged that day,
-with the same network Safe, holders, settings and VRF subscription, all throwaway testnet keys.
-Every address differs from r9's. It is a rehearsal: pre-audit code, testnet only.
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main` at `c6d49658`.
+It is the first instance deployed under the name 6529 Stream. Its signing domains
+(`6529 Stream ...`), its hash domains, `StreamAccessManager` and the configurator's
+`streamManager()` carry the new name, and the scripts, the keeper and the walkthrough of this
+repository work with it. r10 repeats r9 on the renamed code, which also carries the other
+changes merged between `355a7a71` and `c6d49658`. It has r9's network Safe, holders, settings and VRF
+subscription, and its keys are throwaway testnet keys. Each of its 35 contracts has a different
+address from r9's. It is a testnet rehearsal of code that has not been audited.
 
 **r10 is not curated.** After the read-back the network granted `CURATION_SIGNER` and `PLATFORM`
 to [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), a test-only contract at
-[`0xD40A02677136bd5F147775FC2C143d90c42A424F`](https://sepolia.etherscan.io/address/0xD40A02677136bd5F147775FC2C143d90c42A424F), so that any wallet can
-register a package and create a collection without a curation step
-([The open gate](../../script/sepolia/open-gate.md)). The gate removes curation on this test
-instance. It refuses every chain but Sepolia and a local development chain and must never be
-deployed on mainnet. It is not one of the 35 contracts of the deployment and no contract under
-`src/` knows it.
+[`0xD40A02677136bd5F147775FC2C143d90c42A424F`](https://sepolia.etherscan.io/address/0xD40A02677136bd5F147775FC2C143d90c42A424F).
+Any wallet can now register a package and create a collection without a curation step, as
+[The open gate](../../script/sepolia/open-gate.md) describes. The gate refuses every chain but
+Sepolia (11155111) and a local development chain (31337), and it must never be deployed on
+mainnet. It is not one of the 35 contracts of the deployment, and no contract under `src/` names
+it.
 
-| | |
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 12,230,273 to 12,230,309 (37 transactions in 37 consecutive blocks), on 28 November 2026 between 13:19:12 and 13:27:36 UTC. The network Safe accepted (`acceptNetwork`, two owner signatures, Safe nonce 13) in block 12,230,311, [`0xa52348a3…`](https://sepolia.etherscan.io/tx/0xa52348a35206bec52a9f240584b58fbbdb630060e5e5955472480c1b8d8a06e7). |
-| Read-back | `script/VerifyCore.s.sol` passed against the chain's head on 28 November 2026 after the acceptance and before the gate's grants (block 12,230,311): 33 contracts with the governance configuration, the four settings at their launch values, the stored configuration equal to the round's parameters, no minter ever added but the two genesis minters, the governance chain holding exactly the expected epoch-0 manifest, no difference between the manager's logs and the genesis file, and the runtime code of all 35 contracts equal to a fresh deployment of the build from block 12,230,270. The record says `"confirmed": true`. After the grants it stops at the head, as it must, and passes with `ALLOW_GOVERNANCE_CHANGES=1` (block 12,230,320), printing exactly two differences: the gate holds `CURATION_SIGNER` and `PLATFORM`. |
-| Source | `main` at `c6d49658`, solc 0.8.37, `prague`. The broadcast ran from the branch commit `c91f26a5`, which adds this round's inputs and two corrections to the round's Python tools and changes nothing under `src/` |
+| Status | Deployed and configured in blocks 12,230,273 to 12,230,309: 37 transactions in 37 consecutive blocks, on 28 November 2026 between 13:19:12 and 13:27:36 UTC. |
+| Deployer | `0x26A3f4505145b5E6164260cc868e50ddd9863697` |
+| Acceptance | The network Safe called `acceptNetwork` with two owner signatures (Safe nonce 13) in block 12,230,311, [`0xa52348a3…`](https://sepolia.etherscan.io/tx/0xa52348a35206bec52a9f240584b58fbbdb630060e5e5955472480c1b8d8a06e7). |
+| Read-back | `script/VerifyCore.s.sol` passed against the chain's head on 28 November 2026, at block 12,230,311. After the gate's grants it passes with `ALLOW_GOVERNANCE_CHANGES=1` (block 12,230,320). The record says `"confirmed": true`. |
+| Source | `main` at `c6d49658`, solc 0.8.37, `prague`. The broadcast ran from the branch commit `c91f26a5`, which adds r10's inputs and two corrections to the deployment's Python tools and changes nothing under `src/` |
 | Source verification | [Sourcify](https://sourcify.dev): all 35 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). The gate is verified there too (`exact_match`). Etherscan verification was not submitted (it needs an API key). |
 | Record | [`core-1795871904.json`](core-1795871904.json): the `<name>: <address>` entries `script/DeployCore.s.sol` wrote, completed by `script/sepolia/make_record.py` |
 | Genesis | [`config/sepolia-r10/genesis.json`](../../config/sepolia-r10/genesis.json), SHA-256 `57580a792efd071253d262b5feaefb9d23cb7a132819d66b8da0cb39a3ea83c3`: the committed policy with r9's holders (`script/sepolia/make_genesis.py r10 config/sepolia-r10/accounts.json`); `tools/check_genesis.py --config` passes on it. It does not name the gate |
-| Epoch-0 manifest | [`config/sepolia-r10/manifest-epoch0.json`](../../config/sepolia-r10/manifest-epoch0.json), SHA-256 `dbd62931b6a473b0be322c35054a8c8a5a08469aec1173b4724aee8bb9e742c5`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main`, so it resolves once this record is merged. |
+| Epoch-0 manifest | [`config/sepolia-r10/manifest-epoch0.json`](../../config/sepolia-r10/manifest-epoch0.json), SHA-256 `dbd62931b6a473b0be322c35054a8c8a5a08469aec1173b4724aee8bb9e742c5`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main` |
 | Inputs | [`config/sepolia-r10/deploy.env`](../../config/sepolia-r10/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-stream/sepolia/r10")` = `0x8a22955f…dc40` |
-| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 to r9 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529`. A call it makes names one instance's contracts and does not touch the others'. |
+| Namespace | `keccak256("6529-stream/sepolia/r10")` = `0x8a22955f02f0694d3328abe83c130e92610b9efcb32fa8b5c62e1907aebfdc40` |
+| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 to r9 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529` |
 | Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): r5's dedicated testnet EOA, no role. |
-| Cost | 37 transactions, 721,155,355 gas, 0.0072 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation: 37,906,096 gas used. |
+| Cost | 37 transactions, 721,155,355 gas used on Sepolia, which reprices state creation (the Glamsterdam fork), 0.0072 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation, [`0x50da0a46…`](https://sepolia.etherscan.io/tx/0x50da0a462ea4b5394fb8beabbdd5d2cef657005b6e9e608e3c35d942dc66e410): 37,906,096 gas used. |
 
-**Holders and testnet deviation.** As r6 to r9: the same pausers, curation signers, storage
-operator, platform and curator keys and Safe owners (the full addresses are in the genesis file
-and the manifest), and a 1-hour English auction (`AUCTION_DURATION=3600`); every other parameter
-is the launch default, and the genesis file is the committed policy.
+The read-back at block 12,230,311 ran after the Safe's acceptance and before the gate's grants.
+`script/VerifyCore.s.sol` found:
 
-**The open gate.** The relay key created the gate through the canonical CREATE2 factory in
-block 12,230,316 ([`0xdf144eff…`](https://sepolia.etherscan.io/tx/0xdf144eff9c6a14db72b9accef8320429fe4ed34fde905839304248b6aa858aa0)). The network Safe then granted it `CURATION_SIGNER` (Safe
-nonce 14, block 12,230,317, [`0x5311cace…`](https://sepolia.etherscan.io/tx/0x5311cace8f46bbf02d0519e1c1761fc82cf5bb071375f57ea64b431a82c1a75d)) and `PLATFORM` (Safe nonce 15, block 12,230,318,
-[`0xbea0e877…`](https://sepolia.etherscan.io/tx/0xbea0e8778e68c39dcaa03619099489634f4369e26ab9190962cafb3325773edf)), each with two owner signatures and no delay. The usual curation signers and the
-platform key keep their roles. To close the gate the Safe revokes the two roles
+- 33 contracts with the governance configuration;
+- the four settings (`moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`) at
+  their launch values;
+- the stored configuration equal to r10's parameters;
+- no minter ever added but the two genesis minters;
+- the governance chain holding exactly the expected epoch-0 manifest;
+- no difference between the manager's logs and the genesis file;
+- the runtime code of all 35 contracts equal to that of a fresh deployment of the build on a
+  fork at block 12,230,270.
+
+The grants are governance changes, so after them `script/VerifyCore.s.sol` passes at the head
+only with `ALLOW_GOVERNANCE_CHANGES=1`. With it set, the script passed at block 12,230,320 and
+printed exactly two differences: the gate holds `CURATION_SIGNER` and `PLATFORM`.
+
+The network Safe serves r5 to r10. A call it makes names one instance's contracts and does not
+touch the others'.
+
+r10 has the holders of r6 to r9: the same pausers, curation signers, storage operator, platform
+and curator keys and Safe owners. The genesis file and the manifest give their full addresses.
+One parameter deviates from the launch defaults: the English auction runs 1 hour
+(`AUCTION_DURATION=3600`).
+
+The keeper key created the gate through the canonical CREATE2 factory in block 12,230,316
+([`0xdf144eff…`](https://sepolia.etherscan.io/tx/0xdf144eff9c6a14db72b9accef8320429fe4ed34fde905839304248b6aa858aa0)).
+The network Safe then granted it `CURATION_SIGNER` (Safe nonce 14, block 12,230,317,
+[`0x5311cace…`](https://sepolia.etherscan.io/tx/0x5311cace8f46bbf02d0519e1c1761fc82cf5bb071375f57ea64b431a82c1a75d))
+and `PLATFORM` (Safe nonce 15, block 12,230,318,
+[`0xbea0e877…`](https://sepolia.etherscan.io/tx/0xbea0e8778e68c39dcaa03619099489634f4369e26ab9190962cafb3325773edf)).
+Each grant had two owner signatures and no delay. The curation signers and the platform key of
+the genesis file keep their roles. To close the gate the Safe revokes the two roles
 (`flows.ps1 -Step gateRevoke`).
 
-**VRF subscription.** The subscription of r5 to r9 is reused. The deployer added r10's entropy
-module as a consumer ([`0x6793eb86…`](https://sepolia.etherscan.io/tx/0x6793eb862aa3a3c5799b1df3c8f0854af378707e06247b02f51993fe0f5bcd70)); the earlier modules stay consumers, nothing was removed and
-nothing was funded. r10 made no VRF request.
+r10 reuses the VRF subscription of r5 to r9. The deployer added r10's entropy module as a
+consumer
+([`0x6793eb86…`](https://sepolia.etherscan.io/tx/0x6793eb862aa3a3c5799b1df3c8f0854af378707e06247b02f51993fe0f5bcd70)).
+The earlier modules stay consumers, nothing was removed and nothing was funded. r10 made no VRF
+request.
 
-**How the broadcast ran.** The deployment, the Safe's acceptance, `VerifyCore`, the gate, its
-grants and the curated start below were first run on a local anvil fork of Sepolia with the
-deployer and the Safe's owners impersonated; the broadcast then went through
-`script/sepolia/deploy.ps1 -Broadcast` and Tenderly's public gateway in one run, without a stop
-or a resume. The addresses, the gate's included, and the three Safe transaction hashes are the
-ones the rehearsal produced.
+Before the broadcast, a local anvil fork of Sepolia ran the deployment, the Safe's acceptance,
+`VerifyCore`, the gate, its grants and the curated start, with the deployer and the Safe's
+owners impersonated. The broadcast then went through `script/sepolia/deploy.ps1 -Broadcast` and
+Tenderly's public gateway in one run, without a stop or a resume. The addresses, the gate's
+included, and the three Safe transaction hashes are the ones the fork run produced.
 
-**What ran on it.** [flows-r10.md](flows-r10.md) lists every transaction: the gate, its grants,
-and one curated work taken through the gate to a started sale with the operator's usual artist
-key (a collection created through the gate, the package registered with the gate's approval
-and no curation signer, the artist's acceptance, the start through `SaleStarter`).
+[flows-r10.md](flows-r10.md) lists the 44 transactions that ran on r10 after the deployment:
+the Safe's acceptance, the gate, its two grants, the uploads of a ten-item package, and one
+curated work taken through the gate to a started sale with the throwaway artist key of r5 to
+r9. That work needed four steps: a collection created through the gate, the
+package registered with the gate's approval and no curation signer, the artist's acceptance,
+and the start through `SaleStarter`.
 
-**Left on r10.** The gate is open. One 6529 Stream work (token 1) was in its 1-hour sale with no
-bid when this was written; anyone may settle it after its end. Nothing is scheduled: no module
-is announced and no operation is pending.
+The gate was left open: the revocation was not sent. At block 12,230,362 the sale of token 1, a
+6529 Stream work, was active with no bid. It ended at 14:38:24 UTC on 28 November 2026, one
+hour after its start, and any account can settle it. r10 ran no bid, settlement, edition sale,
+Independent Stream sale, VRF work, dispute or finalized record. No module is announced and no
+operation is pending.
 
 ### Contracts (r10)
 
-`StreamAccessManager` is created by the configurator's constructor; every other contract is
-created by the deployer's `CoreFactory` in one transaction each. `SepoliaOpenGate`
+The deployer created `CoreFactory`, and the configurator's constructor created
+`StreamAccessManager`. `CoreFactory` created each of the other 33 contracts in its own
+transaction. `SepoliaOpenGate`
 ([`0xD40A02677136bd5F147775FC2C143d90c42A424F`](https://sepolia.etherscan.io/address/0xD40A02677136bd5F147775FC2C143d90c42A424F), block 12,230,316) is not part of the deployment.
 
 | Contract | Address | Block | Source |
@@ -182,72 +231,109 @@ created by the deployer's `CoreFactory` in one transaction each. `SepoliaOpenGat
 
 > [r10](#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) is the current instance. r9 is kept as deployed, with its gate open.
 
-r9 was the current Sepolia instance until r10 was deployed later on 28 November 2026. It is an instance of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), from `main` at `355a7a71`. It repeats
-r8 on the newer code (the changes to `Accounts`, `PackageRegistry`, `EnglishAuction` and the
-other modules merged since `961bc956`), with the same network Safe, holders and VRF
-subscription, all throwaway testnet keys. It is a rehearsal: pre-audit code, testnet only.
+r9 is an instance of the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main` at `355a7a71`.
+It was the current Sepolia instance until r10 was deployed later on 28 November 2026. It
+repeats r8 on the newer code: the changes to `Accounts`, `PackageRegistry`, `EnglishAuction`
+and the other modules merged since `961bc956`. It has r8's network Safe, holders and VRF
+subscription, and its keys are throwaway testnet keys. It is a testnet rehearsal of code that
+has not been audited.
 
 **r9 is not curated.** After the read-back the network granted `CURATION_SIGNER` and `PLATFORM`
 to [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), a test-only contract at
-[`0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac`](https://sepolia.etherscan.io/address/0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac), so that any wallet can
-register a package and create a collection without a curation step
-([The open gate](../../script/sepolia/open-gate.md)). The gate removes curation on this test
-instance. It refuses every chain but Sepolia and a local development chain and must never be
-deployed on mainnet. It is not one of the 35 contracts of the deployment and no contract under
-`src/` knows it.
+[`0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac`](https://sepolia.etherscan.io/address/0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac).
+Any wallet can now register a package and create a collection without a curation step, as
+[The open gate](../../script/sepolia/open-gate.md) describes. The gate refuses every chain but
+Sepolia (11155111) and a local development chain (31337), and it must never be deployed on
+mainnet. It is not one of the 35 contracts of the deployment, and no contract under `src/` names
+it.
 
-| | |
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 12,227,835 to 12,227,871 (37 transactions in 37 consecutive blocks), on 28 November 2026 between 04:36:12 and 04:44:36 UTC. The network Safe accepted (`acceptNetwork`, two owner signatures, Safe nonce 10) in block 12,227,874, [`0x831048c1…`](https://sepolia.etherscan.io/tx/0x831048c1fb0adc3d8cca1fcf02eb039a4ccb2cb7dabe6ddcd2f8e91947b36bf0). |
-| Read-back | `script/VerifyCore.s.sol` passed against the chain's head on 28 November 2026 after the acceptance and before the gate's grants (block 12,227,876): 33 contracts with the governance configuration, the four settings at their launch values, the stored configuration equal to the round's parameters, no minter ever added but the two genesis minters, the governance chain holding exactly the expected epoch-0 manifest, no difference between the manager's logs and the genesis file, and the runtime code of all 35 contracts equal to a fresh deployment of the build from block 12,227,833. The record says `"confirmed": true`. After the grants it stops at the head, as it must, and passes with `ALLOW_GOVERNANCE_CHANGES=1` (block 12,227,886), printing exactly two differences: the gate holds `CURATION_SIGNER` and `PLATFORM`. |
-| Source | `main` at `355a7a71`, solc 0.8.37, `prague`. The broadcast ran from the branch commit `fbb55ed5`, which adds the gate, its tooling and this round's inputs and changes nothing under `src/` |
+| Status | Deployed and configured in blocks 12,227,835 to 12,227,871: 37 transactions in 37 consecutive blocks, on 28 November 2026 between 04:36:12 and 04:44:36 UTC. |
+| Deployer | `0x26A3f4505145b5E6164260cc868e50ddd9863697` |
+| Acceptance | The network Safe called `acceptNetwork` with two owner signatures (Safe nonce 10) in block 12,227,874, [`0x831048c1…`](https://sepolia.etherscan.io/tx/0x831048c1fb0adc3d8cca1fcf02eb039a4ccb2cb7dabe6ddcd2f8e91947b36bf0). |
+| Read-back | `script/VerifyCore.s.sol` passed against the chain's head on 28 November 2026, at block 12,227,876. After the gate's grants it passes with `ALLOW_GOVERNANCE_CHANGES=1` (block 12,227,886). The record says `"confirmed": true`. |
+| Source | `main` at `355a7a71`, solc 0.8.37, `prague`. The broadcast ran from the branch commit `fbb55ed5`, which adds the gate, its tooling and r9's inputs and changes nothing under `src/` |
 | Source verification | [Sourcify](https://sourcify.dev): all 35 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). The gate is verified there too (`exact_match`). Etherscan verification was not submitted (it needs an API key). |
 | Record | [`core-1795840548.json`](core-1795840548.json): the `<name>: <address>` entries `script/DeployCore.s.sol` wrote, completed by `script/sepolia/make_record.py` |
 | Genesis | [`config/sepolia-r9/genesis.json`](../../config/sepolia-r9/genesis.json), SHA-256 `e04f5bd400af2d806f1792285b8d8e70a140666a953375153de65f4708c17b46`: the committed policy with r8's holders (`script/sepolia/make_genesis.py r9 r8`); `tools/check_genesis.py --config` passes on it. It does not name the gate |
-| Epoch-0 manifest | [`config/sepolia-r9/manifest-epoch0.json`](../../config/sepolia-r9/manifest-epoch0.json), SHA-256 `dce505ede039662b7159942df1ff578e90c6bdf8f1b8b07c5af2a664eddcfb4b`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main`, so it resolves once this record is merged. |
+| Epoch-0 manifest | [`config/sepolia-r9/manifest-epoch0.json`](../../config/sepolia-r9/manifest-epoch0.json), SHA-256 `dce505ede039662b7159942df1ff578e90c6bdf8f1b8b07c5af2a664eddcfb4b`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main` |
 | Inputs | [`config/sepolia-r9/deploy.env`](../../config/sepolia-r9/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-works/sepolia/r9")` = `0xc11fe03d…f31d` |
-| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 to r8 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529`. A call it makes names one instance's contracts and does not touch the others'. |
+| Namespace | `keccak256("6529-works/sepolia/r9")` = `0xc11fe03dd7c9449d6788365e4a3c56624ff3dbd32a839a89a2d829693691f31d` |
+| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 to r8 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529` |
 | Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): r5's dedicated testnet EOA, no role. |
-| Cost | 37 transactions, 720,953,613 gas, 0.0072 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation: 37,906,084 gas used, sent with a 38,510,104 gas limit. |
+| Cost | 37 transactions, 720,953,613 gas used on Sepolia, which reprices state creation (the Glamsterdam fork), 0.0072 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation, [`0x7c1d1a4d…`](https://sepolia.etherscan.io/tx/0x7c1d1a4d8443db91bbfbf2d8abaee7f0d59c2db6067536bb38024e6d42c5a50e): 37,906,084 gas used, sent with a 38,510,104 gas limit. |
 
-**Holders and testnet deviation.** As r6 to r8: the same pausers, curation signers, storage
-operator, platform and curator keys and Safe owners (the full addresses are in the genesis file
-and the manifest), and a 1-hour English auction (`AUCTION_DURATION=3600`); every other parameter
-is the launch default, and the genesis file is the committed policy.
+The read-back at block 12,227,876 ran after the Safe's acceptance and before the gate's grants.
+`script/VerifyCore.s.sol` found:
 
-**The open gate.** The relay key created the gate through the canonical CREATE2 factory in
-block 12,227,880 ([`0xf7eb3e57…`](https://sepolia.etherscan.io/tx/0xf7eb3e57d2fa81fd20d607b7241f4b6ad2094ffa50af5434442896b8935135fe)). The network Safe then granted it `CURATION_SIGNER` (Safe
-nonce 11, block 12,227,881, [`0xcfaf7c39…`](https://sepolia.etherscan.io/tx/0xcfaf7c399ccb9c4bcd6979ae3ddbef3d9e49385e1ec6d28a4a5e1313e957ec75)) and `PLATFORM` (Safe nonce 12, block 12,227,882,
-[`0x10765790…`](https://sepolia.etherscan.io/tx/0x10765790c5bc3b1c4c6732a5347f315c056e937902a847624841b1109bd384b7)), each with two owner signatures and no delay. The usual curation signers and the
-platform key keep their roles. To close the gate the Safe revokes the two roles
-(`flows.ps1 -Step gateRevoke`).
+- 33 contracts with the governance configuration;
+- the four settings (`moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`) at
+  their launch values;
+- the stored configuration equal to r9's parameters;
+- no minter ever added but the two genesis minters;
+- the governance chain holding exactly the expected epoch-0 manifest;
+- no difference between the manager's logs and the genesis file;
+- the runtime code of all 35 contracts equal to that of a fresh deployment of the build on a
+  fork at block 12,227,833.
 
-**VRF subscription.** The subscription of r5 to r8 is reused. The deployer added r9's entropy
-module as a consumer ([`0x2c3cb012…`](https://sepolia.etherscan.io/tx/0x2c3cb01256cef099b1cf1d758b8d6249d86f7a91abc08da73c61a48b8d9ee426)); the earlier modules stay consumers, nothing was removed and
-nothing was funded. r9 made no VRF request.
+The grants are governance changes, so after them `script/VerifyCore.s.sol` passes at the head
+only with `ALLOW_GOVERNANCE_CHANGES=1`. With it set, the script passed at block 12,227,886 and
+printed exactly two differences: the gate holds `CURATION_SIGNER` and `PLATFORM`.
 
-**How the broadcast ran.** The deployment, the Safe's acceptance, `VerifyCore`, the gate, its
-grants and a full curated sale from fresh wallets were first run on a local anvil fork of
-Sepolia with the deployer and the Safe's owners impersonated; the broadcast then went through
+The network Safe serves r5 to r9. A call it makes names one instance's contracts and does not
+touch the others'.
+
+r9 has the holders of r6 to r8: the same pausers, curation signers, storage operator, platform
+and curator keys and Safe owners. The genesis file and the manifest give their full addresses.
+One parameter deviates from the launch defaults: the English auction runs 1 hour
+(`AUCTION_DURATION=3600`).
+
+The keeper key created the gate through the canonical CREATE2 factory in block 12,227,880
+([`0xf7eb3e57…`](https://sepolia.etherscan.io/tx/0xf7eb3e57d2fa81fd20d607b7241f4b6ad2094ffa50af5434442896b8935135fe)).
+The network Safe then granted it `CURATION_SIGNER` (Safe nonce 11, block 12,227,881,
+[`0xcfaf7c39…`](https://sepolia.etherscan.io/tx/0xcfaf7c399ccb9c4bcd6979ae3ddbef3d9e49385e1ec6d28a4a5e1313e957ec75))
+and `PLATFORM` (Safe nonce 12, block 12,227,882,
+[`0x10765790…`](https://sepolia.etherscan.io/tx/0x10765790c5bc3b1c4c6732a5347f315c056e937902a847624841b1109bd384b7)).
+Each grant had two owner signatures and no delay. The curation signers and the platform key of
+the genesis file keep their roles. To close the gate the Safe revokes the two roles. The
+`gateRevoke` step of the current scripts reads the configurator's `streamManager()` getter,
+which r9's configurator names `worksManager()`. Run the step from a checkout that predates the
+rename to 6529 Stream, or send the two `revokeRole` calls through the Safe by hand.
+
+r9 reuses the VRF subscription of r5 to r8. The deployer added r9's entropy module as a
+consumer
+([`0x2c3cb012…`](https://sepolia.etherscan.io/tx/0x2c3cb01256cef099b1cf1d758b8d6249d86f7a91abc08da73c61a48b8d9ee426)).
+The earlier modules stay consumers, nothing was removed and nothing was funded. r9 made no VRF
+request.
+
+Before the broadcast, a local anvil fork of Sepolia ran the deployment, the Safe's acceptance,
+`VerifyCore`, the gate and its grants, with the deployer and the Safe's owners impersonated.
+From fresh wallets it then ran a curated sale with an edition sale, bids, settlement and
+claims, and an Independent Stream sale. The broadcast then went through
 `script/sepolia/deploy.ps1 -Broadcast` and Tenderly's public gateway in one run, without a stop
 or a resume. The addresses, the gate's included, and the three Safe transaction hashes are the
-ones the rehearsal produced.
+ones the fork run produced.
 
-**What ran on it.** [flows-r9.md](flows-r9.md) lists every transaction: the gate, its grants,
-and one curated work taken through the gate to a started sale with the operator's usual artist
-key (a collection created through the gate, the package registered with the gate's approval
-and no curation signer, the artist's acceptance, the start through `SaleStarter`).
+[flows-r9.md](flows-r9.md) lists the 44 transactions that ran on r9 after the deployment: the
+Safe's acceptance, the gate, its two grants, the uploads, and one curated work taken through
+the gate to a started sale with the throwaway artist key of r5 to r8. That work needed four
+steps: a collection created through the gate, the
+package registered with the gate's approval and no curation signer, the artist's acceptance,
+and the start through `SaleStarter`.
 
-**Left on r9.** The gate is open. One 6529 Stream work (token 1) was in its 1-hour sale with no
-bid when this was written; anyone may settle it after its end. Nothing is scheduled: no module
-is announced and no operation is pending.
+The gate was left open: the revocation was not sent. At block 12,227,929 the sale of token 1, a
+6529 Stream work, was active with no bid. It ended at 05:57:00 UTC on 28 November 2026, one
+hour after its start, and any account can settle it. r9 ran no bid, settlement, edition sale,
+Independent Stream sale, VRF work, dispute or finalized record. No module is announced and no
+operation is pending.
 
 ### Contracts (r9)
 
-`WorksAccessManager` is created by the configurator's constructor; every other contract is
-created by the deployer's `CoreFactory` in one transaction each. `SepoliaOpenGate`
+The deployer created `CoreFactory`, and the configurator's constructor created
+`WorksAccessManager`. `CoreFactory` created each of the other 33 contracts in its own
+transaction. `SepoliaOpenGate`
 ([`0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac`](https://sepolia.etherscan.io/address/0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac), block 12,227,880) is not part of the deployment.
 
 | Contract | Address | Block | Source |
@@ -290,74 +376,110 @@ created by the deployer's `CoreFactory` in one transaction each. `SepoliaOpenGat
 
 ## sepolia-r8: 23 November 2026 (earlier instance)
 
-> [r9](#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) is the current instance. r8 is kept as deployed.
+> [r10](#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) is the current instance. r8 is kept as deployed.
 
-r8 was the current Sepolia instance until 28 November 2026. It is an instance of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), from `main` at `961bc956`. That commit
-changed three replaceable modules and no permanent contract: an edition sale no longer follows a
-1/1 that is offered again, and `EnglishAuction.restart` waits 15 minutes after the ended sale's
-end (`RestartTooEarly` before); `auctionClock` answers a fourth value, when the work was last
-offered again; `EconomicsResolver` refuses a zero fee recipient; and
-`IndependentStreamRegistry.setEntropyModule` refuses an address with no code. r8 exists so that
-a live instance carries those changes, and its flows show an unsold Independent Stream work
-offered again beside its edition sales. Like r7, its governance is kept as genesis installed it,
-so `script/VerifyCore.s.sol` passes against it at the chain's head. It reuses the network Safe,
-holders and VRF subscription of r6 and r7, all throwaway testnet keys. It is a rehearsal:
-pre-audit code, testnet only.
+r8 was the current Sepolia instance until 28 November 2026. It is an instance of the plain
+permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main`
+at `961bc956`. That commit made five changes, in three replaceable modules and in no permanent
+contract:
 
-| | |
+- an edition sale no longer follows a 1/1 that is offered again;
+- `EnglishAuction.restart` waits 15 minutes after the ended sale's end, and reverts with
+  `RestartTooEarly` before that;
+- `auctionClock` returns a fourth value, the time the work was last offered again;
+- `EconomicsResolver` refuses a zero fee recipient;
+- `IndependentStreamRegistry.setEntropyModule` refuses an address with no code.
+
+r8 exists so that a live instance carries those changes, and its flows show an unsold
+Independent Stream work offered again beside its edition sales. Like r7, its governance is kept
+as genesis installed it, so `script/VerifyCore.s.sol` passes against it at the chain's head. It
+reuses the network Safe and VRF subscription of r5, r6 and r7, and the holders of r6 and r7.
+Every key behind them is a throwaway testnet key. It is a testnet rehearsal of code that has
+not been audited.
+
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 12,196,001 to 12,196,037 (37 transactions in 37 consecutive blocks), on 23 November 2026 between 13:31:00 and 13:38:12 UTC. The network Safe accepted (`acceptNetwork`, two owner signatures, Safe nonce 9) in block 12,196,043, [`0x5d594d25…`](https://sepolia.etherscan.io/tx/0x5d594d25d34ef24c6ffea37f79c0674e9323c6c962f1a71d1620242441625df8). |
-| Read-back | `script/VerifyCore.s.sol` passed against the chain's head three times on 23 November 2026: after the acceptance (block 12,196,045), after the restart flows (block 12,197,305) and again after every flow below (block 12,197,562, after 128 flow transactions). It read back 33 contracts with the governance configuration (the contracts of `DeployCore.order`; the factory and the manager are not in that list), the four settings at their launch values, the stored configuration equal to the round's parameters, no minter ever added but the two genesis minters, the governance chain holding exactly the expected epoch-0 manifest, and the runtime code of all 35 contracts equal to a fresh deployment of the build from block 12,195,998. The record says `"confirmed": true`. |
+| Status | Deployed and configured in blocks 12,196,001 to 12,196,037: 37 transactions in 37 consecutive blocks, on 23 November 2026 between 13:31:00 and 13:38:12 UTC. |
+| Deployer | `0x26A3f4505145b5E6164260cc868e50ddd9863697` |
+| Acceptance | The network Safe called `acceptNetwork` with two owner signatures (Safe nonce 9) in block 12,196,043, [`0x5d594d25…`](https://sepolia.etherscan.io/tx/0x5d594d25d34ef24c6ffea37f79c0674e9323c6c962f1a71d1620242441625df8). |
+| Read-back | `script/VerifyCore.s.sol` passed against the chain's head three times on 23 November 2026, the last time at block 12,197,562. The record says `"confirmed": true`. |
 | Source | `main` at `961bc956`, solc 0.8.37, `prague` |
 | Source verification | [Sourcify](https://sourcify.dev): all 35 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). Etherscan verification was not submitted (it needs an API key). |
 | Record | [`core-1795440624.json`](core-1795440624.json): the `<name>: <address>` entries `script/DeployCore.s.sol` wrote, completed by `script/sepolia/make_record.py` |
 | Genesis | [`config/sepolia-r8/genesis.json`](../../config/sepolia-r8/genesis.json), SHA-256 `1ba587d2b2855280cdce356ce1f587f888f8dd5d0f88ee26f403c0033c14dea6`: the committed policy with r7's holders (`script/sepolia/make_genesis.py r8 r7`); `tools/check_genesis.py --config` passes on it |
-| Epoch-0 manifest | [`config/sepolia-r8/manifest-epoch0.json`](../../config/sepolia-r8/manifest-epoch0.json), SHA-256 `7788db69e5174540656083445fd73e14031b830376f44553bad9d3508f58ece1`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main`, so it resolves once this record is merged. |
+| Epoch-0 manifest | [`config/sepolia-r8/manifest-epoch0.json`](../../config/sepolia-r8/manifest-epoch0.json), SHA-256 `7788db69e5174540656083445fd73e14031b830376f44553bad9d3508f58ece1`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main` |
 | Inputs | [`config/sepolia-r8/deploy.env`](../../config/sepolia-r8/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-works/sepolia/r8")` = `0x6624d6b2…bae6` |
-| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5, r6 and r7 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529`. The same Safe is the network of r6 and r7: a call it makes names one instance's contracts and does not touch the others'. |
+| Namespace | `keccak256("6529-works/sepolia/r8")` = `0x6624d6b2443c0ea6cda97c596b90f3a9b6f4a232e492a2443dca2c20ffd7bae6` |
+| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5, r6 and r7 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529` |
 | Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): r5's dedicated testnet EOA, no role. |
-| Cost | 37 transactions, 710,413,757 gas (6.23x Foundry's Prague estimate of 114,097,610), 0.0071 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation: 37,944,489 gas used, sent with a 50,113,853 gas limit. |
+| Cost | 37 transactions, 710,413,757 gas (6.23x Foundry's Prague estimate of 114,097,610), 0.0071 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation, [`0xb6066f71…`](https://sepolia.etherscan.io/tx/0xb6066f71900f137df1ff3da568c64d2fff379dc87266a442877e9b11ba219be8): 37,944,489 gas used, sent with a 50,113,853 gas limit. |
 
-**Holders and testnet deviation.** As r6 and r7: the same pausers, curation signers, storage
-operator, platform and curator keys and Safe owners (the full addresses are in the genesis file
-and the manifest), and a 1-hour English auction (`AUCTION_DURATION=3600`); every other parameter
-is the launch default, and the genesis file is the committed policy.
+The three `VerifyCore` runs came after the acceptance (block 12,196,045), after the restart
+flows (block 12,197,305) and after every flow in [flows-r8.md](flows-r8.md) (block 12,197,562,
+after 128 flow transactions). The script found:
 
-**VRF subscription.** The subscription of r5, r6 and r7 is reused. The deployer added r8's
-entropy module as a consumer ([`0x0dcb9b2a…`](https://sepolia.etherscan.io/tx/0x0dcb9b2ae4bb4207c636cf81b7d19d29b681c88edbe9b49fc3947c5d4b114e0a)); the modules of r5, r6 and r7 stay consumers, nothing
-was removed and nothing was funded. Its balance is 0.32 Sepolia ETH; r8 made no VRF request.
+- 33 contracts with the governance configuration. They are the contracts of
+  `DeployCore.order`; the factory and the manager are not in that list;
+- the four settings (`moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`) at
+  their launch values;
+- the stored configuration equal to r8's parameters;
+- no minter ever added but the two genesis minters;
+- the governance chain holding exactly the expected epoch-0 manifest;
+- the runtime code of all 35 contracts equal to that of a fresh deployment of the build on a
+  fork at block 12,195,998.
 
-**How the broadcast ran.** As r6 and r7: the deployment, the Safe's acceptance and `VerifyCore`
-were first run on a local anvil fork of Sepolia with the deployer impersonated, and the restart
-flows were rehearsed there with the clock moved forward; the broadcast then went through
+The same Safe is the network of r5, r6 and r7. A call it makes names one instance's contracts
+and does not touch the others'.
+
+r8 has the holders of r6 and r7: the same pausers, curation signers, storage operator, platform
+and curator keys and Safe owners. The genesis file and the manifest give their full addresses.
+One parameter deviates from the launch defaults: the English auction runs 1 hour
+(`AUCTION_DURATION=3600`).
+
+r8 reuses the VRF subscription of r5, r6 and r7. The deployer added r8's entropy module as a
+consumer
+([`0x0dcb9b2a…`](https://sepolia.etherscan.io/tx/0x0dcb9b2ae4bb4207c636cf81b7d19d29b681c88edbe9b49fc3947c5d4b114e0a)).
+The modules of r5, r6 and r7 stay consumers, nothing was removed and nothing was funded. r8
+made no VRF request, so the subscription's balance stayed at 0.32 Sepolia ETH.
+
+As on r6 and r7, a local anvil fork of Sepolia first ran the deployment, the Safe's acceptance
+and `VerifyCore`, with the deployer impersonated. The fork also rehearsed the restart flows,
+with the clock moved forward. The broadcast then went through
 `script/sepolia/deploy.ps1 -Broadcast` and Tenderly's public gateway in one run, without a stop
 or a resume. The addresses are the ones the simulation printed and the manifest names.
 
-**What ran on it.** [flows-r8.md](flows-r8.md) lists every transaction. The round is about an
-unsold Independent Stream work offered again: (A) a 1/1 with an edition sale ends unsold; a
-restart at once is refused (`RestartTooEarly`); the edition sale stays open for its last 15
-minutes, takes a late bid, settles and pays its bidders; the restart then succeeds, the
-restarted 1/1 runs on its own, and a second restart leaves the settled edition sale as it was;
-(B) the 1/1 is restarted before its closed edition sale is settled, and the edition sale then
-settles on its own clock while the restarted 1/1 is active; (C) an edition sale opened inside a
-restarted 1/1 follows that sale, including its anti-snipe extension. `auctionClock`'s four
-values are recorded before and after each step. A restart of a 6529 Stream sale is refused.
-The two refused settings (a zero fee recipient, an entropy module with no code) were simulated
-from the Safe's address and not sent. The basics ran once: a curated 1/1 with a competing bid,
-a refund, its settlement, its finalized record and `tokenURI`; a curated edition master with a
-five-step edition sale; payouts.
+flows-r8.md lists every transaction. Most of them offer an unsold Independent Stream work
+again, in three cases:
 
-**Left on r8.** Two Independent Stream works of the flows are unsold and in the English
-auction's custody; anyone may offer either again. Nothing is scheduled and nothing waits for a
-date: no module is announced, no operation is pending, no finalize notice or mark was started,
-and every refund and credit of the flows was claimed.
+- (A) A 1/1 with an edition sale ends unsold. An immediate restart reverts with
+  `RestartTooEarly`. The edition sale stays open for its last 15 minutes, takes a late bid,
+  settles and pays its bidders. The restart then succeeds, the restarted 1/1 runs on its own,
+  and a second restart leaves the settled edition sale as it was.
+- (B) The 1/1 is restarted before its closed edition sale is settled. The edition sale then
+  settles on its own clock while the restarted 1/1 is active.
+- (C) An edition sale opened inside a restarted 1/1 follows that sale, including its
+  anti-snipe extension.
+
+flows-r8.md gives `auctionClock`'s four values before and after each step. A restart of a 6529
+Stream sale is refused. The two refused settings (a zero fee recipient, an entropy module with
+no code) were simulated from the Safe's address and not sent. The remaining flows each ran
+once:
+
+- a curated 1/1 with a competing bid, a refund, its settlement, its finalized record and
+  `tokenURI`;
+- a curated edition master with a five-step edition sale;
+- payouts.
+
+Two Independent Stream works of the flows are unsold and in the English auction's custody, and
+any account can offer either again. Nothing is scheduled: no module is announced, no operation
+is pending, no finalize notice or mark was started, and every refund and credit of the flows
+was claimed.
 
 ### Contracts (r8)
 
-`WorksAccessManager` is created by the configurator's constructor; every other contract is
-created by the deployer's `CoreFactory` in one transaction each.
+The deployer created `CoreFactory`, and the configurator's constructor created
+`WorksAccessManager`. `CoreFactory` created each of the other 33 contracts in its own
+transaction.
 
 | Contract | Address | Block | Source |
 | --- | --- | ---: | --- |
@@ -399,68 +521,100 @@ created by the deployer's `CoreFactory` in one transaction each.
 
 ## sepolia-r7: 23 November 2026 (clean reference instance)
 
-> r7 runs the modules as they were at `5de6abaa`, before the module fixes of `961bc956`:
-> its `auctionClock` answers three values and its edition sales follow a 1/1 offered again.
-> [r9](#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) is the current instance,
-> and [r8](#sepolia-r8-23-november-2026-earlier-instance) the one before it. r7 is kept
-> unchanged as the reference for the earlier behaviour.
+> r7 runs the modules as they were at `5de6abaa`, before the module fixes of `961bc956`.
+> Its `auctionClock` returns three values, and its edition sales follow a 1/1 that is offered
+> again.
+> [r10](#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) is the current
+> instance. r7 is kept unchanged as the reference for the earlier behavior.
 
 r7 is a second deployment of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), from `main` at `5de6abaa`, whose
-`src/` and deploy scripts are r6's (`2aac8579` plus r6's record). It exists beside r6 so that one
-instance stays exactly as genesis left its governance: no module is announced on r7 and no
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), from `main` at `5de6abaa`. Its
+`src/` and deploy scripts are r6's: `2aac8579` plus r6's record. It exists beside r6 so that
+one instance stays exactly as genesis left its governance. No module is announced on r7 and no
 setting, role or minter was changed, so `script/VerifyCore.s.sol` passes against it at the
-chain's head. It also ran the flows r6 did not run. It reuses r6's network Safe, holders and VRF
-subscription, all throwaway testnet keys. It is a rehearsal: pre-audit code, testnet only.
+chain's head. It also ran the flows r6 did not run. It reuses r6's network Safe, holders and
+VRF subscription. Every key behind them is a throwaway testnet key. It is a testnet rehearsal
+of code that has not been audited.
 
-| | |
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 12,194,636 to 12,194,672 (37 transactions in 37 consecutive blocks), on 23 November 2026 between 08:52:00 and 08:59:36 UTC. The network Safe accepted (`acceptNetwork`, two owner signatures, Safe nonce 7) in block 12,194,674, [`0xa56bfbfa…`](https://sepolia.etherscan.io/tx/0xa56bfbfa73a2ed1048788ccfac688b7aecabf3d85012dc5a93a0929a3359fc7b). |
-| Read-back | `script/VerifyCore.s.sol` passed against the chain's head twice on 23 November 2026: after the acceptance (block 12,194,676) and again after every flow below (block 12,195,168, after 129 flow transactions). It read back 33 contracts with the governance configuration (the contracts of `DeployCore.order`; the factory and the manager are not in that list), the four settings at their launch values, the stored configuration equal to the round's parameters, no minter ever added but the two genesis minters, the governance chain holding exactly the expected epoch-0 manifest, and the runtime code of all 35 contracts equal to a fresh deployment of the build from block 12,194,634. The record says `"confirmed": true`. |
+| Status | Deployed and configured in blocks 12,194,636 to 12,194,672: 37 transactions in 37 consecutive blocks, on 23 November 2026 between 08:52:00 and 08:59:36 UTC. |
+| Deployer | `0x26A3f4505145b5E6164260cc868e50ddd9863697` |
+| Acceptance | The network Safe called `acceptNetwork` with two owner signatures (Safe nonce 7) in block 12,194,674, [`0xa56bfbfa…`](https://sepolia.etherscan.io/tx/0xa56bfbfa73a2ed1048788ccfac688b7aecabf3d85012dc5a93a0929a3359fc7b). |
+| Read-back | `script/VerifyCore.s.sol` passed against the chain's head twice on 23 November 2026, the second time at block 12,195,168. The record says `"confirmed": true`. |
 | Source | `main` at `5de6abaa`, solc 0.8.37, `prague` |
 | Source verification | [Sourcify](https://sourcify.dev): all 35 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). Etherscan verification was not submitted (it needs an API key). |
 | Record | [`core-1795423896.json`](core-1795423896.json): the `<name>: <address>` entries `script/DeployCore.s.sol` wrote, completed by `script/sepolia/make_record.py` |
 | Genesis | [`config/sepolia-r7/genesis.json`](../../config/sepolia-r7/genesis.json), SHA-256 `5758b500e789b95879e7bfaa5a231947c2c25f66f7591cb0e10a7abc56727fe1`: the committed policy with r6's holders (`script/sepolia/make_genesis.py r7 r6`); `tools/check_genesis.py --config` passes on it |
-| Epoch-0 manifest | [`config/sepolia-r7/manifest-epoch0.json`](../../config/sepolia-r7/manifest-epoch0.json), SHA-256 `5a36abbc54517d2d4f443a9b9968652185ac5638d325024838b3f0e40d9ff775`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main`, so it resolves once this record is merged. |
+| Epoch-0 manifest | [`config/sepolia-r7/manifest-epoch0.json`](../../config/sepolia-r7/manifest-epoch0.json), SHA-256 `5a36abbc54517d2d4f443a9b9968652185ac5638d325024838b3f0e40d9ff775`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main` |
 | Inputs | [`config/sepolia-r7/deploy.env`](../../config/sepolia-r7/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-works/sepolia/r7")` = `0x3d9c5b3f…d2f8` |
-| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 and r6 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529`. The same Safe is the network of r6: a call it makes names one instance's contracts and does not touch the other's. |
+| Namespace | `keccak256("6529-works/sepolia/r7")` = `0x3d9c5b3f49719a5ed62f4627ddc443fee5f7e9140d34151ae22ed8fe1135d2f8` |
+| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 and r6 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529` |
 | Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): r5's dedicated testnet EOA, no role. |
-| Cost | 37 transactions, 709,794,072 gas (6.28x Foundry's Prague estimate of 112,989,854), 0.0071 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation: 37,788,154 gas used, sent with a 49,907,392 gas limit. |
+| Cost | 37 transactions, 709,794,072 gas (6.28x Foundry's Prague estimate of 112,989,854), 0.0071 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation, [`0xd1682827…`](https://sepolia.etherscan.io/tx/0xd16828278bd1050dfb19f5adf9c9f1b240efa5409ebb72360bcc551e16116d1c): 37,788,154 gas used, sent with a 49,907,392 gas limit. |
 
-**Holders and testnet deviation.** As r6: the same pausers, curation signers, storage operator,
-platform and curator keys and Safe owners (the full addresses are in the genesis file and the
-manifest), and a 1-hour English auction (`AUCTION_DURATION=3600`); every other parameter is the
-launch default, and the genesis file is the committed policy.
+The first `VerifyCore` run followed the acceptance (block 12,194,676). The second followed
+every flow in [flows-r7.md](flows-r7.md) (block 12,195,168, after 129 flow transactions). The
+script found:
 
-**VRF subscription.** The subscription of r5 and r6 is reused. The deployer added r7's entropy
-module as a consumer ([`0xef544f17…`](https://sepolia.etherscan.io/tx/0xef544f1730f6db341be954ddf2897464eca593fd9b412a34249f9cae780548a3)); the modules of r5 and r6 stay consumers, nothing
-was removed and nothing was funded. Its balance was 0.32 Sepolia ETH before and after r7's one
-request, which was fulfilled five blocks after it was made ([`0x04802174…`](https://sepolia.etherscan.io/tx/0x048021747542e89323c2de5105e6994528521c01a3de436ff1704fe6db968f23)).
+- 33 contracts with the governance configuration. They are the contracts of
+  `DeployCore.order`; the factory and the manager are not in that list;
+- the four settings (`moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`) at
+  their launch values;
+- the stored configuration equal to r7's parameters;
+- no minter ever added but the two genesis minters;
+- the governance chain holding exactly the expected epoch-0 manifest;
+- the runtime code of all 35 contracts equal to that of a fresh deployment of the build on a
+  fork at block 12,194,634.
 
-**How the broadcast ran.** As r6: the deployment, the Safe's acceptance and `VerifyCore` were
-first run on a local anvil fork of Sepolia with the deployer impersonated; the broadcast then
-went through `script/sepolia/deploy.ps1 -Broadcast` and Tenderly's public gateway in one run,
-without a stop or a resume. The addresses are the ones the simulation printed and the manifest
-names.
+The same Safe is the network of r6. A call it makes names one instance's contracts and does
+not touch the other's.
 
-**What ran on it.** [flows-r7.md](flows-r7.md) lists every transaction. Beside the basics (a
-curated 1/1 with a competing bid, a refund, its settlement, its finalized record and
-`tokenURI`; an edition master with a uniform-price edition; a VRF-seeded work; payouts), r7 ran
-what r6 did not: a dispute pause with a withdrawn bid and the network's cancel, which voided the
-edition sale beside it; a capped edition settled at the cut step through the per-settler sweep;
-the 1/1's anti-snipe extension; a start whose move a consolidated wallet signed; an Independent
-Stream pair with an edition sale; and the reference keeper sending starts, edition opens and
-settlements.
+r7 has r6's holders: the same pausers, curation signers, storage operator, platform and curator
+keys and Safe owners. The genesis file and the manifest give their full addresses. One
+parameter deviates from the launch defaults: the English auction runs 1 hour
+(`AUCTION_DURATION=3600`).
 
-**Nothing on r7 waits for a date,** and nothing is scheduled: no module is announced, no
-operation is pending, no finalize notice or mark was started, and every refund and credit of
-the flows was claimed.
+r7 reuses the VRF subscription of r5 and r6. The deployer added r7's entropy module as a
+consumer
+([`0xef544f17…`](https://sepolia.etherscan.io/tx/0xef544f1730f6db341be954ddf2897464eca593fd9b412a34249f9cae780548a3)).
+The modules of r5 and r6 stay consumers, nothing was removed and nothing was funded. The
+subscription's balance was 0.32 Sepolia ETH before and after r7's one request, which was
+fulfilled five blocks after it was made
+([`0x04802174…`](https://sepolia.etherscan.io/tx/0x048021747542e89323c2de5105e6994528521c01a3de436ff1704fe6db968f23)).
+
+As on r6, a local anvil fork of Sepolia first ran the deployment, the Safe's acceptance and
+`VerifyCore`, with the deployer impersonated. The broadcast then went through
+`script/sepolia/deploy.ps1 -Broadcast` and Tenderly's public gateway in one run, without a stop
+or a resume. The addresses are the ones the simulation printed and the manifest names.
+
+flows-r7.md lists every transaction. r7 ran these flows:
+
+- a curated 1/1 with a competing bid, a refund, its settlement, its finalized record and
+  `tokenURI`;
+- an edition master with a uniform-price edition;
+- a VRF-seeded work;
+- payouts.
+
+It also ran what r6 did not:
+
+- a dispute pause with a withdrawn bid and the network's cancel, which voided the edition sale
+  beside it;
+- a capped edition settled at the cut step through the per-settler sweep;
+- the 1/1's anti-snipe extension;
+- a start whose move a consolidated wallet signed;
+- an Independent Stream pair with an edition sale;
+- the reference keeper sending starts, edition opens and settlements.
+
+Nothing on r7 waits for a date, and nothing is scheduled. No module is announced, no operation
+is pending, no finalize notice or mark was started, and every refund and credit of the flows
+was claimed.
 
 ### Contracts (r7)
 
-`WorksAccessManager` is created by the configurator's constructor; every other contract is
-created by the deployer's `CoreFactory` in one transaction each.
+The deployer created `CoreFactory`, and the configurator's constructor created
+`WorksAccessManager`. `CoreFactory` created each of the other 33 contracts in its own
+transaction.
 
 | Contract | Address | Block | Source |
 | --- | --- | ---: | --- |
@@ -503,71 +657,102 @@ created by the deployer's `CoreFactory` in one transaction each.
 ## sepolia-r6: 23 November 2026 (module-swap test instance)
 
 > r6 is kept as deployed, with its renderer proposal pending, so that the 7-day module swap can
-> be run on it from 30 November 2026. [r7](#sepolia-r7-23-november-2026-clean-reference-instance)
-> is the instance to use for everything else.
+> be run on it from 30 November 2026.
+> [r10](#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) is the instance to
+> use for everything else.
 
 r6 is the first rehearsal of the plain permanent core
 ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)): `main` at `2aac8579`. Its `src/` and
-deploy scripts are exactly that commit's; the branch that records it changes only
+deploy scripts are exactly that commit's. The branch that records it changes only
 `script/sepolia/` tooling, the commit named in `config/sepolia-r6/manifest-epoch0.json` and
-documentation. It reuses r5's network Safe, holders and VRF subscription, all throwaway testnet
-keys. It is a rehearsal: pre-audit code, testnet only. This section and the r6 record use the
-current contract names; the note at the top of this page is about r1 to r5.
+documentation. It reuses r5's network Safe, holders and VRF subscription. Every key behind them
+is a throwaway testnet key. It is a testnet rehearsal of code that has not been audited. r6 and
+its record use the
+contract names of 22 November 2026, the right column of
+[the names table](#names-the-earlier-records-use).
 
-| | |
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 12,193,722 to 12,193,758 (37 transactions in 37 consecutive blocks), on 23 November 2026 between 05:42:24 and 05:49:36 UTC. The network Safe accepted (`acceptNetwork`, two owner signatures, Safe nonce 5) in block 12,193,760, [`0x8429ff17…`](https://sepolia.etherscan.io/tx/0x8429ff17229bb9b8f8392e9730fa67daa1a12a9a695bba3a947e95c732be2f22). |
-| Read-back | `script/VerifyCore.s.sol` passed against the chain on 23 November 2026, after the acceptance: 33 contracts read back with the governance configuration (the contracts of `DeployCore.order`; the factory and the manager are not in that list), the four settings at their launch values, the stored configuration equal to the round's parameters, no minter ever added but the two genesis minters, the governance chain holding exactly the expected epoch-0 manifest, and the runtime code of all 35 contracts (those 33, the factory and the manager) equal to a fresh deployment of the build from block 12,193,720. The record says `"confirmed": true`. It is a check of the state right after genesis: see [reading back later](#reading-r6-back-later). |
+| Status | Deployed and configured in blocks 12,193,722 to 12,193,758: 37 transactions in 37 consecutive blocks, on 23 November 2026 between 05:42:24 and 05:49:36 UTC. |
+| Deployer | `0x26A3f4505145b5E6164260cc868e50ddd9863697` |
+| Acceptance | The network Safe called `acceptNetwork` with two owner signatures (Safe nonce 5) in block 12,193,760, [`0x8429ff17…`](https://sepolia.etherscan.io/tx/0x8429ff17229bb9b8f8392e9730fa67daa1a12a9a695bba3a947e95c732be2f22). |
+| Read-back | `script/VerifyCore.s.sol` passed against the chain on 23 November 2026, after the acceptance. The record says `"confirmed": true`. |
 | Source | `main` at `2aac8579`, solc 0.8.37, `prague` |
 | Source verification | [Sourcify](https://sourcify.dev): all 35 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). Etherscan verification was not submitted (it needs an API key). |
 | Record | [`core-1795412520.json`](core-1795412520.json): the `<name>: <address>` entries `script/DeployCore.s.sol` wrote, completed by `script/sepolia/make_record.py` (blocks, commit, genesis and manifest hashes, each contract's code hash and creation transaction) |
 | Genesis | [`config/sepolia-r6/genesis.json`](../../config/sepolia-r6/genesis.json), SHA-256 `6a7fb64b7104e077f87fdc03e4164dee4c0e485ab0b4e366810b65cb48070cc7`: the committed policy with r5's holders (`script/sepolia/make_genesis.py r6 r5`); `tools/check_genesis.py --config` passes on it |
-| Epoch-0 manifest | [`config/sepolia-r6/manifest-epoch0.json`](../../config/sepolia-r6/manifest-epoch0.json), SHA-256 `ceed39efdbd94e79a20387a69d524cc50cdb1557084c7a6fd1b06c4d9190ce8b`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main`, so it resolves once this record is merged. |
+| Epoch-0 manifest | [`config/sepolia-r6/manifest-epoch0.json`](../../config/sepolia-r6/manifest-epoch0.json), SHA-256 `ceed39efdbd94e79a20387a69d524cc50cdb1557084c7a6fd1b06c4d9190ce8b`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main` |
 | Inputs | [`config/sepolia-r6/deploy.env`](../../config/sepolia-r6/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-works/sepolia/r6")` = `0x682d7205…f6e0` |
+| Namespace | `keccak256("6529-works/sepolia/r6")` = `0x682d72056f6ad790cd349c74501ad1f739b07c3efebc910d87f2892e63b6f6e0` |
 | Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): r5's Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard. It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529`. |
 | Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): r5's dedicated testnet EOA, no role. |
-| Cost | 37 transactions, 709,793,904 gas (6.27x Foundry's Prague estimate of 113,154,710), 0.0071 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation: 37,788,154 gas used, sent with a 49,907,392 gas limit (the node's estimate times forge's 1.3). |
+| Cost | 37 transactions, 709,793,904 gas (6.27x Foundry's Prague estimate of 113,154,710), 0.0071 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation, [`0x3f3cd5e6…`](https://sepolia.etherscan.io/tx/0x3f3cd5e60ceaa2ca32d575390e7ad4c2f849ac6fd2fc3c19ad902a99a4c31c76): 37,788,154 gas used, sent with a 49,907,392 gas limit (the node's estimate times forge's 1.3). |
 
-**Holders** (r5's, all throwaway testnet keys): pausers `0x521e65E8…4Bd6`, `0x81B9D026…7d17`,
-`0x5F9e1473…575d`; curation signers `0xa901A777…f9C9`, `0x760088bD…61D1`; storage operator
-`0x738c6ffD…00bD`; platform `0x0a69CdD0…3b2D`; curator `0x73FC598b…26E6`. Safe owners
-`0xd4957eFe…69de`, `0xe98BA252…5553`, `0x56ec02E8…6F94`. The full addresses are in the genesis
-file and the manifest.
+The read-back run of `script/VerifyCore.s.sol` found:
 
-**Testnet deviation.** As on r4 and r5, the 1/1 English auction runs 1 hour
-(`AUCTION_DURATION=3600`); every other parameter is the launch default, and the genesis file is
-the committed policy.
+- 33 contracts with the governance configuration. They are the contracts of
+  `DeployCore.order`; the factory and the manager are not in that list;
+- the four settings (`moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`) at
+  their launch values;
+- the stored configuration equal to r6's parameters;
+- no minter ever added but the two genesis minters;
+- the governance chain holding exactly the expected epoch-0 manifest;
+- the runtime code of all 35 contracts (those 33, the factory and the manager) equal to that
+  of a fresh deployment of the build on a fork at block 12,193,720.
 
-**VRF subscription.** r5's subscription
-(`89333215533523544286942655033330382207138972885355549119019072655576170365979`, VRF v2.5
-coordinator `0x9DdfaCa8…8B1B`, owned by the deployer EOA, native payment) is reused. The deployer
-added r6's entropy module as a consumer after the broadcast ([`0x8b3d8ccd…`](https://sepolia.etherscan.io/tx/0x8b3d8ccd85dc65098de20b7915c001f5c412e3343e373343e79ac592f8aa3b30)); r5's
-module stays a consumer, and nothing was removed. Its balance was 0.32 Sepolia ETH
-after r6's flows. r6's first request was fulfilled four blocks after it was made
+That run checked the state right after genesis. To repeat it now,
+[run it at a block before 12,193,898](#reading-r6-back-later).
+
+r6 has r5's holders, all throwaway testnet keys.
+[`genesis.json`](../../config/sepolia-r6/genesis.json) and
+[`manifest-epoch0.json`](../../config/sepolia-r6/manifest-epoch0.json) give each address in
+full:
+
+- pausers `0x521e65E87cECeb5BA4a494511507B3AAF6534Bd6`, `0x81B9D0267d39Ef1f2E45Ab7d06d8CAE652287d17` and `0x5F9e1473d99C1371397F2175191DEe84732C575d`;
+- curation signers `0xa901A777C41e36B4Bd1caD3101140D8D12C5f9C9` and `0x760088bD696444cF66b9Fa7dc9db2c0E449761D1`;
+- storage operator `0x738c6ffD3a57975FE0D79829267C674E177f00bD`;
+- platform `0x0a69CdD0d8De0680779237aFF610C90b61B83b2D`;
+- curator `0x73FC598b7140e50d96Cb9C26A016f20B26f526E6`;
+- Safe owners `0xd4957eFe0D658A945D33e2D285D7ef103C3669de`, `0xe98BA252eA2f4cF9a4F16De84930b9E7Ec205553` and `0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94`.
+
+As on r4 and r5, one parameter deviates from the launch defaults: the 1/1 English auction runs
+1 hour (`AUCTION_DURATION=3600`).
+
+r6 reuses r5's VRF subscription
+(`89333215533523544286942655033330382207138972885355549119019072655576170365979`, on the VRF
+v2.5 coordinator `0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B`, owned by the deployer EOA, with native payment). The
+deployer added r6's entropy module as a consumer after the broadcast
+([`0x8b3d8ccd…`](https://sepolia.etherscan.io/tx/0x8b3d8ccd85dc65098de20b7915c001f5c412e3343e373343e79ac592f8aa3b30)).
+r5's module stays a consumer, and nothing was removed. The subscription's balance was 0.32
+Sepolia ETH after r6's flows. r6's first request was fulfilled four blocks after it was made
 ([`0x3f02efaa…`](https://sepolia.etherscan.io/tx/0x3f02efaaac545f4d095bf176b4788861dcbd300323e41e66a8815c20224418c4)).
 
-**How the broadcast ran.** The whole deployment, the Safe's acceptance and `VerifyCore` were
-first run on a local anvil fork of Sepolia with the deployer impersonated (no key, nothing
-sent). The broadcast then went through `script/sepolia/deploy.ps1 -Broadcast` and Tenderly's
-public gateway in one run, without a stop or a resume: with `--skip-simulation --slow` the node
-estimated each transaction just before it was sent, `IndependentStreamRegistry`'s creation
-included (37,739,713 gas used). The addresses are the ones the simulation printed and the
-manifest names.
+Before the broadcast, a local anvil fork of Sepolia ran the whole deployment, the Safe's
+acceptance and `VerifyCore` with the deployer impersonated: no key was used and nothing was
+sent. The broadcast then went through `script/sepolia/deploy.ps1 -Broadcast` and Tenderly's
+public gateway in one run, without a stop or a resume. With `--skip-simulation --slow` the node
+estimated each transaction immediately before it was sent, `IndependentStreamRegistry`'s
+creation included (37,739,713 gas used). The addresses are the ones the simulation printed and
+the manifest names.
 
-**What ran on it.** [flows-r6.md](flows-r6.md) lists every transaction: a curated 1/1 with a
-competing bid and a refund, its settlement, its finalized record and `tokenURI`; an edition
-master sold through `SaleStarter` with a uniform-price edition auction, claims and refunds; a
-VRF-seeded work; an artist's own Independent Stream 1/1 contract with a sale; and a renderer
-proposed for `Stream6529`'s `RENDERER` slot, not activated.
+[flows-r6.md](flows-r6.md) lists every transaction:
+
+- a curated 1/1 with a competing bid and a refund, its settlement, its finalized record and
+  `tokenURI`;
+- an edition master sold through `SaleStarter` with a uniform-price edition auction, claims and
+  refunds;
+- a VRF-seeded work;
+- an artist's own Independent Stream 1/1 contract with a sale;
+- a renderer proposed for `Stream6529`'s `RENDERER` slot and not activated.
 
 ### Reading r6 back later
 
 `VerifyCore.s.sol` checks the state right after genesis, including that no module is announced.
-Since block 12,193,898 a renderer is announced for `Stream6529`'s `RENDERER` slot (the module
-flow above), so a run at the chain's head stops at `Stream6529.RENDERER announced at genesis`.
-Run it against an archive endpoint at a block before that, with the round's `deploy.env`
-loaded and `DEPLOYMENT=deployments/11155111/core-1795412520.json`:
+Since block 12,193,898 a renderer is announced for `Stream6529`'s `RENDERER` slot (the renderer
+proposal of r6's flows), so a run at the chain's head stops at
+`Stream6529.RENDERER announced at genesis`. Run it against an archive endpoint at a block before
+that, with r6's `deploy.env` loaded and
+`DEPLOYMENT=deployments/11155111/core-1795412520.json`:
 
 ```bash
 forge script script/VerifyCore.s.sol --rpc-url https://sepolia.gateway.tenderly.co --fork-block-number 12193897
@@ -579,15 +764,18 @@ That run passed on 23 November 2026 with the completed record, after 65 flow tra
 
 - **30 November 2026, 06:18:12 UTC:** the renderer announced for `Stream6529`'s `RENDERER` slot
   ([`0x72b706710070650f4C8e6517569A108cD688CaE0`](https://sepolia.etherscan.io/address/0x72b706710070650f4C8e6517569A108cD688CaE0),
-  a second instance of the same build) becomes ready; anyone may then call
-  `activateModule("RENDERER")`. Nothing is scheduled: the network may also withdraw it
-  (`cancelModule`). Works finalized before an activation keep the renderer they pinned.
-- Nothing else on r6 waits for a date: `VerifyCore` has no waiting period, and no mark, notice or scheduled operation was left open.
+  a second instance of the same build) is ready from this time, and any account can then call
+  `activateModule("RENDERER")`. No activation is scheduled, and the network can also withdraw
+  the announcement (`cancelModule`). Works finalized before an activation keep the renderer
+  they pinned.
+- Nothing else on r6 waits for a date: `VerifyCore` has no waiting period, and no mark, notice
+  or scheduled operation was left open.
 
 ### Contracts (r6)
 
-`WorksAccessManager` is created by the configurator's constructor; every other contract is
-created by the deployer's `CoreFactory` in one transaction each.
+The deployer created `CoreFactory`, and the configurator's constructor created
+`WorksAccessManager`. `CoreFactory` created each of the other 33 contracts in its own
+transaction.
 
 | Contract | Address | Block | Source |
 | --- | --- | ---: | --- |
@@ -629,98 +817,117 @@ created by the deployer's `CoreFactory` in one transaction each.
 
 ## sepolia-r5: 22 November 2026 (current)
 
-r5 is the first rehearsal of the current `main`: commit `ca02473` (after the second permanence
-pass, federation, the single network address and `SaleStarter`). Its `src/` is exactly that
-commit's; the branch that records it changes only `script/sepolia/`, `config/sepolia-r5/` and
-documentation. Every signer is a new throwaway testnet key made for r5 on 22 November 2026, and
-the network is a new 2-of-3 Safe. It is a rehearsal: pre-audit code, testnet only.
+> r6 replaced r5 as the current instance on 23 November 2026.
 
-| | |
+r5 rehearsed `main` at commit `ca02473` on Sepolia. The code has not been audited. r5 is the
+first rehearsal that includes the second permanence pass, federation, the single network
+address and `SaleStarter`. Its `src/` is exactly that commit's. The branch that records it
+changes only `script/sepolia/`, `config/sepolia-r5/` and documentation. Every signer is a
+throwaway testnet key. All were made for r5 on 22 November 2026 except the platform key, which
+r1 to r4 also used. The network address is a new 2-of-3 Safe.
+
+| Field | Value |
 | --- | --- |
 | Status | Deployed and configured in blocks 12,187,802 to 12,187,849, on 22 November 2026 between 09:10:36 and 09:21:24 UTC. The network Safe accepted (`acceptNetwork`, two owner signatures) in block 12,187,852, [`0x157100b8…`](https://sepolia.etherscan.io/tx/0x157100b8e66b3b689092019483c1b142c1ac4a394f376f1437aa84bab1c77c2b). |
-| Live Verify | **Not run yet.** `Verify.s.sol` needs the manager's 5-day `minSetback` after the `configure` block (09:21:24 UTC): it can pass from **27 November 2026, 09:21:24 UTC**. Until then the record says `"confirmed": false`. |
-| Checked so far | Every recorded address has code on chain; the network is the Safe below (`network()`), with no pending network; the entropy module is the only consumer of its subscription. |
+| Live Verify | No run is recorded. `Verify.s.sol` needs the manager's 5-day `minSetback` after the `configure` block (09:21:24 UTC), so it passes no earlier than **27 November 2026, 09:21:24 UTC**. The record says `"confirmed": false`. |
+| Checked without Verify | Every recorded address has code on chain. `network()` returns the Safe `0x54a769fe591c3F47CF83d30b69e576497CE34454`, and no network is pending. The entropy module is the only consumer of its subscription. |
 | Source | `main` at `ca02473`, solc 0.8.37, `prague` |
 | Source verification | [Sourcify](https://sourcify.dev): all 32 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). Etherscan verification was not submitted (it needs an API key). |
-| Record | [`1795338612.json`](1795338612.json) (`"confirmed": false` until Verify passes) |
+| Record | [`1795338612.json`](1795338612.json) (`"confirmed": false`) |
 | Genesis | [`config/sepolia-r5/genesis.json`](../../config/sepolia-r5/genesis.json): the committed policy with the holders of [`config/sepolia-r5/accounts.json`](../../config/sepolia-r5/accounts.json) (`script/sepolia/make_genesis.py r5 config/sepolia-r5/accounts.json`); `tools/check_genesis.py --config` passes on it |
-| Epoch-0 manifest | [`config/sepolia-r5/manifest-epoch0.json`](../../config/sepolia-r5/manifest-epoch0.json) (`script/sepolia/make_manifest.py`, in two passes; the addresses did not move) |
+| Epoch-0 manifest | [`config/sepolia-r5/manifest-epoch0.json`](../../config/sepolia-r5/manifest-epoch0.json), written by `script/sepolia/make_manifest.py` in two passes. The addresses did not move between them |
 | Inputs | [`config/sepolia-r5/deploy.env`](../../config/sepolia-r5/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-works/sepolia/r5")` = `0xd511fee3…54aa` |
+| Namespace | `keccak256("6529-works/sepolia/r5")` = `0xd511fee3f2b7440896b706847087712ba33d1609ee87dc87cef06b4c6b3d54aa` |
 | Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): Safe 1.4.1 (L1 singleton, canonical proxy factory), threshold 2 of 3 plain-key owners, no module, no guard. It is also the network fee recipient and Stream's marketplace owner. |
 | Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): a dedicated testnet EOA with no role, funded with 0.0001 ETH so that it exists. |
 | Cost | 33 transactions, 724,791,013 gas (6.29x Foundry's Prague estimate of 115,161,883), 0.0072 Sepolia ETH at a 0.01 gwei priority fee. |
 
-**Holders** (all throwaway testnet keys): pausers `0x521e65E8…4Bd6`, `0x81B9D026…7d17`,
-`0x5F9e1473…575d`; curation signers `0xa901A777…f9C9`, `0x760088bD…61D1`; storage operator
-`0x738c6ffD…00bD`; platform `0x0a69CdD0…3b2D` (the platform key of r1 to r4); curator
-`0x73FC598b…26E6`. Safe owners `0xd4957eFe…69de`, `0xe98BA252…5553`, `0x56ec02E8…6F94`. The full
-addresses are in the genesis file and the manifest.
+[`genesis.json`](../../config/sepolia-r5/genesis.json) and
+[`manifest-epoch0.json`](../../config/sepolia-r5/manifest-epoch0.json) list the same role
+holders:
 
-**Testnet deviation.** As on r4, the 1/1 English auction runs 1 hour (`AUCTION_DURATION=3600`);
-every other parameter is the mainnet default, and the genesis file is the committed policy.
+- pausers `0x521e65E87cECeb5BA4a494511507B3AAF6534Bd6`,
+  `0x81B9D0267d39Ef1f2E45Ab7d06d8CAE652287d17` and
+  `0x5F9e1473d99C1371397F2175191DEe84732C575d`;
+- curation signers `0xa901A777C41e36B4Bd1caD3101140D8D12C5f9C9` and
+  `0x760088bD696444cF66b9Fa7dc9db2c0E449761D1`;
+- storage operator `0x738c6ffD3a57975FE0D79829267C674E177f00bD`;
+- platform `0x0a69CdD0d8De0680779237aFF610C90b61B83b2D`, the platform key of r1 to r4;
+- curator `0x73FC598b7140e50d96Cb9C26A016f20B26f526E6`;
+- Safe owners `0xd4957eFe0D658A945D33e2D285D7ef103C3669de`,
+  `0xe98BA252eA2f4cF9a4F16De84930b9E7Ec205553` and
+  `0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94`.
 
-**VRF subscription.**
-- Subscription ID: `89333215533523544286942655033330382207138972885355549119019072655576170365979`, a new dedicated subscription on the VRF v2.5 coordinator `0x9DdfaCa8…8B1B`.
-- Owner: the operator (the deployer EOA).
+As on r4, one parameter deviates from the mainnet defaults: the 1/1 English auction runs 1 hour
+(`AUCTION_DURATION=3600`).
+
+r5 has a new VRF subscription that serves only r5:
+- Subscription ID: `89333215533523544286942655033330382207138972885355549119019072655576170365979`, on the VRF v2.5 coordinator `0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B`.
+- Owner: the operator, who is the deployer `0x26A3f4505145b5E6164260cc868e50ddd9863697`.
 - Funding: 0.02 Sepolia ETH at creation, topped up with 0.3 ETH ([`0xddbc5dd2…`](https://sepolia.etherscan.io/tx/0xddbc5dd24cad0e3ccd4fc59a6ba807017a17bcc156349cf6d7a016850c657a49)), native payment. The first request stayed pending on 0.02 ETH and was fulfilled two blocks after the top-up.
 - Consumers: r5's entropy module only, added before the broadcast to its predicted address.
-- Why a new one: the operator's older subscription (from the September prototype) has two old
+- Why a new one: the operator's older subscription, from the September prototype, has two old
   consumers and a pending request, so the coordinator refuses to remove them
-  (`PendingRequestExists`); Verify requires the module to be its subscription's only consumer.
+  (`PendingRequestExists`). Verify requires the module to be its subscription's only consumer.
   The older subscription was left untouched.
 - Transactions: created [`0xb358f235…`](https://sepolia.etherscan.io/tx/0xb358f2353a96889fb4e35c6195cf0ee58c9cc2435a307688a987bba145833a4b), funded [`0x728d19fc…`](https://sepolia.etherscan.io/tx/0x728d19fc3e4fbb8f6f733e13a9b15673cd9c6113050da119c451b43ffe7ffd80), consumer added [`0xec371de1…`](https://sepolia.etherscan.io/tx/0xec371de116f2abe89b58470db893c9387b399c95c28aa2ec9e235abc328d15a7).
 
-**How the broadcast ran.** Transactions 0 to 19 went through `script/sepolia/deploy.ps1
--Broadcast`. WorkRecords' creation then needed 51.2M gas (node estimate), above the 50M
+Transactions 0 to 19 of the broadcast went through `script/sepolia/deploy.ps1 -Broadcast`.
+WorkRecords' creation then needed 51.2M gas by the node's estimate. That is above the 50M
 `eth_estimateGas` cap of `ethereum-sepolia-rpc.publicnode.com`, which answers with an empty
-revert, and forge stopped. Transactions 20 to 32 were sent with forge's exact calldata from its
-broadcast cache, through Tenderly's public gateway, in order and from the same deployer, with gas
-limits of 8 times forge's Prague simulation. The deployment record was written by `Deploy.s.sol`
-from the simulation, and every address it lists has the expected code (Sourcify matches each).
+revert, and forge stopped. The operator sent transactions 20 to 32 with forge's exact calldata
+from its broadcast cache, through Tenderly's public gateway, in order and from the same
+deployer. Their gas limits were 8 times forge's Prague simulation. `Deploy.s.sol` wrote the
+deployment record from the simulation, and every address it lists has the expected code:
+Sourcify matches each.
 
-**Why 725M gas, and what mainnet needs today** (from the receipts, each deploy transaction
-replayed with `cast run --quick --evm-version prague`, and each chain's `eth_config` and
-headers, read on 22 November 2026):
-- Sepolia runs the fork activated at 1791294816 (6 October 2026): its headers carry a block
-  access list hash and a slot number (Glamsterdam), its block gas limit is about 200M, and it
-  reprices state creation. The same 33 transactions replay at 106,273,873 gas under Prague
-  rules, against 724,791,013 on Sepolia (6.82x).
+The deployment used 725M gas on Sepolia. The figures that explain it come from three readings
+of 22 November 2026: the receipts, each deploy transaction replayed with
+`cast run --quick --evm-version prague`, and each chain's `eth_config` and headers.
+
+- Sepolia runs the fork activated at 1791294816 (6 October 2026), which is Glamsterdam: its
+  headers carry a block access list hash and a slot number. Its block gas limit is about 200M,
+  and it reprices state creation. The same 33 transactions replay at 106,273,873 gas under
+  Prague rules, against 724,791,013 on Sepolia (6.82x).
 - Almost all of the difference is code deposit. For every plain contract creation the extra
   gas is 1,337 to 1,486 per deployed runtime byte (about 1,540 a byte instead of Prague's
-  200). WorkRecords' transaction deploys WorkRecords (22,934 bytes) and WorkDelivery (9,283):
-  50,759,039 gas on Sepolia, 7,229,901 under Prague, so about 43.5M of it is the repriced
-  deposit of 32,217 bytes. The configurator's creation also deploys the manager (12,506 bytes).
-  A receipt reports one `gasUsed`, so the exact split between regular and state-creation gas
-  cannot be read from it.
-- Regular gas and the 16,777,216 cap: no transaction's whole Prague cost exceeds 7,229,901
-  (WorkRecords), and the Prague cost includes the old state charges, so each transaction's
-  regular gas is below that, if Glamsterdam's non-state costs are Prague's (not verified here).
-  Sepolia accepted gas limits up to 61M (transactions 20 to 32), so its cap is not on the
-  transaction's gas limit; every transaction succeeded.
-- Mainnet today (read-only, 22 November 2026): its block gas limit is 60,000,000 and its
-  headers have no block access list, so Glamsterdam is not active; its current fork entry dates
-  from 1767747671 (7 January 2026), a Fusaka blob-parameter fork. By Fusaka's specification
-  (not measured here: `eth_call` does not apply the cap), EIP-7825 caps a transaction's gas
-  limit at 16,777,216, and storage and code deposit cost what they cost under Prague. The deployment then needs about
-  106.3M gas over 33 transactions (anvil measured 104M with the delegation mock); the largest,
-  WorkRecords, about 7.23M (9.4M with forge's 1.3 margin), fits both the per-transaction cap
-  and a block. The largest runtime (Renderer, 24,064 bytes) is under EIP-170's 24,576 and the
-  largest initcode (about 36.3 KB) under EIP-3860's 49,152. If mainnet adopts Sepolia's state
-  pricing, WorkRecords' 50.8M would exceed nothing per transaction but would take most of a
-  60M block; those parameters are not known yet.
+  200). WorkRecords' transaction deploys WorkRecords (22,934 bytes) and WorkDelivery (9,283).
+  It used 50,759,039 gas on Sepolia and 7,229,901 under Prague, so about 43.5M of it is the
+  repriced deposit of 32,217 bytes. The configurator's creation also deploys the manager
+  (12,506 bytes). A receipt reports one `gasUsed`, so the exact split between regular and
+  state-creation gas cannot be read from it.
+- In the `cast run` replay, no transaction's whole Prague cost exceeds 7,229,901, which is
+  WorkRecords'. That cost includes the old state charges. Each transaction's regular gas is therefore below that
+  figure and below the cap of 16,777,216, if Glamsterdam's non-state costs are Prague's, which
+  was not verified. Sepolia accepted gas limits up to 61M (transactions 20 to 32), so its cap
+  is not on the transaction's gas limit. Every transaction succeeded.
+- On mainnet, read on 22 November 2026, the block gas limit is 60,000,000 and the headers have
+  no block access list, so Glamsterdam is not active. Mainnet's current fork entry dates from
+  1767747671 (7 January 2026), a Fusaka blob-parameter fork. By Fusaka's specification,
+  EIP-7825 caps a transaction's gas limit at 16,777,216, and storage and code deposit cost what
+  they cost under Prague. The cap was not measured, because `eth_call` does not apply it.
+- Under those mainnet rules the deployment needs about 106.3M gas over 33 transactions; anvil
+  measured 104M with the delegation mock. The largest transaction, WorkRecords', needs about
+  7.23M (9.4M with forge's 1.3 margin) and fits both the per-transaction cap and a block. The
+  largest runtime (Renderer, 24,064 bytes) is under EIP-170's 24,576, and the largest initcode
+  (about 36.3 KB) is under EIP-3860's 49,152.
+- If mainnet adopts Sepolia's rules, its cap does not apply to a transaction's gas limit.
+  WorkRecords' 50.8M gas then fits under every per-transaction limit and takes most of a 60M
+  block. Mainnet's parameters for that fork were not known on 22 November 2026.
 
-**Dated follow-ups.**
-- **27 November 2026, 09:21:24 UTC:** the full `Verify.s.sol` can run (5-day `minSetback` from
+These follow-ups were open on 22 November 2026, and no later run of them is recorded:
+
+- From 23 November 2026, 11:09:36 UTC, until 14 days later, the network Safe can execute
+  `Stream.lowerFeeShare(1, 20000)` through the manager's `execute`. The Safe scheduled the call
+  under the `PARAMETER_SETTER` role, which has a 24-hour delay, as operation
+  `0x9d7a91a1…87e2`. Verify fails while the operation is pending unless
+  `ALLOW_PENDING_OPERATIONS=1`, so execute it before you run Verify.
+- From 27 November 2026, 09:21:24 UTC, the full `Verify.s.sol` can run (5-day `minSetback` from
   the `configure` block). Use an RPC that serves the deploy blocks' logs.
-- **23 November 2026, 11:09:36 UTC:** the network Safe's scheduled `Stream.lowerFeeShare(1,
-  20000)` (PARAMETER_SETTER, 24 hours; operation `0x9d7a91a1…87e2`) can execute, through the
-  manager's `execute` from the Safe, until 14 days after that. Verify fails while it is pending
-  unless `ALLOW_PENDING_OPERATIONS=1`, so execute it before the 27 November Verify.
-- **6 December 2026, 11:06:24 UTC:** the finalize notice on token 3 becomes due; any account
+- On 6 December 2026 at 11:06:24 UTC the finalize notice on token 3 becomes due. Any account
   can then call `WorkRecords.finalize(3, 0)` (the keeper's `finalize` step).
-- **21 May 2027, 12:11:24 UTC:** the mark on the artist's seller-wallet share (180 days) allows
-  `SplitLedger.forfeit` if the artist has not released up to its target by then.
+- From 21 May 2027, 12:11:24 UTC, the 180-day mark on the artist's seller-wallet share allows
+  `SplitLedger.forfeit`, if the artist has not released up to its target.
 
 ### Contracts (r5)
 
@@ -764,7 +971,7 @@ headers, read on 22 November 2026):
 <details>
 <summary>r5 gas per transaction</summary>
 
-Gas limits for transactions 0 to 19 came from the node's `eth_estimateGas` (`--slow --skip-simulation`); for 20 to 32, from 8 times forge's Prague simulation (above). The Prague column is forge's simulation of the same run with the final manifest.
+Gas limits for transactions 0 to 19 came from the node's `eth_estimateGas` (`--slow --skip-simulation`); for 20 to 32, from 8 times forge's Prague simulation. The Prague column is forge's simulation of the same run with the final manifest.
 
 | # | Transaction | Prague (forge) | Sepolia | Ratio to Prague |
 | ---: | --- | ---: | ---: | ---: |
@@ -806,47 +1013,101 @@ Gas limits for transactions 0 to 19 came from the node's `eth_estimateGas` (`--s
 </details>
 
 ## sepolia-r4: 1 November 2026 (superseded by r5)
-r4 is the rc.2 candidate: `main` at `1e7022b`
-([#92](https://github.com/6529-Collections/6529-works/pull/92)), with the uniform-price edition
-auction of ADR 0005 (`UniformEditionAuction` and its lens), the English auction's lens, Stream's
-primary-sale outcomes and museum rule (owner decision 17), the 0.05 ETH opening bid (decision
-19) and the rc.2 fix passes. It is the first deployment of the edition token as 6529 Stream
-Editions, and the first without the fixed-price and Dutch adapters. It uses the same Safes and
-keys as r1 to r3 (see [r1's holders](#holders)), a new namespace, its own VRF subscription and a
-dedicated testnet museum. Every contract's source is verified on Sourcify, and its live Verify
-passed on 6 November 2026. The flows run on it are in
-[flows.md](flows.md#r4-the-rc2-candidate-1-november-2026).
 
-| | |
+r4 is the candidate for the `v1.0.0-rc.2` release: `main` at `1e7022b`
+([#92](https://github.com/6529-Collections/6529-works/pull/92)). It has:
+
+- the uniform-price edition auction of
+  [ADR 0005](../../docs/adr/0005-stream-editions-auction.md) (`UniformEditionAuction` and its
+  lens);
+- the English auction's lens;
+- Stream's primary-sale outcomes and museum rule;
+- the 0.05 ETH opening bid;
+- the fixes made for that release candidate.
+
+It is the first deployment of the edition token as 6529 Stream Editions, and the first without
+the fixed-price and Dutch adapters. It uses the same Safes and keys as r1 to r3
+([r1's holders](#holders)), a new namespace, its own VRF subscription and a dedicated testnet
+museum. Every contract's source is verified on Sourcify, and its live Verify passed on
+6 November 2026. [flows.md](flows.md#r4-the-rc2-candidate-1-november-2026) has the flows that
+ran on it.
+
+| Field | Value |
 | --- | --- |
 | Status | Deployed and configured in blocks 12,041,046 to 12,041,071, on 1 November 2026 between 12:36:36 and 12:41:36 UTC. |
-| Live Verify | **Passed on 6 November 2026 at block 12,076,640 (12:43:36 UTC)**, two minutes after the manager's 5-day `minSetback` ended (counted from the `configure` block, 12:41:36 UTC): 14 targets, 18 wiring calls and 17 holders. Against the live chain, it recomputed every address from the build and read back every code hash (both lenses included), the CC0 text, the manifest file's digest, the museum, the holders (Safe owners and thresholds, no shared signer), the configurator's roles, delays and selector map, every target's authority, the wiring and default currencies, the epoch-0 manifest on chain and the `GovernanceConfigured` hashes. It found no pending delay change, no grant outside the configuration and no pending manager operation (`ALLOW_PENDING_OPERATIONS` unset), and the entropy module is the VRF subscription's only consumer. Command, read-only, from `f2ec3d8` (the `v1.0.0-rc.2` commit, whose `src/`, `script/` and `config/` are this record's merge commit's) with Foundry 1.7.1: `DEPLOYMENT=deployments/11155111/1793536584.json MANIFEST_PATH=config/sepolia-r4/manifest-epoch0.json forge script script/Verify.s.sol --rpc-url https://sepolia.gateway.tenderly.co`; run again with `--fork-block-number 12076640`, with the same result. |
-| Fork Verify | Before the setback ended, `Verify.s.sol` (with its `VerifyV1` checks) passed on a Sepolia fork advanced five days, with the same counts and checks. It ran after the flows had begun, so it logged one pending manager operation (`ALLOW_PENDING_OPERATIONS=1`): the hot admin's scheduled dispute cancel of token 1, which executed on 3 November ([flows](flows.md#r4-the-rc2-candidate-1-november-2026)). On the live chain it stopped at the first role delay, still pending (`RoleMismatch(0)`), as expected. |
+| Live Verify | **Passed on 6 November 2026 at block 12,076,640 (12:43:36 UTC)**, two minutes after the manager's 5-day `minSetback` ended (counted from the `configure` block, 12:41:36 UTC): 14 targets, 18 wiring calls and 17 holders. |
+| Fork Verify | Passed before the setback ended, on a Sepolia fork advanced five days, with the same counts and checks. |
 | Source | `main` at `1e7022b` ([#92](https://github.com/6529-Collections/6529-works/pull/92)), solc 0.8.37, `prague` |
-| Source verification | [Sourcify](https://sourcify.dev): all 24 contracts, `exact_match` for both the runtime and the creation code (links below; [`script/sepolia/sourcify.ps1`](../../script/sepolia/sourcify.ps1)). Etherscan verification was not submitted: it needs an Etherscan API key, which this run did not have. |
+| Source verification | [Sourcify](https://sourcify.dev): all 24 contracts, `exact_match` for both the runtime and the creation code (linked in the contracts table; [`script/sepolia/sourcify.ps1`](../../script/sepolia/sourcify.ps1)). Etherscan verification was not submitted: it needs an Etherscan API key, which this run did not have. |
 | Record | [`1793536584.json`](1793536584.json) (`"confirmed": true` since the live Verify of 6 November 2026) |
-| Running Verify | Run the runbook's step 11 with `DEPLOYMENT=deployments/11155111/1793536584.json` and `MANIFEST_PATH=config/sepolia-r4/manifest-epoch0.json`, from a commit with r4's `src/` and committed policy: this record's merge commit, or a checkout of `1e7022b` with this record and `config/sepolia-r4/` copied in (Verify recomputes every address from the build, and a later source change moves them). Token 1's cancel executed on 3 November 2026, so no operation is pending. Verify reads the manager's events from the deploy blocks, so the RPC must serve that history: `ethereum-sepolia-rpc.publicnode.com` refuses (`pruned history unavailable`), and Tenderly's public gateway serves it. |
 | Genesis | [`config/sepolia-r4/genesis.json`](../../config/sepolia-r4/genesis.json): the committed policy at `1e7022b` with r1's holders (`script/sepolia/make_genesis.py r4 r3`); `tools/check_genesis.py --config` passes on it |
-| Epoch-0 manifest | [`config/sepolia-r4/manifest-epoch0.json`](../../config/sepolia-r4/manifest-epoch0.json), SHA-256 `d6958a00…83dd` (`script/sepolia/make_manifest.py`, in two passes) |
+| Epoch-0 manifest | [`config/sepolia-r4/manifest-epoch0.json`](../../config/sepolia-r4/manifest-epoch0.json), SHA-256 `d6958a00c15bd3e37ff14f85c126fa2c5e943b82fbd6a75c354a5fb787ed83dd` (`script/sepolia/make_manifest.py`, in two passes) |
 | Inputs | [`config/sepolia-r4/deploy.env`](../../config/sepolia-r4/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
-| Namespace | `keccak256("6529-works/sepolia/r4")` = `0x66e9a51e…3495` |
+| Namespace | `keccak256("6529-works/sepolia/r4")` = `0x66e9a51efcbefa2ee1a042fcad80b1411f51ecf7f4235d6b5ca92e734a2d3495` |
 | Museum | [`0xd954e414a216Bc2D3d1fdc8C0e9b258ffDfDD840`](https://sepolia.etherscan.io/address/0xd954e414a216Bc2D3d1fdc8C0e9b258ffDfDD840): the **testnet museum**, a dedicated EOA the operator holds, with no role. It was funded with 0.0001 ETH before the run, so that it exists. |
 | CC0 text | The committed fixture `test/fixtures/cc0-legalcode.txt`, the same file ID as r1 to r3 |
 | Cost | 26 transactions, 496,057,168 gas (6.14x Foundry's Prague estimate of 80,815,534), 0.0248 Sepolia ETH at a 0.05 gwei priority fee. |
 
-**Testnet deviations from the mainnet parameters.** One constructor parameter differs: the 1/1
-English auction runs **1 hour** (`AUCTION_DURATION=3600`, the governed minimum) instead of 24
-hours, so that the flows finish in hours. The anti-snipe window (15 minutes), the increment (5%,
-floor 0.001 ETH), the 0.05 ETH opening bid and every edition-auction parameter (0.0001 ETH base,
-48 steps per decade, 336 steps, 10% margin, a close 15 minutes after the 1/1's, a 5-minute soft
-close, a 24-hour backstop) are the mainnet defaults, and the genesis file is the committed
-policy. As on r1 to r3, the holders are throwaway testnet Safes and keys, the marketplace owner
-is the platform key (the runbook recommends a separate account), the network fee recipient is
-the hot admin Safe, and the VRF subscription is owned by the operator (on mainnet, the hot admin
-Safe). The museum is the testnet EOA above. Owner decision 18's role-group guard runs on chain 1
-only, so it did not run here.
+The live Verify ran against the live chain. It recomputed every address from the build and read
+back:
 
-**VRF subscription.**
+- every code hash, both lenses included;
+- the CC0 text and the manifest file's digest;
+- the museum;
+- the holders: Safe owners and thresholds, and no shared signer;
+- the configurator's roles, delays and selector map, and every target's authority;
+- the wiring and default currencies;
+- the epoch-0 manifest on chain and the `GovernanceConfigured` hashes.
+
+It found no pending delay change, no grant outside the configuration and no pending manager
+operation (`ALLOW_PENDING_OPERATIONS` unset), and the entropy module is the VRF subscription's
+only consumer. The command is read-only and ran with Foundry 1.7.1 from `f2ec3d8`, the
+`v1.0.0-rc.2` commit, whose `src/`, `script/` and `config/` are those of this record's merge
+commit:
+
+```bash
+DEPLOYMENT=deployments/11155111/1793536584.json MANIFEST_PATH=config/sepolia-r4/manifest-epoch0.json forge script script/Verify.s.sol --rpc-url https://sepolia.gateway.tenderly.co
+```
+
+It ran again with `--fork-block-number 12076640`, with the same result.
+
+The fork Verify ran `Verify.s.sol` with its `VerifyV1` checks. It ran after the flows had
+begun, so it logged one pending manager operation (`ALLOW_PENDING_OPERATIONS=1`): the hot
+admin's scheduled dispute cancel of token 1, which executed on 3 November
+([flows](flows.md#r4-the-rc2-candidate-1-november-2026)). On the live chain, before the setback
+ended, Verify stopped at the first role delay, which was still pending (`RoleMismatch(0)`).
+
+To run Verify again, check out a commit with r4's `src/` and committed policy: this record's
+merge commit, or `1e7022b` with this record and `config/sepolia-r4/` copied in. Then follow
+step 11 of that commit's runbook, with `DEPLOYMENT=deployments/11155111/1793536584.json` and
+`MANIFEST_PATH=config/sepolia-r4/manifest-epoch0.json`. Verify recomputes every address from the build, and a later
+source change moves them. Token 1's cancel executed on 3 November 2026, so no operation is
+pending. Verify reads the manager's events from the deploy blocks, so the RPC must serve that
+history. `ethereum-sepolia-rpc.publicnode.com` refuses (`pruned history unavailable`), and
+Tenderly's public gateway serves it.
+
+One constructor parameter differs from the mainnet parameters: the 1/1 English auction runs
+**1 hour** (`AUCTION_DURATION=3600`, the governed minimum) instead of 24 hours, so that the
+flows finish in hours. These parameters are the mainnet defaults:
+
+- the anti-snipe window, 15 minutes;
+- the increment, 5% with a floor of 0.001 ETH;
+- the 0.05 ETH opening bid;
+- every edition-auction parameter: 0.0001 ETH base, 48 steps per decade, 336 steps, 10% margin,
+  a close 15 minutes after the 1/1's, a 5-minute soft close and a 24-hour backstop.
+
+The genesis file is the committed policy. r4 differs from a mainnet deployment in its accounts,
+as r1 to r3 do:
+
+- the holders are throwaway testnet Safes and keys;
+- the marketplace owner is the platform key, where the runbook recommends a separate account;
+- the network fee recipient is the hot admin Safe;
+- the VRF subscription is owned by the operator, where mainnet has the hot admin Safe;
+- the museum is the testnet EOA of the Museum row.
+
+The role-group guard runs on chain 1 only, so it did not run here.
+
+r4 has its own VRF subscription:
 - Subscription ID: `38903710378804317348705427001479286583650260158086313704334113777010605078141`.
 - Owner: the operator.
 - Funding: 0.1 Sepolia ETH, native payment.
@@ -884,18 +1145,27 @@ only, so it did not run here.
 | UniformEditionAuction | [`0x5ffaC5C15BC631Bf928f47669981534cf4A3a3aB`](https://sepolia.etherscan.io/address/0x5ffaC5C15BC631Bf928f47669981534cf4A3a3aB) | [Sourcify](https://repo.sourcify.dev/11155111/0x5ffaC5C15BC631Bf928f47669981534cf4A3a3aB) |
 
 `CurationVerifier` is `Eip712CurationVerifier` and `EntropyModule` is `VrfEntropyModule`. The
-manager is created by the configurator's constructor; Sourcify matched its creation code
-inside that transaction. Each auction's lens is deployed in its own transaction, just before
+configurator's constructor creates the manager, and Sourcify matched its creation code inside
+that transaction. Each auction's lens is deployed in its own transaction, immediately before
 its auction, which pins the lens's code hash.
 
 <details>
 <summary>r4 gas per transaction</summary>
 
-Every gas limit came from the node's `eth_estimateGas` (Glamsterdam costs) just before sending
-(`--slow --skip-simulation`), times forge's 1.3 multiplier; the Estimate column is the limit
-divided back. The runbook's estimates for the auction transactions: UniformEditionAuction about 39.9M (r4: 38,317,552); UniformEditionAuctionLens about 30.7M (r4: 30,234,170); EnglishAuction about 37.8M (r4: 36,848,337); EnglishAuctionLens about 10.4M (r4: 10,234,620). Every
-node estimate stayed under 40M (the limits sent, at 1.3 times, reached 50.3M); the largest
-estimate is Stream's (38,682,590). Per-row data: [`script/sepolia/deploy_gas.py`](../../script/sepolia/deploy_gas.py).
+Every gas limit came from the node's `eth_estimateGas` (Glamsterdam costs) immediately before
+sending (`--slow --skip-simulation`), times forge's 1.3 multiplier. The Estimate column is the
+limit divided back. Every node estimate stayed under 40M, and the limits sent, at 1.3 times,
+reached 50.3M. The largest estimate is Stream's (38,682,590).
+[`script/sepolia/deploy_gas.py`](../../script/sepolia/deploy_gas.py) produces the per-row data.
+
+The runbook's estimates for the auction transactions were close to r4's:
+
+| Transaction | Runbook estimate | r4 estimate |
+| --- | ---: | ---: |
+| UniformEditionAuction | about 39.9M | 38,317,552 |
+| UniformEditionAuctionLens | about 30.7M | 30,234,170 |
+| EnglishAuction | about 37.8M | 36,848,337 |
+| EnglishAuctionLens | about 10.4M | 10,234,620 |
 
 | # | Transaction | Prague (forge) | Estimate (node) | Sepolia | Ratio to Prague |
 | ---: | --- | ---: | ---: | ---: | ---: |
@@ -933,32 +1203,36 @@ The Prague column is forge's simulation of the same run with the final manifest.
 
 ## sepolia-r3: 15 October 2026 (superseded by r4)
 
-r3 stays deployed as a rehearsal record; new work targets r4.
+r3 stays deployed as a rehearsal record.
 
-r3 is the release-candidate code: `main` after every adversarial-review fix
+r3 is the release-candidate code. It is `main` after the fixes of 14 October 2026
 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to
-[#57](https://github.com/6529-Collections/6529-works/pull/57)), the state-growth gas diet
-([#63](https://github.com/6529-Collections/6529-works/pull/63)) and the source-quality pass
-([#66](https://github.com/6529-Collections/6529-works/pull/66)). It uses the same Safes and keys as
-r1 and r2 (see [r1's holders](#holders)), a new namespace and its own VRF subscription. Every
-contract's source is verified on Sourcify.
+[#57](https://github.com/6529-Collections/6529-works/pull/57)). It also has the gas reduction
+for state growth ([#63](https://github.com/6529-Collections/6529-works/pull/63)) and the
+source-quality changes ([#66](https://github.com/6529-Collections/6529-works/pull/66)). It uses
+the same Safes and keys as r1 and r2 ([r1's holders](#holders)), a new namespace and its own
+VRF subscription. Sourcify reports `exact_match` for the runtime and the creation code of all 23
+contracts.
 
-| | |
+| Field | Value |
 | --- | --- |
 | Status | Deployed and configured in blocks 11,922,739 to 11,922,763, on 15 October 2026 between 20:16:48 and 20:21:36 UTC. |
-| Live Verify due | After the manager's 5-day `minSetback`, counted from the `configure` block (20:21:36 UTC): from **20 October 2026, 20:21:36 UTC**. |
-| Verify so far | `Verify.s.sol` passes on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders, with every address and code hash, the CC0 text, the manifest and the VRF subscription's single consumer. On the live chain today it stops at the first role delay, which is still pending (`RoleMismatch(0)`), as expected. |
+| Live Verify | Possible from **20 October 2026, 20:21:36 UTC**, when the manager's 5-day `minSetback` ended, counted from the `configure` block (20:21:36 UTC). No live Verify is recorded. |
+| Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders, with every address and code hash, the CC0 text, the manifest and the VRF subscription's single consumer. |
 | Source | `main` at `e5fe78c` ([#66](https://github.com/6529-Collections/6529-works/pull/66)), solc 0.8.37, `prague` |
-| Source verification | [Sourcify](https://sourcify.dev): all 23 contracts, `exact_match` for both the runtime and the creation code (links below). Etherscan verification was not submitted: it needs an Etherscan API key, which this run did not have. |
-| Record | [`1792095396.json`](1792095396.json) (`"confirmed": false` until the live Verify) |
-| Live Verify | Run it from `e5fe78c` or any later commit whose committed policy is unchanged: the runbook's step 11 with `DEPLOYMENT=deployments/11155111/1792095396.json` and `MANIFEST_PATH=config/sepolia-r3/manifest-epoch0.json`. |
+| Source verification | [Sourcify](https://sourcify.dev): all 23 contracts, `exact_match` for both the runtime and the creation code (linked in the contracts table). Etherscan verification was not submitted: it needs an Etherscan API key, which this run did not have. |
+| Record | [`1792095396.json`](1792095396.json) (`"confirmed": false`) |
+| Running Verify | Run it from `e5fe78c` or any later commit whose committed policy is unchanged: step 11 of that commit's runbook, with `DEPLOYMENT=deployments/11155111/1792095396.json` and `MANIFEST_PATH=config/sepolia-r3/manifest-epoch0.json`. |
 | Genesis | [`config/sepolia-r3/genesis.json`](../../config/sepolia-r3/genesis.json): the committed policy at `e5fe78c` with r1's holders; `tools/check_genesis.py --config` passes on it |
-| Epoch-0 manifest | [`config/sepolia-r3/manifest-epoch0.json`](../../config/sepolia-r3/manifest-epoch0.json), SHA-256 `aa2d15fd…fcb5` |
-| Namespace | `keccak256("6529-works/sepolia/r3")` = `0x1e2d250a…59f1` |
+| Epoch-0 manifest | [`config/sepolia-r3/manifest-epoch0.json`](../../config/sepolia-r3/manifest-epoch0.json), SHA-256 `aa2d15fdd4853ca62c0ddbb4e6ea7bb6de56a7f99eac622c1b29ad1437f9fcb5` |
+| Namespace | `keccak256("6529-works/sepolia/r3")` = `0x1e2d250a5836f85ae457635f32970b1a8d9bdf46fb78f0a9d69cbd9905ec59f1` |
 | CC0 text | The committed fixture `test/fixtures/cc0-legalcode.txt`, the same file ID as r1 and r2 |
-| Cost | 25 transactions, 476,686,821 gas (6.22x Foundry's Prague estimate of 76,583,081), 0.0238 Sepolia ETH. r2's deploy took 447,912,784: the contracts grew with the review fixes. |
+| Cost | 25 transactions, 476,686,821 gas (6.22x Foundry's Prague estimate of 76,583,081), 0.0238 Sepolia ETH. r2's deployment used 447,912,784 gas; the contracts grew with the fixes of 14 October 2026. |
 
-**VRF subscription.**
+Before the setback ended, `Verify.s.sol` stopped on the live chain at the first role delay,
+which was still pending (`RoleMismatch(0)`).
+
+r3 has its own VRF subscription:
 - Subscription ID: `17380386597866271432801956755306382836538403307654991060607305935714544308003`.
 - Owner: the operator.
 - Funding: 0.15 Sepolia ETH, native payment.
@@ -1030,36 +1304,51 @@ inside that transaction.
 | 24 | [GovernanceConfigurator `configure`](https://sepolia.etherscan.io/tx/0x12d495cad37c78bdc6b74f35abc038f0f252f5e72bc15e049381b40e88c2a713) | 5,049,784 | 15,862,361 | 3.14 | 15,528,379 |
 | | **Total** | **76,583,081** | **476,686,821** | **6.22** | **447,912,784** |
 
-The Prague column is forge's simulation of the same run with the first-pass manifest, which
-differs from the final one only in its contract addresses, so the `configure` row can differ
-by a few dozen gas.
+The Prague column is forge's simulation of the same run with the manifest of the first pass,
+before its contract addresses were filled in. That manifest differs from the final one only in
+those addresses, so the `configure` row can differ by a few dozen gas, an estimate that was not
+measured.
 
 </details>
 
 ## sepolia-r2: 11 October 2026 (superseded by r3)
 
-r2 stays deployed as a rehearsal record; new work targets r4.
+r2 stays deployed as a rehearsal record.
 
 r2 is the full v1 scope on `main`, including the contested-override recovery and the Editions
-gas changes. It uses the same Safes and keys as r1 (see [r1's holders](#holders)), a new
-namespace and its own VRF subscription.
+gas changes. It uses the same Safes and keys as r1 ([r1's holders](#holders)), a new namespace
+and its own VRF subscription.
 
-| | |
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 11,894,139 to 11,894,163. Live Verify is due after the 5-day `minSetback`: from 16 October 2026, about 20:30 UTC. |
-| Verify so far | `Verify.s.sol` passes on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders. It also checked every address and code hash, the CC0 text and the manifest. |
+| Status | Deployed and configured in blocks 11,894,139 to 11,894,163. The live Verify became possible when the 5-day `minSetback` ended, on 16 October 2026 at about 20:30 UTC. No live Verify is recorded. |
+| Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days: 15 targets, 19 wiring calls and 17 holders. It also checked every address and code hash, the CC0 text and the manifest. |
 | Source | `main` at `400f96d` ([#44](https://github.com/6529-Collections/6529-works/pull/44)), solc 0.8.37, `prague` |
 | Not included | [#46](https://github.com/6529-Collections/6529-works/pull/46): a bounded read in `ArtistRegistry.bindStatementLog`. It is a one-shot genesis binding; r2's genesis already bound its own statement log, and Verify reads that back. |
-| Later on `main` | The fixes from the internal review of 14 October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)): among them the identity reservations, the fail-closed consolidation reads with a 200,000-gas stipend per getter, the no-return rule for authorities, the restraint while an override is pending, the code-hash re-checks at use, and the sales and auction fixes. r2 does not have them; [r3](#sepolia-r3-15-october-2026-superseded-by-r4) does. |
+| Later on `main` | The fixes of 14 October 2026 ([#51](https://github.com/6529-Collections/6529-works/pull/51) to [#57](https://github.com/6529-Collections/6529-works/pull/57)). r2 does not have them; [r3](#sepolia-r3-15-october-2026-superseded-by-r4) does. |
 | Record | [`1791750816.json`](1791750816.json). Here `delegationMock` is `false`: since [#42](https://github.com/6529-Collections/6529-works/pull/42) the script compares the delegation's code hash with mainnet's and records it. |
-| Live Verify | Run it from r2's source commit, because later policy changes (new governed selectors, wiring and genesis keys) make the current committed policy differ: `git worktree add ../works-r2 400f96d`, copy this record and `config/sepolia-r2/` into it, then run the Verify command in the runbook (step 11) there. For the same reason, `python tools/check_genesis.py --config config/sepolia-r2/genesis.json` on today's `main` reports policy differences, which is expected. |
 | Genesis | [`config/sepolia-r2/genesis.json`](../../config/sepolia-r2/genesis.json): the committed policy at `400f96d` with r1's holders |
 | Epoch-0 manifest | [`config/sepolia-r2/manifest-epoch0.json`](../../config/sepolia-r2/manifest-epoch0.json) |
-| Namespace | `keccak256("6529-works/sepolia/r2")` = `0xd4cf2286…f090` |
-| CC0 text | The committed fixture `test/fixtures/cc0-legalcode.txt` (the default since #42) |
+| Namespace | `keccak256("6529-works/sepolia/r2")` = `0xd4cf2286c0d5302e042dacab5882a3b4c1d8f49313eef28f8afe0bc31dd4f090` |
+| CC0 text | The committed fixture `test/fixtures/cc0-legalcode.txt` (the default since [#42](https://github.com/6529-Collections/6529-works/pull/42)) |
 | Cost | 25 transactions, 447,912,784 gas (6.17x Foundry's Prague estimate of 72,554,849), 0.0224 Sepolia ETH |
 
-**VRF subscription.**
+The fixes of 14 October 2026 that r2 lacks include the identity reservations, the fail-closed
+consolidation reads with a 200,000-gas stipend per getter, the no-return rule for authorities,
+the restraint while an override is pending, the code-hash re-checks at use, and the sales and
+auction fixes.
+
+To run the live Verify, use r2's source commit, because later policy changes (new governed
+selectors, wiring and genesis keys) make the current committed policy differ:
+
+1. Run `git worktree add ../works-r2 400f96d`.
+2. Copy this record and `config/sepolia-r2/` into `../works-r2`.
+3. Run the Verify command of that commit's runbook (step 11) there.
+
+For the same reason, `python tools/check_genesis.py --config config/sepolia-r2/genesis.json`
+on a later `main` reports policy differences.
+
+r2 has its own VRF subscription:
 - Subscription ID: `26755781173204397845410634685189131694841872990785294795546827480670579805631`.
 - Owner: the operator.
 - Funding: 0.2 Sepolia ETH, native payment.
@@ -1131,21 +1420,33 @@ namespace and its own VRF subscription.
 
 ## sepolia-r1: 11 October 2026 (superseded by r2)
 
-r1 stays deployed as a rehearsal record; new work targets r4.
+r1 stays deployed as a rehearsal record.
 
-| | |
+| Field | Value |
 | --- | --- |
-| Status | Deployed and configured in blocks 11,893,778 to 11,893,802. Live Verify is due after the manager's 5-day `minSetback`: from 16 October 2026, 19:21 UTC. |
-| Verify so far | `Verify.s.sol` passes on a Sepolia fork advanced five days. It checked the 15 targets, 18 wiring calls and 17 holders, every address and code hash, the CC0 text and the manifest. On the live chain today it stops at the first role delay, which is still pending (`RoleMismatch(0)`), as expected. |
+| Status | Deployed and configured in blocks 11,893,778 to 11,893,802. The live Verify became possible when the manager's 5-day `minSetback` ended, on 16 October 2026 at 19:21 UTC. No live Verify is recorded. |
+| Fork Verify | `Verify.s.sol` passed on a Sepolia fork advanced five days. It checked the 15 targets, 18 wiring calls and 17 holders, every address and code hash, the CC0 text and the manifest. |
 | Source | `main` at `60edd9b` ([#40](https://github.com/6529-Collections/6529-works/pull/40)), solc 0.8.37, `prague` |
-| Not included | The Editions gas changes ([#41](https://github.com/6529-Collections/6529-works/pull/41), merged after this run) and the contested-override recovery (ADR 0003, decision 1, in progress). A later rehearsal redeploys under a new namespace. |
-| Record | [`1791746472.json`](1791746472.json) (`"confirmed": false` until the live Verify) |
-| Live Verify | Run it from r1's source commit, because later policy changes (new governed selectors, wiring and genesis keys) make the current committed policy differ: `git worktree add ../works-r1 60edd9b`, copy this record and `config/sepolia-r1/` into it, then run the Verify command in the runbook (step 11) there. `tools/check_genesis.py --config` on today's `main` reports differences for this copy too, as expected. |
-| Genesis | [`config/sepolia-r1/genesis.json`](../../config/sepolia-r1/genesis.json): the committed policy with the holders below |
-| Epoch-0 manifest | [`config/sepolia-r1/manifest-epoch0.json`](../../config/sepolia-r1/manifest-epoch0.json), SHA-256 `cfb688aa…7c56` |
-| Namespace | `keccak256("6529-works/sepolia/r1")` = `0x5d0566b3…2454` |
+| Not included | The Editions gas changes ([#41](https://github.com/6529-Collections/6529-works/pull/41), merged after this run) and the contested-override recovery (ADR 0003, decision 1), which was in progress when r1 ran. r2 has both. |
+| Record | [`1791746472.json`](1791746472.json) (`"confirmed": false`) |
+| Genesis | [`config/sepolia-r1/genesis.json`](../../config/sepolia-r1/genesis.json): the committed policy with [r1's holders](#holders) |
+| Epoch-0 manifest | [`config/sepolia-r1/manifest-epoch0.json`](../../config/sepolia-r1/manifest-epoch0.json), SHA-256 `cfb688aa73c8dc4912577d1d5adc8902001d44d80548b66769728bad7ad27c56` |
+| Namespace | `keccak256("6529-works/sepolia/r1")` = `0x5d0566b3b4854d5a8d38387508bfc2b14e37a9fd718f27cf58d3a402c4ce2454` |
 | Operator | `0x26A3f4505145b5E6164260cc868e50ddd9863697`: signed the deploy and `configure`; holds no role |
 | Cost | 25 transactions, 445,176,878 gas, 0.0223 Sepolia ETH at a 0.05 gwei priority fee |
+
+Before the setback ended, `Verify.s.sol` stopped on the live chain at the first role delay,
+which was still pending (`RoleMismatch(0)`).
+
+To run the live Verify, use r1's source commit, because later policy changes (new governed
+selectors, wiring and genesis keys) make the current committed policy differ:
+
+1. Run `git worktree add ../works-r1 60edd9b`.
+2. Copy this record and `config/sepolia-r1/` into `../works-r1`.
+3. Run the Verify command of that commit's runbook (step 11) there.
+
+On a later `main`, `tools/check_genesis.py --config` also reports differences for
+`config/sepolia-r1/genesis.json`.
 
 ### Contracts
 
@@ -1175,11 +1476,13 @@ r1 stays deployed as a rehearsal record; new work targets r4.
 | FixedPriceSale | [`0xfAfFC71D691eDf722BFcEd68a647BC5d599CDE3d`](https://sepolia.etherscan.io/address/0xfAfFC71D691eDf722BFcEd68a647BC5d599CDE3d) |
 | DutchSale | [`0x1D2326c0c4ae102943Adc532c926A70e10E2A347`](https://sepolia.etherscan.io/address/0x1D2326c0c4ae102943Adc532c926A70e10E2A347) |
 
+`CurationVerifier` is `Eip712CurationVerifier` and `EntropyModule` is `VrfEntropyModule`.
+
 ### Holders
 
-The Safes are Safe 1.4.1 (L1 singleton) with the mainnet structure. Each one executed a
-threshold-signed test transaction before genesis (Safe pre-flight, runbook step 2). The
-signer keys are encrypted keystores on the operator's machine; none is in this repository.
+The Safes are Safe 1.4.1 (L1 singleton), set up with the structure meant for mainnet: the
+Threshold column gives each one's threshold. Each one executed a threshold-signed test
+transaction before genesis (Safe pre-flight, runbook step 2).
 
 | Holder | Address | Threshold | Roles |
 | --- | --- | --- | --- |
@@ -1195,7 +1498,9 @@ signer keys are encrypted keystores on the operator's machine; none is in this r
 | Curator | [`0xBDccCcBfAF7aAE8702bD41e79f0CF0441676906a`](https://sepolia.etherscan.io/address/0xBDccCcBfAF7aAE8702bD41e79f0CF0441676906a) | key | CURATOR |
 
 The hot and cold admin Safes share no signer, and no guardian signer signs for an admin
-Safe. The owners of each Safe are listed in the epoch-0 manifest.
+Safe. The signer keys are encrypted keystores on the operator's machine, so one machine holds
+every key, and none is in this repository. The owners of each Safe are listed in the epoch-0
+manifest.
 
 ### External contracts
 
@@ -1204,33 +1509,33 @@ Safe. The owners of each Safe are listed in the epoch-0 manifest.
 | 6529 delegation contract | [`0x8f86c644f845A077999939C69Bc787662377d915`](https://sepolia.etherscan.io/address/0x8f86c644f845A077999939C69Bc787662377d915) | The official NFTDelegation deployment on Sepolia, listed in [6529-Collections/nftdelegation](https://github.com/6529-Collections/nftdelegation). Its runtime bytecode is byte-identical to mainnet `0x2202CB9c00487e7e8EF21e6d8E914B32e709f43d`. |
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` | Canonical |
 | CREATE2 deployer | `0x4e59b44847b379578588920cA78FbF26c0B4956C` | Foundry's default factory |
-| Chainlink VRF v2.5 coordinator | `0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B` | Dedicated subscription below |
+| Chainlink VRF v2.5 coordinator | `0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B` | r1's dedicated subscription |
 
-**VRF subscription.**
+r1 has a dedicated VRF subscription:
 - Subscription ID: `67141663544939655902710981754240722879597693570821648217296649312180545379426`.
 - Owner: the operator.
 - Funding: 0.25 Sepolia ETH, native payment.
-- Key hash: `0x787d74ca…77ae` (500 gwei lane); callback gas limit 200,000; 3 confirmations.
+- Key hash: `0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae`, Chainlink's 500 gwei key hash; callback gas limit 200,000; 3 confirmations.
 - The entropy module is the only consumer.
 - Transactions: created [`0xfae30277…`](https://sepolia.etherscan.io/tx/0xfae30277775300db15ae55d7938341077e32989055e9ab727b4194d17a225d32), funded [`0xc6e69fcf…`](https://sepolia.etherscan.io/tx/0xc6e69fcfc38953b00c6c11150b4cfe12f93678024751391aa42148ab5447cd8b), consumer added [`0x112c8d35…`](https://sepolia.etherscan.io/tx/0x112c8d3529bc03974a34b1909af13e512391a2d01605a288a23e8cb8e362dedd).
 
-**The record's `delegationMock` is `true`.** When r1 ran, the script compared the address
-with the mainnet one, so any other address counted as a mock. Here it is the official
-contract with the mainnet bytecode. Since
+The record's `delegationMock` is `true`, although the delegation contract is the official one
+with the mainnet bytecode. When r1 ran, the script compared the address with the mainnet one,
+so any other address counted as a mock. Since
 [#42](https://github.com/6529-Collections/6529-works/pull/42) the script compares code hashes
-and records the delegation's code hash, so later records get this right. This record is left
+and records the delegation's code hash, so later records get this right. r1's record is left
 as generated.
 
 ### Glamsterdam: gas on Sepolia
 
-Sepolia activated Glamsterdam on 6 October 2026 at 13:53 UTC (`eth_config`). State creation
-is repriced. Foundry 1.7.1 has no Amsterdam EVM, so it simulates with Prague costs, and the
-first broadcast attempt failed: the configurator's creation ran out of gas at the 1.3x
-estimate. That failed transaction cost 0.0064 ETH and deployed nothing.
+Sepolia activated Glamsterdam on 6 October 2026 at 13:53 UTC (`eth_config`), and Glamsterdam
+reprices state creation. Foundry 1.7.1 has no Amsterdam EVM, so it simulates with Prague costs.
+r1's first broadcast attempt failed for that reason: the configurator's creation ran out of gas
+at the 1.3x estimate. That failed transaction cost 0.0064 ETH and deployed nothing.
 
-Measured on Sepolia with `eth_estimateGas`:
+`eth_estimateGas` on Sepolia gave these costs:
 
-| Operation | Prague | Sepolia now |
+| Operation | Prague | Sepolia under Glamsterdam |
 | --- | ---: | ---: |
 | Contract code, per byte | 200 | about 1,542 |
 | New storage slot (`SSTORE` from zero) | 22,100 | about 111,000 |
@@ -1272,15 +1577,17 @@ Measured on Sepolia with `eth_estimateGas`:
 | 24 | [GovernanceConfigurator `configure`](https://sepolia.etherscan.io/tx/0xd67c5e6e2f532751c6eb7942e5e535f29a33cd193e4f2f515dc4ab0e50a98c7b) | 4,527,287 | 15,281,560 | 3.38 |
 | | **Total** | **71,872,850** | **445,176,878** | **6.19** |
 
-**What this changes.**
-- **Writing state.** Anything that writes state costs more on Glamsterdam than the Prague
-  numbers in the gas reports. Examples:
-  - `start` and `settle`;
-  - `createEdition` and `mint`;
-  - the content store's chunk uploads, which pay for every byte as contract code. The
-    7,048-byte CC0 text cost 11.2M gas to store, against 1.7M on Prague.
-- **What to measure on Sepolia.** The ADR 0001 and ADR 0003 budgets, the storage cost
-  guidance for artists and the `tokenURI` matrix.
-- **Foundry.** Until Foundry supports Amsterdam, its gas reports and `forge script`
-  estimates understate these costs.
+#### What Glamsterdam changes for the protocol
+
+- Anything that writes state costs more on Glamsterdam than the Prague numbers in the gas
+  reports. Examples are `start` and `settle`, `createEdition` and `mint`, and the content
+  store's chunk uploads, which pay for every byte as contract code. The 7,048-byte CC0 text cost 11.2M gas
+  to store, against 1.7M on Prague.
+- The gas budgets of [ADR 0001](../../docs/adr/0001-v1-scope.md) (the v1 scope) and
+  [ADR 0003](../../docs/adr/0003-build-time-decisions.md) (the build-time decisions), the
+  storage cost guidance for artists and the `tokenURI` matrix needed measuring on Sepolia.
+  [ADR 0004](../../docs/adr/0004-gas-budgets-under-glamsterdam.md) records the budgets under
+  Glamsterdam.
+- Until Foundry supports Amsterdam, its gas reports and `forge script` estimates understate
+  these costs.
 
