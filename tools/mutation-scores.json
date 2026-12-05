@@ -881,7 +881,7 @@
         "line": 502,
         "rule": "CR",
         "verdict": "gas",
-        "why": "free-pointer release in _padding: without it attestBase64 holds one or two extra chunk buffers once (a few thousand gas), no behaviour change"
+        "why": "free-pointer release in _padding: without it attestBase64 holds one or two extra chunk buffers once (a few thousand gas), no behavior change"
       },
       {
         "line": 533,
@@ -993,7 +993,7 @@
         "line": 143,
         "rule": "ROR",
         "verdict": "killed",
-        "why": "`test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive (also test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales in test/core/Stream.t.sol)`: a minter removed, added again and removed before its new start must still count as once active (settle its sales); no test reached that state"
+        "why": "`test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive`, and `test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales` in `test/core/Stream.t.sol`: a minter removed, added again and removed before its new start must still count as once active (settle its sales); no test reached that state"
       }
     ],
     "src/core/Stream6529.sol": [
@@ -1237,7 +1237,7 @@
         "line": 233,
         "rule": "ROR",
         "verdict": "killed",
-        "why": "`test_Pin_TwentyThreeBytesAboveTheDesignatorPrefix`: a 23-byte contract whose first bytes sort above 0xef0100 (e.g. starting 0xfe) must be pinnable; untested"
+        "why": "`test_Pin_TwentyThreeBytesAboveTheDesignatorPrefix`: a 23-byte contract whose first bytes sort above 0xef0100 (for example, one starting 0xfe) must be pinnable; untested"
       }
     ],
     "src/curation/PackageRegistry.sol": [
@@ -1469,7 +1469,7 @@
         "line": 147,
         "rule": "CR",
         "verdict": "killed",
-        "why": "`test_Recover_ReentryIsBlocked`: recover's reentrancy guard was unpinned: an authorised account re-entering recover from a flush that pays it"
+        "why": "`test_Recover_ReentryIsBlocked`: recover's reentrancy guard was unpinned: an authorized account re-entering recover from a flush that pays it"
       },
       {
         "line": 151,
@@ -1511,13 +1511,13 @@
         "line": 298,
         "rule": "ASOR",
         "verdict": "equivalent",
-        "why": "maturing is always 0 here (as ASOR_0), so `|=` equals `+=`"
+        "why": "maturing is always 0 here, as in the first row for this line, so `|=` equals `+=`"
       },
       {
         "line": 298,
         "rule": "ASOR",
         "verdict": "equivalent",
-        "why": "maturing is always 0 here (as ASOR_0), so `^=` equals `+=`"
+        "why": "maturing is always 0 here, as in the first row for this line, so `^=` equals `+=`"
       }
     ],
     "src/economics/SplitLedger.sol": [
@@ -1659,7 +1659,7 @@
         "line": 33,
         "rule": "MVIV",
         "verdict": "equivalent",
-        "why": "an uninitialised uint256 is zero"
+        "why": "an uninitialized uint256 is zero"
       },
       {
         "line": 33,
@@ -3383,7 +3383,7 @@
       "file": "test/core/Modules.t.sol",
       "tests": [
         {
-          "name": "test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive (also test_RecordPrimarySale_AMinterRemovedTwiceStillSettlesItsSales in test/core/Stream.t.sol)",
+          "name": "test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive",
           "where": [
             "Modules L143"
           ]

@@ -4,7 +4,8 @@
 Checks every Markdown file under docs/, plus README.md:
   1. every test function a page cites in a code span (`test_*`, `testFuzz_*`, `invariant_*`)
      is defined somewhere under test/;
-  2. every ERC-165 interface ID in a table row that starts with an interface name matches the
+  2. every ERC-165 interface ID in a table row that starts with an interface name (bare, or as
+     the text of a link) matches the
      value `test/interfaces/InterfacesCompile.t.sol` pins, a well-known standard ID, or (with
      `--artifacts`) the ID computed from the compiled selectors;
   3. every event topic0 on the events page (a full value, or a short `0x12345678…` prefix next
@@ -61,7 +62,8 @@ TEST_NAME = re.compile(
 PY_TEST = re.compile(r"^\s*def\s+(test_\w+)\s*\(", re.MULTILINE)
 SOL_FUNCTION = re.compile(r"\bfunction\s+([A-Za-z_$][\w$]*)\s*\(")
 PIN = re.compile(r"type\(\s*(\w+)\s*\)\.interfaceId\s*,\s*bytes4\(\s*(0x[0-9a-fA-F]{8})\s*\)")
-INTERFACE_ROW = re.compile(r"^\|\s*`(I[A-Z][A-Za-z0-9]*)`\s*\|")
+# The interface name opens the row, bare (`IName`) or as a link ([`IName`](path)).
+INTERFACE_ROW = re.compile(r"^\|\s*(?:\[`(I[A-Z][A-Za-z0-9]*)`\]\([^)\s]*\)|`(I[A-Z][A-Za-z0-9]*)`)\s*\|")
 ID_VALUE = re.compile(r"`(0x[0-9a-f]{8})`")
 # A full topic0 (`0x` and 64 hex digits) or a short prefix (`0x` and 8 hex digits, then `…`).
 TOPIC = re.compile(r"`(0x[0-9a-f]{64}(?=`)|0x[0-9a-f]{8}(?=…))")
@@ -255,7 +257,7 @@ def check_interface_ids(root: Path, report: Report, artifacts: Artifacts | None)
             values = ID_VALUE.findall(line[match.end():])
             if not values:
                 continue
-            name, shown = match.group(1), values[0]
+            name, shown = match.group(1) or match.group(2), values[0]
             expected = pins.get(name) or STANDARD_IDS.get(name)
             if expected is None and artifacts is not None:
                 expected = computed_interface_id(name, artifacts, bases)
