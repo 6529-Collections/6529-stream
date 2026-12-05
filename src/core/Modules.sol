@@ -25,7 +25,7 @@ abstract contract ModuleSlots is AccessManaged, IModuleSlots {
     mapping(bytes32 slot => address) private _modules;
     mapping(bytes32 slot => PendingModule) private _pending;
 
-    /// @dev Logs the launch value of `moduleDelay`, so every setting can be rebuilt from logs.
+    /// @notice Logs the launch value of `moduleDelay`, so every setting can be rebuilt from logs.
     constructor() {
         emit ModuleDelaySet(0, moduleDelay);
     }
