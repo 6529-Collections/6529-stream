@@ -8,7 +8,7 @@ file's root is a dag-pb UnixFS node, `bafybei...`. This is what
     ipfs add --only-hash --quieter --cid-version=1 --raw-leaves --chunker=size-262144 FILE
 
 prints with kubo's default import settings (balanced layout, 174 links per node, no inlining,
-no trickle). It is the form `WorkRecords.addLocator` accepts as `ipfs://<cid>`: 66 bytes, a
+no trickle). It is the form `WorkDelivery.addLocator` accepts as `ipfs://<cid>`: 66 bytes, a
 `bafkrei` or `bafybei` prefix, a 32-byte sha2-256 digest, canonical padding.
 
 Standard library only. The DAG is built as kubo builds it (boxo `importer/balanced`):
@@ -255,7 +255,7 @@ _CID_LAST = set("aeimquy4")
 
 
 def locator_accepted(uri: str) -> bool:
-    """`WorkRecords._checkUri` for an IPFS locator, restated: `ipfs://` then `bafkrei` or
+    """`WorkDelivery._checkUri` for an IPFS locator, restated: `ipfs://` then `bafkrei` or
     `bafybei`, a character in `a`-`h`, base32 characters, 66 bytes in all, and a last character
     whose two padding bits are zero."""
     if len(uri) != 66 or not (uri.startswith("ipfs://bafkrei") or uri.startswith("ipfs://bafybei")):
