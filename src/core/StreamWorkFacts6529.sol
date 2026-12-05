@@ -12,7 +12,7 @@ import { License, PackageItem } from "../interfaces/types/PackageTypes.sol";
 import { StreamHashing } from "../interfaces/types/StreamHashing.sol";
 import { SpdxId } from "../stream/SpdxId.sol";
 
-/// @title WorkFacts
+/// @title StreamWorkFacts6529
 /// @notice The permanent record of each work, for 6529 Stream and for every Independent Stream
 ///         token: its media files, its descriptive record, its license and, once finalized, its
 ///         pinned renderer. Who may change a record, and when, is the business of each token's
@@ -44,6 +44,7 @@ contract StreamWorkFacts6529 is IWorkFacts {
 
     mapping(address token => mapping(uint256 tokenId => Facts)) private _facts;
 
+    /// @notice Fixes the content store and the CC0 text for good. Neither is checked here.
     /// @param contentStore_ The content store.
     /// @param cc0TextFileId_ The text file every CC0 license names.
     constructor(address contentStore_, bytes32 cc0TextFileId_) {

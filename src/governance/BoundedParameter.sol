@@ -18,6 +18,9 @@ library BoundedParameter {
 
     /// @notice Validates a constructor value: nonzero (so it can be raised) and within the
     ///         nonzero `ceiling`.
+    /// @param value The constructor value.
+    /// @param ceiling The absolute ceiling fixed in the target's code.
+    /// @return `value`.
     function initial(uint256 value, uint256 ceiling) internal pure returns (uint256) {
         if (value == 0 || ceiling == 0) revert ParameterZero();
         if (value > ceiling) revert ParameterAboveCeiling(value, ceiling);
@@ -26,6 +29,10 @@ library BoundedParameter {
 
     /// @notice Validates a raise from `current` to `proposed` and returns `proposed`.
     /// @dev `proposed - current > current` is the overflow-free form of `proposed > 2 * current`.
+    /// @param current The value now.
+    /// @param proposed The new value: above `current`, at most twice it and at most `ceiling`.
+    /// @param ceiling The absolute ceiling fixed in the target's code.
+    /// @return `proposed`.
     function raise(uint256 current, uint256 proposed, uint256 ceiling)
         internal
         pure

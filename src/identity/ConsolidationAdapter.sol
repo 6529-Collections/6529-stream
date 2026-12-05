@@ -60,6 +60,8 @@ contract ConsolidationAdapter is IConsolidationSource {
     /// @notice The 6529 delegation contract.
     IDelegationManagement public immutable delegation;
 
+    /// @notice Fixes the delegation contract. Reverts with `Dependency.InvalidDependency` if it
+    ///         has no code or is an EIP-7702 delegated account.
     /// @param delegation_ The 6529 delegation contract (`0x2202…f43d` on mainnet).
     constructor(IDelegationManagement delegation_) {
         Dependency.check(address(delegation_));

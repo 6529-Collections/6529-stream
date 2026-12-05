@@ -49,6 +49,8 @@ abstract contract EditionsBase is ERC1155, IEditions {
     string public contractURI;
     mapping(uint256 editionId => Edition) private _editions;
 
+    /// @notice Sets the ERC-721 of masters and the first owner, and logs the launch value of
+    ///         `rebindDelay`.
     /// @param stream_ The ERC-721 of masters.
     /// @param owner_ The first marketplace owner.
     constructor(address stream_, address owner_) ERC1155("") {

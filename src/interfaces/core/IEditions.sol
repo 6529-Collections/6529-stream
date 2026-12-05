@@ -45,7 +45,8 @@ interface IEditions is IERC1155, IERC2981 {
     event EditionRebound(
         uint256 indexed editionId, address indexed previous, address indexed minter
     );
-    /// @notice An edition's royalty receiver or rate was set by the TERMS module.
+    /// @notice An edition's royalty receiver or rate was set by the TERMS module. Not emitted
+    ///         when the edition is created: `EditionCreated` carries the first receiver and rate.
     /// @param editionId The edition.
     /// @param receiver The receiver now.
     /// @param rate The rate now.
@@ -93,8 +94,9 @@ interface IEditions is IERC1155, IERC2981 {
     /// @notice The caller may not emit metadata updates.
     error NotMetadataSource(address caller);
 
-    /// @notice How long after a minter's removal the network may rebind its unsealed editions. A setting of the network, 14 days at deployment; not a fixed promise.
-    ///         Read when a rebind is attempted.
+    /// @notice How long after a minter's removal the network may rebind its unsealed editions.
+    ///         A setting of the network, 14 days at deployment; not a fixed promise. Read when a
+    ///         rebind is attempted.
     /// @return The wait, in seconds.
     function rebindDelay() external view returns (uint48);
 
@@ -158,7 +160,8 @@ interface IEditions is IERC1155, IERC2981 {
     function burn(uint256 editionId, uint256 amount) external;
 
     /// @notice Sets an edition's royalty receiver and rate. The TERMS module only. A nonzero
-    ///         rate needs a nonzero receiver.
+    ///         rate needs a nonzero receiver. No lock is checked here: `IStream.lockRoyaltyRate`
+    ///         fixes the master's rate in the ERC-721 only.
     /// @param editionId An existing edition.
     /// @param receiver The receiver.
     /// @param rate The rate, out of 100,000.

@@ -7,7 +7,7 @@ import { IModules, IModuleSlots } from "../interfaces/core/IModules.sol";
 import { Modules } from "./Modules.sol";
 import { StreamBase } from "./StreamBase.sol";
 
-/// @title Stream
+/// @title Stream6529
 /// @notice 6529 Stream: the one shared, network-curated ERC-721 of 1/1s (ADR 0010). `StreamBase`
 ///         with its own minter list and module slots (`Modules`); the admin is the network,
 ///         through the AccessManager.
@@ -18,6 +18,7 @@ import { StreamBase } from "./StreamBase.sol";
 ///      `setContractURI`, `rescue`, `setRescueDelay` and those of `Modules`) are whatever the
 ///      AccessManager lets call them.
 contract Stream6529 is StreamBase, Modules {
+    /// @notice Deploys 6529 Stream with its genesis modules and minters, active at once.
     /// @param authority_ The AccessManager.
     /// @param facts_ The permanent record contract (`IWorkFacts`).
     /// @param owner_ The first marketplace owner.

@@ -10,7 +10,7 @@ import { IDirectory } from "../interfaces/core/IDirectory.sol";
 import { IModuleSlots } from "../interfaces/core/IModules.sol";
 import { ModuleSlots } from "./Modules.sol";
 
-/// @title Directory
+/// @title StreamDirectory6529
 /// @notice The one permanent address for the network's shared modules (ADR 0010): ACCOUNTS,
 ///         INDEPENDENT_STREAM, INDEPENDENT_TERMS and INDEPENDENT_RECORDS, each installed after the
 ///         network's waiting period (`moduleDelay`, a setting) and removed at once. The split
@@ -25,6 +25,8 @@ contract StreamDirectory6529 is ModuleSlots, IDirectory, IArtistPayoutResolver, 
     /// @inheritdoc IDirectory
     uint48 public unclaimedPeriod = 180 days;
 
+    /// @notice Deploys the directory with its genesis modules, active at once, and logs the
+    ///         launch value of `unclaimedPeriod`.
     /// @param authority_ The AccessManager.
     /// @param accounts_ The genesis ACCOUNTS module.
     /// @param independentStream_ The genesis INDEPENDENT_STREAM module.

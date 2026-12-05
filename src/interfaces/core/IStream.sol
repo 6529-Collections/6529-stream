@@ -13,7 +13,8 @@ import { Collection, MintFacts, Outcome, Work } from "./CoreTypes.sol";
 ///      has no outcome it may record the outcome, once, or burn the token. The TERMS module may
 ///      set a token's royalty receiver and rate. The RENDERER module draws works that are not
 ///      finalized. No module can move a token or change a fact fixed at mint. Transfers and
-///      `ownerOf` call nothing outside the contract. `royaltyInfo` reads only this contract's
+///      `ownerOf` call nothing outside the contract, except `safeTransferFrom`'s ERC-721
+///      acceptance check of a receiver that has code. `royaltyInfo` reads only this contract's
 ///      storage. The contract compiles no gas number and catches no failed call.
 interface IStream is IERC4906, IERC2981 {
     /// @notice A work was minted. Carries every fact the minter stated.
@@ -44,7 +45,8 @@ interface IStream is IERC4906, IERC2981 {
     /// @param from The removed minter.
     /// @param to Where the token went.
     event WorkRescued(uint256 indexed tokenId, address indexed from, address to);
-    /// @notice A token's royalty receiver or rate was set by the TERMS module.
+    /// @notice A token's royalty receiver or rate was set by the TERMS module. Not emitted at
+    ///         mint: `WorkMinted` carries the first receiver and rate.
     /// @param tokenId The token.
     /// @param receiver The receiver now.
     /// @param rate The rate now, out of 100,000.

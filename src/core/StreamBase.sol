@@ -34,8 +34,9 @@ import { IWorkFacts } from "../interfaces/core/IWorkFacts.sol";
 ///      - `facts()`, the RECORDS module and the TERMS module emit ERC-4906 updates.
 ///      The network alone may `rescue` a token that a removed minter still holds unsold, once
 ///      `rescueDelay` (the network's setting) has passed since the removal. Transfers,
-///      approvals and `ownerOf` are OpenZeppelin's, untouched, and call nothing outside this
-///      contract; `mint`, `burn` and `rescue` move tokens without a receiver callback.
+///      approvals and `ownerOf` are OpenZeppelin's, untouched: the only call they make outside
+///      this contract is `safeTransferFrom`'s ERC-721 acceptance check of a receiver that has
+///      code. `mint`, `burn` and `rescue` move tokens without a receiver callback.
 ///      No assembly, no hand-packed words, no gas numbers, no `try`/`catch`.
 abstract contract StreamBase is ERC721, IStream {
     /// @inheritdoc IStream
@@ -59,6 +60,8 @@ abstract contract StreamBase is ERC721, IStream {
     mapping(uint256 tokenId => Work) private _works;
     mapping(uint256 collectionId => Collection) private _collections;
 
+    /// @notice Sets the name, the symbol, the record contract and the first owner, and logs the
+    ///         launch value of `rescueDelay`.
     /// @param name_ The ERC-721 name.
     /// @param symbol_ The ERC-721 symbol.
     /// @param facts_ The permanent record contract (`IWorkFacts`).
@@ -76,8 +79,9 @@ abstract contract StreamBase is ERC721, IStream {
 
     /// @inheritdoc IStream
     /// @dev Writes five new storage slots (the owner, three work slots, the content's token),
-    ///      six with a seed. Mints without a receiver callback: nothing outside this contract
-    ///      runs during a mint except the `_isMinter` hook.
+    ///      six with a seed, and one more, `to`'s balance, when `to` held no token of this
+    ///      contract. Mints without a receiver callback: the only code outside this contract
+    ///      that can run during a mint is what the `_isMinter` and `_takesArtist` hooks call.
     function mint(address to, MintFacts calldata f) external returns (uint256 tokenId) {
         if (!_isMinter(msg.sender)) revert IModules.NotMinter(msg.sender);
         if (

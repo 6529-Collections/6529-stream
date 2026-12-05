@@ -9,7 +9,9 @@ pragma solidity 0.8.37;
 ///      permanent contract, so a renunciation survives any replacement of the RECORDS module.
 library WorkPowers {
     /// @notice Any further royalty-rate change. Locks the rate in the token contract
-    ///         (`IStream.lockRoyaltyRate`, through the TERMS module).
+    ///         (`IStream.lockRoyaltyRate`, through the TERMS module). The lock is the ERC-721's:
+    ///         the editions contract has none (`IEditions.setRoyalty`), so an edition's rate
+    ///         stays fixed only while the TERMS module in force leaves it at its master's.
     uint16 internal constant ROYALTY_RATE = 1;
     /// @notice Any further license change. Locks the license in `IWorkFacts`.
     uint16 internal constant RELICENSE = 2;

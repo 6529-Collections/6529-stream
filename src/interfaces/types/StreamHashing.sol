@@ -8,7 +8,7 @@ import { MediaFile } from "./ContentTypes.sol";
 /// @title StreamHashing
 /// @notice The one definition of the hashes that identify package items, media lists and
 ///         licenses. Every contract and every off-chain tool must produce these exact bytes.
-/// @dev Conventions (ADR 0001 section 3, as amended by the integrator):
+/// @dev Conventions (ADR 0001 section 3):
 ///      - structured values are hashed as `keccak256(abi.encode(DOMAIN, value))`, each with its
 ///        own domain label, so a hash of one type can never be replayed as another;
 ///      - no chain ID and no contract address enter these hashes, so a package root is the same

@@ -76,8 +76,9 @@ interface IWorkFacts {
     error RecordAlreadyOpen(address token, uint256 tokenId);
     /// @notice The record is not open.
     error RecordNotOpen(address token, uint256 tokenId);
-    /// @notice The item or media do not match the token, or the record file is not one complete
-    ///         chunk, or the license ID cannot be shown.
+    /// @notice The item or media do not match the token; or, at finalize, the record file is
+    ///         not one complete chunk stored as it is with a SHA-256 digest, or the license ID
+    ///         is not a valid SPDX identifier (`SpdxId`).
     error InvalidRecord(address token, uint256 tokenId);
     /// @notice The license would leave CC0, a CC0 license names another text, the ID is invalid,
     ///         or the text is not a registered SHA-256 file of at most 16 chunks (complete, where
@@ -91,7 +92,8 @@ interface IWorkFacts {
     error WorkNotFinalized(address token, uint256 tokenId);
     /// @notice The renderer pin is locked.
     error RepinIsLocked(address token, uint256 tokenId);
-    /// @notice The renderer has no code, or its code is no longer the code that was pinned.
+    /// @notice The renderer has no code or is an EIP-7702 delegated account (neither is
+    ///         pinned), or its code is no longer the code that was pinned.
     error RendererCodeChanged(address renderer);
     /// @notice The token has no RENDERER module, so there is nothing to pin at finalize.
     error NoRenderer(address token, uint256 tokenId);

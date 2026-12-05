@@ -25,9 +25,10 @@ interface IDeliveryHost {
 
 /// @title IWorkDelivery
 /// @notice A delivery contract (replaceable, `IWorkRules.delivery()`): where copies of a work's
-///         media are served from (it also implements `ILocators`). Keyed by token contract, so one delivery contract serves every
-///         token its RECORDS module serves. It has no authority over any fact of a work: media,
-///         records, licenses, rates, pins and completeness live in `IWorkFacts`.
+///         media are served from (it also implements `ILocators`). Keyed by token contract, so
+///         one delivery contract serves every token its RECORDS module serves. It has no
+///         authority over any fact of a work: media, records, licenses, pins and completeness
+///         live in `IWorkFacts`, and royalty rates in the token.
 /// @dev The renderer reads `preferredLocator` (`ILocators`) and decides itself what it prints:
 ///      printable ASCII without `"` and `\`, at most `Limits.MAX_URI_BYTES`, ONCHAIN only for a
 ///      work `IWorkFacts` records as on-chain complete; anything else, a revert included, is

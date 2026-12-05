@@ -54,16 +54,16 @@ import { StatementKinds } from "../interfaces/types/StatementKinds.sol";
 ///
 ///      Calls out (the gas rule): every read of a token (ERC-165 probes, `ownerOf`, `balanceOf`,
 ///      `itemHashOf`) and the ERC-1271 check forward all the gas EIP-150 allows through
-///      `BoundedCall`, and a read that fails while leaving only the retained share reverts the
-///      transaction with `BoundedCall.BoundedCallShortfall`. No gas number is compiled in, and
-///      running short never yields an answer: not "no outcome", not "not a token", not "not the
-///      owner".
+///      `BoundedCall`, and a read that fails and leaves at most 1/8 of the gas held before it
+///      reverts the transaction with `BoundedCall.BoundedCallShortfall`. No gas number is
+///      compiled in, and running short never yields an answer: not "no outcome", not "not a
+///      token", not "not the owner".
 ///
 ///      Content hashes. `HashRef.algorithm` is an open numeric ID that the log records and never
-///      interprets: 1 keccak256, 2 SHA-256 and 3 BLAKE3 keep their numbers; 4 to 6 keep RC1's
-///      meanings (a multihash, a CID, an Arweave ID), which a 32-byte digest cannot carry, so
+///      interprets: 1 is keccak256, 2 SHA-256 and 3 BLAKE3 (`HashRef.sol`); 4 to 6 are kept
+///      for a multihash, a CID and an Arweave ID, which a 32-byte digest cannot carry, so
 ///      conventions do not assign them; any other non-zero ID is accepted, and readers give it
-///      meaning. Zero stays invalid: it would mark an untagged digest.
+///      meaning. Zero is invalid: it would mark an untagged digest.
 ///
 ///      Logs only: every state change is reconstructible from events without a call.
 ///      `StatementAppended` carries the subject key, kind, signer, role, resolver, index, time,
@@ -114,6 +114,8 @@ contract StatementLog is IStatementLog, AccessManaged, EIP712 {
     mapping(bytes32 subjectKey => bytes32 entryHash) private _latestDispute;
     mapping(address signer => mapping(uint256 word => uint256 bits)) private _nonceBitmap;
 
+    /// @notice Deploys the log and installs the first artist resolver, with the checks of
+    ///         {setArtistResolver}.
     /// @param authority_ The AccessManager that governs this log.
     /// @param resolver The initial artist resolver, or zero to leave ARTIST statements disabled.
     /// @param resolverCodeHash The reviewed code hash of `resolver` (ignored when it is zero).
@@ -195,7 +197,10 @@ contract StatementLog is IStatementLog, AccessManaged, EIP712 {
     /// @notice Replaces the artist resolver (compare-and-set, code-hash pinned).
     /// @dev Governed. It decides who may speak as an artist, so the deploy configuration must
     ///      map it to the 7-day verifier class (ADR 0001 section 13) and no faster. Zero disables
-    ///      ARTIST statements. Non-payable, as every governed function is.
+    ///      ARTIST statements. Non-payable, as every governed function is. Reverts with
+    ///      `ExpectedValueMismatch` on a stale `expected`, and with
+    ///      `Dependency.InvalidDependency` unless a nonzero `next` is a contract that declares
+    ///      `IArtistRoleResolver` and has code hash `nextCodeHash`.
     /// @param expected The resolver the proposer saw; a stale proposal reverts.
     /// @param next The new resolver, or zero.
     /// @param nextCodeHash The reviewed code hash `next` must have.
