@@ -3,8 +3,7 @@
 A renderer builds a token's metadata when `Stream6529.tokenURI` or `StreamEditions6529.uri` asks
 for it. The renderer reads the work through plain views and returns a `data:` URI. Until a work is finalized
 its renderer is the token's replaceable RENDERER module, and finalize pins that renderer for the
-work in `StreamWorkFacts6529`. [Reading a work](../integrators/reading-a-work.md) is the shorter
-path for an integrator who only reads metadata.
+work in `StreamWorkFacts6529`.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
@@ -37,14 +36,22 @@ The renderer stores nothing about a work. It reads through plain views:
 - `IWorkFacts.factsOf(token, id)`, once, for the record, media, license and on-chain flag;
 - the content store, for bytes;
 - the statement log, for a dispute outcome;
-- `ILocators.preferredLocator(token, id, fileId)` on the delivery module that the token's
-  RECORDS module names, for the preferred locator.
+- `ILocators.preferredLocator(token, id, fileId)` on the delivery contract that the token's
+  RECORDS module names (`IWorkRules.delivery`), for the preferred locator.
 
-The renderer checks every locator before it serves one. A locator is served only if it is
-printable ASCII (`0x21` to `0x7e`) without `"` or `\` and at most `Limits.MAX_URI_BYTES` long. A
-locator of kind `ONCHAIN` is served only when the work is on-chain complete. A revert or a bad
-answer from the delivery module counts as "no locator". Every other read that fails or runs
-short of gas reverts the whole call.
+[Reading a work](../integrators/reading-a-work.md) shows an integrator how to read the result.
+
+The renderer checks every locator answer before it prints one. It prints the URI only if the
+answer is the canonical encoding of a kind other than `NONE` and `ONCHAIN`, with a URI of 1 to
+`Limits.MAX_URI_BYTES` bytes. Every byte of the URI is printable ASCII (`0x21` to `0x7e`) other
+than `"` and `\`. The renderer never prints an `ONCHAIN` answer, whether or not the work is
+on-chain complete, because an on-chain complete work is served from the content store. A missing
+RECORDS module or delivery contract, a revert, and any other answer each count as "no locator".
+
+Two other reads fail without a revert. A collection name that cannot be read, is over 128 bytes
+(`MAX_NAME_BYTES`) or is not UTF-8 is no name, and the work still renders. A record file the
+store does not answer for counts as incomplete. Every other read that fails reverts the whole
+call, and any read that runs short of gas reverts with `BoundedCallShortfall`.
 
 ## Rules and invariants
 
@@ -82,7 +89,7 @@ The renderer writes these traits, in this order, each as `{"trait_type":...,"val
 | `Collection` | the work has a collection (every Stream work does) | The collection name |
 | `Serial` | the same | The serial, a number |
 | `Edition of` | the token is an edition | The master's token ID, a number |
-| `Seed` | the work is seeded and its seed is readable | `0x` and 64 hex digits |
+| `Seed` | `Work.seed` is nonzero | `0x` and 64 hex digits |
 | `Dispute statement` | the renderer has a statement log and `latestDisputeOutcome` is nonzero | The entry hash, `0x` and 64 hex digits |
 
 The seed is `Work.seed`, stored in the token at mint, and is shown from mint. The fallback name
@@ -93,10 +100,11 @@ The seed is `Work.seed`, stored in the token at mint, and is shown from mint. Th
 The primary file is the first entry of the work's media in `StreamWorkFacts6529`, which must have
 role `PRIMARY`. The preview is the first `PREVIEW` entry, used only if its MIME type is `image/*`.
 
-The primary is **inlined** when all four of these hold:
+The primary is inlined when all four of these hold:
 
 - the work is on-chain complete;
-- the file is complete;
+- the file is complete in the store, with no chunk read from more than 3 stored parts
+  (`MAX_PARTS_PER_CHUNK`);
 - its cost-weighted size is at most the limit, which is `inlineThreshold()` for `tokenURI` and
   1 MiB for `fullTokenURI`;
 - its encoding can be served as the media itself, as this table says.
@@ -117,8 +125,9 @@ An `Identity` script is wrapped only if it meets four conditions:
 - it holds at most 1,024 `<` characters (`MAX_SCRIPT_LT`);
 - the record declares no `dependencies`.
 
-A preview is inlined by the same encoding rules when it is complete in the store and its
-cost-weighted size is at most `PREVIEW_LIMIT` (`Limits.MAX_PREVIEW_BYTES`, 16,384). An `Identity`
+A preview is inlined by the same encoding rules when it is complete in the store and no chunk of
+it is read from more than 3 stored parts. Its cost-weighted size must be at most `PREVIEW_LIMIT`
+(`Limits.MAX_PREVIEW_BYTES`, 16,384). An `Identity`
 file weighs eight times its length, so the limit admits 2,048 `Identity` bytes or 16,384 attested
 `Base64` characters. A preview does not need the work to be on-chain complete.
 `StreamWorkFacts6529` holds no preview bound, so a preview of any size opens. A preview over the
@@ -132,9 +141,10 @@ The three media members are then:
 - Any other primary is the `animation_url` (inline or its locator), and the preview, if any, is
   the `image` (inline or its locator).
 
-A locator is the `preferredLocator` answer, used as it is (RND-20). An answer of kind NONE (no
-copy) or ONCHAIN (the implicit on-chain copy) leaves the member out, and the renderer seeks no
-other copy.
+A locator is the URI of the `preferredLocator` answer, once it passes the renderer's check
+(RND-20). The renderer escapes it for JSON and percent-escapes its `%` and `#`. An answer of kind
+NONE (no copy) or ONCHAIN (the implicit on-chain copy) leaves the member out, and the renderer
+seeks no other copy.
 
 ### The page around a script
 
@@ -194,7 +204,7 @@ and they log the figure without asserting a ceiling.
 | RND-3 | Finalize pins the token's current RENDERER module with its code hash; an address is pinned with one code hash. | `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheArtistAtAnyTimePinsTheRenderer`, `test_Finalize_RefusesADelegatedRendererModule` |
 | RND-4 | A new RENDERER module is installed only after `moduleDelay`, announced by `ModuleProposed`. | `testFuzz_Activate_NeverBeforeTheWait` |
 | RND-5 | The network repins a finalized work through the RECORDS module until the pin is locked. | `test_RepinRenderer_TheNetworkAloneAfterFinalize`, `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Record_PinnedRendererRepinBeforeLockThenFixed` |
-| RND-6 | Every read forwards all the gas it can, with its own return cap; a failed read reverts with `RendererReadFailed`. | `test_Token_ReturnDataBombsAndGasBurnersFailClosed`, `test_FailsClosed_EveryReadOfTheStreamAndRecords` |
+| RND-6 | Every read forwards all the gas it can, with its own return cap. A failed read reverts with `RendererReadFailed`, except the locator reads (RND-20), the collection name and the record file's store entry (RND-9). | `test_Token_ReturnDataBombsAndGasBurnersFailClosed`, `test_FailsClosed_EveryReadOfTheStreamAndRecords` |
 | RND-7 | A read that runs short of gas reverts with `BoundedCallShortfall`; an answer is always the full answer. | `test_NotEnoughGasRevertsInsteadOfMisreporting` |
 | RND-8 | A store chunk must have the layout length, or the call reverts. | `test_Store_ChunksOfTheWrongLengthRevert` |
 | RND-9 | A record that is not open, not complete or not acceptable gives core-only metadata with `record_status`, never a revert. | `test_CoreOnly_UntilTheRecordIsOpen`, `test_CoreOnly_WhenTheRecordFileIsNotCompleteYet` |
@@ -205,9 +215,9 @@ and they log the figure without asserting a ceiling.
 | RND-14 | The renderer's traits come first; the record's attributes follow. | `test_Record_AttributesAreCopiedAfterTheRenderersOwnTraits` |
 | RND-15 | Record text is copied as validated JSON; every other string is checked as UTF-8 and escaped. | `test_InvalidUtf8_InLicenseCollectionAndLocator` |
 | RND-16 | The media list must start with a primary file, or the call reverts. | `test_FailsClosed_ThePrimaryMediaFileIsRequired` |
-| RND-17 | A primary is inlined only when the work is on-chain complete, the file complete and its weighted size within the limit. | `test_Locator_NotOnChainCompleteIsNotInlined`, `test_Inline_TheThresholdIsInclusive` |
+| RND-17 | A primary is inlined only when the work is on-chain complete, the file is complete with no chunk read from more than 3 stored parts, and its weighted size is within the limit. | `test_Locator_NotOnChainCompleteIsNotInlined`, `test_Inline_TheThresholdIsInclusive` |
 | RND-18 | `Base64` text is copied only once attested; gzip files are never inlined. | `test_Base64_AValidFileIsCopiedOnlyOnceAttested` |
-| RND-19 | A script is wrapped only if small, UTF-8 and without dependencies; `</script` and `<!--` are neutralized. | `test_Script_IsWrappedInAPageThatSetsWindowStream` |
+| RND-19 | A script is wrapped only if it is stored as `Identity`, is at most 8,192 bytes in `tokenURI`, is valid UTF-8, holds at most 1,024 `<` and its record declares no `dependencies`. `</script` and `<!--` are neutralized. | `test_Script_IsWrappedInAPageThatSetsWindowStream` |
 | RND-20 | The preferred locator is served only if it passes the renderer's locator check; a failing or malformed delivery answer is "no locator". | `test_Locator_AnOnChainPreferenceGivesNoUrl` |
 | RND-21 | `fullTokenURI` inlines up to 1 MiB and reverts instead of falling back. | `test_Full_RevertsWhenThePrimaryCannotBeInlined` |
 | RND-22 | A work's facts are read through plain views of the token (`workOf`, `collectionOf`) and `StreamWorkFacts6529.factsOf`. | `test_Edition_RendersTheMastersWorkAsAnEdition` |
@@ -216,8 +226,14 @@ and they log the figure without asserting a ceiling.
 | RND-25 | The inline threshold is between 1 and 1,048,576. | `test_Constructor_RejectsBadThresholds` |
 | RND-26 | `tokenURI` and `uri` cost at most 8M Prague gas with every cap at once. | `test_Budget_*` |
 | RND-27 | Every visible change to a work's record emits ERC-4906 on its token. | `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Finalize_EmitsMetadataUpdateOnTheToken`, `test_Relicense_EmitsMetadataUpdateOnTheToken`, `test_RepinRenderer_EmitsMetadataUpdateOnTheToken`, `test_SetFileStore_EmitsMetadataUpdateOnTheToken`, `test_MarkOnChainComplete_EmitsMetadataUpdateOnceOnTheToken`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways`, `test_Delivery_APreferenceAndADeadLocatorEmitMetadataUpdateOnTheToken`, `test_Setters_RefreshTheTokenAndItsEditions`, `test_Refresh_NotifiesTheEditionOfAMaster`, `test_NoOps_EmitNoMetadataUpdate` |
-| RND-28 | Retired: there is no default renderer and no fallback path; RND-1 and RND-2 hold. | |
-| RND-29 | `rendererOf` answers for every work that was minted, a burned one included, by the same rule (RND-1, RND-2), and reverts for an ID that was never minted. So burning a master does not by itself stop `uri` of its edition: the renderer draws the edition from the record the master keeps, with the dispute statement when the renderer reads a statement log and that log holds one. `uri` reverts where it would for a live master: no renderer (not finalized and no RENDERER module), a failing renderer, or a pinned renderer whose code changed. `tokenURI` of the burned token itself reverts. | `test_Burn_LeavesTheRecordAndTheGap`, `test_RendererOf_RefusesAnIdNeverMinted`, `test_RendererOf_ABurnedWorkKeepsThePinTheModuleAndTheCodeCheck`, `test_Uri_StillDrawnAfterTheMasterIsBurned`, `test_BurnedMaster_CopiesOfAFinalizedWorkKeepTheirUri`, `test_BurnedMaster_CopiesOfAnUnfinalizedWorkKeepTheirUri`, `test_BurnedMaster_ARecordNeverOpenedStaysCoreOnly`, `test_BurnedMaster_CopiesOf6529StreamEditionsKeepTheirUri` |
+| RND-28 | Retired: there is no default renderer and no fallback path (RND-1, RND-2). | |
+| RND-29 | `rendererOf` answers for every work that was minted, a burned one included, by the same rule (RND-1, RND-2). It reverts for an ID that was never minted. | `test_Burn_LeavesTheRecordAndTheGap`, `test_RendererOf_RefusesAnIdNeverMinted`, `test_RendererOf_ABurnedWorkKeepsThePinTheModuleAndTheCodeCheck`, `test_Uri_StillDrawnAfterTheMasterIsBurned`, `test_BurnedMaster_CopiesOfAFinalizedWorkKeepTheirUri`, `test_BurnedMaster_CopiesOfAnUnfinalizedWorkKeepTheirUri`, `test_BurnedMaster_ARecordNeverOpenedStaysCoreOnly`, `test_BurnedMaster_CopiesOf6529StreamEditionsKeepTheirUri` |
+
+RND-29. Burning a master does not stop `uri` of its edition. The renderer draws the edition from
+the record the master keeps, with the dispute statement when the renderer reads a statement log
+and that log holds one. `uri` reverts where it would for a live master: no renderer (not
+finalized and no RENDERER module), a failing renderer, or a pinned renderer whose code changed.
+`tokenURI` of the burned token itself reverts.
 
 ## Events
 
@@ -230,8 +246,8 @@ preview file completing in the store, a base64 attestation, and a new dispute st
 | --- | --- | --- |
 | No RENDERER module, or it fails | Unfinalized works revert | The network installs one (after `moduleDelay`). The artist can finalize to pin a working one. |
 | A pinned renderer's code changed | That work reverts with `RendererCodeChanged` | The network repins, unless the pin is locked. |
-| The record is not open, incomplete or refused | Core-only metadata | Anyone opens it or uploads chunks; the artist sets a new record before finalize. |
-| The primary is not inlineable | Served by locator, with a preview | Upload, attest, or add a locator. |
+| The record is not open, incomplete or not acceptable | Core-only metadata | Anyone opens it or uploads chunks; the artist sets a new record before finalize. |
+| The primary is not inlineable | Served by locator, with a preview if the work lists a `PREVIEW` image | Upload, attest, or add a locator. |
 
 ## Limits
 
@@ -243,3 +259,6 @@ preview file completing in the store, a base64 attestation, and a new dispute st
 | `fullTokenURI` | 1,048,576 cost-weighted bytes |
 | Preview | 16,384 cost-weighted bytes |
 | Record | 12,288 bytes, 32 attributes, 16 artists, 512 escapes |
+| Script wrapped by `tokenURI` | 8,192 stored bytes, 1,024 `<` |
+| Stored parts per chunk of an inlined file or a record | 3 |
+| Collection name | 128 bytes |

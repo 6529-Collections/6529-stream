@@ -7,8 +7,8 @@ One OpenZeppelin 5.7.0 `AccessManager`, subclassed as `StreamAccessManager`, gov
   to a new address, such as the planned executor of TDH governance bridged from 6529chain, takes
   two steps: the network proposes and the new address accepts.
 - Each network power is in a delay class: at once, 24 hours, 3 days or 7 days. One 7-day action
-  of the network can remap a function to another class or change a class, so a class's delay
-  holds only until such a remap.
+  of the network can remap a function to another class, so a function's delay holds only until
+  such a remap.
 - The waits inside the permanent contracts are stored settings with launch values, separate
   from the role delays. The network changes them
   [at once](#settings-of-the-permanent-contracts).
@@ -128,8 +128,13 @@ until the new network revokes it with one call and no delay, and that includes t
 network's own address if it granted itself one. The brake stays the brake until the new network
 replaces or removes it with `setBrake`, at the 7-day class.
 
-The manager keeps no list of a role's members. `script/VerifyCore.s.sol --sig "holders()"` reads
-them from the manager's `RoleGranted` and `RoleRevoked` logs.
+The manager keeps no list of a role's members. The `holders()` entry point of
+`script/VerifyCore.s.sol` reads them from the manager's `RoleGranted` and `RoleRevoked` logs:
+
+```sh
+forge script script/VerifyCore.s.sol --sig "holders()" --rpc-url <rpc>
+```
+
 [Handing the network over](../operations/network-handover.md) is the operator's procedure.
 
 ## Rules and invariants
@@ -150,8 +155,8 @@ Rule IDs use the prefix `GV`.
 | GV-10 | A configuration names a network. Its grants are of operational roles only and none is repeated. Each target has code and this manager as its authority. Each selector appears once and never maps to `ADMIN`, `CURATION_SIGNER` or `PUBLIC`. | `GovernanceConfig.validate` | `test_RejectsAMissingNetwork`, `test_RejectsGrantsOfNetworkRoles`, `test_RejectsInvalidGrants`, `test_RejectsInvalidTargets`, `test_RejectsOneSelectorInTwoClasses` |
 | GV-11 | Only `deployer` configures, once; the configurator ends with no role. | `GovernanceConfigurator.configure` | `test_OnlyDeployerCanConfigure`, `test_ConfigureIsOneShot` |
 | GV-12 | Genesis wiring has at most 64 allow-listed calls on configured targets, runs before mapping, and any revert aborts the configuration. | `GovernanceConfig.validateWiring` | `test_RejectsMoreThanTheWiringBound`, `testFuzz_OnlyGenesisSelectorsPassValidation`, `test_RejectsWiringOnAnUnconfiguredTarget`, `test_WiringRunsBeforeSelectorsAreMapped`, `test_RevertingWiringCallAbortsTheWholeConfiguration` |
-| GV-13 | Readback reverts on any difference from the configuration. | `GovernanceConfigurator.verify` | `test_ConfigureInstallsTheWholeEpochInOneTransaction`, `test_ReadbackDetectsRemappedSelector`, `test_ReadbackDetectsMissingHolder` |
-| GV-14 | Whatever random actors do, exactly one address holds the network roles, and it is `network()`. | All of the above | `invariant_ExactlyOneAddressHoldsTheNetworkRoles` |
+| GV-13 | Readback reverts on the first difference in the network, the brake, a role's administration, or a configured target, selector or holder. It does not find a holder the configuration does not name: those are read from `RoleGranted` logs. | `GovernanceConfigurator.verify`, `GovernanceConfig.verify` | `test_ConfigureInstallsTheWholeEpochInOneTransaction`, `test_ReadbackDetectsRemappedSelector`, `test_ReadbackDetectsMissingHolder` |
+| GV-14 | Once the network has accepted, whatever random actors do, exactly one address holds the network roles, and it is `network()`. Between `configure` and the first `acceptNetwork`, no address holds them. | `StreamAccessManager.hasRole`, `_grantRole`, `acceptNetwork` | `invariant_ExactlyOneAddressHoldsTheNetworkRoles` |
 | GV-15 | Every `restricted` function is mapped to exactly one role, or listed as genesis-only or deferred. | `tools/check_genesis.py` | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_AnUnmappedRestrictedFunctionFailsTheCheck`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_GenesisOnlySelectorsAreNotMapped` |
 | GV-16 | Governed functions are non-payable. | Each target | `test_GovernedFunctionsRejectValueThroughExecute`, `test_EveryGovernedSelectorIsNonPayable` |
 | GV-17 | Module setters for funds, recipients, verifiers and sale parameters are compare-and-set. | Each setter | `test_StaleCompareAndSetOperationReverts` |
@@ -159,9 +164,9 @@ Rule IDs use the prefix `GV`.
 | GV-19 | Raise-only parameters use `BoundedParameter`: each raise at most doubles and never passes the ceiling. | `BoundedParameter` | `test_RaiseRejectsMoreThanDouble`, `test_RaiseRejectsAboveCeiling`, `testFuzz_RaiseMatchesSpecification` |
 | GV-20 | A contract installed by a governed setter is checked for code where it is set (most through `Dependency`, which also refuses an EIP-7702 delegated account and, where the setter names an interface, requires it through ERC-165), and pinned to a code hash where the module says so. `IndependentStreamRegistry.setEntropyModule` refuses an address without code too (zero, for no module, is accepted); it is not compare-and-set. | `Dependency`, each setter | Per module: `test_Propose_RefusesAnAddressWithoutCode`, `test_AddMinter_OnlyTheNetworkWithCodeAndNotTwice`, `test_ProposeModule_OnlyTheRendererSlotAndOnlyCode`, `test_setVerifier_rejectsBadVerifier`, `test_setEntropyModule`, `test_SetCoordinator_RejectsStaleAndCodelessValues`, `test_SetCoordinator_PinsTheCodeHash`, `test_SetWrapper_RefusesAnAccountWithoutCode`, `test_SetWrapper_RefusesADelegatedAccount`, `test_SetWrapper_IsGovernedCompareAndSetAndPinned`, `test_SetConsolidationSource_SwapsTheSourceWithItsPin`, `test_SetPackageRegistry_SwapsTheOnlyRegisterCaller`, `test_SetArtistResolver_RejectsUnsuitableResolvers`, `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_Stores_TheNetworkAddsAndRetires`, `test_SetStreamPolicy_CompareAndSetAndChecked`, `test_SetAdapter_Refusals`, `test_CheckUnchanged_RefusesCodeOnEitherSideOfThePin`, `test_SetEntropyModule_RefusesAnAddressWithoutCode`, `test_SetEntropyModule_SetsAndLogs` |
 | GV-21 | Reversing a tightening takes no wait of its own: `unpause` and the dispute `resume` and `cancel` are the network's at once. | `EnglishAuction.unpause`, `UniformEditionAuction.unpause` | `test_Unpause_TheNetworkUnpausesAtOnce`, `test_Resume_TheNetworkResumesAtOnce`, `test_Cancel_TheNetworkCancelsAtOnce`, `test_GenesisConfig_EachPauserStopsTheSalesAtOnceAndOnlyTheNetworkResumes` |
-| GV-22 | Retired: the one-shot bind steps are gone; the permanent contracts take their genesis modules and minters as constructor arguments. | | |
+| GV-22 | Retired: the permanent contracts take their genesis modules and minters as constructor arguments. | | |
 | GV-23 | An added module or minter is usable only once the `moduleDelay` in force when it was announced has passed, and a later change of the setting leaves it alone. A zero setting installs at once. Removal is immediate. | `ModuleSlots`, `Modules` | `testFuzz_AModuleWaitsTheModuleDelayInForce`, `testFuzz_AChangedModuleDelayLeavesAPendingAnnouncementAlone`, `test_AZeroModuleDelayInstallsAtOnce`, `testFuzz_AMinterWaitsAndIsRemovedAtOnce`, `test_AModuleIsRemovedAtOnce` |
-| GV-24 | A rescue or a rebind is refused until the setting in force when it is attempted has passed since the minter's removal; zero allows it at once; only the network changes the settings, with old and new in the event. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
+| GV-24 | A rescue or a rebind is refused until the setting in force when it is attempted has passed since the minter's removal. Zero allows it at once. Only the network changes the settings, and the event carries the old and the new value. | `StreamBase.rescue`, `EditionsBase.rebind`, the setters | `testFuzz_ARescueWaitsTheRescueDelayInForce`, `test_AZeroRescueDelayRescuesAtOnce`, `testFuzz_ARebindWaitsTheRebindDelayInForce`, `testFuzz_TheUnclaimedPeriodIsTheNetworksSetting` |
 | GV-25 | Every module, minter and setting function of the permanent contracts maps to `NETWORK`; nobody else can call them. | `config/genesis.core.example.json` | `test_TheModuleMinterAndSettingFunctionsAreTheNetworksAtOnce`, `test_NobodyButTheNetworkCallsTheGovernedFunctions` |
 
 ## Events

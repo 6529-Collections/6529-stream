@@ -22,15 +22,19 @@ Stream lists as a minter. Payments are in ETH only.
 
 ## The seam
 
-Stream accepts four things from modules and nothing else:
+Stream accepts these calls from minters and modules, and no others:
 
-1. An active **minter** mints a new token and states its facts. While it still holds a token
-   whose sale has no outcome, it can record the outcome once, or burn the token.
-2. The **TERMS** module sets a token's royalty receiver and rate, and can lock the rate, after
+1. An active minter mints a new token and states its facts. A minter, active or removed, that
+   holds a token with no outcome recorded can record the outcome once, or burn the token.
+2. The TERMS module sets a token's royalty receiver and rate, and can lock the rate, after
    which the rate never changes (AUC-6).
-3. The **RENDERER** module draws a work that is not finalized. A finalized work is drawn by the
+3. The RENDERER module draws a work that is not finalized. A finalized work is drawn by the
    renderer pinned in `StreamWorkFacts6529`.
-4. The **RECORDS** module changes a work's record within what `StreamWorkFacts6529` allows.
+4. The facts contract (`facts()`), the RECORDS module and the TERMS module emit ERC-4906
+   metadata updates through `emitMetadataUpdate`.
+
+The RECORDS module changes a work's record in `StreamWorkFacts6529`, within what that contract
+allows.
 
 No module can move a token, change a fact fixed at mint, or touch money in a vault or the escrow.
 The one move by anyone but the owner is [`rescue`](#rescue).
@@ -62,27 +66,29 @@ contract, so a later sale contract can carry other values.
 
 ## How a sale flows
 
-1. **Start** (anyone). The auction calls `policy.authorize(token, request)`. The policy checks
+1. Start (anyone). The auction calls `policy.authorize(token, request)`. The policy checks
    the approved item, the artist's signature and the content rules, and consumes the item. It
    answers `MintFacts` (with the royalty receiver and rate) and `MintTerms` (seller, fee
    recipient, fee share). The auction checks the terms it sells by: the sale kind, empty params,
    the seller and the fee share. It does not read the terms' fee recipient or creator. It then
    calls `Stream.mint(address(this), facts)`, stores the seller and the fee share in the sale,
    and opens the clock. `startWithBid` also places the first bid.
-2. **Bid** (anyone). A bid must reach the minimum, and a bid in the last window extends the
+2. Bid (anyone). A bid must reach the minimum, and a bid in the last window extends the
    end. The opening bid, the increment and the window are the governed values in force when the
    bid is placed, whatever they were at the start. An outbid bid is credited to its payer, never
    pushed.
-3. **Settle** (anyone, after the end). With a bid, the auction calls
-   `Stream6529.recordPrimarySale(tokenId, true, buyer, price)`, delivers the token and pays the
-   seller and the network. The seller's part rounds down and the fee is the remainder, paid to
-   the recipient the economics resolver names at that moment. A refused payout goes to the
-   escrow, and a failed delivery waits as a pending delivery.
+3. Settle (anyone, after the end). With a bid, the auction calls
+   `recordPrimarySale(tokenId, true, buyer, price)` on the sale's token, pays the seller and the
+   network, and delivers the token. The seller's part rounds down and the fee is the remainder,
+   paid to the recipient the economics resolver names at that moment. A refused payout goes to
+   the escrow, and a failed delivery waits as a pending delivery.
 
-   With no bid, the auction records `UNSOLD`. It transfers a 6529 Stream work to the museum the
-   economics resolver names at that moment. An unsold Independent Stream work stays in the
-   auction and can be started again there for the same item.
-4. **Cancel after an upheld dispute** (network). The auction calls `Stream6529.burn(tokenId)`.
+   With no bid, the auction records `UNSOLD` for a 6529 Stream work and transfers it to the
+   museum the economics resolver names at that moment. For an Independent Stream work it records
+   no outcome: the work stays in the auction and can be offered again there (`restart`) for the
+   same item.
+4. Cancel after an upheld dispute (network). The auction credits the standing bid back and
+   calls `burn(tokenId)` on the sale's token.
 
 Stream stores only the outcome. The price is in the `PrimarySale` log.
 
@@ -96,21 +102,20 @@ that amount, and a credit while a wait runs joins the total only.
 The unclaimed period is `StreamDirectory6529.unclaimedPeriod()`, read when an expiry is
 attempted. Once that period has passed since the wait started, anyone can send the waiting
 part, and nothing else, to the network (`expireCredit`). The rest starts a new wait at that
-moment. The account's own claim takes everything. No money so goes to the network before it has
-itself waited the period, and no deposit or call by anyone else can shorten or postpone a
-running wait.
+moment. The account's own claim takes everything. Money goes to the network only after it has
+itself waited the period. No deposit or call by anyone else can shorten or postpone a running
+wait.
 
 The revenue escrow ([Economics and payouts](economics-and-payouts.md)) keeps the same promise
 by another rule. It groups credits in windows that stay open for one period and expire a period
 after their last credit. A deposit into an open window can move the window's due time later, at
-most to two periods after its first deposit. An amount in the escrow so waits at least one
-period and, while the period stays the same, less than two, and its due time can be computed
-without anyone calling `expire`.
+most to two periods after its first deposit. An amount in the escrow waits at least one period
+and, while the period stays the same, less than two. Its due time can be computed without anyone
+calling `expire`.
 
-The auctions use the one-word rule for two reasons. Their credits are refunds that an owner can
-claim at once, so a batch that waits longer until someone calls `expireCredit` costs nobody
-anything. The rule also fits one storage word with three fields, where the escrow's windows take
-four words.
+The auctions' credits are refunds that an owner can claim at once, so a batch that waits longer
+until someone calls `expireCredit` costs nobody anything. `AgedCredits` also fits one storage
+word with three fields, where the escrow's windows take four words.
 
 ### A token that will not settle
 
@@ -120,8 +125,8 @@ The call attempts the whole settlement in a frame with the governed refusal gas.
 fails, the sale closes with the standing bid credited back and the work left in the auction. A
 6529 Stream sale has no such exit: `settleOrRefund` reverts for it with `SaleNotRefusable`.
 
-The exit changes nothing for a token that settles. It opens only after the end plus the delay,
-and a settlement that completes within the refusal gas goes through as `settle` would. When the
+The exit opens only after the end plus the delay, and a settlement that completes within the
+refusal gas goes through as `settle` would. When the
 attempt fails, the bidder is credited the whole bid, and the network is paid no fee, because
 its fee is paid only on a completed sale.
 
@@ -140,11 +145,12 @@ If the network removes a minter that still holds a token with no outcome, the ne
 outcome that the removed minter itself holds.
 
 The English auction mints every work to itself and records its outcome before the work leaves
-it (AUC-57). No work it sold, sent to the museum or holds for a pending delivery can so be
-rescued.
+it (AUC-57). A rescue therefore reaches no work the auction sold, sent to the museum or holds
+for a pending delivery.
 
-`rescue` checks the token's own record and nothing else. The token does not record who minted
-it or where it has been. A later sale contract's works are out of a rescue's reach only if that
+`rescue` checks the token's recorded outcome, when its holder was removed as a minter, and
+`rescueDelay`, and nothing else. `Stream6529` does not record who minted a token or where the
+token has been. A later sale contract's works are out of a rescue's reach only if that
 contract also records each outcome before the work leaves it, which the network checks when it
 admits a sale contract
 ([LIM-SAL-14](../audit/known-limitations.md#sales-and-auctions)).
@@ -180,9 +186,9 @@ when the share is zero.
 | AUC-11 | Retired: Stream has no satellites to bind and no edition link. | |
 | AUC-12 | Retired: collection names are checked by the keeper; the renderer tolerates any name. | |
 | AUC-13 | The emergency pause stops only new starts. | `test_Pause_StopsStartsOnly`, `test_Start_RefusedWhileStartsArePaused` |
-| AUC-14 | A start refuses terms it cannot sell by: a sale kind other than the English auction, params that are not empty, a zero seller, the escrow or the auction itself as seller, a fee share above 100,000, or a token not in the auction's custody after the mint. It does not read the terms' fee recipient or creator. The fee goes to the recipient the economics resolver names at settlement, which is checked where it is set (ECO-3); the creator is the mint policy's own answer (for 6529 Stream, the wallet whose signed move the package registry accepted, CUR-10). | `test_Start_RefusesTermsItCannotSellBy`, `test_HostilePolicy_LyingTermsAreRefused`, `test_HostileToken_AMintThatLandsElsewhereIsRefused`, `test_Start_ReadsNeitherTheFeeRecipientNorTheCreatorOfTheTerms`, `test_Settle_TheFeeGoesToTheRecipientNamedAtSettlement`, `test_FeeRecipient_RefusesSystemContracts` |
-| AUC-15 | A sale stores its seller, its fee share and its end at start, and nothing else of the settings. The opening bid, the increment share, the increment floor and the anti-snipe window are read when a bid is placed, so a running sale follows the governed values in force at each bid. | `test_Bid_ARunningSaleFollowsTheSettingsInForceWhenTheBidIsPlaced`, `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Independent_TheFeeShareIsTheModulesKeptFromTheStart` |
-| AUC-16 | The first bid is at least the opening bid (and 1 wei); a later bid adds at least the larger of the increment share and the floor. | `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Bid_ZeroIsNeverABid`, `testFuzz_Bid_IncrementRule` |
+| AUC-14 | A start refuses terms it cannot sell by. It does not read the terms' fee recipient or creator. | `test_Start_RefusesTermsItCannotSellBy`, `test_HostilePolicy_LyingTermsAreRefused`, `test_HostileToken_AMintThatLandsElsewhereIsRefused`, `test_Start_ReadsNeitherTheFeeRecipientNorTheCreatorOfTheTerms`, `test_Settle_TheFeeGoesToTheRecipientNamedAtSettlement`, `test_FeeRecipient_RefusesSystemContracts` |
+| AUC-15 | A sale stores its seller, its fee share and its end at start, and nothing else of the settings. Every other governed value is read when a bid is placed. | `test_Bid_ARunningSaleFollowsTheSettingsInForceWhenTheBidIsPlaced`, `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Independent_TheFeeShareIsTheModulesKeptFromTheStart` |
+| AUC-16 | The first bid is at least the largest of the opening bid, the amount of a withdrawn bid (the reserve) and 1 wei. A later bid adds at least the larger of the increment share and the floor. | `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Bid_ZeroIsNeverABid`, `testFuzz_Bid_IncrementRule` |
 | AUC-17 | A bid in the last window moves the end to the bid's time plus the window; no bid is accepted at or after the end. | `test_Bid_InTheLastWindowExtendsTheEnd`, `test_Bid_BeforeTheWindowDoesNotExtend`, `test_Bid_RefusedAfterTheEnd` |
 | AUC-18 | Outbid bids are credited to their payer, never pushed; only that account claims them. | `test_Bid_AnOutbidBidIsCreditedNotPushed`, `test_Claim_OnlyTheCreditedAccountClaimsItsCredit`, `test_Claim_SendsTheWholeCredit` |
 | AUC-19 | Retired: ETH only; no ERC-20 payments. | |
@@ -198,11 +204,11 @@ when the share is zero.
 | AUC-29 | The auction refuses every safe transfer into it except its own mint. | `test_OnERC721Received_RefusesEverySafeTransferIn`, `test_OnERC721Received_AcceptsOnlyItsOwnMintDuringAStart` |
 | AUC-30 | Governed auction parameters stay within bounds and are compare-and-set. | `test_SetConfig_WithinBoundsAndCompareAndSet`, `test_SetStreamPolicy_CompareAndSetAndChecked` |
 | AUC-31 | No reentrant call reaches a value-moving function. | `test_HostilePolicy_CannotReenter`, `test_HostileToken_CannotReenterFromItsMint`, `test_HostileRecipient_ReenteringOnDeliveryChangesNothing`, `test_ExpireCredit_AReentrantClaimIsBlocked` |
-| AUC-32 | Gas: every steady-state start row, with or without a bid, costs at most 370,000 Prague gas and writes at most 8 new slots. A start with a bid of a VRF work also writes the seed: at most 395,000 Prague gas and 9 new slots. Three other rows have regression ceilings of their own: the deployment's first start ever (357,000 Prague gas, 9 new slots), the auction's first bid (353,000, 8 new slots) and `SaleStarter.start`, which also deploys the vaults and opens the record (579,000, 13 new slots). These are test budgets, asserted in the gas report; no contract enforces them. | `test_Gas_Start_SteadyState`, `test_Gas_StartWithBid_TwoPartyWork`, `test_Gas_StartWithBid_VrfWork`, `test_Gas_StartWithBid_ArtistsFirstWork_TwoParty_Vrf_MaxParams`, `test_Gas_Start_FirstWorkInANewCollection`, `test_Gas_Start_FirstWorkEver`, `test_Gas_StartWithBid_FirstBid`, `test_Gas_SaleStarter_Start` |
+| AUC-32 | Starts and the first bid stay within test budgets for gas and new storage slots. Forge tests assert the budgets, and no contract enforces them. | `test_Gas_Start_SteadyState`, `test_Gas_StartWithBid_TwoPartyWork`, `test_Gas_StartWithBid_VrfWork`, `test_Gas_StartWithBid_ArtistsFirstWork_TwoParty_Vrf_MaxParams`, `test_Gas_Start_FirstWorkInANewCollection`, `test_Gas_Start_FirstWorkEver`, `test_Gas_StartWithBid_FirstBid`, `test_Gas_SaleStarter_Start` |
 | AUC-33 | An unsold 6529 Stream work is never a pending delivery: the auction moves it with a plain transfer, no receiver callback. | `test_Settle_AnUnsoldStreamWorkIsMovedWithoutAskingTheMuseum` |
 | AUC-34 | Retired: the auction's views are its own. | |
 | AUC-35 | The network can `rescue` a token only while a removed minter holds it with no outcome, once `rescueDelay` has passed since the removal; re-adding the minter clears the removal. | `test_Rescue_AfterFourteenDaysOnlyTheNetworkOnlyUnsold`, `testFuzz_Rescue_RefusedBeforeThePeriodInForce` |
-| AUC-36 | A sale whose work was rescued closes with refunds only, and ends CANCELLED: the standing bid is credited back once, and nothing is recorded, paid or delivered. A rescued sale that is still running takes bids until its end; each is credited back once. | `test_Settle_ARescuedWorkClosesWithRefunds`, `test_Museum_RescueOfAWorkARemovedMinterHoldsAndTheSaleCloses`, `test_RescuedSale_WorkWithItsRecipient_TheBidIsRefunded`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheBidIsRefunded`, `test_Settle_ARescueDuringTheSaleRefundsEveryBidOnce`, `test_Settle_ARescuedSaleDoesNotRefundAWithdrawnBidAgain` |
+| AUC-36 | A sale whose work was rescued closes with refunds only, and ends CANCELLED: the standing bid is credited back once, and nothing is recorded, paid or delivered. | `test_Settle_ARescuedWorkClosesWithRefunds`, `test_Museum_RescueOfAWorkARemovedMinterHoldsAndTheSaleCloses`, `test_RescuedSale_WorkWithItsRecipient_TheBidIsRefunded`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheBidIsRefunded`, `test_Settle_ARescueDuringTheSaleRefundsEveryBidOnce`, `test_Settle_ARescuedSaleDoesNotRefundAWithdrawnBidAgain` |
 | AUC-37 | An outcome is NONE until recorded, then SOLD, UNSOLD or RESCUED for good. | `test_Sold_TheMinterCanDoNothingMore` |
 | AUC-38 | The mint policy decides new mints only; Stream never calls it, and no answer of it changes an existing token. | `test_MintPolicy_DecidesNewMintsOnlyAndIsNeverCalledForAnExistingToken`, `test_ModuleSwap_TheMintPolicyComesOnlyFromTheNewRegistry` |
 | AUC-39 | Retired: Stream holds no dependencies. | |
@@ -221,10 +227,59 @@ when the share is zero.
 | AUC-52 | Retired: ETH only; no permit payments. | |
 | AUC-53 | Removing a minter is immediate: it mints nothing new but still records outcomes and burns for tokens it holds. | `test_RemoveMinter_AtOnceKeepsItsRecord` |
 | AUC-54 | `moduleDelay` is the network's setting (7 days at launch), changed at once, zero allowed; a pending addition keeps its time. | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `test_SetDelay_PendingAdditionsKeepTheirTime`, `test_SetDelay_ZeroIsAllowed` |
-| AUC-55 | An unsold Independent Stream work is offered again (`restart`) only from 15 minutes after its last sale's end (`RESTART_DELAY`, compiled in the auction; `RestartTooEarly` before), with no later limit. The 15 minutes are the time an edition sale stays open after its 1/1's end (EA-17), so a sale that followed the ended sale has closed before the work has a new sale and a new end. | `test_Restart_RefusedBeforeTheRestartDelay`, `test_Restart_RefusedUntilTheEditionCloseOffsetAfterTheEnd`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt` |
-| AUC-56 | The auction knows a rescue by the outcome the token recorded, wherever the work is. A rescued work that is in the auction's custody when its sale is settled (the network named the auction as the recipient, or the recipient sent the work back) closes the sale as AUC-36 says, and the auction sends the work to the museum the economics resolver names then, with a plain transfer. Adding the auction as a minter again changes nothing. A sale closed this way is never offered again. | `test_Settle_AWorkRescuedToTheAuctionItselfClosesWithRefunds`, `test_Settle_ARescuedWorkSentBackClosesWithRefunds`, `test_Settle_ARescuedWorkBackInCustodyWithNoBidGoesToTheMuseum`, `test_RescuedSale_RescuedToTheAuctionItself_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_SentBackToTheAuction_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_BackInCustodyWithNoBid_ClosesAndTheWorkGoesToTheMuseum`, `test_RescuedSale_ClosesTheSameAfterTheAuctionIsAddedAgain`, `test_Rescued_ToTheAuctionItselfClosesAtOnceAndNeverRestarts`, `test_Rescued_SentBackWithNoBidClosesAndGoesToTheMuseum`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_ClosesAtTheEnd`, `test_RescuedIndependentSale_SentBackWithNoBid_ClosesAndGoesToTheMuseum` |
-| AUC-57 | The English auction mints every work to itself and records the work's outcome before the work leaves it: SOLD before the delivery, UNSOLD before the transfer to the museum; a work waiting for a pending delivery stays with SOLD recorded. So a rescue reaches no work the auction sold, sent to the museum or holds for a buyer, whatever the network does to the minter list. | `test_Rescue_NeverReachesAWorkTheAuctionSold`, `test_Rescue_NeverReachesAWorkTheAuctionSentToTheMuseum`, `test_Rescue_NeverReachesAWorkWaitingForItsDelivery` |
-| AUC-58 | A rescued work that reaches the auction when no settlement is left to forward it (rescued to the auction, or sent back, after its sale closed: an unsold Independent Stream work waits there with its sale settled) is sent to the museum by anyone with `sendRescuedToMuseum(saleId)`. Only a work whose recorded outcome is RESCUED qualifies, so a work waiting for a sale, a restart or a pending delivery is never moved, and no sale or credit changes. | `test_SendRescuedToMuseum_AWorkRescuedIntoTheAuctionAfterItsSaleClosed`, `test_SendRescuedToMuseum_ARescuedWorkSentBackAfterItsSaleClosed`, `test_SendRescuedToMuseum_OnlyARescuedWork`, `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork` |
+| AUC-55 | An unsold Independent Stream work is offered again (`restart`) only from 15 minutes after its last sale's end, with no later limit. Before that, `restart` reverts with `RestartTooEarly`. | `test_Restart_RefusedBeforeTheRestartDelay`, `test_Restart_RefusedUntilTheEditionCloseOffsetAfterTheEnd`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt` |
+| AUC-56 | The auction knows a rescue by the outcome the token recorded, wherever the work is. A rescued work in its custody at settlement goes to the museum, and the sale is never offered again. | `test_Settle_AWorkRescuedToTheAuctionItselfClosesWithRefunds`, `test_Settle_ARescuedWorkSentBackClosesWithRefunds`, `test_Settle_ARescuedWorkBackInCustodyWithNoBidGoesToTheMuseum`, `test_RescuedSale_RescuedToTheAuctionItself_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_SentBackToTheAuction_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_BackInCustodyWithNoBid_ClosesAndTheWorkGoesToTheMuseum`, `test_RescuedSale_ClosesTheSameAfterTheAuctionIsAddedAgain`, `test_Rescued_ToTheAuctionItselfClosesAtOnceAndNeverRestarts`, `test_Rescued_SentBackWithNoBidClosesAndGoesToTheMuseum`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_ClosesAtTheEnd`, `test_RescuedIndependentSale_SentBackWithNoBid_ClosesAndGoesToTheMuseum` |
+| AUC-57 | The English auction mints every work to itself and records the work's outcome before the work leaves it: SOLD before the delivery, UNSOLD before the transfer to the museum. | `test_Rescue_NeverReachesAWorkTheAuctionSold`, `test_Rescue_NeverReachesAWorkTheAuctionSentToTheMuseum`, `test_Rescue_NeverReachesAWorkWaitingForItsDelivery` |
+| AUC-58 | Anyone can send a rescued work that reaches the auction after its sale closed to the museum, with `sendRescuedToMuseum(saleId)`. Only a work whose recorded outcome is RESCUED qualifies. | `test_SendRescuedToMuseum_AWorkRescuedIntoTheAuctionAfterItsSaleClosed`, `test_SendRescuedToMuseum_ARescuedWorkSentBackAfterItsSaleClosed`, `test_SendRescuedToMuseum_OnlyARescuedWork`, `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork` |
+
+### Notes on the rules
+
+AUC-14. A start refuses each of these terms:
+
+- a sale kind other than the English auction;
+- params that are not empty;
+- a zero seller, or the escrow or the auction itself as seller;
+- a fee share above 100,000;
+- a token not in the auction's custody after the mint.
+
+The fee goes to the recipient the economics resolver names at settlement, which is checked where
+it is set (ECO-3). The creator is the mint policy's own answer. For 6529 Stream it is the wallet
+whose signed move the package registry accepted (CUR-10).
+
+AUC-15. The opening bid, the increment share, the increment floor and the anti-snipe window are
+read when a bid is placed, so a running sale follows the governed values in force at each bid.
+
+AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. Every steady-state start row,
+with or without a bid, costs at most 370,000 gas and writes at most 8 new slots. A start with a
+bid of a VRF work also writes the seed: at most 395,000 gas and 9 new slots. Three other rows
+have regression ceilings of their own:
+
+| Row | Gas ceiling | New slots |
+| --- | --- | --- |
+| The deployment's first start ever | 357,000 | 9 |
+| The auction's first bid | 353,000 | 8 |
+| `SaleStarter.start`, which also deploys the vaults and opens the record | 579,000 | 13 |
+
+AUC-36. A rescued sale that is still running takes bids until its end, and each is credited back
+once.
+
+AUC-55. The 15 minutes are `RESTART_DELAY`, compiled in the auction. They are the time an
+edition sale stays open after its 1/1's end (EA-17), so a sale that followed the ended sale has
+closed before the work has a new sale and a new end.
+
+AUC-56. A rescued work is in the auction's custody when its sale is settled if the network named
+the auction as the recipient, or the recipient sent the work back. The sale closes as AUC-36
+says, and the auction sends the work to the museum the economics resolver names then, with a
+plain transfer. Adding the auction as a minter again changes nothing.
+
+AUC-57. A work waiting for a pending delivery stays with SOLD recorded. A rescue therefore
+reaches no work the auction sold, sent to the museum or holds for a buyer, whatever the network
+does to the minter list.
+
+AUC-58. Such a work was rescued to the auction, or sent back, after its sale closed, so no
+settlement is left to forward it. An unsold Independent Stream work waits in the auction with
+its sale SETTLED. Because only RESCUED qualifies, a work waiting for a sale, a restart or a
+pending delivery is never moved, and no sale or credit changes.
 
 ## Events
 
@@ -232,7 +287,8 @@ Stream emits these events, whose signatures and topics are on the
 [events page](../integrators/events-and-indexing.md):
 `WorkMinted`, `PrimarySale` (outcome, buyer, price), `WorkRescued`, `RoyaltySet`,
 `RoyaltyRateLocked`, `CollectionCreated`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`,
-`ModuleSet`, `ModuleDelaySet`, `RescueDelaySet`, `OwnershipTransferred`, `ContractURIUpdated`,
+`ModuleSet`, `ModuleCancelled`, `ModuleDelaySet`, `RescueDelaySet`, `OwnershipTransferred`,
+`ContractURISet`, `ContractURIUpdated`,
 ERC-721 and ERC-4906.
 
 ## Failure modes and recovery
