@@ -6,7 +6,7 @@ wallets act for it and where it is paid. `Accounts` is a replaceable module in t
 of the permanent [`StreamDirectory6529`](../../src/core/StreamDirectory6529.sol), and the network
 can replace it after `moduleDelay` (7 days at launch). Tokens keep only an artist ID.
 
-> Pre-audit. See the [project status](../../README.md#status).
+> The contracts have not been audited ([project status](../../README.md#status)).
 
 ## Contracts
 
@@ -26,7 +26,8 @@ that neither this module nor a module it replaces knows as a root or a former ro
 single-wallet account.
 
 `isWallet(accountId, wallet)` is true for the root and for any wallet the consolidation source
-says is consolidated with it, read at each call. All wallets are equal: any of them signs,
+says is consolidated with it, read at each call. It is false for every wallet while the account
+is frozen, or while a replacement is pending and has not lapsed. All wallets are equal: any of them signs,
 cancels or contests. If the source fails, only the root acts.
 
 ### Signatures and consent
@@ -123,7 +124,7 @@ a later accounts module can carry other values.
 | ID | Rule | Tests |
 | --- | --- | --- |
 | ID-1 | An artist ID is the `uint160` of its first root, created by the package registry (`register`) or, with the wallet's own signature, by the Independent Stream module (`registerIndependent`). | `test_Register_*`, `test_RegisterIndependent_*` |
-| ID-2 | A wallet acts for an account exactly when it is the root or consolidated with it, the account is not frozen, and no replacement is pending that has not lapsed. A contest is the exception: the root or a consolidated wallet contests a pending replacement during its notice. | `test_IsWallet_*`, `invariant_RequireSignedPassesExactlyForTheAccountsWallets` |
+| ID-2 | A wallet acts for an account exactly when it is the root or consolidated with it, the account is not frozen, and no replacement is pending that has not lapsed. The exception is a contest during a replacement's notice. | `test_IsWallet_*`, `invariant_RequireSignedPassesExactlyForTheAccountsWallets` |
 | ID-3 | `requireSigned` passes only for a wallet of the account that signed; `requireConsent` only for the asking contract. | `test_RequireSigned_*`, `test_RequireConsent_BindsTheCaller` |
 | ID-4 | The root never depends on the consolidation source; a failing source is "no" for every other wallet. | `test_Accounts_RootNeverDependsOnTheSource` |
 | ID-5 | An own change waits 2 days, is cancelled by any wallet or the network at once, and moves the root only to a wallet of the account. | `test_OwnChange_*`, `test_CancelOwnChange_ByTheNetwork` |
@@ -137,7 +138,7 @@ a later accounts module can carry other values.
 | ID-16 | A wallet can be any account `SignatureVerifier` verifies, including ERC-1271 and EIP-7702 accounts. | `test_ContractRoot_StagesByPreApproval`, `test_7702Account_PreApprovalAndECDSABothWork` |
 | ID-17 | `StreamDirectory6529.payoutAddress` forwards to the ACCOUNTS module. The call reverts when the module is missing, reverts or burns its gas, and never answers a default. | `testFuzz_PayoutAddress_ForwardsToTheAccountsModule`, `test_PayoutAddress_RevertsWithoutAModule`, `test_PayoutAddress_RevertsWhenTheModuleReverts`, `testFuzz_PayoutAddress_RevertsWhenTheModuleBurnsItsGas` |
 | ID-42 | A module deployed with `previous` answers an account it has not recorded from the replaced module's record, read at each use, through any number of replacements. | `test_Successor_AnswersAnAccountItHasNotRecordedFromThePredecessor`, `test_Successor_AMovedAccountsFirstAddressHasNoWallet`, `test_Successor_AFreezeOrAPendingReplacementInThePredecessorStopsTheAccount`, `test_Successor_AnInheritedAccountUsesThisModulesConsolidationSource`, `test_Successor_ADifferentSourceHereDecidesTheWalletsOfAnInheritedAccount`, `test_Successor_APayoutThisModuleRefusesIsNotCarried`, `test_Successor_AnAllowedPayoutIsCarried`, `test_AccountsSuccessor_*`, `invariant_ASuccessorAnswersAsTheModuleItReplaces`, `test_ModuleSwap_ANewAccountsModuleKeepsEveryAccountAndFreeze` |
-| ID-43 | A module never registers an address the module it replaces knows as a root, a former root or a reserved root. It refuses as an account's new root an address that is or was another account's root, or that another account's pending change reserves, in either module. | `test_Successor_NeverRegistersAnAddressThePredecessorKnows`, `test_Successor_ANewRootMustBeFreeInThePredecessorToo`, `test_Successor_AnAddressNobodyKnowsIsItsOwnAccountAndRegistersHere`, `test_AccountsSuccessor_TheFirstAddressOfAMovedAccountCannotRegisterOrBePaid`, `test_Successor_TheFirstModuleReplacesNone` |
+| ID-43 | A module never registers an address the module it replaces knows as a root, a former root or a reserved root. An account's new root must be free in both modules. | `test_Successor_NeverRegistersAnAddressThePredecessorKnows`, `test_Successor_ANewRootMustBeFreeInThePredecessorToo`, `test_Successor_AnAddressNobodyKnowsIsItsOwnAccountAndRegistersHere`, `test_AccountsSuccessor_TheFirstAddressOfAMovedAccountCannotRegisterOrBePaid`, `test_Successor_TheFirstModuleReplacesNone` |
 | ID-44 | The first change a module makes to an inherited account copies its record, freeze and pending change (`AccountInherited`), and `copyAccounts` does so for a list, for anyone. From then on the module answers for the account from its own record. | `test_Successor_AFreezeHereCopiesTheAccountAndThisModuleAnswersAlone`, `test_Successor_AnOwnChangeHereIsSignedInThisModulesDomain`, `test_Successor_APendingOwnChangeIsCopiedAndCancelledHere`, `test_Successor_APendingReplacementIsCopiedAndExecutedHere`, `test_Successor_APendingReplacementIsCopiedAndWithdrawnHere`, `test_Successor_AContestedReplacementNeedsAnOutcomeRecordedAfterTheCopy`, `test_Successor_ARefusedCallCopiesNothing`, `test_Successor_AWalletRevokesItsNonceHere`, `test_Successor_ACopyNeverRemapsAnAddressRecordedHere`, `test_Successor_ACopyLeavesBehindAChangeWhoseRootIsReservedHere`, `test_Successor_CopyAccountsCopiesAListForAnyone`, `test_Successor_APayoutContractCannotStopACopyOrAFreeze`, `test_Successor_CopiesEachAccountOnItsOwn`, `test_Successor_ACopyTakesTheWholeIdentityAndMapsRootAndIdAddress`, `test_Successor_ACopiedOwnChangeLeavesTheAccountActing`, `test_Successor_AnIdWiderThanAnAddressIsNeverCopied` |
 | ID-45 | A replaced module that does not answer (a revert, no data, the wrong size) leaves the accounts only it holds with nobody acting and their payout zero, and nothing is registered or copied. | `test_Successor_APredecessorThatStopsAnsweringStopsOnlyItsOwnAccounts`, `test_Successor_AClaimByThePredecessorGivesNoPowerOverAnAccountRecordedHere`, `test_Successor_ThePredecessorMustBeAnAccountsModule`, `test_GasRule_AReadOfThePredecessorNeverAnswersForGas`, `test_GasRule_AnAccountRecordedHereNeverReadsThePredecessor` |
 | ID-46 | Only the module the directory's ACCOUNTS slot names creates or changes an account. Every other accounts module refuses such a call with `NotModule` and copies nothing. | `test_Successor_WritesNothingBeforeItIsInForce`, `test_Successor_AFreezeAndAReplacementDuringTheWaitReachIt`, `test_Successor_AReplacedModuleWritesNothing`, `test_AccountsSuccessor_AFreezePlacedDuringTheWaitIsServedAndLiftedInTheNewModule`, `test_AccountsSuccessor_AChangeInTheOldModuleDuringTheWaitIsCarried` |
@@ -159,8 +160,10 @@ has changed is not an account of its own, and is a wallet of the account only wh
 consolidated with the current root.
 
 ID-43. An address that neither the module nor any module it replaces knows is its own
-single-wallet account and registers with the ID its address gives. An account's own root or
-former root is free for that account: no other account can have reserved it.
+single-wallet account and registers with the ID its address gives. An address is not free for
+an account if it is or was another account's root, or if another account's pending change
+reserves it, in either module. An account's own root or former root is free for that account:
+no other account can have reserved it.
 
 ID-44. A call that is refused copies nothing. A copy calls no address the account chose, so a
 payout contract cannot stop a copy, a freeze or a replacement. A change to a copied account is
@@ -175,12 +178,18 @@ that runs short of gas reverts. An address the replaced module claims for an acc
 module recorded gains nothing. The replaced module must declare the accounts interface.
 
 ID-46. A module announced and not yet activated, and a module that has been replaced, refuse
-the call for the network, for a wallet and for anyone. A module that waits for activation
+the call from every caller, the network and the account's wallets included. A module that waits for activation
 reads the module in force at each use, so a freeze or a change made there during the wait holds
 in the new module.
 
-The Independent Stream directory rules (ID-12 to ID-14) are on the
+The Independent Stream listing rules (ID-12 to ID-14) are on the
 [Independent Stream page](independent-stream.md).
+
+### Retired rule IDs
+
+ID-18 to ID-41 are retired and not reused. They were the rules of the earlier artist registry:
+its wallet snapshot, its dormancy clock, its governed timers and its bindings. The accounts
+module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rules in force.
 
 ## Failure modes and recovery
 

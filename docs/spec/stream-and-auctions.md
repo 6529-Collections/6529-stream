@@ -7,14 +7,14 @@ has no proxy, so the code at its address does not change
 a replaceable module, and the network changes modules, minters and the two settings. The 1/1s sell through `EnglishAuction`, a replaceable sale contract that
 Stream lists as a minter. Payments are in ETH only.
 
-> Pre-audit. See the [project status](../../README.md#status).
+> The contracts have not been audited ([project status](../../README.md#status)).
 
 ## Contracts
 
 | Contract | Kind | What it does |
 | --- | --- | --- |
 | [`Stream6529`](../../src/core/Stream6529.sol) on [`StreamBase`](../../src/core/StreamBase.sol) | permanent | ERC-721, ERC-2981, ERC-4906. Mints for an active minter, records the outcome of the first sale, `royaltyInfo`, `tokenURI`, `rescue`, module slots and minters ([`Modules`](../../src/core/Modules.sol)). Interface: [`IStream`](../../src/interfaces/core/IStream.sol), [`IModules`](../../src/interfaces/core/IModules.sol). |
-| [`EnglishAuction`](../../src/sales/EnglishAuction.sol) | module (minter) | Starts a sale by asking the mint policy and minting into its own custody; bids, pull credits, settlement, the dispute pause, the emergency pause, the Independent Stream refusal exit. Stores each sale's seller and fee share. |
+| [`EnglishAuction`](../../src/sales/EnglishAuction.sol) | replaceable minter | Starts a sale by asking the mint policy and minting into its own custody; bids, pull credits, settlement, the dispute pause, the emergency pause, the Independent Stream refusal exit. Stores each sale's seller and fee share. |
 | Mint policy: [`PackageRegistry`](../../src/curation/PackageRegistry.sol) | module | Decides what can be minted and answers the mint facts and sale terms ([`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol), [Curation](curation.md)). Holds content release and tombstones. |
 | `TERMS` module: `StreamTerms` | module | Sets a token's royalty receiver and rate, locks the rate, lowers the network's fee share ([Economics and payouts](economics-and-payouts.md)). |
 | `RENDERER` module: [`Renderer`](../../src/content/Renderer.sol) | module | Draws a work that is not finalized ([Rendering](rendering-and-tokenuri.md)). |
@@ -111,8 +111,8 @@ attempted. Once that period has passed since the wait started, anyone can send t
 part, and nothing else, to the network (`expireCredit`). The rest starts a new wait at that
 moment. The account's own claim takes everything. Money goes to the network only after it has
 itself waited the period in force when the expiry is attempted. When the network changes the
-period, the change applies to waits already running. No deposit, and no other call by anyone
-but the account, shortens or postpones a running wait.
+period, the change applies to waits already running. Nothing else but the account's own claim
+changes when a running wait ends: a later credit neither shortens nor postpones it.
 
 The revenue escrow ([Economics and payouts](economics-and-payouts.md)) keeps the same promise
 by another rule. It groups credits in windows that stay open for one period and expire a period
@@ -121,9 +121,10 @@ most to two periods after its first deposit. An amount in the escrow waits at le
 and, while the period stays the same, less than two. Its due time can be computed without anyone
 calling `expire`.
 
-The auctions' credits are refunds that their owner can claim at once. A later credit waits
-longer than one period when nobody calls `expireCredit`, and that costs nobody anything. `AgedCredits` also fits one storage
-word with three fields, where the escrow's windows take four words.
+The auctions' credits are refunds that their owner can claim at once. A later credit starts
+its own wait only when someone calls `expireCredit` for the earlier amount, so it can wait
+longer than one period. An `AgedCredits` credit is one storage word with three fields. An
+escrow window takes four words.
 
 <a id="a-token-that-will-not-settle"></a>
 
@@ -185,7 +186,7 @@ when the share is zero.
 | ID | Rule | Tests |
 | --- | --- | --- |
 | AUC-1 | Only an active minter mints: added, past the `moduleDelay` it was given, and not removed. Genesis minters are active at once. | `test_Mint_OnlyAMinterAndOneLiveTokenPerContent`, `testFuzz_AddMinter_NeverActiveBeforeTheWait`, `test_Genesis_ModuleAndMinterAreActiveAtOnce` |
-| AUC-2 | A mint needs a nonzero item hash and content hash, a nonzero artist ID of at most 160 bits that the token takes, a rate of at most 100,000, a nonzero royalty receiver unless the rate is zero, and an existing collection. | `test_Mint_StoresFactsAndCountsSerial`, `test_Mint_OnlyAMinterAndOneLiveTokenPerContent` |
+| AUC-2 | A mint needs a nonzero item hash and content hash, a nonzero artist ID of at most 160 bits, a rate of at most 100,000, a royalty receiver unless the rate is zero, and an existing collection. | `test_Mint_StoresFactsAndCountsSerial`, `test_Mint_OnlyAMinterAndOneLiveTokenPerContent` |
 | AUC-3 | Every start asks the mint policy in the same call; a policy revert reverts the start and mints nothing. | `test_Start_AsksTheMintPolicyInTheSameCall`, `test_HostilePolicy_RevertingMintsNothing`, `test_StartWithBid_APolicyRevertMintsNothingAndTakesNoBid` |
 | AUC-4 | A VRF work mints only once its seed is delivered; the seed is stored in the token at mint and never changes. | `test_VrfWork_SeedRequestedDeliveredThenStartedStoredAndRendered`, `test_VrfWork_RetryAfterTheDelayAndTheFirstDeliveryWins` |
 | AUC-5 | Token IDs are one sequence from 1, never reused; serials count per collection from 1; `totalSupply` is minted minus burned. | `test_Mint_StoresFactsAndCountsSerial` |
@@ -226,7 +227,7 @@ when the share is zero.
 | AUC-47 | The refusal gas is governed, from 3,000,000 to 15,000,000. A change can raise it, by at most double, and never lower it. | `test_SetConfig_RefusalGasIsRaiseOnlyAtMostDoubledWithinItsBounds`, `test_SetConfig_WithinBoundsAndCompareAndSet` |
 | AUC-48 | An Independent Stream sale's fee share is the Independent Stream module's, stored in the sale at start and read again at each `restart`; the fee goes to the recipient the economics resolver names. | `test_Independent_TheFeeShareIsTheModulesKeptFromTheStart`, `test_Independent_SoldPaysTheIndependentFeeRecipient`, `test_Restart_TakesTheLoweredShare` |
 | AUC-50 | The TERMS module can lower a work's fee share and never raise it, and it deploys the new split wallet before naming it. | `test_LowerFeeShare_DeploysTheNewVaultFirstAndKeepsTheRate`, `testFuzz_LowerFeeShare_LowerOnlyNeverAnUndeployedReceiver`, `testFuzz_LowerFeeShare_TheFeeVaultsShareNeverRises` |
-| AUC-51 | Only money that has itself waited the unclaimed period in force goes from a credit to the network; a later credit starts no earlier clock and no third party can shorten or postpone one. | `test_Expire_TakesOnlyTheMoneyThatWaitedThePeriod`, `test_AThirdPartyCanNeitherShortenNorPostponeAWait`, `testFuzz_NeverTakesMoneyYoungerThanThePeriod` |
+| AUC-51 | Only money that has itself waited the unclaimed period in force goes from a credit to the network. A later credit neither shortens nor postpones a running wait. A change of the period applies to running waits. | `test_Expire_TakesOnlyTheMoneyThatWaitedThePeriod`, `test_AThirdPartyCanNeitherShortenNorPostponeAWait`, `testFuzz_NeverTakesMoneyYoungerThanThePeriod` |
 | AUC-53 | Removing a minter is immediate: it mints nothing new but still records outcomes and burns for tokens it holds. | `test_RemoveMinter_AtOnceKeepsItsRecord` |
 | AUC-54 | `moduleDelay` is the network's setting (7 days at launch), changed at once, zero allowed; a pending addition keeps its time. | `test_SetDelay_OnlyTheNetworkAtOnceWithOldAndNew`, `test_SetDelay_PendingAdditionsKeepTheirTime`, `test_SetDelay_ZeroIsAllowed` |
 | AUC-55 | An unsold Independent Stream work is offered again (`restart`) only from 15 minutes after its last sale's end, with no later limit. Before that, `restart` reverts with `RestartTooEarly`. | `test_Restart_RefusedBeforeTheRestartDelay`, `test_Restart_RefusedUntilTheEditionCloseOffsetAfterTheEnd`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt` |
@@ -253,12 +254,12 @@ read when a bid is placed, so a running sale follows the governed values in forc
 The duration and the window are read again when a pause ends (AUC-27). The refusal gas is read
 when `settleOrRefund` is called. `restart` reads the duration and the fee share in force then.
 
-AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. Every steady-state start row,
+AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. Every steady-state start,
 with or without a bid, costs at most 370,000 gas and writes at most 8 new slots. A start with a
-bid of a VRF work also writes the seed: at most 395,000 gas and 9 new slots. Three other rows
+bid of a VRF work also writes the seed: at most 395,000 gas and 9 new slots. Three other cases
 have regression ceilings of their own:
 
-| Row | Gas ceiling | New slots |
+| Case | Gas ceiling | New slots |
 | --- | --- | --- |
 | The deployment's first start ever | 357,000 | 9 |
 | The auction's first bid | 353,000 | 8 |
@@ -292,19 +293,19 @@ A retired ID is not reused.
 | ID | Rule | Tests |
 | --- | --- | --- |
 | AUC-10 | Retired: content release moved to the mint policy (CUR rules). | |
-| AUC-11 | Retired: Stream has no satellites to bind and no edition link. | |
-| AUC-12 | Retired: collection names are checked by the keeper; the renderer tolerates any name. | |
+| AUC-11 | Retired: Stream takes its modules and minters in its constructor and stores no address of the editions contract. | |
+| AUC-12 | Retired: Stream does not check a collection's name, and the renderer accepts any name (RND-6). | |
 | AUC-19 | Retired: ETH only; no ERC-20 payments. | |
 | AUC-25 | Retired: no currency freeze (ETH only). | |
-| AUC-34 | Retired: the auction's views are its own. | |
+| AUC-34 | Retired: the English auction's read functions are part of the auction contract. | |
 | AUC-39 | Retired: Stream holds no dependencies. | |
-| AUC-49 | Retired: there is no view extension. | |
+| AUC-49 | Retired: no separate contract adds read functions to the English auction. | |
 | AUC-52 | Retired: ETH only; no permit payments. | |
 
 ## Events
 
-Stream emits these events, whose signatures and topics are on the
-[events page](../integrators/events-and-indexing.md):
+The [events page](../integrators/events-and-indexing.md) gives each signature and topic. Stream
+emits
 `WorkMinted`, `PrimarySale` (outcome, buyer, price), `WorkRescued`, `RoyaltySet`,
 `RoyaltyRateLocked`, `CollectionCreated`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`,
 `ModuleSet`, `ModuleCancelled`, `ModuleDelaySet`, `RescueDelaySet`, `OwnershipTransferred`,

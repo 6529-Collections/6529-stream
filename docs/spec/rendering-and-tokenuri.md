@@ -5,7 +5,7 @@ for it. The renderer reads the work through plain views and returns a `data:` UR
 its renderer is the token's replaceable RENDERER module, and finalize pins that renderer for the
 work in `StreamWorkFacts6529`.
 
-> Pre-audit. See the [project status](../../README.md#status).
+> The contracts have not been audited ([project status](../../README.md#status)).
 
 ## Contracts
 
@@ -247,8 +247,13 @@ A retired ID is not reused.
 
 ## Events
 
-The renderer emits nothing. Three changes reach `tokenURI` with no ERC-4906 event: a record or
-preview file completing in the store, a base64 attestation, and a new dispute statement.
+The renderer emits nothing. Four changes reach `tokenURI` with no ERC-4906 event:
+
+- a new RENDERER module, which changes every unfinalized work and emits only `ModuleSet` on
+  the token;
+- a record or preview file completing in the store;
+- a base64 attestation;
+- a new dispute statement.
 
 ## Failure modes and recovery
 
