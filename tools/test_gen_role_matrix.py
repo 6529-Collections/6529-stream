@@ -180,7 +180,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn("## Settings of the permanent contracts", text)
         self.assertIn("| StreamDirectory6529 | `unclaimedPeriod()` | 180 days |", text)
         self.assertIn("| Stream6529 | `rescueDelay()` | 14 days |", text)
-        self.assertIn("No delay in the matrix is a guarantee.", text)
+        self.assertIn("None of the delays in those tables is guaranteed.", text)
         self.assertNotIn("the number is the guarantee", text.lower())
 
 

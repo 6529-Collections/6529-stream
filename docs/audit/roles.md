@@ -4,28 +4,33 @@
 # Role and permission matrix
 
 Each restricted function of a governed 6529 Stream contract maps to one AccessManager role.
-The role sets the function's delay and who can cancel a call while it
-waits. The matrix states the committed genesis policy, [`config/genesis.core.example.json`](../../config/genesis.core.example.json).
+The role sets the function's delay and who can cancel a call while it waits. The roles,
+holders and delays come from the example genesis configuration,
+[`config/genesis.core.example.json`](../../config/genesis.core.example.json), in which every
+address is a placeholder.
 
-> Pre-audit. See the [project status](../../README.md#status).
+> The contracts have not been audited ([project status](../../README.md#status)).
 
 ## The network and the brake
 
 One address, `network()`, holds every network role: ADMIN (7 days), NETWORK (no delay),
 PARAMETER_SETTER (24 hours), FUNDS_SETTER (3 days) and SUCCESSOR_SETTER (7 days). Nobody
-else can be granted them. Until the [TDH](../glossary.md#tdh) bridge exists, the network is
-one 6529 Safe. The network hands over with `transferNetwork` (7 days) and the next
+else can be granted them. Until the installer (`GovernanceConfigurator`) renounces ADMIN
+at genesis, it also answers for every network role, with no delay.
+The [TDH](../glossary.md#tdh) bridge is not built, and the
+network is one 6529 Safe. The network hands over with `transferNetwork` (7 days) and the next
 address's `acceptNetwork`. A brake, if the
 network sets one (none at launch), can delay any scheduled operation once by 7 days.
 
-The network can change the delay of every function in the matrix. Acting as ADMIN, it can
-remap a selector to another role with one 7-day action, so a function's delay holds until
-such a remap changes it. No delay in the matrix is a guarantee.
+Acting as ADMIN, the network can remap any selector in the per-contract tables to another
+role with one 7-day action. None of the delays in those tables is guaranteed. The
+manager's own selectors cannot be remapped, so `transferNetwork` and `setBrake` always
+need the network at the 7-day class.
 
 ## Settings of the permanent contracts
 
-The permanent contracts have no fixed waiting periods. Each wait is a stored setting
-with a launch value. The network changes it at once, with no floor and zero allowed,
+Each waiting period of a permanent contract is a stored setting with a launch
+value. The network changes it at once, with no floor and zero allowed,
 and the change emits an event carrying the old and the new value. Read the getter
 for the value in force.
 
@@ -71,11 +76,12 @@ for the value in force.
 | `CURATOR` | 12 | No delay | operational keys | Curator key | 1 |
 
 Every operational role's admin is NETWORK, so the network grants and revokes those keys at
-once. The network roles answer for `network()` only ([`Roles.sol`](../../src/governance/Roles.sol),
+once. Once the installer has renounced ADMIN, the network roles answer for `network()` only
+([`Roles.sol`](../../src/governance/Roles.sol),
 [`StreamAccessManager.sol`](../../src/governance/StreamAccessManager.sol)).
 
-- `MINTER` is unused in v1. Minting is gated by each token's own minter list (addMinter, after moduleDelay), not by a role.
-- `KEEPER` is unused in v1. Every upkeep call is permissionless; no selector maps to KEEPER.
+- `MINTER` is unused in v1. Each token's own minter list gates minting: the network adds a minter with `addMinter`, and the minter is active once `moduleDelay()` has passed.
+- `KEEPER` is unused in v1. Every upkeep call is permissionless, and no selector maps to `KEEPER`.
 
 ## Delay classes
 
@@ -95,7 +101,7 @@ Source: [`src/core/Stream6529.sol`](../../src/core/Stream6529.sol).
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `createCollection(string,bytes32)` | `0x41d06dde` | `PLATFORM` | No delay | No: executes at once | A collection's name never changes. |
+| `createCollection(string,bytes32)` | `0x41d06dde` | `PLATFORM` | No delay | No: executes at once | No function renames a collection. |
 | `setContractURI(string)` | `0x938e3d7b` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Contract-level metadata (ERC-7572). |
 | `setOwner(address)` | `0x13af4035` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | The marketplace `owner()`. |
 | `proposeModule(bytes32,address)` | `0x09ea14aa` | `NETWORK` | No delay | No: executes at once | Announces a module; anyone installs it once `moduleDelay()` has passed. An announcement keeps the time it was given if the setting changes. |
@@ -103,7 +109,7 @@ Source: [`src/core/Stream6529.sol`](../../src/core/Stream6529.sol).
 | `cancelModule(bytes32)` | `0xfbcfb93b` | `NETWORK` | No delay | No: executes at once |  |
 | `setModuleDelay(uint48)` | `0x6cb67613` | `NETWORK` | No delay | No: executes at once | The setting has no floor, and zero is allowed. `ModuleDelaySet` logs the old and the new value. |
 | `addMinter(address)` | `0x983b2d56` | `NETWORK` | No delay | No: executes at once | Active once `moduleDelay()` has passed. |
-| `removeMinter(address)` | `0x3092afd5` | `NETWORK` | No delay | No: executes at once | The removed minter mints nothing new and still finishes what it started. |
+| `removeMinter(address)` | `0x3092afd5` | `NETWORK` | No delay | No: executes at once | The removed minter cannot mint. For a token it holds with no outcome recorded, it can still record the outcome once or burn the token. |
 | `setRescueDelay(uint48)` | `0x1d2c9862` | `NETWORK` | No delay | No: executes at once | Zero is allowed. The contract reads the setting when a rescue is attempted. |
 | `rescue(uint256,address)` | `0xa923625c` | `NETWORK` | No delay | No: executes at once | Only a token a removed minter still holds with no outcome ever recorded, once `rescueDelay()` has passed since the removal. The English auction records the outcome before a work leaves it, so `rescue` cannot move a work it sold. |
 
@@ -120,9 +126,9 @@ Source: [`src/core/StreamEditions6529.sol`](../../src/core/StreamEditions6529.so
 | `cancelModule(bytes32)` | `0xfbcfb93b` | `NETWORK` | No delay | No: executes at once |  |
 | `setModuleDelay(uint48)` | `0x6cb67613` | `NETWORK` | No delay | No: executes at once | The setting has no floor, and zero is allowed. `ModuleDelaySet` logs the old and the new value. |
 | `addMinter(address)` | `0x983b2d56` | `NETWORK` | No delay | No: executes at once | Active once `moduleDelay()` has passed. |
-| `removeMinter(address)` | `0x3092afd5` | `NETWORK` | No delay | No: executes at once | The removed minter mints nothing new and still finishes what it started. |
+| `removeMinter(address)` | `0x3092afd5` | `NETWORK` | No delay | No: executes at once | The removed minter creates and seals no edition. It still mints copies of editions it sealed before its removal, up to the seal. An edition still open then takes no seal and no copy until the network rebinds it. |
 | `setRebindDelay(uint48)` | `0xf39ce910` | `NETWORK` | No delay | No: executes at once | Zero is allowed. The contract reads the setting when a rebind is attempted. |
-| `rebind(uint256,address)` | `0x89e09f12` | `NETWORK` | No delay | No: executes at once | Only an edition with no seal, once `rebindDelay()` has passed since its minter was removed; the new minter adopts it. |
+| `rebind(uint256,address)` | `0x89e09f12` | `NETWORK` | No delay | No: executes at once | Only an edition with no seal, once `rebindDelay()` has passed since its minter was removed. The named minter must be active, and it becomes the edition's minter. |
 
 ### StreamDirectory6529
 
@@ -146,13 +152,13 @@ Source: [`src/records/WorkRules.sol`](../../src/records/WorkRules.sol).
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `relicense(address,uint256,(string,bytes32),(…),bytes32,uint64,bytes[])` | `0x830b57ca` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | Also needs every party's signed consent. `StreamWorkFacts6529` refuses to leave CC0 or pass a lock. |
+| `relicense(address,uint256,(string,bytes32),(…),bytes32,uint64,bytes[])` | `0x830b57ca` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | Also needs every party's signed consent. `StreamWorkFacts6529` refuses a license that leaves CC0, and the call reverts once the license power is renounced. |
 | `setRoyaltyRate(address,uint256,uint24,(…),bytes32,uint64,bytes[])` | `0xbea2c915` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | Also needs every party's signed consent; refused once the rate is locked in the token. |
-| `repinRenderer(address,uint256,address,bytes32)` | `0x7b3d605d` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Refused from then on once the lead artist has renounced the repin power. The renunciation is a lock in `StreamWorkFacts6529`. |
-| `renounce(address,uint256,uint16,bytes32,uint64,bytes)` | `0x12af57c4` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Relays the artist's signature; the royalty and license powers also need this role. |
+| `repinRenderer(address,uint256,address,bytes32)` | `0x7b3d605d` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Refused once the lead artist has renounced the repin power. The renunciation is a lock in `StreamWorkFacts6529`. |
+| `renounce(address,uint256,uint16,bytes32,uint64,bytes)` | `0x12af57c4` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Anyone relays the lead artist's signature. A call that renounces the royalty or license power also needs this role. |
 | `setDelivery(address,address)` | `0x118e803d` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Replaces the delivery contract (locators and preferences). No fact of any work changes. |
 | `addStore(address,bytes32)` | `0xce8238dd` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Adds a store in which media can be found complete. A store is never removed, only retired, and is pinned by its code hash. |
-| `retireStore(uint256)` | `0x2dc3d993` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Nothing new is counted against a retired store. |
+| `retireStore(uint256)` | `0x2dc3d993` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | No file can choose a retired store. Files that chose it keep their record. |
 | `setFileStore(address,uint256,bytes32,uint256)` | `0x52f2eb11` | `STORAGE_OPERATOR` | No delay | No: executes at once | A wallet of the lead artist's account can also call it. |
 
 ### WorkDelivery
@@ -164,8 +170,8 @@ Source: [`src/stream/WorkDelivery.sol`](../../src/stream/WorkDelivery.sol).
 | `setPreferredKind(address,uint8)` | `0x0562c61f` | `STORAGE_OPERATOR` | No delay | No: executes at once |  |
 | `setCollectionPreferredKind(address,uint256,uint8)` | `0x8217261f` | `STORAGE_OPERATOR` | No delay | No: executes at once |  |
 | `setFilePreference(address,uint256,bytes32,uint256)` | `0xd5af7764` | `STORAGE_OPERATOR` | No delay | No: executes at once |  |
-| `addLocator(address,uint256,bytes32,(uint8,string))` | `0xfc16e246` | `PLATFORM` | No delay | No: executes at once | The work's artist can also call it directly before finalize. |
-| `markLocatorDead(address,uint256,bytes32,uint256)` | `0x9532f960` | `STORAGE_OPERATOR` | No delay | No: executes at once | A dead locator is passed over by every delivery tier. |
+| `addLocator(address,uint256,bytes32,(uint8,string))` | `0xfc16e246` | `PLATFORM` | No delay | No: executes at once | Before finalize, a wallet of the lead artist's account can also call it directly. |
+| `markLocatorDead(address,uint256,bytes32,uint256)` | `0x9532f960` | `STORAGE_OPERATOR` | No delay | No: executes at once | A dead locator is never served, and a file preference that names one is passed over. |
 
 ### StreamTerms
 
@@ -173,7 +179,7 @@ Source: [`src/terms/StreamTerms.sol`](../../src/terms/StreamTerms.sol).
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `lowerFeeShare(address,uint256,address,address,uint32,uint32)` | `0xeb3dbf88` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Lower only; deploys the new royalty vault before it points the token at it, and applies to the edition too. |
+| `lowerFeeShare(address,uint256,address,address,uint32,uint32)` | `0xeb3dbf88` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Lowers the network's share and never raises it. For a new share above zero, the call deploys the new split vault, then sets that vault as the royalty receiver. At a zero share the receiver is the seller. |
 | `setEditions(address,address)` | `0xf6bf7f67` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 
 ### PackageRegistry
@@ -183,10 +189,10 @@ Source: [`src/curation/PackageRegistry.sol`](../../src/curation/PackageRegistry.
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `revokePackage(bytes32,bytes32)` | `0x6ce7e2f6` | `NETWORK` | No delay | No: executes at once | Also revokes a root before it is registered. |
-| `setVerifier(address,address,bytes32)` | `0xef65fbd2` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Never back to a retired verifier. |
-| `killSignerApprovals(address)` | `0x532178aa` | `NETWORK` | No delay | No: executes at once | Every unminted approval the signer gave stops counting. |
-| `releaseContent(address,uint256,bytes32,uint256)` | `0x98764eda` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | After an upheld dispute, a burned token's content can be minted again for the artist. |
-| `setEntropyModule(address,address)` | `0x0efb8808` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
+| `setVerifier(address,address,bytes32)` | `0xef65fbd2` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | The call retires the verifier it replaces. It refuses the current verifier and any verifier retired before (`Dependency.InvalidDependency`). |
+| `killSignerApprovals(address)` | `0x532178aa` | `NETWORK` | No delay | No: executes at once | Every package the signer approved before the kill stops authorizing mints. |
+| `releaseContent(address,uint256,bytes32,uint256)` | `0x98764eda` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | After an upheld dispute, lets a burned token's content mint again, only in an item whose lead artist the release names. |
+| `setEntropyModule(address,address)` | `0x0efb8808` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Also a genesis wiring call. |
 
 ### CurationVerifier
 
@@ -203,13 +209,13 @@ Source: [`src/identity/Accounts.sol`](../../src/identity/Accounts.sol).
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `setConsolidationSource(address,address,bytes32)` | `0x741cbdad` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Code hash re-checked at every use. |
-| `resolveContested(uint256,bool,bytes32)` | `0xd16d1602` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Must cite the DISPUTE_OUTCOME statement recorded after the contest. |
-| `freeze(uint256)` | `0xd7a78db8` | `NETWORK` | No delay | No: executes at once | A freeze lasts 14 days (compiled in this module). No wallet acts, and payouts read zero. A freeze blocks a contest of a replacement, and the network can end a freeze and place another. |
+| `setConsolidationSource(address,address,bytes32)` | `0x741cbdad` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | `Accounts` checks the source's code hash at every read of it. |
+| `resolveContested(uint256,bool,bytes32)` | `0xd16d1602` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Must cite the `DISPUTE_OUTCOME` statement recorded after the contest. |
+| `freeze(uint256)` | `0xd7a78db8` | `NETWORK` | No delay | No: executes at once | A freeze lasts 14 days (a constant in this module). No wallet acts, and payouts read zero. A freeze blocks a contest of a replacement, and the network can end a freeze and place another. |
 | `unfreeze(uint256)` | `0x6623fc46` | `NETWORK` | No delay | No: executes at once |  |
 | `cancelReplacement(uint256)` | `0x0c3f8b2a` | `NETWORK` | No delay | No: executes at once | Withdraws the network's own pending replacement. |
 | `cancelOwnChange(uint256)` | `0x6196ae79` | `NETWORK` | No delay | No: executes at once | Cancels an account's own pending change; the account can stage a new one. |
-| `stageReplacement(uint256,(…),bytes32,uint64,bytes)` | `0x2eff6829` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Needs the new root's acceptance and gives 14 days' notice (compiled in this module). Any wallet of the account can contest during the notice unless the account is frozen. |
+| `stageReplacement(uint256,(…),bytes32,uint64,bytes)` | `0x2eff6829` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Needs the new root's acceptance and gives 14 days' notice (a constant in this module). Any wallet of the account can contest during the notice unless the account is frozen. |
 | `setPackageRegistry(address,address)` | `0x00752cf1` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 
 ### StatementLog
@@ -218,10 +224,10 @@ Source: [`src/records/StatementLog.sol`](../../src/records/StatementLog.sol).
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `appendCurator((…))` | `0xa054305a` | `CURATOR` | No delay | No: executes at once | Keep the grant zero-delay: a relayed `appendSigned` refuses a delayed signer, and a delayed holder could only schedule this call. |
-| `appendPlatform((…))` | `0x8479b292` | `PLATFORM` | No delay | No: executes at once | PLATFORM is the only writer of DISPUTE_OUTCOME, here or by a relayed `appendSigned`. Keep the grant zero-delay, as for `appendCurator`. |
-| `appendGovernanceManifest((…))` | `0x5cab7fab` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | One entry per configuration epoch; also wired at genesis. |
-| `setArtistResolver(address,address,bytes32)` | `0x4585913a` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Code hash re-checked at every artist statement. |
+| `appendCurator((…))` | `0xa054305a` | `CURATOR` | No delay | No: executes at once | Grant this role with no delay: a relayed `appendSigned` refuses a delayed signer, and a delayed holder could only schedule this call. |
+| `appendPlatform((…))` | `0x8479b292` | `PLATFORM` | No delay | No: executes at once | PLATFORM is the only writer of `DISPUTE_OUTCOME`, here or by a relayed `appendSigned`. Grant this role with no delay, as for `appendCurator`. |
+| `appendGovernanceManifest((…))` | `0x5cab7fab` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | One entry per configuration epoch. Also a genesis wiring call. |
+| `setArtistResolver(address,address,bytes32)` | `0x4585913a` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | The log checks the resolver's code hash again at every artist statement. |
 
 ### EnglishAuction
 
@@ -231,9 +237,9 @@ Source: [`src/sales/EnglishAuction.sol`](../../src/sales/EnglishAuction.sol).
 | --- | --- | --- | --- | --- | --- |
 | `pause()` | `0x8456cb59` | `PAUSER` | No delay | No: executes at once | Stops new sales only; running sales, settlement and claims continue. |
 | `unpause()` | `0x3f4ba83a` | `NETWORK` | No delay | No: executes at once |  |
-| `pause(uint256,bytes32)` | `0xa9f8f393` | `PAUSER` | No delay | No: executes at once | The dispute pause. Each auction can have one, and it ends by itself after 3 days (compiled in this module). |
-| `resume(uint256)` | `0x414000b5` | `NETWORK` | No delay | No: executes at once | At any moment of the pause. |
-| `cancel(uint256,bytes32)` | `0xeafb64d5` | `NETWORK` | No delay | No: executes at once | For an upheld dispute, at any moment of the pause. The call cites the token's DISPUTE_OUTCOME statement, burns the token and refunds the bid. |
+| `pause(uint256,bytes32)` | `0xa9f8f393` | `PAUSER` | No delay | No: executes at once | The dispute pause. Each sale can have one, and it ends by itself after `MAX_PAUSE`, 3 days. |
+| `resume(uint256)` | `0x414000b5` | `NETWORK` | No delay | No: executes at once | Ends the dispute pause at any time while it runs. |
+| `cancel(uint256,bytes32)` | `0xeafb64d5` | `NETWORK` | No delay | No: executes at once | For an upheld dispute, at any time while the dispute pause runs. The call cites the token's `DISPUTE_OUTCOME` statement, burns the token and credits the standing bid back to its bidder. |
 | `setConfig((…),(…))` | `0xf9f86bee` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `setStreamPolicy(address,address)` | `0x878bd297` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 
@@ -257,10 +263,10 @@ Source: [`src/economics/EconomicsResolver.sol`](../../src/economics/EconomicsRes
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `setFeeTerms(bytes32,uint64,address,uint32)` | `0x9a8fce26` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | New works only; refuses a fee recipient that could never be paid. |
+| `setFeeTerms(bytes32,uint64,address,uint32)` | `0x9a8fce26` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | The fee share applies to new works only. The fee recipient applies to every sale that settles after the change. The call refuses the zero address and each protocol contract that declares an interface it cannot be paid through. |
 | `setRoyaltyRate(bytes32,uint64,uint32)` | `0x6e58f7af` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | New works only. |
 | `setDefaultLicense(bytes32,uint64,(string,bytes32))` | `0x387226d6` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | New works only. |
-| `setMuseum(uint64,address)` | `0x10d71d79` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | Where unsold 6529 Stream works go at settlement; refuses zero and a contract that could never hold a work. |
+| `setMuseum(uint64,address)` | `0x10d71d79` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | Where 6529 Stream works with no bid go at settlement. The call refuses the zero address and every address `setFeeTerms` refuses as a fee recipient. |
 
 ### AssetAllowlist
 
@@ -269,7 +275,7 @@ Source: [`src/economics/AssetAllowlist.sol`](../../src/economics/AssetAllowlist.
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `setIncrementFloor(address,uint64,uint256)` | `0xad176f96` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
-| `setOpeningBid(address,uint64,uint256)` | `0x373577fc` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | The English auction's least first bid in ETH; also a genesis wiring call. |
+| `setOpeningBid(address,uint64,uint256)` | `0x373577fc` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | The lowest first bid the English auction accepts in ETH. Also a genesis wiring call. |
 
 ### RevenueEscrow
 
@@ -277,7 +283,7 @@ Source: [`src/economics/RevenueEscrow.sol`](../../src/economics/RevenueEscrow.so
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `recover(address,address,address)` | `0x159c61f8` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | Only to a replacement wallet with the identical configuration, or to the replacement the account itself named. The network's own parked credits need no consent. |
+| `recover(address,address,address)` | `0x159c61f8` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once | A split wallet's credit moves only to a replacement wallet with the identical payee configuration. The network's own credits need no consent. Any other account's credit moves only to the replacement it named with `consentToRecovery`. |
 | `sweepExcess(address,address)` | `0xfc6e9367` | `FUNDS_SETTER` | 3 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 
 ### FeeRecipientVault
@@ -294,7 +300,7 @@ Source: [`src/economics/GovernedVault.sol`](../../src/economics/GovernedVault.so
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `setDestination(uint64,address)` | `0x765b2cf1` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Where every museum-held work and payout goes. |
+| `setDestination(uint64,address)` | `0x765b2cf1` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Where every work and every payment the museum vault holds or later receives goes. |
 
 ### DependencyRegistry
 
@@ -302,7 +308,7 @@ Source: [`src/content/DependencyRegistry.sol`](../../src/content/DependencyRegis
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `register(bytes32,bytes32,bytes32)` | `0x4da274fd` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | The file must be complete on chain; a registered version never changes. |
+| `register(bytes32,bytes32,bytes32)` | `0x4da274fd` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | The file must be complete in the content store. No function rewrites or removes a registered version. |
 | `deprecate(bytes32,bytes32)` | `0x38bc7435` | `NETWORK` | No delay | No: executes at once | A one-way flag; the version stays readable. |
 
 ### EntropyModule
@@ -313,7 +319,7 @@ Source: [`src/entropy/VrfEntropyModule.sol`](../../src/entropy/VrfEntropyModule.
 | --- | --- | --- | --- | --- | --- |
 | `setConfig((…),(…))` | `0x058832db` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `setCoordinator(address,address,bytes32)` | `0xf1fb02ec` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
-| `lowerCallbackGasLimit(uint32,uint32)` | `0x37f9925e` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Never below the floor. |
+| `lowerCallbackGasLimit(uint32,uint32)` | `0x37f9925e` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Lowers the limit only, never below `MIN_CALLBACK_GAS`, 100,000 gas. |
 | `setWrapper(address,address,bytes32)` | `0x40cacfc9` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 
 ### IndependentStreamRegistry
@@ -322,17 +328,17 @@ Source: [`src/independent/IndependentStreamRegistry.sol`](../../src/independent/
 
 | Function | Selector | Role | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `approveTemplate(address,uint32,uint8)` | `0xae5b7639` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
+| `approveTemplate(address,uint32,uint8)` | `0xae5b7639` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Also a genesis wiring call. |
 | `revokeTemplate(address)` | `0xdb80bb9a` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
-| `setAdapter(address,uint8,bool)` | `0x8d4fb9dc` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
+| `setAdapter(address,uint8,bool)` | `0x8d4fb9dc` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Also a genesis wiring call. |
 | `suspendTemplate(address)` | `0xab4312a9` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `resumeTemplate(address)` | `0x57ffef55` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `setStatus(address[],uint8,bytes32)` | `0x565f9c3d` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `reinstateTemplate(address)` | `0x2ee4469d` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Moves a revoked template version back to approved. |
-| `setAccountDelisted(uint256,bool,bytes32)` | `0xe86d1238` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Delisting stops new mints for the account's Independent Stream contracts at once. |
+| `setAccountDelisted(uint256,bool,bytes32)` | `0xe86d1238` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | With `delisted` true, from execution every contract the account listed reads `DELISTED`: it takes no new works, and its running sales end unsold with refunds. The account lists no new contract. With `delisted` false, the delisting ends. |
 | `lowerFeeShare(address,uint32)` | `0x11c13b07` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once | Lower only. |
 | `releaseContent(address,uint256,bytes32,uint256)` | `0x98764eda` | `PARAMETER_SETTER` | 24 hours | The network or the scheduler, until it executes; the brake can delay it once |  |
-| `setEntropyModule(address)` | `0x795390b0` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
+| `setEntropyModule(address)` | `0x795390b0` | `SUCCESSOR_SETTER` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Also a genesis wiring call. |
 
 ### IndependentEditionAuction
 
@@ -350,7 +356,7 @@ Source: [`src/independent/IndependentEditionAuction.sol`](../../src/independent/
 ## Genesis-only bindings
 
 Each binding ties one protocol contract to another, once. The configurator executes
-the bindings at genesis as zero-delay ADMIN, before it maps any selector, and each
+the bindings at genesis as ADMIN with no delay, before it maps any selector, and each
 target refuses a second call. The selectors stay unmapped, so any later call resolves
 to ADMIN (7 days).
 
@@ -361,52 +367,56 @@ to ADMIN (7 days).
 ## Genesis wiring
 
 `GovernanceConfigurator.configure` executes these calls in order. It then maps the selectors,
-grants the operational roles, proposes the network with `transferNetwork` and renounces its
-installer record. The network then calls `acceptNetwork`.
-`GovernanceConfig.isGenesisSelector` admits only the eight selectors in the table, whatever
-their arguments.
+grants the operational roles, proposes the network with `transferNetwork` and renounces
+ADMIN. The network then calls `acceptNetwork`.
+`GovernanceConfig.isGenesisSelector` admits only the eight selectors in the table. It does
+not check their arguments.
 
 | # | Contract | Call | Arguments |
 | ---: | --- | --- | --- |
-| 0 | PackageRegistry | `bindStream(address)` | Stream6529 (the one Stream the package registry admits for) |
+| 0 | PackageRegistry | `bindStream(address)` | Stream6529 (the one Stream the package registry binds to; the registry refuses a second bind) |
 | 1 | PackageRegistry | `setEntropyModule(address,address)` | `address(0)`, EntropyModule (left out when there is no entropy module) |
 | 2 | UniformEditionAuction | `setTarget(address,bool)` | StreamEditions6529, `true` |
-| 3 | AssetAllowlist | `setOpeningBid(address,uint64,uint256)` | `address(0)`, 1, 50000000000000000 (ETH opening bid 0.05 ETH: a 1-wei self-bid cannot keep an unsold work from the museum) |
+| 3 | AssetAllowlist | `setOpeningBid(address,uint64,uint256)` | `address(0)`, 1, 50000000000000000 (the ETH opening bid is 0.05 ETH, so a 1-wei self-bid cannot keep an unsold work from the museum) |
 | 4 | IndependentStreamRegistry | `setAdapter(address,uint8,bool)` | EnglishAuction, 0, `true` |
 | 5 | IndependentStreamRegistry | `setAdapter(address,uint8,bool)` | IndependentEditionAuction, 1, `true` |
 | 6 | IndependentStreamRegistry | `approveTemplate(address,uint32,uint8)` | IndependentStream721Deployer, 1, 0 |
 | 7 | IndependentStreamRegistry | `approveTemplate(address,uint32,uint8)` | IndependentStreamEditionsDeployer, 1, 1 |
 | 8 | IndependentStreamRegistry | `setEntropyModule(address)` | EntropyModule (left out when there is no entropy module) |
-| 9 | StatementLog | `appendGovernanceManifest((…))` |  |
+| 9 | StatementLog | `appendGovernanceManifest((…))` | The epoch-0 governance manifest statement |
 
 ## The AccessManager's own functions
 
-These functions administer the manager itself (OpenZeppelin 5.7.0). Where the caller is
-ADMIN, the delay is ADMIN's execution delay (7 days). For a function
-that names a target, the target's admin delay applies if it is longer. Genesis sets no
-target admin delay.
+The first eleven functions are those of OpenZeppelin 5.7.0's `AccessManager`.
+`setAuthority` is a function of each managed contract, and the last four are the functions
+`StreamAccessManager` adds. Where the caller is
+ADMIN, the delay is ADMIN's execution delay (7 days). For
+`setTargetFunctionRole`, `setTargetClosed`, `updateAuthority` and a managed contract's
+`setAuthority`, the target's admin delay applies if it is longer. Genesis sets no target
+admin delay.
 
 | Function | Selector | Caller | Delay | Cancel | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `grantRole(uint64,address,uint32)` | `0x25c471a0` | `NETWORK`, for an operational role | No delay | No: executes at once | No grant delay. A network role can be granted to nobody (`NetworkRoleNotGrantable`). |
+| `grantRole(uint64,address,uint32)` | `0x25c471a0` | `NETWORK`, for an operational role | No delay | No: executes at once | No grant delay. Nobody can be granted a network role: the call reverts with `NetworkRoleNotGrantable`. |
 | `revokeRole(uint64,address)` | `0xb7d2b162` | `NETWORK`, for an operational role | No delay | No: executes at once | Takes effect at once. |
 | `renounceRole(uint64,address)` | `0xfe0776f5` | The holder itself | No delay | No: executes at once | The second argument must be the caller. |
 | `labelRole(uint64,string)` | `0x853551b8` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `setRoleAdmin(uint64,uint64)` | `0x30cae187` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `setRoleGuardian(uint64,uint64)` | `0x52962952` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once |  |
-| `setGrantDelay(uint64,uint32)` | `0xa64d95ce` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | A reduction takes effect after its length, and never sooner than `minSetback()`. |
-| `setTargetAdminDelay(address,uint32)` | `0xd22b5989` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | A reduction takes effect after its length, and never sooner than `minSetback()`. |
+| `setGrantDelay(uint64,uint32)` | `0xa64d95ce` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | A reduction of the delay takes effect after a wait as long as the reduction, and never sooner than `minSetback()`, 5 days. |
+| `setTargetAdminDelay(address,uint32)` | `0xd22b5989` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | A reduction of the delay takes effect after a wait as long as the reduction, and never sooner than `minSetback()`, 5 days. |
 | `setTargetFunctionRole(address,bytes4[],uint64)` | `0x08d6122d` | `ADMIN` | 7 days (or the target's admin delay) | The network or the scheduler, until it executes; the brake can delay it once |  |
 | `setTargetClosed(address,bool)` | `0x167bd395` | `ADMIN` | 7 days (or the target's admin delay) | The network or the scheduler, until it executes; the brake can delay it once |  |
-| `updateAuthority(address,address)` | `0x18ff183c` | `ADMIN` | 7 days (or the target's admin delay) | The network or the scheduler, until it executes; the brake can delay it once | Moves one target to another authority; it checks nothing about the new authority. |
-| `setAuthority(address)` | `0x7a9e5e4b` | `ADMIN`, scheduled on the target itself | 7 days (or the target's admin delay) | The network or the scheduler, until it executes; the brake can delay it once |  |
+| `updateAuthority(address,address)` | `0x18ff183c` | `ADMIN` | 7 days (or the target's admin delay) | The network or the scheduler, until it executes; the brake can delay it once | Moves one target to another authority. The manager checks nothing about the new authority, and the target's `setAuthority` reverts with `AccessManagedInvalidAuthority` if the new authority has no code. |
+| `setAuthority(address)` | `0x7a9e5e4b` | `ADMIN`, through the manager's `execute` | 7 days (or the target's admin delay) | The network or the scheduler, until it executes; the brake can delay it once | A function of each managed contract. It accepts only the manager as caller and reverts if the new authority has no code. |
 | `transferNetwork(address)` | `0x33c95bb5` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Proposes the next network address (zero withdraws); it takes effect when that address calls `acceptNetwork`, and the old address then holds none of the network roles. |
-| `setBrake(address)` | `0x8917bd43` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Sets or removes (zero) the brake; none is installed at launch |
+| `setBrake(address)` | `0x8917bd43` | `ADMIN` | 7 days | The network or the scheduler, until it executes; the brake can delay it once | Sets the brake, or removes it with zero. None is installed at launch. |
 | `acceptNetwork()` | `0xa503fb3e` | No role (checked in the function) | No delay | No: executes at once | Only the pending network can call it. The call completes a handover. The old address then holds none of the network roles; operational roles and the brake are unchanged until the new network revokes or replaces them. |
-| `brakeOnce(bytes32)` | `0xb11f4f47` | No role (checked in the function) | No delay | No: executes at once | Only the brake: delays one scheduled operation by 7 days, once |
+| `brakeOnce(bytes32)` | `0xb11f4f47` | No role (checked in the function) | No delay | No: executes at once | Only the brake can call it. The call delays one scheduled operation by 7 days, once per operation. |
 
-`schedule`, `execute` and `cancel` are open to anyone and check the caller's permission
-for the call they carry.
+`schedule`, `execute` and `cancel` are open to anyone. `schedule` and `execute` check the
+caller's permission for the call they carry. `cancel` checks that its caller scheduled the
+operation, holds ADMIN or holds the guardian role of the function's role.
 
 ## Full signatures
 
@@ -425,8 +435,8 @@ for the call they carry.
 ## Generation and checks
 
 [`tools/gen_role_matrix.py`](../../tools/gen_role_matrix.py) generates the matrix from the
-configuration. Every address in the configuration is a placeholder. A deployment is allowed
-to change only its holders and its network and brake addresses. `tools/check_genesis.py`
+configuration. A deployment replaces the placeholder addresses. It is allowed to change
+only the holders, the network address and the brake address. `tools/check_genesis.py`
 checks the configuration against the compiled selectors and every `restricted` function in
 `src/` (CI job Contracts). `python tools/gen_role_matrix.py --check` fails when the
 committed matrix differs from the one the configuration generates (CI job Docs).

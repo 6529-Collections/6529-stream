@@ -55,8 +55,13 @@ NOTES: dict[tuple[str, str], str] = {
         "The setting has no floor, and zero is allowed. `ModuleDelaySet` logs the old and the "
         "new value.",
     ("*", "addMinter(address)"): "Active once `moduleDelay()` has passed.",
-    ("*", "removeMinter(address)"):
-        "The removed minter mints nothing new and still finishes what it started.",
+    ("Stream6529", "removeMinter(address)"):
+        "The removed minter cannot mint. For a token it holds with no outcome recorded, it can "
+        "still record the outcome once or burn the token.",
+    ("StreamEditions6529", "removeMinter(address)"):
+        "The removed minter creates and seals no edition. It still mints copies of editions it "
+        "sealed before its removal, up to the seal. An edition still open then takes no seal and "
+        "no copy until the network rebinds it.",
     ("Stream6529", "setRescueDelay(uint48)"):
         "Zero is allowed. The contract reads the setting when a rescue is attempted.",
     ("Stream6529", "rescue(uint256,address)"):
@@ -66,8 +71,8 @@ NOTES: dict[tuple[str, str], str] = {
     ("StreamEditions6529", "setRebindDelay(uint48)"):
         "Zero is allowed. The contract reads the setting when a rebind is attempted.",
     ("StreamEditions6529", "rebind(uint256,address)"):
-        "Only an edition with no seal, once `rebindDelay()` has passed since its "
-        "minter was removed; the new minter adopts it.",
+        "Only an edition with no seal, once `rebindDelay()` has passed since its minter was "
+        "removed. The named minter must be active, and it becomes the edition's minter.",
     ("StreamDirectory6529", "setUnclaimedPeriod(uint48)"):
         "Zero is allowed. The split ledger and the escrow read the setting "
         "when a forfeit or an expiry is attempted, so a change applies to marks and credits "
@@ -84,103 +89,122 @@ NOTES: dict[tuple[str, str], str] = {
     ("StreamDirectory6529", "rebind(uint256,address)"):
         "The directory has no such function. Each Independent Stream Editions token checks the "
         "caller of its own `rebind` against this selector on the directory.",
-    ("Stream6529", "createCollection(string,bytes32)"): "A collection's name never changes.",
+    ("Stream6529", "createCollection(string,bytes32)"): "No function renames a collection.",
     ("*", "setOwner(address)"): "The marketplace `owner()`.",
     ("*", "setContractURI(string)"): "Contract-level metadata (ERC-7572).",
     # The modules: replaceable; their compiled numbers are theirs.
     ("WorkRules", "relicense(address,uint256,(string,bytes32),(uint8,uint256,bytes32,bytes32,bytes32,(address,uint8)[],(uint256,address,uint32)[],(string,bytes32),uint8,bytes32,(bytes32,address,bytes),(uint32,address,bytes32,bytes)),bytes32,uint64,bytes[])"):
-        "Also needs every party's signed consent. `StreamWorkFacts6529` refuses to leave CC0 or pass a lock.",
+        "Also needs every party's signed consent. `StreamWorkFacts6529` refuses a license that "
+        "leaves CC0, and the call reverts once the license power is renounced.",
     ("WorkRules", "setRoyaltyRate(address,uint256,uint24,(uint8,uint256,bytes32,bytes32,bytes32,(address,uint8)[],(uint256,address,uint32)[],(string,bytes32),uint8,bytes32,(bytes32,address,bytes),(uint32,address,bytes32,bytes)),bytes32,uint64,bytes[])"):
         "Also needs every party's signed consent; refused once the rate is locked in the token.",
     ("WorkRules", "repinRenderer(address,uint256,address,bytes32)"):
-        "Refused from then on once the lead artist has renounced the repin power. The "
+        "Refused once the lead artist has renounced the repin power. The "
         "renunciation is a lock in `StreamWorkFacts6529`.",
     ("WorkRules", "renounce(address,uint256,uint16,bytes32,uint64,bytes)"):
-        "Relays the artist's signature; the royalty and license powers also need this role.",
+        "Anyone relays the lead artist's signature. A call that renounces the royalty or "
+        "license power also needs this role.",
     ("WorkRules", "setDelivery(address,address)"):
         "Replaces the delivery contract (locators and preferences). No fact of any work changes.",
     ("WorkRules", "addStore(address,bytes32)"):
         "Adds a store in which media can be found complete. A store is never removed, only "
         "retired, and is pinned by its code hash.",
-    ("WorkRules", "retireStore(uint256)"): "Nothing new is counted against a retired store.",
+    ("WorkRules", "retireStore(uint256)"): "No file can choose a retired store. Files that chose it keep their record.",
     ("WorkRules", "setFileStore(address,uint256,bytes32,uint256)"):
         "A wallet of the lead artist's account can also call it.",
     ("WorkDelivery", "addLocator(address,uint256,bytes32,(uint8,string))"):
-        "The work's artist can also call it directly before finalize.",
+        "Before finalize, a wallet of the lead artist's account can also call it directly.",
     ("WorkDelivery", "markLocatorDead(address,uint256,bytes32,uint256)"):
-        "A dead locator is passed over by every delivery tier.",
+        "A dead locator is never served, and a file preference that names one is passed over.",
     ("StreamTerms", "lowerFeeShare(address,uint256,address,address,uint32,uint32)"):
-        "Lower only; deploys the new royalty vault before it points the token at it, and "
-        "applies to the edition too.",
+        "Lowers the network's share and never raises it. For a new share above zero, the call "
+        "deploys the new split vault, then sets that vault as the royalty receiver. At a zero share "
+        "the receiver is the seller.",
     ("PackageRegistry", "releaseContent(address,uint256,bytes32,uint256)"):
-        "After an upheld dispute, a burned token's content can be minted again for the artist.",
+        "After an upheld dispute, lets a burned token's content mint again, only in an item "
+        "whose lead artist the release names.",
+    ("PackageRegistry", "setEntropyModule(address,address)"): "Also a genesis wiring call.",
+    ("IndependentStreamRegistry", "approveTemplate(address,uint32,uint8)"):
+        "Also a genesis wiring call.",
+    ("IndependentStreamRegistry", "setAdapter(address,uint8,bool)"):
+        "Also a genesis wiring call.",
+    ("IndependentStreamRegistry", "setEntropyModule(address)"): "Also a genesis wiring call.",
     ("PackageRegistry", "revokePackage(bytes32,bytes32)"):
         "Also revokes a root before it is registered.",
     ("PackageRegistry", "setVerifier(address,address,bytes32)"):
-        "Never back to a retired verifier.",
+        "The call retires the verifier it replaces. It refuses the current verifier and any "
+        "verifier retired before (`Dependency.InvalidDependency`).",
     ("PackageRegistry", "killSignerApprovals(address)"):
-        "Every unminted approval the signer gave stops counting.",
+        "Every package the signer approved before the kill stops authorizing mints.",
     ("CurationVerifier", "disableSigner(address)"):
         "Ends the signer's epoch; only `enableSigner` undoes it, under a new epoch.",
     ("CurationVerifier", "enableSigner(address)"): "Starts a new signer epoch.",
     ("Accounts", "freeze(uint256)"):
-        "A freeze lasts 14 days (compiled in this module). No wallet acts, and payouts read zero. "
+        "A freeze lasts 14 days (a constant in this module). No wallet acts, and payouts read zero. "
         "A freeze blocks a contest of a replacement, and the network can end a freeze and place "
         "another.",
     ("Accounts", "cancelReplacement(uint256)"): "Withdraws the network's own pending replacement.",
     ("Accounts", "cancelOwnChange(uint256)"):
         "Cancels an account's own pending change; the account can stage a new one.",
     ("Accounts", "stageReplacement(uint256,(address,address,bytes32,bytes32),bytes32,uint64,bytes)"):
-        "Needs the new root's acceptance and gives 14 days' notice (compiled in this module). Any "
+        "Needs the new root's acceptance and gives 14 days' notice (a constant in this module). Any "
         "wallet of the account can contest during the notice unless the account is frozen.",
     ("Accounts", "setConsolidationSource(address,address,bytes32)"):
-        "Code hash re-checked at every use.",
+        "`Accounts` checks the source's code hash at every read of it.",
     ("Accounts", "resolveContested(uint256,bool,bytes32)"):
-        "Must cite the DISPUTE_OUTCOME statement recorded after the contest.",
+        "Must cite the `DISPUTE_OUTCOME` statement recorded after the contest.",
     ("IndependentStreamRegistry", "setAccountDelisted(uint256,bool,bytes32)"):
-        "Delisting stops new mints for the account's Independent Stream contracts at once.",
+        "With `delisted` true, from execution every contract the account listed reads `DELISTED`: "
+        "it takes no new works, and its running sales end unsold with refunds. The account lists "
+        "no new contract. With `delisted` false, the delisting ends.",
     ("IndependentStreamRegistry", "lowerFeeShare(address,uint32)"): "Lower only.",
     ("IndependentStreamRegistry", "reinstateTemplate(address)"):
         "Moves a revoked template version back to approved.",
     ("StatementLog", "appendCurator((address,uint256,bytes32,bytes32,(uint16,bytes32),string,"
-     "bytes32,bytes32))"): "Keep the grant zero-delay: a relayed `appendSigned` refuses a "
-     "delayed signer, and a delayed holder could only schedule this call.",
+     "bytes32,bytes32))"): "Grant this role with no delay: a relayed `appendSigned` refuses "
+     "a delayed signer, and a delayed holder could only schedule this call.",
     ("StatementLog", "appendPlatform((address,uint256,bytes32,bytes32,(uint16,bytes32),string,"
-     "bytes32,bytes32))"): "PLATFORM is the only writer of DISPUTE_OUTCOME, here or by a relayed "
-     "`appendSigned`. Keep the grant zero-delay, as for `appendCurator`.",
+     "bytes32,bytes32))"): "PLATFORM is the only writer of `DISPUTE_OUTCOME`, here or by a relayed "
+     "`appendSigned`. Grant this role with no delay, as for `appendCurator`.",
     ("StatementLog", "appendGovernanceManifest((address,uint256,bytes32,bytes32,(uint16,bytes32),"
-     "string,bytes32,bytes32))"): "One entry per configuration epoch; also wired at genesis.",
+     "string,bytes32,bytes32))"): "One entry per configuration epoch. Also a genesis wiring call.",
     ("StatementLog", "setArtistResolver(address,address,bytes32)"):
-        "Code hash re-checked at every artist statement.",
+        "The log checks the resolver's code hash again at every artist statement.",
     ("*", "pause()"): "Stops new sales only; running sales, settlement and claims continue.",
     ("EnglishAuction", "pause(uint256,bytes32)"):
-        "The dispute pause. Each auction can have one, and it ends by itself after 3 days "
-        "(compiled in this module).",
-    ("EnglishAuction", "resume(uint256)"): "At any moment of the pause.",
+        "The dispute pause. Each sale can have one, and it ends by itself after `MAX_PAUSE`, "
+        "3 days.",
+    ("EnglishAuction", "resume(uint256)"): "Ends the dispute pause at any time while it runs.",
     ("EnglishAuction", "cancel(uint256,bytes32)"):
-        "For an upheld dispute, at any moment of the pause. The call cites the token's "
-        "DISPUTE_OUTCOME statement, burns the token and refunds the bid.",
+        "For an upheld dispute, at any time while the dispute pause runs. The call cites the "
+        "token's `DISPUTE_OUTCOME` statement, burns the token and credits the standing bid back to "
+        "its bidder.",
     ("*", "setTarget(address,bool)"): "Also a genesis wiring call.",
     ("AssetAllowlist", "setOpeningBid(address,uint64,uint256)"):
-        "The English auction's least first bid in ETH; also a genesis wiring call.",
+        "The lowest first bid the English auction accepts in ETH. Also a genesis wiring call.",
     ("EconomicsResolver", "setFeeTerms(bytes32,uint64,address,uint32)"):
-        "New works only; refuses a fee recipient that could never be paid.",
+        "The fee share applies to new works only. The fee recipient applies to every sale that "
+        "settles after the change. The call refuses the zero address and each protocol contract that declares an "
+        "interface it cannot be paid through.",
     ("EconomicsResolver", "setRoyaltyRate(bytes32,uint64,uint32)"): "New works only.",
     ("EconomicsResolver", "setDefaultLicense(bytes32,uint64,(string,bytes32))"): "New works only.",
     ("EconomicsResolver", "setMuseum(uint64,address)"):
-        "Where unsold 6529 Stream works go at settlement; refuses zero and a contract that could "
-        "never hold a work.",
+        "Where 6529 Stream works with no bid go at settlement. The call refuses the zero address and every address "
+        "`setFeeTerms` refuses as a fee recipient.",
     ("FeeRecipientVault", "setDestination(uint64,address)"):
         "Where every held and future network fee goes.",
     ("MuseumVault", "setDestination(uint64,address)"):
-        "Where every museum-held work and payout goes.",
-    ("RevenueEscrow", "recover(address,address,address)"): "Only to a replacement wallet "
-     "with the identical configuration, or to the replacement the account itself named. The "
-     "network's own parked credits need no consent.",
+        "Where every work and every payment the museum vault holds or later receives goes.",
+    ("RevenueEscrow", "recover(address,address,address)"): "A split wallet's credit moves "
+     "only to a replacement wallet with the identical payee configuration. The network's own "
+     "credits need no consent. Any other account's credit moves only to the replacement it named "
+     "with `consentToRecovery`.",
     ("DependencyRegistry", "register(bytes32,bytes32,bytes32)"):
-        "The file must be complete on chain; a registered version never changes.",
+        "The file must be complete in the content store. No function rewrites or removes a "
+        "registered version.",
     ("DependencyRegistry", "deprecate(bytes32,bytes32)"): "A one-way flag; the version stays readable.",
-    ("EntropyModule", "lowerCallbackGasLimit(uint32,uint32)"): "Never below the floor.",
+    ("EntropyModule", "lowerCallbackGasLimit(uint32,uint32)"):
+        "Lowers the limit only, never below `MIN_CALLBACK_GAS`, 100,000 gas.",
 }
 
 # Notes that replace the configuration's own note for the manager's added functions (the
@@ -194,12 +218,39 @@ MANAGER_NOTES: dict[str, str] = {
     "new network revokes or replaces them.",
 }
 
+# Rewordings of the configuration's notes for the manager's added functions. Unlike
+# MANAGER_NOTES these are optional: a configuration without the function is not an error.
+MANAGER_REWORDS: dict[str, str] = {
+    "setBrake(address)": "Sets the brake, or removes it with zero. None is installed at launch.",
+    "brakeOnce(bytes32)": "Only the brake can call it. The call delays one scheduled operation by "
+    "7 days, once per operation.",
+}
+
+# Notes that replace the configuration's note for an unused role.
+UNUSED_NOTES: dict[str, str] = {
+    "MINTER": "Each token's own minter list gates minting: the network adds a minter with "
+    "`addMinter`, and the minter is active once `moduleDelay()` has passed.",
+    "KEEPER": "Every upkeep call is permissionless, and no selector maps to `KEEPER`.",
+}
+
+# Notes that replace, or supply, the configuration's note for a genesis wiring call.
+WIRING_NOTES: dict[tuple[str, str], str] = {
+    ("PackageRegistry", "bindStream(address)"):
+        "the one Stream the package registry binds to; the registry refuses a second bind",
+    ("AssetAllowlist", "setOpeningBid(address,uint64,uint256)"):
+        "the ETH opening bid is 0.05 ETH, so a 1-wei self-bid cannot keep an unsold work from "
+        "the museum",
+    ("StatementLog", "appendGovernanceManifest((address,uint256,bytes32,bytes32,(uint16,bytes32),"
+     "string,bytes32,bytes32))"): "The epoch-0 governance manifest statement",
+}
+
 # The AccessManager's own restricted functions (OpenZeppelin 5.7.0, `_getAdminRestrictions`),
 # and the target function every managed contract inherits from AccessManaged. "admin" is the
 # ADMIN role's execution delay; "target" adds the target's admin delay (the larger applies).
 MANAGER_FUNCTIONS: tuple[tuple[str, str, str, str], ...] = (
     ("grantRole(uint64,address,uint32)", "`NETWORK`, for an operational role", "none",
-     "No grant delay. A network role can be granted to nobody (`NetworkRoleNotGrantable`)."),
+     "No grant delay. Nobody can be granted a network role: the call reverts with "
+     "`NetworkRoleNotGrantable`."),
     ("revokeRole(uint64,address)", "`NETWORK`, for an operational role", "none",
      "Takes effect at once."),
     ("renounceRole(uint64,address)", "The holder itself", "none",
@@ -208,14 +259,20 @@ MANAGER_FUNCTIONS: tuple[tuple[str, str, str, str], ...] = (
     ("setRoleAdmin(uint64,uint64)", "`ADMIN`", "admin", ""),
     ("setRoleGuardian(uint64,uint64)", "`ADMIN`", "admin", ""),
     ("setGrantDelay(uint64,uint32)", "`ADMIN`", "admin",
-     "A reduction takes effect after its length, and never sooner than `minSetback()`."),
+     "A reduction of the delay takes effect after a wait as long as the reduction, and never "
+     "sooner than `minSetback()`, 5 days."),
     ("setTargetAdminDelay(address,uint32)", "`ADMIN`", "admin",
-     "A reduction takes effect after its length, and never sooner than `minSetback()`."),
+     "A reduction of the delay takes effect after a wait as long as the reduction, and never "
+     "sooner than `minSetback()`, 5 days."),
     ("setTargetFunctionRole(address,bytes4[],uint64)", "`ADMIN`", "target", ""),
     ("setTargetClosed(address,bool)", "`ADMIN`", "target", ""),
     ("updateAuthority(address,address)", "`ADMIN`", "target",
-     "Moves one target to another authority; it checks nothing about the new authority."),
-    ("setAuthority(address)", "`ADMIN`, scheduled on the target itself", "target", ""),
+     "Moves one target to another authority. The manager checks nothing about the new "
+     "authority, and the target's `setAuthority` reverts with `AccessManagedInvalidAuthority` if "
+     "the new authority has no code."),
+    ("setAuthority(address)", "`ADMIN`, through the manager's `execute`", "target",
+     "A function of each managed contract. It accepts only the manager as caller and reverts "
+     "if the new authority has no code."),
 )
 
 _KECCAK = None
@@ -381,30 +438,35 @@ def render(config: dict) -> str:
     w("# Role and permission matrix")
     w("")
     w("Each restricted function of a governed 6529 Stream contract maps to one AccessManager role.")
-    w("The role sets the function's delay and who can cancel a call while it")
-    w(f"waits. The matrix states the committed genesis policy, [`{CONFIG}`](../../{CONFIG}).")
+    w("The role sets the function's delay and who can cancel a call while it waits. The roles,")
+    w("holders and delays come from the example genesis configuration,")
+    w(f"[`{CONFIG}`](../../{CONFIG}), in which every")
+    w("address is a placeholder.")
     w("")
-    w("> Pre-audit. See the [project status](../../README.md#status).")
+    w("> The contracts have not been audited ([project status](../../README.md#status)).")
     w("")
     w("## The network and the brake")
     w("")
     w("One address, `network()`, holds every network role: ADMIN (7 days), NETWORK (no delay),")
     w("PARAMETER_SETTER (24 hours), FUNDS_SETTER (3 days) and SUCCESSOR_SETTER (7 days). Nobody")
-    w("else can be granted them. Until the [TDH](../glossary.md#tdh) bridge exists, the network is")
-    w("one 6529 Safe. The network hands over with `transferNetwork` (7 days) and the next")
+    w("else can be granted them. Until the installer (`GovernanceConfigurator`) renounces ADMIN")
+    w("at genesis, it also answers for every network role, with no delay.")
+    w("The [TDH](../glossary.md#tdh) bridge is not built, and the")
+    w("network is one 6529 Safe. The network hands over with `transferNetwork` (7 days) and the next")
     w("address's `acceptNetwork`. A brake, if the")
     w("network sets one (none at launch), can delay any scheduled operation once by 7 days.")
     w("")
-    w("The network can change the delay of every function in the matrix. Acting as ADMIN, it can")
-    w("remap a selector to another role with one 7-day action, so a function's delay holds until")
-    w("such a remap changes it. No delay in the matrix is a guarantee.")
+    w("Acting as ADMIN, the network can remap any selector in the per-contract tables to another")
+    w("role with one 7-day action. None of the delays in those tables is guaranteed. The")
+    w("manager's own selectors cannot be remapped, so `transferNetwork` and `setBrake` always")
+    w("need the network at the 7-day class.")
     w("")
     settings = config.get("settings") or []
     if settings:
         w("## Settings of the permanent contracts")
         w("")
-        w("The permanent contracts have no fixed waiting periods. Each wait is a stored setting")
-        w("with a launch value. The network changes it at once, with no floor and zero allowed,")
+        w("Each waiting period of a permanent contract is a stored setting with a launch")
+        w("value. The network changes it at once, with no floor and zero allowed,")
         w("and the change emits an event carrying the old and the new value. Read the getter")
         w("for the value in force.")
         w("")
@@ -444,12 +506,13 @@ def render(config: dict) -> str:
           f"{held} | {who} | {count} |")
     w("")
     w("Every operational role's admin is NETWORK, so the network grants and revokes those keys at")
-    w("once. The network roles answer for `network()` only ([`Roles.sol`](../../src/governance/Roles.sol),")
+    w("once. Once the installer has renounced ADMIN, the network roles answer for `network()` only")
+    w("([`Roles.sol`](../../src/governance/Roles.sol),")
     w("[`StreamAccessManager.sol`](../../src/governance/StreamAccessManager.sol)).")
     if unused:
         w("")
         for name, note in unused.items():
-            w(f"- `{name}` is unused in v1. {note}")
+            w(f"- `{name}` is unused in v1. {UNUSED_NOTES.get(name, note)}")
     w("")
     w("## Delay classes")
     w("")
@@ -487,7 +550,7 @@ def render(config: dict) -> str:
     bindings = [(c["name"], f) for c in config["contracts"] for f in c.get("genesisOnly") or []]
     if bindings:
         w("Each binding ties one protocol contract to another, once. The configurator executes")
-        w("the bindings at genesis as zero-delay ADMIN, before it maps any selector, and each")
+        w("the bindings at genesis as ADMIN with no delay, before it maps any selector, and each")
         w("target refuses a second call. The selectors stay unmapped, so any later call resolves")
         w(f"to ADMIN ({format_delay(admin_delay)}).")
         w("")
@@ -514,27 +577,31 @@ def render(config: dict) -> str:
     w("## Genesis wiring")
     w("")
     w("`GovernanceConfigurator.configure` executes these calls in order. It then maps the selectors,")
-    w("grants the operational roles, proposes the network with `transferNetwork` and renounces its")
-    w("installer record. The network then calls `acceptNetwork`.")
-    w("`GovernanceConfig.isGenesisSelector` admits only the eight selectors in the table, whatever")
-    w("their arguments.")
+    w("grants the operational roles, proposes the network with `transferNetwork` and renounces")
+    w("ADMIN. The network then calls `acceptNetwork`.")
+    w("`GovernanceConfig.isGenesisSelector` admits only the eight selectors in the table. It does")
+    w("not check their arguments.")
     w("")
     w("| # | Contract | Call | Arguments |")
     w("| ---: | --- | --- | --- |")
     for i, call in enumerate(config["wiring"]):
         args = ", ".join(_format_arg(a) for a in call.get("args", []))
-        if call.get("note"):
-            args = f"{args} ({call['note']})" if args else call["note"]
+        wiring_note = WIRING_NOTES.get((call["contract"], call["signature"]), call.get("note"))
+        if wiring_note:
+            args = f"{args} ({wiring_note})" if args else wiring_note
         if not args and call.get("statement"):
             args = f"the epoch-0 `{call['statement']['kind']}` statement about the manager"
         w(f"| {i} | {call['contract']} | `{short_signature(call['signature'])}` | {args} |")
     w("")
     w("## The AccessManager's own functions")
     w("")
-    w("These functions administer the manager itself (OpenZeppelin 5.7.0). Where the caller is")
-    w(f"ADMIN, the delay is ADMIN's execution delay ({format_delay(admin_delay)}). For a function")
-    w("that names a target, the target's admin delay applies if it is longer. Genesis sets no")
-    w("target admin delay.")
+    w("The first eleven functions are those of OpenZeppelin 5.7.0's `AccessManager`.")
+    w("`setAuthority` is a function of each managed contract, and the last four are the functions")
+    w("`StreamAccessManager` adds. Where the caller is")
+    w(f"ADMIN, the delay is ADMIN's execution delay ({format_delay(admin_delay)}). For")
+    w("`setTargetFunctionRole`, `setTargetClosed`, `updateAuthority` and a managed contract's")
+    w("`setAuthority`, the target's admin delay applies if it is longer. Genesis sets no target")
+    w("admin delay.")
     w("")
     w("| Function | Selector | Caller | Delay | Cancel | Notes |")
     w("| --- | --- | --- | --- | --- | --- |")
@@ -546,16 +613,19 @@ def render(config: dict) -> str:
         cancel = cancel_rule(delay)
         w(f"| `{sig}` | `{selector(sig)}` | {caller} | {shown} | {cancel} | {note} |")
     for f in (config.get("manager") or {}).get("functions", []):
-        note = MANAGER_NOTES.get(f["signature"], f.get("note", ""))
+        note = _sentence(MANAGER_NOTES.get(f["signature"])
+                         or MANAGER_REWORDS.get(f["signature"], f.get("note", "")))
         w(f"| `{f['signature']}` | `{f['selector']}` | `{f['role']}` | "
           f"{format_delay(f['delay'])} | {cancel_rule(f['delay'])} | {note} |")
     for f in (config.get("manager") or {}).get("open", []):
-        note = MANAGER_NOTES.get(f["signature"], f.get("note", ""))
+        note = _sentence(MANAGER_NOTES.get(f["signature"])
+                         or MANAGER_REWORDS.get(f["signature"], f.get("note", "")))
         w(f"| `{f['signature']}` | `{f['selector']}` | No role (checked in the function) | "
           f"{format_delay(0)} | {cancel_rule(0)} | {note} |")
     w("")
-    w("`schedule`, `execute` and `cancel` are open to anyone and check the caller's permission")
-    w("for the call they carry.")
+    w("`schedule`, `execute` and `cancel` are open to anyone. `schedule` and `execute` check the")
+    w("caller's permission for the call they carry. `cancel` checks that its caller scheduled the")
+    w("operation, holds ADMIN or holds the guardian role of the function's role.")
     w("")
     w("## Full signatures")
     w("")
@@ -570,12 +640,17 @@ def render(config: dict) -> str:
     w("## Generation and checks")
     w("")
     w("[`tools/gen_role_matrix.py`](../../tools/gen_role_matrix.py) generates the matrix from the")
-    w("configuration. Every address in the configuration is a placeholder. A deployment is allowed")
-    w("to change only its holders and its network and brake addresses. `tools/check_genesis.py`")
+    w("configuration. A deployment replaces the placeholder addresses. It is allowed to change")
+    w("only the holders, the network address and the brake address. `tools/check_genesis.py`")
     w("checks the configuration against the compiled selectors and every `restricted` function in")
     w("`src/` (CI job Contracts). `python tools/gen_role_matrix.py --check` fails when the")
     w("committed matrix differs from the one the configuration generates (CI job Docs).")
     return "\n".join(out) + "\n"
+
+
+def _sentence(note: str) -> str:
+    """The note with a closing full stop, if it has none."""
+    return note if not note or note.endswith(".") else note + "."
 
 
 def _format_arg(arg: object) -> str:
