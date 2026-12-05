@@ -44,7 +44,7 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(gm.selector("pause()"), "0x8456cb59")
 
     def test_format_delay(self) -> None:
-        self.assertEqual(gm.format_delay(0), "immediate")
+        self.assertEqual(gm.format_delay(0), "No delay")
         self.assertEqual(gm.format_delay(172_800), "48 hours")
         self.assertEqual(gm.format_delay(1_209_600), "14 days")
         self.assertEqual(gm.format_delay(2_592_000), "30 days")
@@ -172,7 +172,7 @@ class RenderTest(unittest.TestCase):
         row = next(line for line in text.splitlines() if "`removeMinter(address)`" in line)
         self.assertIn("No: executes at once", row)
         row = next(line for line in text.splitlines() if "`recover(address,address,address)`" in line)
-        self.assertIn("The network or the scheduler, during the delay", row)
+        self.assertIn("The network or the scheduler, until it executes", row)
 
 
     def test_the_settings_are_listed_as_the_networks_with_their_launch_values(self) -> None:
@@ -180,7 +180,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn("## Settings of the permanent contracts", text)
         self.assertIn("| StreamDirectory6529 | `unclaimedPeriod()` | 180 days |", text)
         self.assertIn("| Stream6529 | `rescueDelay()` | 14 days |", text)
-        self.assertIn("No delay on this page is a guarantee.", text)
+        self.assertIn("No delay in the matrix is a guarantee.", text)
         self.assertNotIn("the number is the guarantee", text.lower())
 
 

@@ -51,28 +51,39 @@ NOTES: dict[tuple[str, str], str] = {
     ("*", "proposeModule(bytes32,address)"):
         "Announces a module; anyone installs it once `moduleDelay()` has passed. An announcement "
         "keeps the time it was given if the setting changes.",
-    ("*", "removeModule(bytes32)"): "At once.",
     ("*", "setModuleDelay(uint48)"):
-        "A setting of the network: at once, no floor, zero allowed; `ModuleDelaySet` logs the "
-        "old and the new value.",
+        "The setting has no floor, and zero is allowed. `ModuleDelaySet` logs the old and the "
+        "new value.",
     ("*", "addMinter(address)"): "Active once `moduleDelay()` has passed.",
     ("*", "removeMinter(address)"):
-        "At once: it mints nothing new and still finishes what it started.",
+        "The removed minter mints nothing new and still finishes what it started.",
     ("Stream6529", "setRescueDelay(uint48)"):
-        "A setting of the network, at once, zero allowed; read when a rescue is attempted.",
+        "Zero is allowed. The contract reads the setting when a rescue is attempted.",
     ("Stream6529", "rescue(uint256,address)"):
         "Only a token a removed minter still holds with no outcome ever recorded, once "
         "`rescueDelay()` has passed since the removal. The English auction records the outcome "
-        "before a work leaves it, so no work it sold is within reach.",
+        "before a work leaves it, so `rescue` cannot move a work it sold.",
     ("StreamEditions6529", "setRebindDelay(uint48)"):
-        "A setting of the network, at once, zero allowed; read when a rebind is attempted.",
+        "Zero is allowed. The contract reads the setting when a rebind is attempted.",
     ("StreamEditions6529", "rebind(uint256,address)"):
         "Only an edition with no seal, once `rebindDelay()` has passed since its "
         "minter was removed; the new minter adopts it.",
     ("StreamDirectory6529", "setUnclaimedPeriod(uint48)"):
-        "A setting of the network, at once, zero allowed. The split ledger and the escrow read "
-        "it when a forfeit or an expiry is attempted, so a change applies to marks and credits "
+        "Zero is allowed. The split ledger and the escrow read the setting "
+        "when a forfeit or an expiry is attempted, so a change applies to marks and credits "
         "already running.",
+    ("StreamDirectory6529", "setRescueDelay(uint48)"):
+        "The directory has no such function. Each Independent Stream token checks the caller of "
+        "its own `setRescueDelay` against this selector on the directory.",
+    ("StreamDirectory6529", "rescue(uint256,address)"):
+        "The directory has no such function. Each Independent Stream token checks the caller of "
+        "its own `rescue` against this selector on the directory.",
+    ("StreamDirectory6529", "setRebindDelay(uint48)"):
+        "The directory has no such function. Each Independent Stream Editions token checks the "
+        "caller of its own `setRebindDelay` against this selector on the directory.",
+    ("StreamDirectory6529", "rebind(uint256,address)"):
+        "The directory has no such function. Each Independent Stream Editions token checks the "
+        "caller of its own `rebind` against this selector on the directory.",
     ("Stream6529", "createCollection(string,bytes32)"): "A collection's name never changes.",
     ("*", "setOwner(address)"): "The marketplace `owner()`.",
     ("*", "setContractURI(string)"): "Contract-level metadata (ERC-7572).",
@@ -82,23 +93,27 @@ NOTES: dict[tuple[str, str], str] = {
     ("WorkRules", "setRoyaltyRate(address,uint256,uint24,(uint8,uint256,bytes32,bytes32,bytes32,(address,uint8)[],(uint256,address,uint32)[],(string,bytes32),uint8,bytes32,(bytes32,address,bytes),(uint32,address,bytes32,bytes)),bytes32,uint64,bytes[])"):
         "Also needs every party's signed consent; refused once the rate is locked in the token.",
     ("WorkRules", "repinRenderer(address,uint256,address,bytes32)"):
-        "Refused for good once the lead artist renounced the repin power (a lock in `StreamWorkFacts6529`).",
+        "Refused from then on once the lead artist has renounced the repin power. The "
+        "renunciation is a lock in `StreamWorkFacts6529`.",
     ("WorkRules", "renounce(address,uint256,uint16,bytes32,uint64,bytes)"):
         "Relays the artist's signature; the royalty and license powers also need this role.",
     ("WorkRules", "setDelivery(address,address)"):
         "Replaces the delivery contract (locators and preferences). No fact of any work changes.",
     ("WorkRules", "addStore(address,bytes32)"):
-        "Adds a store media may be found complete in, for good; code-hash pinned.",
+        "Adds a store in which media can be found complete. A store is never removed, only "
+        "retired, and is pinned by its code hash.",
     ("WorkRules", "retireStore(uint256)"): "Nothing new is counted against a retired store.",
+    ("WorkRules", "setFileStore(address,uint256,bytes32,uint256)"):
+        "A wallet of the lead artist's account can also call it.",
     ("WorkDelivery", "addLocator(address,uint256,bytes32,(uint8,string))"):
-        "The work's artist may also call it directly before finalize.",
+        "The work's artist can also call it directly before finalize.",
     ("WorkDelivery", "markLocatorDead(address,uint256,bytes32,uint256)"):
         "A dead locator is passed over by every delivery tier.",
     ("StreamTerms", "lowerFeeShare(address,uint256,address,address,uint32,uint32)"):
         "Lower only; deploys the new royalty vault before it points the token at it, and "
         "applies to the edition too.",
     ("PackageRegistry", "releaseContent(address,uint256,bytes32,uint256)"):
-        "After an upheld dispute, a burned token's content may be minted again for the artist.",
+        "After an upheld dispute, a burned token's content can be minted again for the artist.",
     ("PackageRegistry", "revokePackage(bytes32,bytes32)"):
         "Also revokes a root before it is registered.",
     ("PackageRegistry", "setVerifier(address,address,bytes32)"):
@@ -109,15 +124,15 @@ NOTES: dict[tuple[str, str], str] = {
         "Ends the signer's epoch; only `enableSigner` undoes it, under a new epoch.",
     ("CurationVerifier", "enableSigner(address)"): "Starts a new signer epoch.",
     ("Accounts", "freeze(uint256)"):
-        "A freeze lasts 14 days (compiled in this module): no wallet acts and payouts read zero. "
+        "A freeze lasts 14 days (compiled in this module). No wallet acts, and payouts read zero. "
         "A freeze blocks a contest of a replacement, and the network can end a freeze and place "
         "another.",
     ("Accounts", "cancelReplacement(uint256)"): "Withdraws the network's own pending replacement.",
     ("Accounts", "cancelOwnChange(uint256)"):
-        "Cancels an account's own pending change; the account may stage a new one.",
+        "Cancels an account's own pending change; the account can stage a new one.",
     ("Accounts", "stageReplacement(uint256,(address,address,bytes32,bytes32),bytes32,uint64,bytes)"):
-        "Needs the new root's acceptance; 14 days' notice (compiled in this module); any wallet "
-        "of the account may contest during it unless the account is frozen.",
+        "Needs the new root's acceptance and gives 14 days' notice (compiled in this module). Any "
+        "wallet of the account can contest during the notice unless the account is frozen.",
     ("Accounts", "setConsolidationSource(address,address,bytes32)"):
         "Code hash re-checked at every use.",
     ("Accounts", "resolveContested(uint256,bool,bytes32)"):
@@ -138,13 +153,13 @@ NOTES: dict[tuple[str, str], str] = {
     ("StatementLog", "setArtistResolver(address,address,bytes32)"):
         "Code hash re-checked at every artist statement.",
     ("*", "pause()"): "Stops new sales only; running sales, settlement and claims continue.",
-    ("*", "unpause()"): "No wait of its own: the network lifts the pause at once.",
     ("EnglishAuction", "pause(uint256,bytes32)"):
-        "Dispute pause: one per auction, ending by itself after 3 days (compiled in this module).",
+        "The dispute pause. Each auction can have one, and it ends by itself after 3 days "
+        "(compiled in this module).",
     ("EnglishAuction", "resume(uint256)"): "At any moment of the pause.",
     ("EnglishAuction", "cancel(uint256,bytes32)"):
-        "Upheld dispute, at any moment of the pause, citing the token's DISPUTE_OUTCOME; burns "
-        "the token and refunds the bid.",
+        "For an upheld dispute, at any moment of the pause. The call cites the token's "
+        "DISPUTE_OUTCOME statement, burns the token and refunds the bid.",
     ("*", "setTarget(address,bool)"): "Also a genesis wiring call.",
     ("AssetAllowlist", "setOpeningBid(address,uint64,uint256)"):
         "The English auction's least first bid in ETH; also a genesis wiring call.",
@@ -159,9 +174,9 @@ NOTES: dict[tuple[str, str], str] = {
         "Where every held and future network fee goes.",
     ("MuseumVault", "setDestination(uint64,address)"):
         "Where every museum-held work and payout goes.",
-    ("RevenueEscrow", "recover(address,address,address)"): "Only to an identical-configuration "
-     "replacement wallet, or to the replacement the account itself named; the network's own "
-     "parked credits need no consent.",
+    ("RevenueEscrow", "recover(address,address,address)"): "Only to a replacement wallet "
+     "with the identical configuration, or to the replacement the account itself named. The "
+     "network's own parked credits need no consent.",
     ("DependencyRegistry", "register(bytes32,bytes32,bytes32)"):
         "The file must be complete on chain; a registered version never changes.",
     ("DependencyRegistry", "deprecate(bytes32,bytes32)"): "A one-way flag; the version stays readable.",
@@ -174,7 +189,7 @@ MANAGER_NOTES: dict[str, str] = {
     "transferNetwork(address)": "Proposes the next network address (zero withdraws); it takes "
     "effect when that address calls `acceptNetwork`, and the old address then holds none of the "
     "network roles.",
-    "acceptNetwork()": "Only the pending network: completes a handover. The old address then "
+    "acceptNetwork()": "Only the pending network can call it. The call completes a handover. The old address then "
     "holds none of the network roles; operational roles and the brake are unchanged until the "
     "new network revokes or replaces them.",
 }
@@ -183,24 +198,24 @@ MANAGER_NOTES: dict[str, str] = {
 # and the target function every managed contract inherits from AccessManaged. "admin" is the
 # ADMIN role's execution delay; "target" adds the target's admin delay (the larger applies).
 MANAGER_FUNCTIONS: tuple[tuple[str, str, str, str], ...] = (
-    ("grantRole(uint64,address,uint32)", "NETWORK, for an operational role", "none",
+    ("grantRole(uint64,address,uint32)", "`NETWORK`, for an operational role", "none",
      "No grant delay. A network role can be granted to nobody (`NetworkRoleNotGrantable`)."),
-    ("revokeRole(uint64,address)", "NETWORK, for an operational role", "none",
+    ("revokeRole(uint64,address)", "`NETWORK`, for an operational role", "none",
      "Takes effect at once."),
     ("renounceRole(uint64,address)", "The holder itself", "none",
-     "Immediate; the second argument must be the caller."),
-    ("labelRole(uint64,string)", "ADMIN", "admin", ""),
-    ("setRoleAdmin(uint64,uint64)", "ADMIN", "admin", ""),
-    ("setRoleGuardian(uint64,uint64)", "ADMIN", "admin", ""),
-    ("setGrantDelay(uint64,uint32)", "ADMIN", "admin",
+     "The second argument must be the caller."),
+    ("labelRole(uint64,string)", "`ADMIN`", "admin", ""),
+    ("setRoleAdmin(uint64,uint64)", "`ADMIN`", "admin", ""),
+    ("setRoleGuardian(uint64,uint64)", "`ADMIN`", "admin", ""),
+    ("setGrantDelay(uint64,uint32)", "`ADMIN`", "admin",
      "A reduction takes effect after its length, and never sooner than `minSetback()`."),
-    ("setTargetAdminDelay(address,uint32)", "ADMIN", "admin",
+    ("setTargetAdminDelay(address,uint32)", "`ADMIN`", "admin",
      "A reduction takes effect after its length, and never sooner than `minSetback()`."),
-    ("setTargetFunctionRole(address,bytes4[],uint64)", "ADMIN", "target", ""),
-    ("setTargetClosed(address,bool)", "ADMIN", "target", ""),
-    ("updateAuthority(address,address)", "ADMIN", "target",
+    ("setTargetFunctionRole(address,bytes4[],uint64)", "`ADMIN`", "target", ""),
+    ("setTargetClosed(address,bool)", "`ADMIN`", "target", ""),
+    ("updateAuthority(address,address)", "`ADMIN`", "target",
      "Moves one target to another authority; it checks nothing about the new authority."),
-    ("setAuthority(address)", "ADMIN, scheduled on the target itself", "target", ""),
+    ("setAuthority(address)", "`ADMIN`, scheduled on the target itself", "target", ""),
 )
 
 _KECCAK = None
@@ -224,7 +239,7 @@ def selector(signature: str) -> str:
 
 def format_delay(seconds: int) -> str:
     if seconds == 0:
-        return "immediate"
+        return "No delay"
     if seconds % 86_400 == 0 and seconds >= 3 * 86_400:
         return f"{seconds // 86_400} days"
     if seconds % 3_600 == 0:
@@ -267,7 +282,7 @@ def short_signature(signature: str, limit: int = 24) -> str:
 def cancel_rule(delay: int) -> str:
     if delay == 0:
         return "No: executes at once"
-    return "The network or the scheduler, during the delay; the brake may delay it once"
+    return "The network or the scheduler, until it executes; the brake can delay it once"
 
 
 def holder_label(label: str) -> str:
@@ -365,39 +380,33 @@ def render(config: dict) -> str:
     w("")
     w("# Role and permission matrix")
     w("")
-    w("Every restricted function of every governed 6529 Stream contract: the AccessManager role it")
-    w("maps to, the role's delay class and delay, and who can cancel it while it waits. Generated")
-    w(f"from [`{CONFIG}`](../../{CONFIG}), the")
-    w("committed genesis policy, by [`tools/gen_role_matrix.py`](../../tools/gen_role_matrix.py).")
+    w("Each restricted function of a governed 6529 Stream contract maps to one AccessManager role.")
+    w("The role sets the function's delay and who can cancel a call while it")
+    w(f"waits. The matrix states the committed genesis policy, [`{CONFIG}`](../../{CONFIG}).")
     w("")
     w("> Pre-audit. See the [project status](../../README.md#status).")
-    w("")
-    w("Every address in the configuration is a placeholder; a deployment may change only its")
-    w("holders, its network and brake addresses. `tools/check_genesis.py` checks the configuration against the compiled selectors and")
-    w("every `restricted` function in `src/` (CI job Contracts), and")
-    w("`python tools/gen_role_matrix.py --check` checks this page against the configuration (CI job")
-    w("Docs).")
     w("")
     w("## The network and the brake")
     w("")
     w("One address, `network()`, holds every network role: ADMIN (7 days), NETWORK (no delay),")
     w("PARAMETER_SETTER (24 hours), FUNDS_SETTER (3 days) and SUCCESSOR_SETTER (7 days). Nobody")
-    w("else can be granted them. Until the TDH bridge exists it is one 6529 Safe; it hands over")
-    w("with `transferNetwork` (7 days) and the next address's `acceptNetwork`. A brake, if the")
-    w("network sets one (none at launch), may delay any scheduled operation once by 7 days.")
+    w("else can be granted them. Until the [TDH](../glossary.md#tdh) bridge exists, the network is")
+    w("one 6529 Safe. The network hands over with `transferNetwork` (7 days) and the next")
+    w("address's `acceptNetwork`. A brake, if the")
+    w("network sets one (none at launch), can delay any scheduled operation once by 7 days.")
     w("")
-    w("A role's delay is the network's too: ADMIN can remap a selector to another role, or")
-    w("change a role's delay, with one 7-day action, so a class's delay holds until such a remap")
-    w("changes it. No delay on this page is a guarantee.")
+    w("The network can change the delay of every function in the matrix. Acting as ADMIN, it can")
+    w("remap a selector to another role with one 7-day action, so a function's delay holds until")
+    w("such a remap changes it. No delay in the matrix is a guarantee.")
     w("")
     settings = config.get("settings") or []
     if settings:
         w("## Settings of the permanent contracts")
         w("")
-        w("There are no fixed waiting periods in the permanent contracts. Each wait is a stored")
-        w("setting with a launch value, which the network changes at once (no floor, zero")
-        w("allowed), with an event carrying the old and the new value. Read the getter; never")
-        w("assume the number.")
+        w("The permanent contracts have no fixed waiting periods. Each wait is a stored setting")
+        w("with a launch value. The network changes it at once, with no floor and zero allowed,")
+        w("and the change emits an event carrying the old and the new value. Read the getter")
+        w("for the value in force.")
         w("")
         w("| Contract | Setting | Launch value |")
         w("| --- | --- | --- |")
@@ -406,16 +415,18 @@ def render(config: dict) -> str:
         w("")
     w("## How to read the matrix")
     w("")
-    w("- **Role.** The selector's role in the `StreamAccessManager`. The network schedules a call")
-    w("  whose role has a delay, waits the delay, then executes it.")
-    w("- **Cancel.** A scheduled operation can be cancelled by the network or by whoever")
-    w("  scheduled it before it executes; the brake can delay it once. A function with no delay")
-    w("  executes at once, so there is nothing to cancel.")
-    w("- **Expiry.** A scheduled operation must execute within 14 days of becoming executable")
-    w("  (`expiration()`: one week plus the brake's 7 days), or it must be scheduled again.")
-    w(f"- **Unmapped selectors** fall back to ADMIN and its delay ({format_delay(admin_delay)}).")
-    w("- Long tuple parameters are shown as `(…)`; [Full signatures](#full-signatures) lists them.")
-    w("- The rules behind the classes are in the [governance spec](../spec/governance.md).")
+    w("- The Role column gives the selector's role in the `StreamAccessManager`. The network")
+    w("  schedules a call whose role has a delay, waits the delay, then executes it. The")
+    w("  [governance specification](../spec/governance.md) states the rules behind each delay class.")
+    w("- The Cancel column says who can stop a waiting call. The network, or whoever scheduled")
+    w("  an operation, can cancel it before it executes, and the brake can delay it once. A")
+    w("  function with no delay executes at once, so there is nothing to cancel.")
+    w("- A scheduled operation must execute within 14 days of its ready time")
+    w("  (`expiration()`: one week plus the brake's 7 days), or it must be scheduled again. A")
+    w("  braked operation cannot run in the first 7 of those days and can run in the last 7.")
+    w(f"- An unmapped selector falls back to ADMIN and its delay ({format_delay(admin_delay)}).")
+    w("- A long tuple parameter is shown as `(…)`, and [Full signatures](#full-signatures) gives")
+    w("  it whole.")
     w("")
     w("## Roles")
     w("")
@@ -433,21 +444,21 @@ def render(config: dict) -> str:
           f"{held} | {who} | {count} |")
     w("")
     w("Every operational role's admin is NETWORK, so the network grants and revokes those keys at")
-    w("once; the network roles answer for `network()` only ([`Roles.sol`](../../src/governance/Roles.sol),")
+    w("once. The network roles answer for `network()` only ([`Roles.sol`](../../src/governance/Roles.sol),")
     w("[`StreamAccessManager.sol`](../../src/governance/StreamAccessManager.sol)).")
     if unused:
         w("")
         for name, note in unused.items():
-            w(f"- **`{name}` is unused in v1.** {note}")
+            w(f"- `{name}` is unused in v1. {note}")
     w("")
     w("## Delay classes")
     w("")
-    w("| Class | Delay | Mapped selectors |")
-    w("| --- | --- | ---: |")
-    for cls, delay in CLASS_DELAY.items():
+    w("| Delay class | Mapped selectors |")
+    w("| --- | ---: |")
+    for cls in CLASS_DELAY:
         count = sum(1 for _, f in mapped if f["class"] == cls)
-        w(f"| {CLASS_NAME[cls]} | {format_delay(delay)} | {count} |")
-    w(f"| **Total** | | **{len(mapped)}** |")
+        w(f"| {CLASS_NAME[cls]} | {count} |")
+    w(f"| **Total** | **{len(mapped)}** |")
     w("")
     w("## Matrix by contract")
     for contract in config["contracts"]:
@@ -461,13 +472,13 @@ def render(config: dict) -> str:
         if not functions:
             w("No mapped functions.")
             continue
-        w("| Function | Selector | Role | Class | Delay | Cancel | Notes |")
-        w("| --- | --- | --- | --- | --- | --- | --- |")
+        w("| Function | Selector | Role | Delay | Cancel | Notes |")
+        w("| --- | --- | --- | --- | --- | --- |")
         for f in functions:
             short = short_signature(f["signature"])
-            if short != f["signature"]:
+            if short != f["signature"] and (f["selector"], f["signature"]) not in full_signatures:
                 full_signatures.append((f["selector"], f["signature"]))
-            w(f"| `{short}` | `{f['selector']}` | `{f['role']}` | {CLASS_NAME[f['class']]} | "
+            w(f"| `{short}` | `{f['selector']}` | `{f['role']}` | "
               f"{format_delay(f['delay'])} | {cancel_rule(f['delay'])} | "
               f"{note_for(contract['name'], f['signature'])} |")
     w("")
@@ -475,9 +486,10 @@ def render(config: dict) -> str:
     w("")
     bindings = [(c["name"], f) for c in config["contracts"] for f in c.get("genesisOnly") or []]
     if bindings:
-        w("One-shot bindings between protocol contracts. The configurator executes them at")
-        w("genesis as zero-delay ADMIN, before it maps any selector; each target refuses a second")
-        w(f"call. They stay unmapped, so any later call resolves to ADMIN ({format_delay(admin_delay)}).")
+        w("Each binding ties one protocol contract to another, once. The configurator executes")
+        w("the bindings at genesis as zero-delay ADMIN, before it maps any selector, and each")
+        w("target refuses a second call. The selectors stay unmapped, so any later call resolves")
+        w(f"to ADMIN ({format_delay(admin_delay)}).")
         w("")
         w("| Contract | Function | Selector |")
         w("| --- | --- | --- |")
@@ -501,9 +513,11 @@ def render(config: dict) -> str:
     w("")
     w("## Genesis wiring")
     w("")
-    w("The calls `GovernanceConfigurator.configure` executes, in order, before it maps selectors")
-    w("and renounces its installer record; it then proposes the network, which accepts.")
-    w("`GovernanceConfig.isGenesisSelector` admits nothing else.")
+    w("`GovernanceConfigurator.configure` executes these calls in order. It then maps the selectors,")
+    w("grants the operational roles, proposes the network with `transferNetwork` and renounces its")
+    w("installer record. The network then calls `acceptNetwork`.")
+    w("`GovernanceConfig.isGenesisSelector` admits only the eight selectors in the table, whatever")
+    w("their arguments.")
     w("")
     w("| # | Contract | Call | Arguments |")
     w("| ---: | --- | --- | --- |")
@@ -517,9 +531,10 @@ def render(config: dict) -> str:
     w("")
     w("## The AccessManager's own functions")
     w("")
-    w("Administration of the manager itself (OpenZeppelin 5.7.0). The delay is ADMIN's execution")
-    w(f"delay ({format_delay(admin_delay)}); for functions that name a target, the target's admin")
-    w("delay applies if it is longer; genesis sets no target admin delay.")
+    w("These functions administer the manager itself (OpenZeppelin 5.7.0). Where the caller is")
+    w(f"ADMIN, the delay is ADMIN's execution delay ({format_delay(admin_delay)}). For a function")
+    w("that names a target, the target's admin delay applies if it is longer. Genesis sets no")
+    w("target admin delay.")
     w("")
     w("| Function | Selector | Caller | Delay | Cancel | Notes |")
     w("| --- | --- | --- | --- | --- | --- |")
@@ -551,6 +566,15 @@ def render(config: dict) -> str:
             w(f"| `{sel}` | `{sig}` |")
     else:
         w("No signature is abbreviated.")
+    w("")
+    w("## Generation and checks")
+    w("")
+    w("[`tools/gen_role_matrix.py`](../../tools/gen_role_matrix.py) generates the matrix from the")
+    w("configuration. Every address in the configuration is a placeholder. A deployment is allowed")
+    w("to change only its holders and its network and brake addresses. `tools/check_genesis.py`")
+    w("checks the configuration against the compiled selectors and every `restricted` function in")
+    w("`src/` (CI job Contracts). `python tools/gen_role_matrix.py --check` fails when the")
+    w("committed matrix differs from the one the configuration generates (CI job Docs).")
     return "\n".join(out) + "\n"
 
 
@@ -558,7 +582,7 @@ def _format_arg(arg: object) -> str:
     if isinstance(arg, bool):
         return "`true`" if arg else "`false`"
     if arg == "0x" + "0" * 40:
-        return "`address(0)` (ETH)"
+        return "`address(0)`"
     if isinstance(arg, str) and arg.startswith("0x"):
         return f"`{arg[:10]}…`" if len(arg) > 42 else f"`{arg}`"
     return str(arg) if not isinstance(arg, str) else arg
