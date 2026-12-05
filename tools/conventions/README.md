@@ -108,8 +108,7 @@ reader has:
 - the `roles` rows, which are required. You compose them from the
   [role matrix](../../docs/audit/roles.md), and the tool applies `DCL-27`'s row rules to them.
 
-The docstring of [`fact_sheet.py`](fact_sheet.py) gives the full shape. It names the token's
-reads `Stream`, but `build_fact_sheet` reads the member `Stream6529`, so use `Stream6529`.
+The docstring of [`fact_sheet.py`](fact_sheet.py) gives the full shape.
 
 The tool does not make the reads itself. The sheet needs reads from several contracts at one
 block, so you fetch them and pin every `eth_call` to the same block hash. The chain tooling in

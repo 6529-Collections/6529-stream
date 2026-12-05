@@ -87,8 +87,10 @@ You need Foundry and an endpoint that serves the state of `forkBlock` and `eth_g
    forge script script/VerifyCore.s.sol --rpc-url https://sepolia.gateway.tenderly.co
    ```
 
-A passing run ends with the line `runtime code equal to the build's, contracts:` and the number
-of contracts it compared. A failed comparison stops the run and names what differs. The
+The last thing the script logs is `runtime code equal to the build's, contracts:` and the
+number of contracts it compared, so a passing run ends with that line. The line is quoted from
+the script's source and not from a run. A failed comparison stops the run and names what
+differs. The
 [runbook](../../script/README.md#4-after-the-broadcast) describes every check. The script
 checks the state genesis left, so how you run it depends on what has changed since:
 

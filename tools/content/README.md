@@ -97,7 +97,8 @@ ordinary `writeChunk` calls.
    chunk longer than BYTES as parts of that size (`writePart`) and one
    `linkChunk`, which stores the same chunk with the same hash. BYTES is 8,192
    to 24,575, and 8,192 when `--part-size` has no value. A full chunk is then
-   at most 3 parts, the most the default renderer reads in one chunk (`RND-26`).
+   at most 3 parts, the most the default renderer reads in one chunk. That cap
+   is one of those that keep `tokenURI` within the 8M gas of `RND-26`.
    Parts keep every transaction small if code deposits are ever repriced or
    capped per transaction. With 8,192-byte parts they cost about 6% more gas
    under Prague and about 3% more under Glamsterdam.
@@ -285,9 +286,8 @@ bytes, output of at most 512 MiB, canonical base64 only. You can still store a
 gzip stream another compressor made (`plan --already-encoded`). This tool
 cannot reproduce it from the media.
 
-The deflate bytes depend on the zlib implementation.
-Stock zlib has produced the same bytes for these settings across releases, but
-zlib forks such as zlib-ng differ. So `plan` checks reproduction again on the
+The deflate bytes depend on the zlib implementation: forks such as zlib-ng
+produce other bytes than stock zlib for these settings. So `plan` checks reproduction again on the
 machine it runs on, the manifest records the zlib version, and you must keep
 and publish the encoded stream itself.
 
@@ -426,7 +426,8 @@ other parameters, so measure again before you rely on them there.
 
 | State created | Prague | Sepolia (Glamsterdam) |
 | --- | ---: | ---: |
-| A byte of contract code (a chunk's bytes) | 200 | about 1,542 to 1,548 |
+| A byte of contract code (a chunk's bytes) | 200 | about 1,530 |
+| A stored byte, with its calldata | about 218 | about 1,548 |
 | A storage slot written from zero | 22,100 | about 111,000 |
 | A contract creation, empty | about 53,000 | about 210,000 |
 
@@ -484,7 +485,7 @@ and when it needs more than the block gas assumption.
 
 - The public Sepolia RPC caps estimates and
   simulations at 50M gas, and so do geth and reth by default (`--rpc.gascap`).
-  Under Glamsterdam a one-call registration above about **439 chunks**
+  Under Glamsterdam a one-call registration above about 439 chunks
   (about 10.8 MB) costs more than that, so such a node cannot estimate it; the
   default registration from list chunks never does. Use the offline model's
   limit (the default, and the fallback of `--gas-limits rpc`) or a self-hosted
@@ -518,17 +519,17 @@ repository's gas budgets under Glamsterdam.
 `plan` and `calls` print the total gas of their transactions under each
 schedule, and its price at `--gwei` per gas (default 1). `calls.json` carries
 the same `quotes`. The figures are the offline model's upper bounds; at another
-gas price, scale linearly. What a file costs on chain (upload, manifest and
-attestation; the gas price includes the base fee):
+gas price, scale linearly. A file's cost on chain is its upload, its manifest and its attestation, at a
+gas price that includes the base fee:
 
 | File | Prague | at 1 gwei | Glamsterdam | at 1 gwei |
 | --- | ---: | ---: | ---: | ---: |
-| 256 KiB as `Base64` (11 chunks) | 61M | 0.061 ETH | 415M | 0.41 ETH |
-| 1 MiB as `Base64` (43 chunks) | 244M | 0.24 ETH | 1,653M | 1.65 ETH |
+| 256 KiB stored as `Base64` (11 chunks) | 61M | 0.061 ETH | 415M | 0.41 ETH |
+| 1 MiB stored as `Base64` (43 chunks) | 244M | 0.24 ETH | 1,653M | 1.65 ETH |
 | 12.58 MB (512 chunks, no attestation) | 2,831M | 2.83 ETH | 19,728M | 19.7 ETH |
 
-Storage costs about 7 times as much under Glamsterdam: about 1.65 ETH per MiB
-at 1 gwei, against about 0.24 ETH under Prague.
+Storage costs about 7 times as much under Glamsterdam: about 1.65 ETH per stored
+MiB at 1 gwei, against about 0.24 ETH under Prague.
 
 ## Cross-language agreement
 
