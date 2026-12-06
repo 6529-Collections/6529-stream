@@ -1,32 +1,33 @@
 # Validation record, 23 November 2026
 
-One pass of every test layer of the [testing guide](README.md) over one commit of `main`,
-run on 23 November 2026 before that commit was tagged as a release candidate. It records what
-ran, the counts and the result. It is evidence for reviewers, not an audit: the project is
-pre-audit ([SECURITY.md](../../SECURITY.md)), and nothing here claims that the contracts are
-correct or ready for production.
+The test layers of the [testing guide](README.md) ran over one commit of `main` on
+23 November 2026, before that commit was tagged as a release candidate. Every item that ran
+passed. The pass left out a live deployment and, for most files, mutation testing. The
+contracts are not audited ([SECURITY.md](../../SECURITY.md)), and a passing run does not show
+that they are correct.
 
 ## How it was run
 
-- **Code.** Commit `961bc956` of `main`. The Halmos row ran on that commit with one test file
-  changed, `test/symbolic/EditionsCoreSymbolic.t.sol` (see
-  [the royalty proof](#the-royalty-proof)); no file under `src/` differs.
-- **Machine.** One rented 96-core Linux machine (Ubuntu 24.04), several items at a time, so
-  the times are wall-clock times under load and are not comparable with a CI runner's.
-- **Tools.** Foundry 1.7.1, solc 0.8.37, Python 3.12, and the pinned
-  [`requirements-tools.lock`](../../requirements-tools.lock): Halmos 0.3.3 with yices,
-  slither-analyzer 0.11.6; Medusa 1.5.1.
-- **Commands.** The ones the workflows in [`.github/workflows/`](../../.github/workflows) run,
-  with the same filters and profiles.
+- The code is commit `961bc956` of `main`. The Halmos row ran on that commit with one test
+  file changed, `test/symbolic/EditionsCoreSymbolic.t.sol`
+  ([the royalty proof](#the-royalty-proof)). No file under `src/` differs.
+- One rented 96-core Linux machine (Ubuntu 24.04) ran the pass. It ran several items at a
+  time, so the times are wall-clock times under load and cannot be compared with a CI
+  runner's.
+- The tools were Foundry 1.7.1, solc 0.8.37, Python 3.12 and Medusa 1.5.1. The pinned
+  [`requirements-tools.lock`](../../requirements-tools.lock) gave Halmos 0.3.3 with yices and
+  slither-analyzer 0.11.6.
+- The commands were the ones the workflows in [`.github/workflows/`](../../.github/workflows)
+  run, with the same filters and profiles.
 
 ## Results
 
-Every item passed. "Tests" counts test functions; a fuzz or invariant test counts once.
+"Tests" counts test functions, and a fuzz or invariant test counts once.
 
 | Item | Command | Count | Time | Result |
 | --- | --- | --- | ---: | --- |
 | Build, whole tree | `forge build` | `src`, `test`, `script`, `examples`, the keeper fixture | 201 s | pass |
-| Format | `forge fmt --check`, and of `examples` and `keeper/test` | | 1 s | pass |
+| Format | `forge fmt --check`, also over `examples` and `keeper/test` | | 1 s | pass |
 | Unit, fuzz, replay, integration, examples | `forge test --no-match-test ^invariant` | 268 suites: 3,200 passed, 8 skipped | 27 s | pass |
 | Invariants, default profile (256 runs of 128 calls) | the six parts of `ci.yml` | 68 tests | 90 to 481 s a part | pass |
 | Invariants, deep profile (2,000 runs of 256 calls) | the five parts of `nightly.yml` | 68 tests | 1,157 to 6,010 s a part | pass |
@@ -51,33 +52,32 @@ Every item passed. "Tests" counts test functions; a fuzz or invariant test count
 | Reference keeper | `KEEPER_E2E_REQUIRE=1 python -m unittest keeper.test_keeper` | 43 tests, unit and end-to-end on anvil | 7 s | pass |
 | Local walkthrough | `bash script/local/walkthrough.sh` | every step | 18 s | pass |
 
-Notes on the counts:
+### Notes on the counts
 
-- **Skipped tests.** Without an RPC URL the seven fork suites skip in `setUp`; the fork row
-  ran them. The test that writes the keeper's fixture (`keeper/test`) runs only when asked. The two
-  skipped tool tests need a program that was not installed on the machine (`ipfs`) or one
-  particular build of zlib.
-- **Coverage.** `forge coverage` runs unoptimized code, so the tests that hold a gas ceiling, a
-  memory budget or a contract size fail there, as the [guide](README.md#coverage) says: 55
-  did, all of that kind (3,213 passed). They pass in the rows above, which run the optimized
-  build.
-- **Fork tests** ran against public endpoints at the chains' heads on the day, not at a pinned
+- Without an RPC URL the seven fork suites skip in `setUp`. The fork row ran them. The test
+  that writes the keeper's fixture (`keeper/test`) runs only when asked. The two skipped tool
+  tests need `ipfs`, which was not installed on the machine, or one particular build of zlib.
+- `forge coverage` runs unoptimized code, so the tests that hold a gas ceiling, a
+  memory budget or a contract size fail there, as the [guide](README.md#coverage) says. 55
+  did, all of that kind, and 3,213 passed. They pass in the other rows, which run the
+  optimized build.
+- The fork tests ran against public endpoints at the chains' heads on the day, with no pinned
   block.
-- **Medusa** started each harness from an empty corpus; the nightly workflow keeps one between
+- Medusa started each harness from an empty corpus. The nightly workflow keeps one between
   runs.
 
 ## The royalty proof
 
 `check_RoyaltyInfoFromStorage` of `EditionsCoreSymbolicTest` timed out on three of the last
-five runs of the strength workflow on `main`. The solver needs about 90 seconds of its
-120-second limit for one fact, that a 256-bit division by the denominator gives back the rate
-(92 seconds in each of five runs on the machine above; 88 seconds on a CI run that passed), so
-a slower runner passed the limit. The proof now takes that division as given and proves the
-rest for every rate, and `test_DividesBackToTheRate_EveryRate` in the same contract checks the
-division for each of the 100,001 rates an edition can store. Together they cover what the
-proof covered before. Eight runs of the whole contract on four cores, while the machine was
-busy with the rows above, took 0.19 to 0.42 seconds for this proof and at most 3.3 seconds for
-all six. A proof with a wrong expected amount, and one with a false claim about a single rate,
+five runs of the test strength workflow on `main`. The solver needs about 90 seconds of its
+120-second limit for one fact: a 256-bit division by the denominator gives back the rate. It
+took 92 seconds in each of five runs on the rented machine and 88 seconds on a CI run that
+passed, so a slower runner went over the limit. The proof now takes that division as given
+and proves the rest for every rate, and `test_DividesBackToTheRate_EveryRate` in the same
+contract checks the division for each of the 100,001 rates an edition can store. Together
+they cover what the proof covered before. Eight runs of the whole contract on four cores, while the machine was
+busy with the other rows, took 0.19 to 0.42 seconds for this proof and at most 3.3 seconds
+for all six. A proof with a wrong expected amount, and one with a false claim about a single rate,
 both fail with a counterexample, so the given fact does not make the proof vacuous.
 
 ## One fault found in the tooling
@@ -85,19 +85,18 @@ both fail with a counterexample, so the given fact does not make the proof vacuo
 The nightly job "Deep differential fuzz (edition auction settlement)" selected no test: Forge
 matches `--match-test` against a test's signature, so the filter's closing `$` matched nothing,
 and Forge passes when no test is selected. The same test ran 10,000 times in the nightly deep
-fuzz job all along, so no run was lost. The filter is corrected and the step now requires that
+fuzz job, so no run was lost. The filter is corrected and the step now requires that
 the one test ran.
 
 ## Not run
 
-- **No audit and no other prover.** As in [What is not tested](README.md#what-is-not-tested).
-- **Mutation testing of every file.** Ten files were measured again on this commit (5,292
-  mutants, [Mutation scores](mutation-scores.md#measured-again-on-961bc956)); the weekly
+- No auditor reviewed the contracts, and Halmos is the only prover that ran
+  ([What is not tested](README.md#what-is-not-tested)).
+- Mutation testing did not cover every file. Ten files were measured again on this commit
+  (5,292 mutants, [Mutation scores](mutation-scores.md#measured-again-on-961bc956)). The weekly
   workflow runs the rest.
-- **The hosted workflows.** This pass ran the workflows' commands on a rented machine, not the
-  workflows themselves; their own runs on `961bc956` are on the repository's Actions page.
-- **A live deployment.** No contract was deployed or read back from a chain
-  (`script/VerifyCore.s.sol`); the Sepolia instances are recorded in
-  [`deployments/11155111`](../../deployments/11155111/README.md).
-- **Other platforms.** Linux only; the walkthrough and the tools were not run on Windows or
-  macOS in this pass.
+- The hosted workflows did not run as part of the pass. It ran the workflows' commands on a
+  rented machine. The workflows' own runs on `961bc956` are on the repository's Actions page.
+- No contract was deployed or read back from a chain (`script/VerifyCore.s.sol`). The Sepolia
+  instances are recorded in [`deployments/11155111`](../../deployments/11155111/README.md).
+- Everything ran on Linux. The walkthrough and the tools were not run on Windows or macOS.

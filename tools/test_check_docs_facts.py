@@ -125,6 +125,17 @@ class InterfaceIdTest(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("0x12345678", problems[0])
 
+    def test_a_linked_interface_name_is_checked(self) -> None:
+        row = "| [`IWidget`](../../src/interfaces/IWidget.sol) | `{}` | Widget |\n"
+        self.repo.write("docs/ids.md", row.format("0x12345678"))
+        report = self.repo.run()
+        self.assertEqual(report.problems, [])
+        self.assertEqual(report.checked["interface IDs"], 1)
+        self.repo.write("docs/ids.md", row.format("0x12345679"))
+        problems = self.repo.run().problems
+        self.assertEqual(len(problems), 1)
+        self.assertIn("`IWidget` shows 0x12345679", problems[0])
+
     def test_computed_from_artifacts_when_not_pinned(self) -> None:
         out = self.repo.artifacts()
         (out / "IThing.sol").mkdir()
