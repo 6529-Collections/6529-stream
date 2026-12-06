@@ -11,6 +11,8 @@ r10 ran the gate and the first work with a 1-hour auction ([flows-r10.md](flows-
 Later the same day four more 6529 Stream works, an artist's Independent Stream contracts, two
 edition sales and seven edition bids followed
 ([More works and live sales](#more-works-and-live-sales-6-december-2026-after-the-smoke)).
+Seven titled works with on-chain SVG art came last
+([Titled works with on-chain SVG art](#titled-works-with-on-chain-svg-art-6-december-2026)).
 
 The gate removes curation on this test instance: while it holds `CURATION_SIGNER` and
 `PLATFORM`, every package anyone submits is approved and anyone creates collections
@@ -222,15 +224,162 @@ No 1/1 sale has a bid. The opening bid of every 1/1 sale on r11 is 0.05 ETH
 (`EnglishAuction.minimumBid`), and this run kept its whole spend, gas and bids, under 0.05 ETH.
 The seven edition bids escrow 0.002659 ETH, and the run's gas cost about 0.0031 ETH.
 
+## Titled works with on-chain SVG art (6 December 2026)
+
+Later the same day the driver minted seven more works for the product site: five on 6529
+Stream and two on the artist's Independent Stream contract. Unlike the works above, each has
+its own title, description and artist name, and its art is an SVG file stored whole in
+`ContentStore` as the work's primary file. Nothing was settled, cancelled or closed, and no
+governance changed.
+
+The works come from two works files,
+[`r11-stream.json`](../../script/sepolia/works/r11-stream.json) and
+[`r11-independent.json`](../../script/sepolia/works/r11-independent.json). `flows.ps1` takes a
+works file with `-Works` ([Works files](../../script/sepolia/works/README.md)).
+[`make_art.py`](../../script/sepolia/works/make_art.py) drew the seven SVG files in
+[`script/sepolia/works/art`](../../script/sepolia/works/art). This is test content: the three
+artist names are invented, and the one throwaway artist key signed for every work.
+
+### 6529 Stream: five works, five 1/1 sales and one edition sale
+
+| Step | Label | From | Block | Sepolia gas | Replay at Prague prices | Transaction |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| The SVG of "Tidewater" is stored | `writeChunk-media-0` | any | 12,282,326 | 3,259,016 | 491,256 | [`0x4225d11a…`](https://sepolia.etherscan.io/tx/0x4225d11a97b1a2eabf6007ddddf6c0fda50af67fc16129bc10f19fc3b3781da8) |
+| and registered | `registerManifest-media-0` | any | 12,282,327 | 580,853 | 146,953 | [`0x6b400e75…`](https://sepolia.etherscan.io/tx/0x6b400e7508898d4b0e044fc5c8990fae09aac49d686e989050c195660979317e) |
+| Its record is stored | `writeChunk-record-0` | any | 12,282,328 | 677,810 | 128,802 | [`0x52bdc832…`](https://sepolia.etherscan.io/tx/0x52bdc832bc6531ef604a13252ebff2a7a586a104411fb0524c5ad183fcd6e703) |
+| and registered | `registerManifest-record-0` | any | 12,282,329 | 581,870 | 147,970 | [`0x07cadfec…`](https://sepolia.etherscan.io/tx/0x07cadfecda4f852c0b1c429bea8250ee30d6d5f8a57279fa25836463cbaef63d) |
+| The SVG of "Meridian Drift" is stored | `writeChunk-media-1` | any | 12,282,330 | 8,254,490 | 1,192,884 | [`0x521432b5…`](https://sepolia.etherscan.io/tx/0x521432b528ffea7ade248a6558fa9428c58fe779476256a1231b05e998180686) |
+| and registered | `registerManifest-media-1` | any | 12,282,331 | 580,853 | 146,953 | [`0x919e66e0…`](https://sepolia.etherscan.io/tx/0x919e66e01f5b3fd82bdcd555131cdb28b9cdf7e29f97012db965b36eb2e1f174) |
+| Its record is stored | `writeChunk-record-1` | any | 12,282,332 | 631,374 | 122,272 | [`0x0fcb7a12…`](https://sepolia.etherscan.io/tx/0x0fcb7a1287061668b6281e2faba58420a5e01e8c8dfe2f49bfee97128778a331) |
+| and registered | `registerManifest-record-1` | any | 12,282,333 | 581,870 | 147,970 | [`0x99bc6ddb…`](https://sepolia.etherscan.io/tx/0x99bc6ddb01943da1824e726ed318fbb7b018c9048068f4994d456b7c0f3b6e58) |
+| The SVG of "Loom No. 4" is stored | `writeChunk-media-2` | any | 12,282,334 | 6,617,185 | 962,917 | [`0xd7a58fff…`](https://sepolia.etherscan.io/tx/0xd7a58fff1d70de6894ee102798b5880a4ad5a02024cc8a8eb2479ec4c37c943d) |
+| and registered | `registerManifest-media-2` | any | 12,282,335 | 580,853 | 146,953 | [`0xe74595ac…`](https://sepolia.etherscan.io/tx/0xe74595acad9421ab5053a86e7cf505c86d2b02094c6629aecaf7c13aa264a624) |
+| Its record is stored | `writeChunk-record-2` | any | 12,282,336 | 671,478 | 127,796 | [`0x7b8febf8…`](https://sepolia.etherscan.io/tx/0x7b8febf82e5d42ded270449d4ee9c3d3af8740a7163804b12ddbde9c03eb423c) |
+| and registered | `registerManifest-record-2` | any | 12,282,337 | 581,870 | 147,970 | [`0x29c66ac5…`](https://sepolia.etherscan.io/tx/0x29c66ac52d48cf1250973fead0f7caf25147fb48fd1660567575b9f7ec1a3351) |
+| The SVG of "Growth Rings" is stored | `writeChunk-media-3` | any | 12,282,338 | 11,830,934 | 1,695,266 | [`0x23449913…`](https://sepolia.etherscan.io/tx/0x234499136fc3cbb9aecc8334522f0d63ccd5854102a3795d403e2abf59832856) |
+| and registered | `registerManifest-media-3` | any | 12,282,339 | 580,853 | 146,953 | [`0x9dc6fbf6…`](https://sepolia.etherscan.io/tx/0x9dc6fbf60031dc1ef9f1a805f41a4ff6530b86cdf995f44648524b2f64c99861) |
+| Its record is stored | `writeChunk-record-3` | any | 12,282,340 | 618,874 | 120,418 | [`0x5dfb317a…`](https://sepolia.etherscan.io/tx/0x5dfb317a972daf297e60a1c5e9f9cdc37c26e985b5bab87d2f480aade3efd31a) |
+| and registered | `registerManifest-record-3` | any | 12,282,341 | 581,870 | 147,970 | [`0xbc9267d3…`](https://sepolia.etherscan.io/tx/0xbc9267d381f2315ecf1977847634ee1c818e3cb98c9041618224416d87c79de0) |
+| The SVG of "Paper Moons" is stored | `writeChunk-media-4` | any | 12,282,342 | 15,779,008 | 2,250,030 | [`0x9e14da07…`](https://sepolia.etherscan.io/tx/0x9e14da07dd37617c545511a7a5af8fa97214f8676bad74d8ea783083cfbca926) |
+| and registered | `registerManifest-media-4` | any | 12,282,343 | 580,853 | 146,953 | [`0x9d95dfce…`](https://sepolia.etherscan.io/tx/0x9d95dfcebcc759a09b561d7ea3057613e5742c87aba0e9b0ba06a9196d34ec24) |
+| Its record is stored | `writeChunk-record-4` | any | 12,282,344 | 636,000 | 122,908 | [`0x0fe6b7ea…`](https://sepolia.etherscan.io/tx/0x0fe6b7ea5212c43dabce358bc16c1035bb4a8561300833d1394377c8391ab94c) |
+| and registered | `registerManifest-record-4` | any | 12,282,345 | 581,858 | 147,958 | [`0x01588e64…`](https://sepolia.etherscan.io/tx/0x01588e64a57d4c6053e9b4690edd84eda606fc2281f009e4060671bf29b0679d) |
+
+| Step | Label | From | Block | Sepolia gas | Replay at Prague prices | Transaction |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| The package of five works is registered with the gate's approval | `registerPackage-openGate` | any | 12,282,347 | 284,033 | 112,693 | [`0x2ece9703…`](https://sepolia.etherscan.io/tx/0x2ece9703c6a8a738c03722d363eeb093bdd8644e8c0ebb0ccb098fe116333f0b) |
+| The artist's acceptance (relayed) | `acceptPackage` | any | 12,282,348 | 170,217 | 86,897 | [`0x7c2c8033…`](https://sepolia.etherscan.io/tx/0x7c2c80336d885af0ebc13cdf693abec8b9fa3dcc98115879b3b6eb2d68017d17) |
+| `SaleStarter.start` of work 0: token 6, "Tidewater" | `saleStarter-0` | any | 12,282,349 | 1,747,960 | 576,700 | [`0xab7119f5…`](https://sepolia.etherscan.io/tx/0xab7119f5787cb4382775ab9d2a0bebbfa0d54e32b771bb8d46fba0ccef42b161) |
+| `SaleStarter.start` of work 1, an edition master: token 7, "Meridian Drift" | `saleStarter-1` | any | 12,282,353 | 1,747,659 | 576,399 | [`0x124a2f15…`](https://sepolia.etherscan.io/tx/0x124a2f15a7e73338bdabbf10499ff9303eee0c31e5ba37a94ee9cf21c1a667d4) |
+| `SaleStarter.start` of work 2: token 8, "Loom No. 4" | `saleStarter-2` | any | 12,282,354 | 1,747,993 | 576,733 | [`0x6fad2fc7…`](https://sepolia.etherscan.io/tx/0x6fad2fc71b9781896d5cd048f6e45db794f45c6d4cc624f873d511c0aef0f309) |
+| `SaleStarter.start` of work 3: token 9, "Growth Rings" | `saleStarter-3` | any | 12,282,355 | 1,747,974 | 576,714 | [`0xadad4a2c…`](https://sepolia.etherscan.io/tx/0xadad4a2cbd629d92306f05545864659f7cb55de3c8178f3e67f49ffeadf6f39b) |
+| `SaleStarter.start` of work 4: token 10, "Paper Moons" | `saleStarter-4` | any | 12,282,356 | 1,746,323 | 575,063 | [`0x27b4a634…`](https://sepolia.etherscan.io/tx/0x27b4a634478a9678ea65a2d4165e291b679b73b37dbefcff0e5285ad35aa9e1c) |
+| Token 6 is marked complete on-chain | `markOnChainComplete-6` | any | 12,282,351 | 58,996 | 56,296 | [`0x9a58738a…`](https://sepolia.etherscan.io/tx/0x9a58738ad56b62b05cb00ca7d70214c731cb9a433eca73ae163d31b2d42c9e54) |
+| Token 7 is marked complete on-chain | `markOnChainComplete-7` | any | 12,282,357 | 58,996 | 56,296 | [`0x6e838c92…`](https://sepolia.etherscan.io/tx/0x6e838c920f4b64933505a1e284692766055b04bdaa5892fdd2e90d234170f9fb) |
+| Token 8 is marked complete on-chain | `markOnChainComplete-8` | any | 12,282,358 | 58,996 | 56,296 | [`0xe802e5db…`](https://sepolia.etherscan.io/tx/0xe802e5db0093c86c94b8138c67bd5e49b69d964c34eeb0df3e2ef85e70af89f0) |
+| Token 9 is marked complete on-chain | `markOnChainComplete-9` | any | 12,282,359 | 58,996 | 56,296 | [`0x415a0cd8…`](https://sepolia.etherscan.io/tx/0x415a0cd8779a2edafaadedc7fcfa1a2f7e717b74685640578e6593ee50942841) |
+| Token 10 is marked complete on-chain | `markOnChainComplete-10` | any | 12,282,360 | 58,996 | 56,296 | [`0x2b9a1d9a…`](https://sepolia.etherscan.io/tx/0x2b9a1d9a241ed332681ca3a5d6bb7da2483e6b01e19ac3a68bdd4f51f6649529) |
+| The edition sale beside token 7 is opened | `openEdition-7` | any | 12,282,362 | 697,139 | 260,139 | [`0xe55a839a…`](https://sepolia.etherscan.io/tx/0xe55a839a4773c321cbffb7baa945ca033b634054da0054c79658456f0d51b379) |
+| Bidder 1 bids 2 units at step 10 (0.000162 ETH each) | `works-editionBid-7-1` | bidder1 | 12,282,363 | 269,367 | 86,127 | [`0x1e6df53a…`](https://sepolia.etherscan.io/tx/0x1e6df53af0eed15e16c42dd9ee4f78473f21e7075580f0bb31cac033f10121e3) |
+| Bidder 3 bids 1 unit at step 18 (0.000237 ETH) | `works-editionBid-7-2` | bidder3 | 12,282,363 | 269,420 | 86,127 | [`0x7d942432…`](https://sepolia.etherscan.io/tx/0x7d9424328e4979cc5a4c257390bb453a900e6f2af08241213be4dc877f5d51f3) |
+| Bidder 2 bids 2 units at step 26 (0.000348 ETH each) | `works-editionBid-7-3` | bidder2 | 12,282,364 | 269,420 | 86,180 | [`0xa6c9a225…`](https://sepolia.etherscan.io/tx/0xa6c9a2255636b3adf1d57009c3bece609cff11c92a56658119296fecb82a4931) |
+| Bidder 4 bids 1 unit at step 30 (0.000422 ETH) | `works-editionBid-7-4` | bidder4 | 12,282,365 | 171,500 | 69,080 | [`0xf2ccfb2f…`](https://sepolia.etherscan.io/tx/0xf2ccfb2f930c6918d269ed7a5a9f55347f650e19f7058af732ac3968489a5ab2) |
+
+1. The five works are a new package (root
+   `0xa9a6227142dd42b56c3b5821a59b52a4f5424dd27ab8c5fc9b24d7f4d7f24fc9`), registered through
+   the gate like the first one. The artist's account existed already, so the acceptance cost
+   less than the first.
+2. Each work was started with `SaleStarter.start` and its own move signed by the artist (move
+   nonces 5 to 9). They are tokens 6 to 10 of `Stream6529`, in the English auction's custody,
+   with open records. Each sale runs 24 hours and has no bid.
+3. The keeper called `StreamWorkFacts6529.markOnChainComplete` for each token. From then on
+   `tokenURI` gives the SVG itself as the `image`, a `data:image/svg+xml;base64,` URI built
+   from the stored file.
+4. Token 7 is an edition master with no cap. The keeper opened its edition sale in
+   `UniformEditionAuction`, and four bidders bid. At block 12,282,365 the sale read 4 bids,
+   6 live units and a live result of 6 copies at step 10 (0.000162 ETH each).
+
+| Token | Title | Artist name | 1/1 sale ID (`EnglishAuction`) | Ends (UTC, 7 December 2026) | `endTime` |
+| ---: | --- | --- | --- | --- | ---: |
+| 6 | Tidewater | Mara Lindqvist | `84202822099954423965474240015150369886428495357124164478367106388738354858176` | 12:47:48 | 1796647668 |
+| 7 | Meridian Drift (edition master) | Teo Arkwright | `35977789665866088922204732562221218230281380183241079113505227736625435274694` | 12:48:36 | 1796647716 |
+| 8 | Loom No. 4 | Mara Lindqvist | `45974312831134999732454533886973725654634502344323784230214809384581242331263` | 12:48:48 | 1796647728 |
+| 9 | Growth Rings | Teo Arkwright | `81489835839275022510872964357531497749278312211085436637784662813931153292738` | 12:49:00 | 1796647740 |
+| 10 | Paper Moons | Mara Lindqvist | `19990777572033795254833465798272780501409729279532760165468220490188308646229` | 12:49:12 | 1796647752 |
+
+The edition sale of token 7 has ID
+`59440562231668010469212481881403366591550693505685053316675919919385996633985` in
+`UniformEditionAuction` and closes at 13:03:36 UTC on 7 December 2026 (`closeAt` 1796648616).
+
+### Independent Stream: two more works, two 1/1 sales and one edition sale
+
+Both works are on the artist's existing 1/1 contract,
+`0xa23Fb4781dD3780c509DeE8E51d2480E0674C48B`, and the edition is on its editions contract,
+`0x16022d1c783AAa98d1D323e7d914FF4351Cda574`.
+
+| Step | Label | From | Block | Sepolia gas | Replay at Prague prices | Transaction |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| The SVG of "Sundial" is stored | `writeChunk-independent-media-work-0` | any | 12,282,368 | 7,715,915 | 1,117,215 | [`0xf2f1bae4…`](https://sepolia.etherscan.io/tx/0xf2f1bae481a9c23c0a95ac8c16ddd847b37d60ab232ebb30f2a60ec7be30086e) |
+| and registered | `registerManifest-independent-media-work-0` | any | 12,282,369 | 580,853 | 146,953 | [`0x639a6f62…`](https://sepolia.etherscan.io/tx/0x639a6f6231b64eaa531698590830df979c17648b01e996a8c00fc04cf00923f6) |
+| Its record is stored | `writeChunk-independent-record-work-0` | any | 12,282,370 | 625,206 | 121,424 | [`0x3af306d1…`](https://sepolia.etherscan.io/tx/0x3af306d1f66a0709e9c3ee2f541ad1df0891d906f9fc1a0afe3a600844379f31) |
+| and registered | `registerManifest-independent-record-work-0` | any | 12,282,371 | 581,858 | 147,958 | [`0x8a369a30…`](https://sepolia.etherscan.io/tx/0x8a369a30fa79814a93d1d90c54b3c862a2de7ca65d48bb9511fa3f8e3bc3a43b) |
+| The artist approves the original (royalty 5%) | `independentApproveItem-work-0` | artist | 12,282,372 | 151,326 | 68,506 | [`0xfebd253f…`](https://sepolia.etherscan.io/tx/0xfebd253fd54657f335d6e14d075fe51ec58122b7c3066b0726d4a9a82620fe51) |
+| `EnglishAuction.start` of the original: token 3, "Sundial" | `independentStart-work-0` | any | 12,282,373 | 1,002,686 | 360,346 | [`0x0efcdb45…`](https://sepolia.etherscan.io/tx/0x0efcdb45cc24b3c0330868be68c418b293a8bda7a669859d9da959bfc87c6192) |
+| The SVG of "Interference" is stored | `writeChunk-independent-media-work-1` | any | 12,282,374 | 2,237,598 | 347,764 | [`0xf52d30f6…`](https://sepolia.etherscan.io/tx/0xf52d30f6336a97bef387ce3ea62c6e4024b8fabc7bfc71d87d14f6957bc3a7f3) |
+| and registered | `registerManifest-independent-media-work-1` | any | 12,282,375 | 580,841 | 146,941 | [`0x3d672f1a…`](https://sepolia.etherscan.io/tx/0x3d672f1ae4334c872fb54cf2330432475c751cfa55a0f701576a6f0084ad3e0d) |
+| Its record is stored | `writeChunk-independent-record-work-1` | any | 12,282,376 | 648,336 | 124,604 | [`0xe0a553f3…`](https://sepolia.etherscan.io/tx/0xe0a553f3bc8adc70fba2f5a0ed008cf647d4087c1de1c8d849d0425f431c0b63) |
+| and registered | `registerManifest-independent-record-work-1` | any | 12,282,377 | 581,846 | 147,946 | [`0xe192096a…`](https://sepolia.etherscan.io/tx/0xe192096a9d656803c736696aaec9f8bbf41f1f5c030eefa80a83ca8a51580d52) |
+| The artist approves the edition master (royalty 5%) | `independentApproveItem-work-1` | artist | 12,282,378 | 151,326 | 68,506 | [`0xb3596259…`](https://sepolia.etherscan.io/tx/0xb3596259cc09bfab559babbaf08d7d03ffffe2330ef142316c7bf7d41b08474d) |
+| `EnglishAuction.start` of the edition master: token 4, "Interference" | `independentStart-work-1` | any | 12,282,379 | 1,010,903 | 368,563 | [`0x93f0b684…`](https://sepolia.etherscan.io/tx/0x93f0b68447aea7cbf473b5b047ac9fd753f05d46a573584098df9e475117e890) |
+| The edition sale beside token 4 is opened | `independentOpenEdition-4` | any | 12,282,381 | 845,693 | 320,273 | [`0xd787faf2…`](https://sepolia.etherscan.io/tx/0xd787faf24796896c2b0dc6110daf32a86e6258d33b318d3e5c6c821785026bab) |
+| Token 3's record is opened | `independentOpenRecord-work-0` | any | 12,282,382 | 728,526 | 205,806 | [`0xe8611425…`](https://sepolia.etherscan.io/tx/0xe86114255bfbda117f1ea776f6e91c57e37b4d487ef6037f0973268dec2966f2) |
+| Token 4's record is opened | `independentOpenRecord-work-1` | any | 12,282,383 | 728,898 | 206,178 | [`0x42228e91…`](https://sepolia.etherscan.io/tx/0x42228e91616c7599a553702194b89383940825483e4311e8a759d32543c03f5c) |
+| Token 3 is marked complete on-chain | `markOnChainComplete-3` | any | 12,282,384 | 58,952 | 56,252 | [`0x1910d564…`](https://sepolia.etherscan.io/tx/0x1910d5646ab1a9834ae9498656cf93fd3ff797365fe6ebca067cfb201b1fc396) |
+| Token 4 is marked complete on-chain | `markOnChainComplete-4` | any | 12,282,385 | 58,952 | 56,252 | [`0xc4a36745…`](https://sepolia.etherscan.io/tx/0xc4a3674528dd910d4b29b35706504ceb7c76fd4f08db3d4a028f1f749023e9ca) |
+| Bidder 2 bids 2 units at step 14 (0.000196 ETH each) | `works-independent-editionBid-4-1` | bidder2 | 12,282,387 | 313,221 | 128,381 | [`0xb3cc0ea9…`](https://sepolia.etherscan.io/tx/0xb3cc0ea956dd0d7c1cf9da0e4bc13f95dda68b188cb6ee64df59e69ce90186c9) |
+| Bidder 4 bids 1 unit at step 22 (0.000287 ETH) | `works-independent-editionBid-4-2` | bidder4 | 12,282,388 | 313,274 | 128,434 | [`0x255dad3a…`](https://sepolia.etherscan.io/tx/0x255dad3a4b2c8e70834cf2deacd7664eabca2ad735b7e6092ac11b926314791c) |
+| Bidder 1 bids 1 unit at step 6 (0.000133 ETH) | `works-independent-editionBid-4-3` | bidder1 | 12,282,389 | 313,244 | 128,404 | [`0x45f001e6…`](https://sepolia.etherscan.io/tx/0x45f001e64f0d55b9890698783571c226848e7897647db0b05e499f4434d49b1d) |
+
+1. The artist approved each work for one mint, and the keeper started both with
+   `EnglishAuction.start` and no bid. "Sundial" is token 3 and "Interference", the edition
+   master, is token 4.
+2. The keeper opened both records and marked both tokens complete on-chain, so `tokenURI`
+   gives each SVG as the `image`.
+3. The keeper opened the edition sale of token 4 in `IndependentEditionAuction`, and three
+   bidders bid. At block 12,282,389 the sale read 3 bids, 4 live units and a live result of
+   4 copies at step 6 (0.000133 ETH each).
+
+| Token | Title | Artist name | 1/1 sale ID (`EnglishAuction`) | Ends (UTC, 7 December 2026) | `endTime` |
+| ---: | --- | --- | --- | --- | ---: |
+| 3 | Sundial | Odile Ferran | `17593633098757085292375649956881757858721076741506077660982175861339030463575` | 12:52:48 | 1796647968 |
+| 4 | Interference (edition master) | Odile Ferran | `23835836482987654792085175865094881631108591774178959487960025288470275516748` | 12:54:12 | 1796648052 |
+
+The edition sale of token 4 has ID
+`96818666337911633248095619027895660373814506084003931440886404705195265741736` in
+`IndependentEditionAuction` and closes at 13:09:12 UTC on 7 December 2026 (`closeAt`
+1796648952).
+
+### What was checked, and what it cost
+
+After the last transaction, `tokenURI` of each of the seven tokens was read and decoded. Each
+gave the title, the description and the artist name of its works file, no `record_status`, and
+an `image` whose decoded bytes equal the committed SVG file, whose SHA-256 is the token's
+`content_hash`.
+
+No 1/1 sale has a bid. The seven edition bids escrow 0.002491 ETH, and the 57 transactions
+used 85,183,211 gas, which cost about 0.0043 ETH.
+
 ## Totals and what did not run
 
-The tables hold 75 transactions, which used 143,836,244 gas on Sepolia: 44 for the gate, the
-first work and the uploads (82,705,507 gas) and 31 for the later works and sales
-(61,130,737 gas). The 37 deployment transactions are counted in the
+The tables hold 132 transactions, which used 229,019,455 gas on Sepolia. The gate, the first
+work and the uploads took 44 (82,705,507 gas), the later works and sales 31 (61,130,737 gas)
+and the titled works 57 (85,183,211 gas). The 37 deployment
+transactions are counted in the
 [Sepolia README](README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate).
 
 r11 ran no 1/1 bid, settlement, claim, release, restart, VRF work, dispute or finalized record.
 A local fork of Sepolia ran the deployment, the Safe's three calls, the gate and the first
-curated start before the broadcast. The later flows were not rehearsed on a fork. Seven 1/1
-sales and two edition sales were left running, and any account can settle each after its end.
+curated start before the broadcast. The later flows were not rehearsed on a fork. Fourteen
+1/1 sales and four edition sales were left running, and any account can settle each after its
+end.
 The revocation that closes the gate (`flows.ps1 -Step gateRevoke`) was not sent.
