@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
+  an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
+  12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
+  read back by `VerifyCore`, and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r11.md)). Every address is new. r11's `deploy.env` sets
+  no `AUCTION_DURATION`, so its 1/1 English auction runs the launch default of 24 hours. r10
+  ran a 1-hour auction. The network then granted `CURATION_SIGNER` and `PLATFORM` to
+  `SepoliaOpenGate` at `0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`, the test-only contract
+  that lets any wallet try the curated path. **The gate removes curation on this test
+  instance**; it must never be deployed on mainnet. No contract and no script
+  changed. r10 stays as deployed and is listed as the earlier instance.
 - **Keeper: paged log reads and retried requests.** The reference keeper
   ([keeper/README.md](keeper/README.md)) reads logs in windows of `--log-window` blocks
   (default 45,000) up to the latest block, which it reads once for each log read. Before, it
@@ -69,7 +81,7 @@
   gate.** r10 was deployed on 28 November 2026 from `main` at `c6d49658` (blocks 12,230,273 to
   12,230,309, the Safe, holders and settings of r9, the committed policy), read back by
   `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate),
+  ([record](deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate),
   [flows](deployments/11155111/flows-r10.md)). Every address is new. The network then granted
   `CURATION_SIGNER` and `PLATFORM` to `SepoliaOpenGate` at
   `0xD40A02677136bd5F147775FC2C143d90c42A424F`, the test-only contract that lets any wallet try

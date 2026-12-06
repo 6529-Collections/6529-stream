@@ -55,7 +55,7 @@ contract enforces them.
   of one full pass. [Testing](../testing/README.md) gives the commands, the floors and the gaps.
 - Slither runs in CI. Every High or Medium finding has a reviewed row in
   the [triage record](../security/slither-triage.md).
-- On Sepolia, rounds r6 to r10 run the plain core. Earlier rehearsals ran the code as it was
+- On Sepolia, rounds r6 to r11 run the plain core. Earlier rehearsals ran the code as it was
   before the plain core ([flows](../../deployments/11155111/flows.md)).
 
 | Round | Built from | Instance | Deployment record | Flows |
@@ -64,9 +64,10 @@ contract enforces them.
 | r7 | `main` at `5de6abaa` | Clean reference instance | [record](../../deployments/11155111/README.md#sepolia-r7-23-november-2026-clean-reference-instance) | [flows](../../deployments/11155111/flows-r7.md) |
 | r8 | `main` at `961bc956` | Earlier instance | [record](../../deployments/11155111/README.md#sepolia-r8-23-november-2026-earlier-instance) | [flows](../../deployments/11155111/flows-r8.md) |
 | r9 | `main` at `355a7a71` | Earlier instance, opened to any wallet by a gate | [record](../../deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | [flows](../../deployments/11155111/flows-r9.md) |
-| r10 | `main` at `c6d49658` | Current instance, the first under the name 6529 Stream, opened by the same kind of gate | [record](../../deployments/11155111/README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) | [flows](../../deployments/11155111/flows-r10.md) |
+| r10 | `main` at `c6d49658` | Earlier instance, the first under the name 6529 Stream, opened by the same kind of gate. Its 1/1 auction runs 1 hour | [record](../../deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) | [flows](../../deployments/11155111/flows-r10.md) |
+| r11 | `main` at `aa6fa59b` | Current instance, opened by the same kind of gate. It uses every launch default, so its 1/1 auction runs 24 hours | [record](../../deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) | [flows](../../deployments/11155111/flows-r11.md) |
 
-The gate that opens r9 and r10 is test-only and is never part of a mainnet deployment. The flows
+The gate that opens r9, r10 and r11 is test-only and is never part of a mainnet deployment. The flows
 are rehearsals with throwaway keys. The records of r6 to r9 use the protocol's earlier name,
 "6529 Works", and so do the signing domains of those instances. The protocol was renamed on
 28 November 2026.
