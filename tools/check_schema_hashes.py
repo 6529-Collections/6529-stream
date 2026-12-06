@@ -125,6 +125,13 @@ def check_page(root: Path, page: Path, hashes: dict[str, tuple[str, str]]) -> tu
 
 
 def run(root: Path, show: bool = False) -> int:
+    # A tree without its schemas or its pages is not a tree with nothing to check.
+    missing = [rel for rel in (SCHEMA_DIR, "docs") if not (root / rel).is_dir()]
+    if missing:
+        for rel in missing:
+            print(f"error: {rel}/ is not a directory under {root}", file=sys.stderr)
+        print(f"schema hashes: {len(missing)} problem(s)", file=sys.stderr)
+        return 1
     hashes, problems = schema_hashes(root)
     if show:
         for rel, (schema_id, digest) in hashes.items():

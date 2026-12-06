@@ -58,8 +58,9 @@ contract StreamTerms is AccessManaged, ITerms {
     mapping(address editions => address token) private _tokenOfEditions;
 
     /// @notice Deploys the module and pairs a nonzero `editions_` with `stream_`. Reverts with
-    ///         `InvalidEditions` when a nonzero `editions_` does not name `stream_` as its
-    ///         `stream()`. A zero `editions_` pairs nothing.
+    ///         `InvalidEditions` when a nonzero `editions_` answers `stream()` with another
+    ///         address, and without that error when its `stream()` call itself fails (an
+    ///         `editions_` without code included). A zero `editions_` pairs nothing.
     /// @param authority_ The AccessManager (the network).
     /// @param splitFactory_ The split factory.
     /// @param stream_ 6529 Stream.

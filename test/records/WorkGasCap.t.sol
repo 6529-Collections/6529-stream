@@ -20,10 +20,15 @@ import { RulesFixture } from "./RulesFixture.sol";
 
 /// @notice PROP-GAS-7 for a work's own calls: each of them, at every bound the contracts set on
 ///         its input at once, fits the EIP-7825 transaction cap of 16,777,216 gas in Prague gas,
-///         with the intrinsic and calldata gas added. Each call is measured cold. The parties
+///         with the intrinsic and calldata gas added. Each call is measured with cold storage,
+///         and a fixed surcharge stands in for cold accounts (`_measure`). The parties
 ///         sign with keys: an ERC-1271 wallet's own check has no bound a contract here sets.
 contract WorkGasCapTest is RulesFixture {
     uint256 internal constant TX_GAS_CAP = 16_777_216;
+    /// @dev What reaching an account cold costs over reaching it warm (EIP-2929: 2,600 - 100).
+    uint256 internal constant COLD_ACCOUNT_SURCHARGE = 2_500;
+    /// @dev The contracts `_measure` cools.
+    uint256 internal constant FIXTURE_CONTRACTS = 11;
     uint256 internal constant FIRST_KEY = 0x6529_0000;
 
     address internal s;
@@ -37,7 +42,12 @@ contract WorkGasCapTest is RulesFixture {
 
     // ---------------------------------------------------------------------------- helpers
 
-    /// @dev One call of `data` to `target` by `caller`, with every contract of the fixture cold.
+    /// @dev One call of `data` to `target` by `caller`, with the storage of every contract of
+    ///      the fixture cold. `vm.cool` cools storage only: an account the test touched earlier
+    ///      stays warm. So the figure adds `COLD_ACCOUNT_SURCHARGE` for each fixture contract
+    ///      and each of the `Limits.MAX_PARTIES` party wallets, whether or not the call reaches
+    ///      it: no less than those accounts cost a transaction that reaches them cold. Any
+    ///      other account is priced as the test left it.
     function _measure(address caller, address target, bytes memory data)
         internal
         returns (uint256 used)
@@ -58,6 +68,7 @@ contract WorkGasCapTest is RulesFixture {
         (bool ok,) = target.call(data);
         used = before - gasleft();
         assertTrue(ok, "measured call reverted");
+        used += COLD_ACCOUNT_SURCHARGE * (FIXTURE_CONTRACTS + Limits.MAX_PARTIES);
     }
 
     /// @dev Intrinsic plus calldata plus execution, with the EIP-7623 calldata floor.
@@ -193,7 +204,7 @@ contract WorkGasCapTest is RulesFixture {
         bytes memory data = abi.encodeCall(IWorkFacts.open, (s, id, item, media));
         uint256 used = _measure(stranger, address(facts), data);
         _fitsTheCap("open", data, used);
-        // The ceiling `Limits` quotes for an open at every bound.
+        // The ceiling `Limits` quotes for an open at every bound, the surcharge included.
         assertLt(used, 2_000_000, "open at every bound, execution");
         assertEq(facts.factsOf(s, id).media.length, Limits.MAX_MEDIA_FILES);
     }

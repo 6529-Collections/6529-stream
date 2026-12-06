@@ -142,6 +142,29 @@ class SchemaHashesTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("0 stated hash(es)", out)
 
+    def test_missing_schema_directory_fails(self) -> None:
+        """A root with the keccak module but no schema directory is refused, not passed."""
+        tree = Tree(self)
+        for path in (tree.root / "docs" / "spec" / "schemas").iterdir():
+            path.unlink()
+        (tree.root / "docs" / "spec" / "schemas").rmdir()
+        code, out, err = tree.run()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("error: docs/spec/schemas/ is not a directory", err)
+        self.assertNotIn("error: docs/ is not", err)
+
+    def test_missing_docs_directory_fails(self) -> None:
+        tree = Tree(self)
+        for path in (tree.root / "docs" / "spec" / "schemas").iterdir():
+            path.unlink()
+        (tree.root / "docs" / "spec" / "schemas").rmdir()
+        (tree.root / "docs" / "spec").rmdir()
+        (tree.root / "docs").rmdir()
+        code, out, err = tree.run()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("error: docs/spec/schemas/ is not a directory", err)
+        self.assertIn("error: docs/ is not a directory", err)
+
     def test_readme_is_read(self) -> None:
         tree = Tree(self)
         tree.page("README.md", f"[s](docs/spec/schemas/citation.v1.schema.json): `{'0x' + '12' * 32}`\n")

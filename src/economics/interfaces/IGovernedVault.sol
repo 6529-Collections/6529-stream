@@ -72,10 +72,11 @@ interface IGovernedVault {
 
     /// @notice Sends `amount` of ETH (`asset` zero) or of ERC-20 `asset` to the destination;
     ///         `type(uint256).max` sends the whole balance. Anyone may call.
-    /// @dev Reverts with {NothingToForward} for a zero amount or an empty balance,
-    ///      {ETHTransferFailed} when the destination refuses ETH or `amount` exceeds the vault's
-    ///      balance, and for an ERC-20 with `TokenTransfer.TokenBalanceMismatch` (also for an
-    ///      `amount` above the balance), `TokenCallFailed` or `TokenReadFailed`.
+    /// @dev Reverts with {NothingToForward} for a zero amount, or for `type(uint256).max` when
+    ///      the balance is zero; for ETH with {ETHTransferFailed} when the destination refuses
+    ///      it or `amount` exceeds the vault's balance (an empty vault included); and for an
+    ///      ERC-20 with `TokenTransfer.TokenBalanceMismatch` (also for an `amount` above the
+    ///      balance), `TokenCallFailed` or `TokenReadFailed`.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param amount The amount, or `type(uint256).max` for everything.
     /// @return sent The amount sent.

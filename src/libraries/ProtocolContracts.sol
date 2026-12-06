@@ -35,7 +35,8 @@ library ProtocolContracts {
     ///         module or the package registry.
     /// @dev Reverts with `BoundedCall.BoundedCallShortfall` when a probe runs short of gas.
     /// @param account The address to test.
-    /// @return Whether `account` is one of those contracts; false for an address without code.
+    /// @return Whether `account` declares one of those interfaces through ERC-165, which any
+    ///         contract can do; false for an address without code.
     function isProtocolContract(address account) internal view returns (bool) {
         if (account.code.length == 0 || !BoundedCall.supportsERC165(account)) return false;
         return _declares(account, type(IRevenueEscrow).interfaceId)

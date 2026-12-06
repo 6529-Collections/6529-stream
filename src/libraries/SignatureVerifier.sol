@@ -9,12 +9,14 @@ import { DelegatedEOA } from "./DelegatedEOA.sol";
 /// @title SignatureVerifier
 /// @notice The one shared signature check for artist, collaborator, identity and curation
 ///         payloads (ADR 0001 section 11 "Hardening"). It never tracks replay, and a deadline
-///         only ends a signature's validity. Each caller prevents replay in its own storage: a
-///         nonce it spends (`PackageRegistry` moves, `StatementLog` relays, `SplitLedger`
-///         releases), a record it writes once (`PackageRegistry` acceptances), or a state hash
-///         the approved change replaces (`WorkRules` consents). A caller must never key replay
-///         protection on signature bytes, because a 65-byte signature and its ERC-2098 form are
-///         both accepted.
+///         only ends a signature's validity. The operation that uses a signature prevents
+///         replay in its own storage: a nonce it spends (`PackageRegistry` moves,
+///         `StatementLog` relays, `SplitLedger` releases), a record it writes once
+///         (`PackageRegistry` acceptances), or a state hash the approved change replaces
+///         (`WorkRules` consents). A view check (`Eip712CurationVerifier.isApproved`,
+///         `Accounts.requireSigned`) stores nothing, so the operation that calls it must do so.
+///         An operation must never key replay protection on signature bytes, because a 65-byte
+///         signature and its ERC-2098 form are both accepted.
 /// @dev Built on OpenZeppelin 5 `ECDSA.parse`/`ECDSA.tryRecover` (low-s, non-zero signer).
 ///      Differences from OpenZeppelin `SignatureChecker.isValidSignatureNow`:
 ///      - 64-byte ERC-2098 signatures are accepted for EOAs (OZ's bytes overload rejects them);

@@ -35,9 +35,11 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///      depositee's credit), recovery (the replacement's credit), expiry (the expired account's
 ///      credit, and the fee vault's as it is credited), and in the view {expirableAt}. A flush
 ///      takes the whole credit and reads no period. If that read fails, the call reverts and the
-///      money stays. No amount credited to an account can expire sooner than the period in
-///      force after the block it was credited in, and it may move to the network ({expire})
-///      less than twice that after it. Credits are grouped in windows: a credit to an account and
+///      money stays. No amount credited to an account can expire sooner than one period after
+///      the block it was credited in, the period being the one in force when the escrow aged
+///      the amount (an amount already aged stays aged if the period is raised later; see
+///      below), and it may move to the network ({expire}) less than twice that after it.
+///      Credits are grouped in windows: a credit to an account and
 ///      asset with no open window opens one; the window takes every credit for one period, and all
 ///      of its credits may move once a period has passed since its last one. Guarantees, whoever
 ///      deposits and whenever (P is the period in force when the escrow looks):

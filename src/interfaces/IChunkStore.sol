@@ -14,7 +14,9 @@ pragma solidity 0.8.37;
 ///      A missing chunk: a store either reverts (as `ContentStore` does, `ContentChunkUnknown`)
 ///      or returns empty bytes; both are conforming and both count as missing.
 ///      `WorkRules.setFileStore` checks every chunk of the file in one call and reverts with
-///      `FileNotServed` at a missing one either way.
+///      `FileNotServed` at a missing one either way, except that a store whose failed call
+///      leaves the check at most 1/8 of the gas it held reverts the call with
+///      `BoundedCall.BoundedCallShortfall` instead.
 ///
 ///      Serving duty: a store must never serve other bytes for a hash (they would fail the check
 ///      anyway), should answer with bounded gas and return data, and should keep serving every

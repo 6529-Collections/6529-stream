@@ -132,8 +132,11 @@ interface IEconomicsResolver is IERC165 {
     ///         (role and delay: docs/audit/roles.md). Reverts with {InvalidFeeRecipient} for a
     ///         recipient that could never be paid. A work minted under a recipient keeps it as
     ///         a payee of its royalty wallet, and a sale pays its fee to the recipient this
-    ///         resolver names at settlement ({networkFeeRecipient}), so such a recipient would
-    ///         block those royalties and those settlements.
+    ///         resolver names at settlement ({networkFeeRecipient}), so the network's share of
+    ///         those royalties and those fees would go to a contract that cannot be paid. The
+    ///         other payees' shares still release, and a settlement reverts only when the fee
+    ///         recipient is the revenue escrow (`IRevenueEscrow.InvalidWallet`, or the English
+    ///         auction's `InvalidRecipient`, which also refuses the auction itself).
     /// @dev Reverts with {RevisionMismatch} unless the product is at `expectedRevision`, and
     ///      with {InvalidEconomics} for a zero recipient or a share of 100,000 or more.
     /// @param product The product identifier; reverts with {UnknownProduct} if not configured.

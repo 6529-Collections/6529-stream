@@ -33,6 +33,20 @@ contract UniformEditionAuctionGasCapTest is EditionAuctionBase {
         return standard > floor ? standard : floor;
     }
 
+    /// @dev Neither payout wallet took its payment: the escrow holds the network's part for the
+    ///      fee recipient and the rest for the seller, as `_pay` splits `revenue`.
+    function _assertBothEscrowed(address sellerWallet, address feeWallet, uint256 revenue)
+        internal
+        view
+    {
+        uint256 fee = revenue - revenue * (100_000 - FEE_SHARE) / 100_000;
+        assertGt(fee, 0, "a fee is due");
+        assertEq(escrow.owed(feeWallet, address(0)), fee, "the network's part");
+        assertEq(escrow.owed(sellerWallet, address(0)), revenue - fee, "the seller's part");
+        assertEq(escrow.totalOwed(address(0)), revenue, "nothing else is escrowed");
+        assertEq(sellerWallet.balance + feeWallet.balance, 0, "neither wallet was paid");
+    }
+
     /// @dev The three worst cases at once. The ladder has 512 steps, the most a sale can have,
     ///      and every step holds a bid, so the scan reads every word of the book. The sale holds
     ///      every unit it can (2^32 - 1), nearly all at step 0, and its cap is one short of them,
@@ -41,7 +55,10 @@ contract UniformEditionAuctionGasCapTest is EditionAuctionBase {
     ///      whole order it has left in every call, the most calldata a call carries. The
     ///      payout gas is at its ceiling of 3,000,000, and the seller's wallet and the fee
     ///      recipient each burn all of it, so the clearing call pays both through the escrow.
-    ///      Each call is measured cold.
+    ///      Each call is measured with cold storage. `vm.cool` cools storage only, so the
+    ///      figure adds 2,500 gas (EIP-2929: 2,600 - 100) for each of the eight contracts cooled
+    ///      and the two payout wallets, whether or not the call reaches it: no less than those
+    ///      accounts cost a transaction that reaches them cold.
     function test_txCap_everySettleCallOfTheWidestSale() public {
         IUniformEditionAuction.AuctionConfig memory c = defaultConfig();
         // 192 steps to a decade: the top step costs 458 times the base, so the revenue of every
@@ -93,7 +110,7 @@ contract UniformEditionAuctionGasCapTest is EditionAuctionBase {
             vm.prank(keeper);
             uint256 before = gasleft();
             (bool ok, bytes memory ret) = address(auction).call(data);
-            uint256 used = before - gasleft();
+            uint256 used = before - gasleft() + 2_500 * 10;
             assertTrue(ok, "settle reverted");
             uint256 whole = _txGas(data, used);
             emit log_named_uint("settle call, whole transaction", whole);
@@ -109,7 +126,7 @@ contract UniformEditionAuctionGasCapTest is EditionAuctionBase {
         assertTrue(s.rationed);
         assertEq(s.cutoff, live.cutoff);
         assertGt(worst, 2 * 3_000_000, "both payouts burned their gas in one call");
-        assertEq(seller.balance + networkFee.balance, 0);
+        _assertBothEscrowed(burningSeller, burningFee, s.count * s.price);
         assertEq(
             uint8(ua.auction(saleId).status), uint8(IUniformEditionAuction.AuctionStatus.SETTLED)
         );

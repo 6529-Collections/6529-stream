@@ -36,8 +36,11 @@ contract EnglishAuctionGasCapTest is AuctionFixture {
 
     /// @dev The seller's wallet and the fee recipient each burn the whole `PAYOUT_GAS`, so both
     ///      payments go to the escrow, and the winner's receiver hook burns the whole
-    ///      `DELIVERY_GAS`, so the work stays as a pending delivery. Measured cold, called by a
-    ///      keeper that has no part in the sale.
+    ///      `DELIVERY_GAS`, so the work stays as a pending delivery. Called by a keeper that has
+    ///      no part in the sale and measured with cold storage. `vm.cool` cools storage only, so
+    ///      the figure adds 2,500 gas (EIP-2929: 2,600 - 100) for each of the nine accounts
+    ///      cooled, whether or not the call reaches it: no less than those accounts cost a
+    ///      transaction that reaches them cold.
     function test_txCap_settleWithEveryFallback() public {
         address burningSeller = address(new GasBurningWallet());
         address burningFee = address(new GasBurningWallet());
@@ -63,7 +66,7 @@ contract EnglishAuctionGasCapTest is AuctionFixture {
         vm.prank(makeAddr("keeper"));
         uint256 before = gasleft();
         (bool ok,) = address(auction).call(data);
-        uint256 used = before - gasleft();
+        uint256 used = before - gasleft() + 2_500 * 9;
         assertTrue(ok, "settle reverted");
 
         uint256 total = _txGas(data, used);
