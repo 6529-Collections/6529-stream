@@ -1,0 +1,100 @@
+# Works files for the Sepolia flows
+
+A works file gives [`flows.ps1`](../flows.ps1) titled works to mint on a Sepolia test instance
+in place of the driver's built-in ones ("r1 flows #3" and the like). The built-in works measure
+gas. The works here are for a test instance that people look at, such as the one behind a
+product site.
+
+Everything in this folder is test content for Sepolia. The artist names are invented, and the
+drawings are made by the script in this folder.
+
+## The file
+
+```json
+{
+  "works": [
+    {
+      "title": "Tidewater",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Seven ridges under a low sun.",
+      "media": "script/sepolia/works/art/tidewater.svg",
+      "edition": false
+    }
+  ]
+}
+```
+
+- `title`, `artist` and `description` go into the work's descriptive record as they are. They
+  must not hold a double quote, a backslash or a control character. The planner stops if one
+  does.
+- `year` is a whole number.
+- `media` is the path of an SVG file inside the repository, from its root. The file is stored
+  whole in the content store as the work's primary file. Keep it under 14,500 bytes, so that
+  its upload fits the one `cast send` that `flows.ps1` can make on Windows.
+- `edition` is `true` for an edition master, whose edition has no cap, and `false` for an
+  original.
+
+## Using it
+
+Pass `-Works <file>` to every step that acts on the file's works:
+
+```powershell
+$w = 'script/sepolia/works/r11-stream.json'
+./flows.ps1 ... -Step content -Works $w                 # uploads each work's media and record
+./flows.ps1 ... -Step gatePackage -Works $w             # or `package`, with a curation signer
+./flows.ps1 ... -Step starter -Index 1 -Works $w        # starts the 1/1 sale of work 1
+./flows.ps1 ... -Step openEdition -Index 1 -TokenId <id> -Works $w
+./flows.ps1 ... -Step sync -TokenId <id>                # the renderer then serves the SVG on-chain
+```
+
+The curated package is the file's works in order, so `-Index` counts from 0 in the file. A
+different file, or the same file after an edit, is a different package with its own root.
+
+The file's name, without `.json`, keeps a run's records apart. It goes before the label of
+every transaction planned with `-Works` (`r11-stream-saleStarter-0`), and the state file keeps
+the package's root under `root-<name>`. One state file holds one package per name. If a file is
+edited after its package was registered, `package` and `gatePackage` stop before they send
+anything. Give the edited file a new name. A file with no works also stops the driver.
+
+For an artist's Independent Stream contract, `-Work` is the index of a work of the file, from 0:
+
+```powershell
+$w = 'script/sepolia/works/r11-independent.json'
+./flows.ps1 ... -Step independentContent -Works $w -Work 1
+./flows.ps1 ... -Step independentList -Token <token> -Works $w -Work 1
+./flows.ps1 ... -Step independentStartNoBid -Token <token> -Works $w -Work 1
+./flows.ps1 ... -Step independentOpenEdition -Editions <editions> -TokenId <id> -Works $w -Work 1
+./flows.ps1 ... -Step independentOpenRecord -Token <token> -TokenId <id> -Works $w -Work 1
+./flows.ps1 ... -Step sync -Token <token> -TokenId <id>
+```
+
+The steps that take only a token ID (`bid`, `editionBid`, `settle`, `sync` and the state
+readers) need no `-Works`.
+
+`flows.ps1` reads the file and passes each work to
+[`Flows.s.sol`](../Flows.s.sol) in an environment variable, with the SVG's text in place of its
+path. `forge` reads no file for it, so its file permissions in `foundry.toml` stay as they are.
+
+## The files here
+
+| File | Used for |
+| --- | --- |
+| [`r11-stream.json`](r11-stream.json) | Five 6529 Stream works on Sepolia r11 |
+| [`r11-independent.json`](r11-independent.json) | Two works on the artist's Independent Stream contract on r11 |
+| [`make_art.py`](make_art.py) | Draws the SVG files in [`art/`](art) |
+
+The run that minted them is recorded in
+[`flows-r11.md`](../../../deployments/11155111/flows-r11.md#titled-works-with-on-chain-svg-art-6-december-2026).
+The works are on chain as the committed bytes: editing a file here changes what a new run
+mints, not what r11 holds.
+
+## The drawings
+
+```powershell
+python script/sepolia/works/make_art.py
+```
+
+writes the seven files in `art/`. Each drawing has a fixed seed, so the script always writes
+the same bytes. Each file is one line of ASCII on a 1000 by 1000 canvas with its own
+background and no text.
