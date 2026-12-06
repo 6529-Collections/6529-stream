@@ -924,7 +924,7 @@ history holds the full rows. No ID is used again.
 [dsp]: ../spec/disputes-and-statements.md#rules-and-invariants
 [eco]: ../spec/economics-and-payouts.md#rules-and-invariants
 [ed]: ../spec/editions-and-sales.md#rules-and-invariants
-[ed-timing]: ../spec/editions-and-sales.md#timing-alongside-the-11
+[ed-timing]: ../spec/editions-and-sales.md#timing-beside-the-11
 [ent]: ../spec/entropy.md#rules-and-invariants
 [gv]: ../spec/governance.md#rules-and-invariants
 [id]: ../spec/identity-and-recovery.md#rules-and-invariants
