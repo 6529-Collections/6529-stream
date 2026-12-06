@@ -1,17 +1,20 @@
 ## What changed
 
-<!-- What changed and why. One focused change per PR. Name the ADR 0001 section if the change
-     touches scope; anything outside ADR 0001 needs a new ADR first. -->
+<!-- What changed and why. One focused change per PR. If the change touches scope, name the
+     section of ADR 0001, the v1 scope, that covers it. A change outside that scope needs a
+     new architecture decision record (ADR) first. -->
 
 ## How it was checked
 
-<!-- The commands you ran and what you looked at. CI publishes the test counts, sizes and
-     budget output, so do not paste them. For a contract change, name the tests added or
-     changed. -->
+<!-- The commands you ran and what you looked at. CI publishes the test counts, the contract
+     sizes and the output of the budget checks, so do not paste them. For a contract change,
+     name the tests you added or changed. -->
 
 ## Security consequence
 
-<!-- External calls, value flows, signatures and replay, roles, storage layout, and any CI
-     check or gate the change weakens. "None" only when there is none. Do not describe an exploitable vulnerability here: see
-     SECURITY.md. No keys, RPC credentials or unredacted broadcasts, and no claim of audit,
-     beta or production readiness. -->
+<!-- Say what the change does to external calls, value flows, signatures and replay, roles
+     and storage layout, and name any CI check or gate it weakens. Write "None" only when
+     there is none. Do not describe
+     an exploitable vulnerability here: report it as SECURITY.md says. Include no keys, RPC
+     credentials or unredacted broadcasts, and no claim of audit, beta or production
+     readiness. -->

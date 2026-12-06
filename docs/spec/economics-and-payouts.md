@@ -1,22 +1,33 @@
 # Economics and payouts
 
-Who is paid, and how: the network's share of primary sales and royalties, the split vaults that
-divide money among payees, signed and batched releases, and the escrow that holds a payment a
-wallet could not receive. Money already owed is held by permanent code: the split ledger, its
-vaults and the escrow. The policies that decide new terms are replaceable modules.
+A primary sale or a royalty on 6529 Stream is divided between the network and the work's payees when
+the network's fee share is above zero. At a zero share the royalty goes to the seller alone. Split
+vaults hold the money, and the split ledger computes each payee's share. Payees release their shares
+directly, by signature or in a batch. A payment that an account refuses waits in the escrow as a
+credit to that account.
 
-> Pre-audit. See the [project status](../../README.md#status).
+Money already owed sits in the split vaults and the escrow. The split ledger holds no funds: it
+keeps each vault's accounting and instructs each release. All three are [permanent
+contracts](../glossary.md#permanent-contract). The ledger and the escrow are deployed once, and each
+vault once for its payee list and salt. None contains `delegatecall` or `selfdestruct`, so no call
+replaces its code. The ledger has no owner. The escrow has two governed functions. `recover` is
+bound by ECO-28. `sweepExcess` moves at most the escrow's balance of the asset it names less
+`totalOwed` of that asset (ECO-40). That bound is for each token address. It does not protect
+credits in a token with two addresses over one balance, or in a token that rebases, and the network
+does not sweep such tokens. The policies that decide the terms of new works are replaceable modules.
+
+> The contracts have not been audited ([project status](../../README.md#status)).
 
 ## Contracts
 
 | Contract | Kind | What it does |
 | --- | --- | --- |
-| [`SplitLedger`](../../src/economics/SplitLedger.sol) | permanent, unowned | Deploys split vaults, tracks each payee's entitlement, releases, signed releases, marks and forfeits. Its payout resolver is `StreamDirectory6529`. |
-| [`SplitVault`](../../src/economics/SplitVault.sol) | permanent (one per payee list) | 66 bytes: accepts ETH from anyone and moves funds only on its ledger's instruction. |
-| [`RevenueEscrow`](../../src/economics/RevenueEscrow.sol) | permanent | Holds credits for refused payments; anyone flushes a credit to its wallet; `locked()` says whether it is mid-call. |
+| [`SplitLedger`](../../src/economics/SplitLedger.sol) | permanent, unowned | Deploys split vaults, keeps every vault's accounting, executes releases, signed releases and forfeits, and records marks. Its payout resolver is `StreamDirectory6529`. |
+| [`SplitVault`](../../src/economics/SplitVault.sol) | permanent (one per payee list and salt) | 66 bytes: accepts ETH from anyone and moves funds only on its ledger's instruction. |
+| [`RevenueEscrow`](../../src/economics/RevenueEscrow.sol) | permanent | Holds credits for refused payments; anyone flushes a credit to its account; `locked()` says whether a call holds its reentrancy guard. |
 | [`StreamDirectory6529`](../../src/core/StreamDirectory6529.sol) | permanent | Answers artists' payout addresses (from the accounts module) and holds `unclaimedPeriod`. |
-| [`GovernedVault`](../../src/economics/GovernedVault.sol) | permanent | The network fee recipient and the museum as contracts: move what they hold only to a destination the network sets. |
-| `StreamTerms` ([`ITerms`](../../src/interfaces/core/ITerms.sol)) | module (TERMS) | Sets a token's royalty receiver and rate, locks the rate, lowers the network's fee share. |
+| [`GovernedVault`](../../src/economics/GovernedVault.sol) | permanent | The network fee vault and the museum vault. Each moves what it holds only to a destination the network sets. |
+| `StreamTerms` ([`ITerms`](../../src/interfaces/core/ITerms.sol)) | module (`TERMS`) | Sets a token's royalty receiver and rate, locks the rate, lowers the network's fee share. |
 | [`EconomicsResolver`](../../src/economics/EconomicsResolver.sol) | module | Per-product fee recipient, fee share, royalty rate, default license, the museum. |
 | [`AssetAllowlist`](../../src/economics/AssetAllowlist.sol) | module | ETH's opening bid and increment floor for the auction. |
 | [`ClaimRouter`](../../src/economics/ClaimRouter.sol) | module | Stateless batch claims across vaults. |
@@ -35,55 +46,93 @@ These are values of the replaceable resolver; a change applies to new works only
 
 ## Flows
 
-- **A primary sale.** The sale contract pays the seller (the split vault of the item's payees)
-  and the network's share. A refused payout goes to the escrow, credited to that wallet.
-- **Royalties.** Each token stores its royalty receiver and rate. The receiver at mint is the
-  vault of `Splits.royaltyPayees(seller, feeRecipient, feeShare)` (salt zero), or the seller at a
-  zero share. Marketplaces pay that vault directly.
-### Payee lists, wallets and the split ledger
+In a primary sale, the sale contract pays the seller, which is the split vault of the item's
+payees, and pays the network its share. A payout that an account refuses goes to the escrow,
+credited to that account.
+
+Each token stores its royalty receiver and rate. The receiver at mint is the vault of
+`Splits.royaltyPayees(seller, feeRecipient, feeShare)` (salt zero), or the seller at a zero share.
+Marketplaces pay the stored receiver directly.
+
+<a id="payee-lists-wallets-and-the-split-ledger"></a>
+
+### Payee lists, vaults and the split ledger
 
 A payee list is canonical: 1 to 64 entries, sorted by `(artistId, account)`, shares summing to
-100,000. Its vault's address is a CREATE2 prediction over the ledger, the list and a salt;
-anyone deploys it with `createWallet`, and money sent before deployment is split once it exists.
+100,000. Its vault's address is a CREATE2 prediction over the ledger, the list and a salt. The
+code calls a split vault a wallet: anyone deploys one with `createWallet`, and money sent before
+deployment is split once the vault exists.
 
 ### An artist's signed pull through the claim router
 
-An artist's payout address may sign a `ReleaseAuthorization` that anyone submits, alone or in a
-`ClaimRouter` batch; it works once per nonce, only for the vault, chain and ledger it names.
+An artist's payout address can sign a `ReleaseAuthorization` that anyone submits, alone or in a
+`ClaimRouter` batch. The authorization works once per nonce, only for the vault, chain and ledger
+it names, up to and including its deadline.
 
-### Wallet payments and the escrow
+<a id="wallet-payments-and-the-escrow"></a>
 
-A payer pays a vault directly, else through the escrow as a credit under that vault; a caller
-cannot starve a payment into the escrow.
+### Payments to a vault and the escrow
+
+A payer pays a vault directly. If the vault refuses the ETH, the payer deposits it in the escrow
+as a credit under that vault. The payer reverts unless it can forward the vault its full gas
+allowance, so a caller cannot force the escrow route by supplying too little gas.
 
 ### Releases
 
-- **Release.** Anyone releases a fixed payee to its own account. An artist-resolved payee is
-  released only by the artist's current payout address (asked from `StreamDirectory6529`, which asks
-  the accounts module), directly or by signature. If the accounts module is missing or fails, the
-  release reverts and the money stays in the vault.
-- **Lowering the network's share.** The TERMS module may lower a work's fee share, never raise
-  it. It checks that the stated seller, fee recipient and current share give the stored
-  receiver, deploys the new vault, then names it on the token and its edition.
+Anyone can release a fixed payee's share with `release`, which pays only that payee's own
+account. An
+artist-resolved payee is released only by the artist's current payout address, directly or by
+signature. The ledger asks `StreamDirectory6529` for that address, and the directory asks the
+accounts module. If the accounts module is missing or fails, the release reverts and the money
+stays in the vault.
+
+### Lowering the network's share
+
+Only the network can call `lowerFeeShare` on the `TERMS` module. The call lowers a work's fee
+share and reverts on an equal or higher one. The network states the seller, the fee recipient and
+the current share. The module checks that these give the stored receiver and that the fee
+recipient is the network fee vault (`ISplitFactory.network()`). For an Independent Stream token
+the new share is at most the Independent Stream module's `feeShareOf`. The module sets the new
+receiver on the token: the seller at a zero share, otherwise the new vault, which it deploys
+first. It sets the same receiver on the token's edition when the edition's stored receiver is the
+work's old receiver.
 
 ## Unclaimed money
 
-`StreamDirectory6529.unclaimedPeriod` is the network's setting (180 days at launch), changed at
-once, zero allowed, with old and new in `UnclaimedPeriodSet`. The ledger and the escrow **read it
-when the action is attempted**, so a change applies to marks and credits already running. What
-changes is only when; the amounts are never more than the money that has itself waited.
+`StreamDirectory6529.unclaimedPeriod` is the network's setting, 180 days at launch. A change takes
+effect at once, and zero is allowed. `UnclaimedPeriodSet` carries the old and new values. The ledger
+and the escrow **read it when the action is attempted**, so a change applies to marks and credits
+already running. A change moves only the time at which money becomes due. It never adds to the
+amount: the network receives only money that has itself waited the period.
 
-- **Split vault share.** Anyone may mark a payee's releasable share. Once the unclaimed period
-  in force has passed since the mark, anyone may send the network what of the marked level is
-  still unreleased. Money that arrived after the mark is never taken.
-- **Escrow credit.** Credits to an account are grouped in windows. A credit with no open
-  window opens one; the window takes every credit for one unclaimed period from its first
-  credit, and all of it is due one period after its last credit. Money expires only after it
-  has itself waited the period, and a window's due time can be at most two periods after its
-  first deposit. Anyone may deposit into an open window; that can move the window's due time
-  later within that bound and never earlier. A deposit made once an amount has waited the
-  period never joins that amount's window, so it cannot move the time that amount is due.
-- If reading the period fails, the forfeit or expiry reverts and the money stays.
+### A share in a split vault
+
+Anyone can mark a payee's releasable share (`mark`). The mark stores a level: the released total
+the payee reaches by releasing all of that share. Once the unclaimed period in force has passed
+since the mark, anyone can send the network the part of the marked level that is still unreleased
+(`forfeit`). The ledger never takes money that arrived after the mark.
+
+### A credit in the escrow
+
+The escrow groups the credits to an account in one asset in windows. A credit that finds no open
+window opens one. The window takes every credit for one unclaimed period from its first credit,
+and all of it is due one period after its last credit. A window's due time is therefore at least
+one period after its first credit and, for a period above zero, less than two periods after it.
+Money expires only after it has itself waited the period.
+
+Anyone can deposit into an open window. Such a deposit can move the window's due time later,
+within that bound, and never earlier. A deposit made once an amount has waited the period never
+joins that amount's window, so it cannot move the time that amount is due.
+
+The escrow stores what has aged at every deposit, recovery and expiry. An amount it has stored as
+aged stays aged if the network raises the period afterwards. An amount not yet stored as aged
+takes the period in force when the escrow next reads it. The network fee vault's own credit never
+expires; every other account's does, the museum vault's included, and it goes to the fee vault.
+
+### When the period cannot be read
+
+If reading the period fails, a forfeit, an expiry, an escrow deposit or a recovery reverts, and
+the money stays where it is. A flush reads no period.
 
 ## Compiled limits
 
@@ -91,16 +140,20 @@ changes is only when; the amounts are never more than the money that has itself 
 | --- | --- |
 | Payees per vault | 1 to 64 |
 | Vault code | 66 bytes |
-| Batch sizes (claim router) | 50 plain, 20 signed |
+| Batch sizes (claim router) | 50 plain or 20 signed when one failure reverts the batch; 8 of either with `continueOnFailure` |
+| Signature bytes in a signed batch with `continueOnFailure` | 131,072 in all |
+
+Under Glamsterdam's gas schedule a full batch of first releases can exceed one transaction. It
+then reverts whole, and the caller splits it.
 
 ## Rules and invariants
 
 | ID | Rule | Tests |
 | --- | --- | --- |
 | ECO-1 | Rates and shares are out of 100,000; the launch royalty 6,529 is exactly 6.529%. | `test_RoyaltyRateIsExact`, `test_LaunchDefaults` |
-| ECO-2 | A product's fee share is below 100,000, its royalty rate at most 100,000, and its fee recipient is never zero, also at a zero share: a sale already running pays the share it stored to the recipient named when it settles. | `test_ConstructorEmitsAndValidates`, `test_SetFeeTermsIsCompareAndSet`, `testFuzz_SetFeeTerms_RefusesAZeroRecipientAtAnyShare`, `test_Settle_ARunningSaleSettlesAfterTheShareIsLoweredToZero` |
-| ECO-3 | The fee recipient is never the resolver, its dependencies or a recognised protocol contract. | `test_FeeRecipientMustBePayable`, `test_FeeRecipient_RefusesSystemContracts`, `test_SetFeeTermsIsCompareAndSet` |
-| ECO-4 | Every governed economics setter is compare-and-set on its own revision. | `test_SetRoyaltyRateIsCompareAndSetOnItsOwnRevision` |
+| ECO-2 | A product's fee share is below 100,000 and its royalty rate at most 100,000. Its fee recipient is never zero, even at a zero share: a running sale pays the share it stored to the recipient named when it settles. | `test_ConstructorEmitsAndValidates`, `test_SetFeeTermsIsCompareAndSet`, `testFuzz_SetFeeTerms_RefusesAZeroRecipientAtAnyShare`, `test_Settle_ARunningSaleSettlesAfterTheShareIsLoweredToZero` |
+| ECO-3 | The fee recipient is never the resolver, its dependencies or a recognized protocol contract. | `test_FeeRecipientMustBePayable`, `test_FeeRecipient_RefusesSystemContracts`, `test_SetFeeTermsIsCompareAndSet` |
+| ECO-4 | Every governed setter of `EconomicsResolver` is compare-and-set on its own revision, and so is `GovernedVault.setDestination`. | `test_SetRoyaltyRateIsCompareAndSetOnItsOwnRevision` |
 | ECO-5 | Setters are restricted to their roles and non-payable. | `test_RolesAndDelaysThroughAccessManager`, `check_everyGovernedWrite_needsItsRole` |
 | ECO-6 | Economics changes apply to new works only. | `test_ChangesApplyToNewWorksOnly` |
 | ECO-7 | The royalty receiver is the salt-zero vault of `Splits.royaltyPayees`, or the seller at a zero share; the policy, the terms module and the resolver derive the same address. | `test_RoyaltyReceiverMatchesTheSharedDerivation`, `test_ZeroFeeShareOmitsTheFeePayee` |
@@ -110,52 +163,55 @@ changes is only when; the amounts are never more than the money that has itself 
 | ECO-11 | Funds sent to a predicted address before deployment are split once the vault exists. | `test_FundsSentBeforeDeploymentAreSplitAfterwards` |
 | ECO-12 | The ledger pins no code hash of its resolver; the resolver must have code at deployment. | `test_CreateWalletIgnoresTheResolversCodeHash` |
 | ECO-13 | A payee's releases never exceed its entitlement; dust stays below the payee count. | `invariant_ReleasedWithinEntitlement`, `invariant_DustIsBounded` |
-| ECO-14 | A vault conserves value. | `invariant_WalletConservesValue` |
-| ECO-15 | Anyone releases a fixed payee, only to its own account; a mute payee blocks only its own share. | `test_AnyoneMayReleaseAFixedPayeeButOnlyToItsAccount`, `test_MutePayeeBlocksOnlyItsOwnShare` |
+| ECO-14 | For each vault and asset, the released total plus the balance is what the ledger counts as received (`observed`), and the payees' releases sum to the total released. The test checks the first against deposits, except for a rebasing token. | `invariant_WalletConservesValue` |
+| ECO-15 | Anyone releases a fixed payee with `release`, only to its own account. A fixed payee that can neither receive ETH nor call blocks only its own share. | `test_AnyoneMayReleaseAFixedPayeeButOnlyToItsAccount`, `test_MutePayeeBlocksOnlyItsOwnShare` |
 | ECO-16 | Only an artist's current payout address releases an artist-resolved payee. | `test_ArtistPayeeIsPullOnly`, `test_ArtistPayeeFollowsResolverAtReleaseTime` |
-| ECO-17 | `releaseTo` is callable only by the payee's current payout address; no release pays zero, the vault or the ledger. | `test_ReleaseToRequiresTheCurrentPayoutAddress` |
+| ECO-17 | `releaseTo` is callable only by the payee's current payout address; no release pays the zero address, the vault it releases from or the ledger. | `test_ReleaseToRequiresTheCurrentPayoutAddress` |
 | ECO-18 | While the payout is unresolved, only the artist-resolved payees stop. | `test_UnresolvedOrFailingResolverBlocksOnlyTheArtistPayee` |
 | ECO-19 | A split vault and protocol contracts that cannot pull never become a payout address. | `test_NestedWalletCannotBeAnArtistPayoutAddress` |
-| ECO-20 | A signed release works once per nonce, only in the vault, chain and ledger it names, before its deadline. | `test_ReplayAndRevokedNoncesRevert`, `test_ExpiredAuthorizationReverts` |
+| ECO-20 | A signed release works once per nonce, only in the vault, chain and ledger it names, up to and including its deadline. | `test_ReplayAndRevokedNoncesRevert`, `test_ExpiredAuthorizationReverts` |
 | ECO-21 | Replay protection is keyed on the nonce; one revocation covers every vault. | `test_ReplayIsKeyedOnTheNonceNotTheSignatureBytes`, `test_OneRevocationCoversEveryWallet` |
-| ECO-22 | A failed signed release keeps its nonce. | `test_FailedPaymentRollsBackNonce` |
+| ECO-22 | A signed release that reverts leaves its nonce unused. | `test_FailedPaymentRollsBackNonce` |
 | ECO-23 | Every ERC-20 move in the ledger and escrow changes both balances by exactly the amount. | `test_FeeOnTransfer_EscrowDepositReverts`, `test_NoReturn_ReleasePaysEachPayeeInFull` |
-| ECO-24 | An ERC-20 whose balance shrinks below the recorded mark freezes that asset's releases without loss. | `test_ShrinkingBalanceFailsClosedUntilRecovered` |
+| ECO-24 | When a vault's balance of an ERC-20 plus everything released from it falls below the recorded value (`recordedObserved`), releases of that asset from that vault revert with `ObservedDecreased`, and the vault keeps its balance. | `test_ShrinkingBalanceFailsClosedUntilRecovered` |
 | ECO-25 | Withdrawals never read the allowlist. | `test_NeverAdmittedAssetsStayWithdrawable` |
 | ECO-26 | A payment reaches the vault or a credit under it, never anywhere else. | `test_PayETHGoesStraightToTheWallet`, `test_PayETHFallsBackToEscrowWhenRefused`, `test_CallerCannotStarveETHPaymentIntoEscrow` |
-| ECO-27 | The escrow is solvent per asset; a flush pays only the credited wallet. | `invariant_EscrowIsSolventAndMatchesTheModel`, `check_flush_paysOnlyTheCreditedWallet` |
-| ECO-28 | `recover` moves a vault's credit only to an equivalent vault, and the network's own credit anywhere but zero, the escrow or itself. | `test_RecoverMovesCreditsToAnEquivalentReplacement`, `test_TheNetworkCannotMoveAnotherAccountsCredit` |
+| ECO-27 | The escrow's balance of each asset covers `totalOwed`, and a flush pays only the credited account. A negative rebase leaves the last flush of that token short; ECO-40 gives the sweep's limits. | `invariant_EscrowIsSolventAndMatchesTheModel`, `check_flush_paysOnlyTheCreditedWallet` |
+| ECO-28 | `recover` moves a vault's credit only to an equivalent vault, a network account's credit anywhere but zero, the escrow or itself, and any other account's credit only to the replacement that account consented to, once per consent. | `test_RecoverMovesCreditsToAnEquivalentReplacement`, `test_TheNetworkCannotMoveAnotherAccountsCredit` |
 | ECO-29 | The claim router keeps no funds and cannot redirect a release. | `invariant_IntermediariesHoldNothing` |
-| ECO-30 | Batches are bounded. | `test_BatchesUpToMaxClaimsAndRejectsMore` |
-| ECO-31 | The worst-case batches and the 64-payee vault deployment fit the transaction gas cap. | `test_WorstCaseAtomicClaimBatchFitsTheCap`, `test_MaximumWalletDeploymentFitsTheCap` |
+| ECO-30 | Batches are bounded: 50 plain claims or 20 signed, and 8 of either with `continueOnFailure`. | `test_BatchesUpToMaxClaimsAndRejectsMore` |
+| ECO-31 | The worst-case batches and the 64-payee vault deployment fit Fusaka's per-transaction gas cap of 16,777,216 gas (EIP-7825). The tests measure them on Foundry's `prague` EVM, which does not enforce the cap. | `test_WorstCaseAtomicClaimBatchFitsTheCap`, `test_MaximumWalletDeploymentFitsTheCap` |
 | ECO-32 | Retired: the auction is ETH only; no asset admission. | |
 | ECO-33 | Retired: no asset deprecation or readmission. | |
 | ECO-34 | Retired: no default currency. | |
 | ECO-35 | A CC0 default license names the CC0 text the resolver was deployed with. | `test_ACc0DefaultLicenseNamesThePinnedText` |
 | ECO-36 | Retired: no ERC-20 settlement payouts. | |
-| ECO-37 | The museum is set at deployment, never zero or a protocol contract; changed by the network compare-and-set. | `test_Museum_SetAtDeployment`, `test_SetMuseum_IsCompareAndSet` |
+| ECO-37 | The museum is set at deployment and is never zero or a protocol contract. The network changes it by compare-and-set. | `test_Museum_SetAtDeployment`, `test_SetMuseum_IsCompareAndSet` |
 | ECO-38 | ETH is always active: no function deprecates it, and no other asset can be admitted. | `test_NoOtherAssetCanBeAdmitted` |
 | ECO-39 | A split vault is the 66-byte code and obeys only its ledger. | `test_RuntimeIsTheDocumentedSixtySixBytes`, `check_vault_obeysOnlyItsLedger`, `SplitVaultDifferential.t.sol` (every call shape against a plain Solidity vault) |
-| ECO-40 | `sweepExcess` moves only what nobody is owed. | `test_SweepExcess_TakesOnlyWhatNobodyIsOwed`, `invariant_EscrowExcessIsExactlyTheUnowed` |
+| ECO-40 | `sweepExcess` moves at most the escrow's balance of the asset it names less `totalOwed` of that asset. The bound is for each token address: it does not cover a token with two addresses over one balance, or one that rebases. | `test_SweepExcess_TakesOnlyWhatNobodyIsOwed`, `invariant_EscrowExcessIsExactlyTheUnowed` |
 | ECO-41 | A governed vault moves what it holds only to its destination, which only the network changes. | `test_AnyoneForwardsETHToTheDestinationOnly`, `invariant_HoldingsLeaveOnlyToTheDestination` |
-| ECO-42 | No compiled gas number in the ledger; a shortfall reverts, never a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
-| ECO-43 | Every release from a vault that names the network fee vault also pays the fee vault its due share. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork` |
-| ECO-44 | Anyone may mark a payee's share; once the unclaimed period in force has passed since the mark, anyone may send the network what of the marked level is still unreleased, never money that arrived later. | `test_AShareClaimedInTimeIsNotForfeited`, `testFuzz_AMarkNeverTakesLaterMoney`, `test_ARunningMarkCannotBeRestarted` |
-| ECO-45 | Only the aged part of an escrow credit expires, once the unclaimed period in force has passed since it aged; a later deposit never shortens a clock, and moves a window's due time at most to two periods after the window's first deposit; never the network's own credit. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
-| ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529` (180 days at launch), changed at once, zero allowed; the ledger and escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
+| ECO-42 | The ledger's code holds no gas constant. A call that runs out of gas up to eight call frames deep reverts (`BoundedCall`), so the ledger does not count it as a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
+| ECO-43 | Every release from a vault that lists the network fee vault as a fixed payee also pushes the fee vault its due share. If the fee vault's payment is refused, the release stands and the share stays due. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork` |
+| ECO-44 | Anyone can mark a payee's share. Once the unclaimed period in force has passed since the mark, anyone can send the network the part of the marked level still unreleased, never money that arrived later. | `test_AShareClaimedInTimeIsNotForfeited`, `testFuzz_AMarkNeverTakesLaterMoney`, `test_ARunningMarkCannotBeRestarted` |
+| ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, within two periods of the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
+| ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
 | ECO-47 | The escrow's `locked()` is true exactly while it is inside a guarded call. | `test_Locked_IsTrueOnlyWhileACallHoldsTheGuard` |
 
 ## Events
 
-Ledger: `WalletCreated`, releases, marks and forfeits. Escrow: credits, flushes, expiries.
-`StreamDirectory6529`: `UnclaimedPeriodSet`. TERMS: `RoyaltySet` on the token, `FeeShareLowered`.
-Signatures on the [events page](../integrators/events-and-indexing.md).
+The ledger logs `WalletCreated`, every release, mark and forfeit, and every nonce used or revoked
+(`NonceUsed`). The escrow logs every credit, flush, recovery and expiry, every recovery consent
+(`RecoveryConsentSet`) and every sweep of excess (`ExcessSwept`). `StreamDirectory6529` logs
+`UnclaimedPeriodSet`. A change by the `TERMS` module to a receiver or rate logs `RoyaltySet` on the
+token, and `lowerFeeShare` also logs `FeeShareLowered` on the module. The [events
+page](../integrators/events-and-indexing.md) gives each signature.
 
 ## Failure modes and recovery
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| A payout wallet refuses ETH | Credited in the escrow | Anyone flushes it to the wallet. |
-| An artist's account is frozen or changing | The artist's share waits in the vault | It releases once the account is settled. |
+| An account refuses an ETH payout | The escrow credits the account | Anyone flushes the credit to the account. The flush reverts with `ETHTransferFailed` while the account still refuses ETH; `recover` moves the credit as ECO-28 allows. |
+| An artist's account is frozen, or a pending change would move its payout | The accounts module answers no payout address, and the artist's share waits in the vault | The artist releases once the freeze or the change has ended. |
 | The accounts module is missing or fails | Artist releases revert; money stays | The network installs a module in `StreamDirectory6529`. |
-| A payee never claims | The share waits | After the unclaimed period in force, from a mark, anyone may send it to the network. |
+| A payee never claims | The share waits | Anyone marks the share; once the unclaimed period in force has passed since the mark, anyone can send it to the network. |

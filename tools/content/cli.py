@@ -450,7 +450,7 @@ def cmd_cid(args: argparse.Namespace) -> int:
         else:
             print(f"root          dag-pb UnixFS node (bafybei...), {result.depth} level(s) deep")
     if not accepted:
-        _eprint("error: WorkRecords would refuse this locator; please report it")
+        _eprint("error: WorkDelivery would refuse this locator; please report it")
         return EXIT_NOT_OK
     if not args.quiet:
         _eprint(f"note: kubo gives the same CID with: {cid_module.KUBO_COMMAND}")
