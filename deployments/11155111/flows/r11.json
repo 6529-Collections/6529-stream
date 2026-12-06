@@ -1,7 +1,11 @@
 {
     "addresses":  {
                       "artist":  "0x111Cb972e6734feA580D403555a2a0ed4Cd3Ae1B",
-                      "any":  "0xc355996C5BB53121680Cea79A7290eB816487D50"
+                      "any":  "0xc355996C5BB53121680Cea79A7290eB816487D50",
+                      "bidder2":  "0x01e876C194a523faf9d2edFD0132cdA762e01A33",
+                      "bidder3":  "0x74246c6CDe014636f8FC10F53dDabf780F05e79a",
+                      "bidder4":  "0x66dBd0eaeeAF88cC22b66bC95a927a6179B55289",
+                      "bidder1":  "0x87c149588aDd6f7cAe0a851EaE23B8eb44187c95"
                   },
     "txs":  [
                 {
@@ -399,12 +403,290 @@
                     "gasUsed":  2763059,
                     "status":  "0x1",
                     "prague":  751323
+                },
+                {
+                    "label":  "saleStarter-0",
+                    "from":  "any",
+                    "hash":  "0xfd959f6af81c5e881dbf237dfdf48666ac54c5ec5a2f3a5c021e64f70426da37",
+                    "block":  12282212,
+                    "gasUsed":  1748856,
+                    "status":  "0x1",
+                    "prague":  577596
+                },
+                {
+                    "label":  "saleStarter-1",
+                    "from":  "any",
+                    "hash":  "0xa5a0053d352ddf1b609c145a2f2689568edfa966a806afbe825cf47e42e4fea5",
+                    "block":  12282214,
+                    "gasUsed":  1748835,
+                    "status":  "0x1",
+                    "prague":  577575
+                },
+                {
+                    "label":  "saleStarter-5",
+                    "from":  "any",
+                    "hash":  "0x5de51d218959a956491e3fe3b55acd6dcea7e4d7d52d691f2e709ebbb18f90fa",
+                    "block":  12282216,
+                    "gasUsed":  1748552,
+                    "status":  "0x1",
+                    "prague":  577292
+                },
+                {
+                    "label":  "openEdition-4",
+                    "from":  "any",
+                    "hash":  "0xbd96bd7fd063c4c361394f2ffefdb58292ee7fb31f014dde1bbec5dc6929bd5d",
+                    "block":  12282217,
+                    "gasUsed":  698051,
+                    "status":  "0x1",
+                    "prague":  261051
+                },
+                {
+                    "label":  "saleStarter-2",
+                    "from":  "any",
+                    "hash":  "0x372db9c0d444250f112b7feec864b39e524103281c81c6dad688238d1f33c6f7",
+                    "block":  12282219,
+                    "gasUsed":  1748842,
+                    "status":  "0x1",
+                    "prague":  577582
+                },
+                {
+                    "label":  "stream-editionBid-4-1",
+                    "from":  "bidder2",
+                    "hash":  "0x6efefceb1c1c416699a8732260dc237e0af2ee7965d69e5c53875dc609f41389",
+                    "block":  12282221,
+                    "gasUsed":  269367,
+                    "status":  "0x1",
+                    "prague":  86127
+                },
+                {
+                    "label":  "stream-editionBid-4-2",
+                    "from":  "bidder3",
+                    "hash":  "0xa7bd9e0ba0949de9185be3b99ea848b31f4eb2d59c32dfeed07a9cabb0c5387c",
+                    "block":  12282222,
+                    "gasUsed":  269420,
+                    "status":  "0x1",
+                    "prague":  86180
+                },
+                {
+                    "label":  "stream-editionBid-4-3",
+                    "from":  "bidder4",
+                    "hash":  "0xd4ce82e963fa4e2fe8388ee325212d00886f4116ca6507078b4ca3d81a401db0",
+                    "block":  12282223,
+                    "gasUsed":  269420,
+                    "status":  "0x1",
+                    "prague":  86180
+                },
+                {
+                    "label":  "stream-editionBid-4-4",
+                    "from":  "bidder1",
+                    "hash":  "0xe5e9a4b2648756a48154659f39fc23ef40ca8892b7159f931eb94ff0bd2991db",
+                    "block":  12282224,
+                    "gasUsed":  269420,
+                    "status":  "0x1",
+                    "prague":  86180
+                },
+                {
+                    "label":  "writeChunk-independent-media",
+                    "from":  "any",
+                    "hash":  "0xd46406a9e53f794afb96664a233349b567e4372f7689f295201151627bbf3660",
+                    "block":  12282226,
+                    "gasUsed":  496695,
+                    "status":  "0x1",
+                    "prague":  103321
+                },
+                {
+                    "label":  "registerManifest-independent-media",
+                    "from":  "any",
+                    "hash":  "0xaa90ea6a2e7bc73f05c876b2ae5325065350b99871e09e5d8949ac8602cb33fc",
+                    "block":  12282227,
+                    "gasUsed":  580841,
+                    "status":  "0x1",
+                    "prague":  146941
+                },
+                {
+                    "label":  "writeChunk-independent-record",
+                    "from":  "any",
+                    "hash":  "0xf5506f2d23659c74a4696f50b8715eaf0b031958fd1c63a6b21b371333d91643",
+                    "block":  12282228,
+                    "gasUsed":  543130,
+                    "status":  "0x1",
+                    "prague":  109850
+                },
+                {
+                    "label":  "registerManifest-independent-record",
+                    "from":  "any",
+                    "hash":  "0xf18c7fde121db981b6fb2651a217072bf7db0c5bab0d8665b734908f8b5d36cd",
+                    "block":  12282229,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  147970
+                },
+                {
+                    "label":  "writeChunk-independent-media-master",
+                    "from":  "any",
+                    "hash":  "0xecd26c5ae29bdc0bd338253b7f2f42bf6557743e01ecec0482e7b537d17f21b2",
+                    "block":  12282230,
+                    "gasUsed":  513668,
+                    "status":  "0x1",
+                    "prague":  105664
+                },
+                {
+                    "label":  "registerManifest-independent-media-master",
+                    "from":  "any",
+                    "hash":  "0x0dc450e6d4c3d4cdb6e692e8ae1a1934e91505aa0636c503a0c51eae7db6a0ab",
+                    "block":  12282231,
+                    "gasUsed":  580841,
+                    "status":  "0x1",
+                    "prague":  146941
+                },
+                {
+                    "label":  "writeChunk-independent-record-master",
+                    "from":  "any",
+                    "hash":  "0x9ae75adf626598d9c1f6a3fd07b4814b6fd81fd7ad201846240566335a446f80",
+                    "block":  12282232,
+                    "gasUsed":  558561,
+                    "status":  "0x1",
+                    "prague":  111981
+                },
+                {
+                    "label":  "registerManifest-independent-record-master",
+                    "from":  "any",
+                    "hash":  "0x73ceeeee8285a092440d3890e69b5d0300b066790f26564bf73a17011cd7c86b",
+                    "block":  12282233,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  147970
+                },
+                {
+                    "label":  "independentDeploy",
+                    "from":  "artist",
+                    "hash":  "0x766618c91be98737cca1a10fda9a85927a57f063a46aa9b27abf60c1d1d91feb",
+                    "block":  12282234,
+                    "gasUsed":  23025286,
+                    "status":  "0x1",
+                    "prague":  3152758
+                },
+                {
+                    "label":  "independentRegister",
+                    "from":  "artist",
+                    "hash":  "0x9be1fe34b55af2871b5d9c3686693218565a76db6d55e409d982777c96aa3926",
+                    "block":  12282235,
+                    "gasUsed":  296920,
+                    "status":  "0x1",
+                    "prague":  124780
+                },
+                {
+                    "label":  "independentApproveItem",
+                    "from":  "artist",
+                    "hash":  "0xcd5027d2a5189a2bf748104486964a1e9b38f805447f79491b1b27dea50a820a",
+                    "block":  12282236,
+                    "gasUsed":  151326,
+                    "status":  "0x1",
+                    "prague":  68506
+                },
+                {
+                    "label":  "independentApproveItem-master",
+                    "from":  "artist",
+                    "hash":  "0x91a24c576dabb5e93d624a9301eac0135db9022c96d2fc2f4fc27acab7e56100",
+                    "block":  12282237,
+                    "gasUsed":  151326,
+                    "status":  "0x1",
+                    "prague":  68506
+                },
+                {
+                    "label":  "independentEditionsDeploy",
+                    "from":  "artist",
+                    "hash":  "0x13b8c69537bae4b01876e2bf229388739372d52ce48772a7611574dd656d7c6a",
+                    "block":  12282238,
+                    "gasUsed":  17806172,
+                    "status":  "0x1",
+                    "prague":  2416312
+                },
+                {
+                    "label":  "independentEditionsRegister",
+                    "from":  "artist",
+                    "hash":  "0x6581ae5dd455c7a47116f8d3aedafdd8655f3610435ded5edff226687b5d1666",
+                    "block":  12282240,
+                    "gasUsed":  521220,
+                    "status":  "0x1",
+                    "prague":  173040
+                },
+                {
+                    "label":  "independentStart",
+                    "from":  "any",
+                    "hash":  "0x2c988d7c39f99a6d1e59ddb2dfcdcd7a7800f908ca6a40d87a99dc79d2ad3a4b",
+                    "block":  12282241,
+                    "gasUsed":  1716477,
+                    "status":  "0x1",
+                    "prague":  485059
+                },
+                {
+                    "label":  "independentStart-master",
+                    "from":  "any",
+                    "hash":  "0x66506364095a10a1d841029180ae38d7ab3affd4b056dc3cc90cc4d46379e8a1",
+                    "block":  12282242,
+                    "gasUsed":  1010927,
+                    "status":  "0x1",
+                    "prague":  368587
+                },
+                {
+                    "label":  "independentOpenEdition-2",
+                    "from":  "any",
+                    "hash":  "0xbdab2bd8036bd9c52f5bc56565ca85ec1c8b88145f3a871e799a7cdc25c902ab",
+                    "block":  12282244,
+                    "gasUsed":  845693,
+                    "status":  "0x1",
+                    "prague":  320273
+                },
+                {
+                    "label":  "independent-editionBid-2-1",
+                    "from":  "bidder1",
+                    "hash":  "0x384d543b6ac8682f0035b6422ca91fd325ed8e32b80318ed3dded922be54592e",
+                    "block":  12282245,
+                    "gasUsed":  313209,
+                    "status":  "0x1",
+                    "prague":  128369
+                },
+                {
+                    "label":  "independent-editionBid-2-2",
+                    "from":  "bidder4",
+                    "hash":  "0x99ea3c5eddca32c7209fbebd07c76e801e415f14af015e08406061b074557bde",
+                    "block":  12282246,
+                    "gasUsed":  313262,
+                    "status":  "0x1",
+                    "prague":  128422
+                },
+                {
+                    "label":  "independent-editionBid-2-3",
+                    "from":  "bidder3",
+                    "hash":  "0xbf597f39fd1332fa39bc99a64d758989a54fd8d1e89ed730937769fba06e4826",
+                    "block":  12282247,
+                    "gasUsed":  313232,
+                    "status":  "0x1",
+                    "prague":  128392
+                },
+                {
+                    "label":  "independentOpenRecord",
+                    "from":  "any",
+                    "hash":  "0x87d65e5865ab706ffe622015534ec2895563b606725fd8cb3a1257d80dc1eb0e",
+                    "block":  12282249,
+                    "gasUsed":  728526,
+                    "status":  "0x1",
+                    "prague":  205806
+                },
+                {
+                    "label":  "independentOpenRecord-master",
+                    "from":  "any",
+                    "hash":  "0x4de81774f596cf70cc056678e3e6ba0797b42a74575ecf0ad9ad70a461ed3618",
+                    "block":  12282250,
+                    "gasUsed":  728922,
+                    "status":  "0x1",
+                    "prague":  206202
                 }
             ],
     "notes":  {
                   "openGate":  "0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435",
                   "root":  "0xa2ca5e2e552241e4f8a5e2f8aecb4dce7cec682db353dce6023bcaadffe7d27d",
-                  "nextMoveNonce":  1,
                   "snapshots":  {
                                     "smoke-started":  {
                                                           "block":  12282180,
@@ -416,7 +698,145 @@
                                                           "bid":  "0",
                                                           "pausedAt":  "0",
                                                           "minimumBid":  "50000000000000000"
-                                                      }
-                                }
+                                                      },
+                                    "started-2":  {
+                                                      "block":  12282212,
+                                                      "timestamp":  1796559396,
+                                                      "saleId":  "47449384672003250815144650060119624474362065063100209691868844140973665419208",
+                                                      "state":  "1",
+                                                      "endTime":  "1796645796",
+                                                      "bidder":  "0x0000000000000000000000000000000000000000",
+                                                      "bid":  "0",
+                                                      "pausedAt":  "0",
+                                                      "minimumBid":  "50000000000000000"
+                                                  },
+                                    "started-3":  {
+                                                      "block":  12282214,
+                                                      "timestamp":  1796559420,
+                                                      "saleId":  "62646103374486732298987223920557993530409085415608417241063428316312740623463",
+                                                      "state":  "1",
+                                                      "endTime":  "1796645820",
+                                                      "bidder":  "0x0000000000000000000000000000000000000000",
+                                                      "bid":  "0",
+                                                      "pausedAt":  "0",
+                                                      "minimumBid":  "50000000000000000"
+                                                  },
+                                    "started-4":  {
+                                                      "block":  12282216,
+                                                      "timestamp":  1796559444,
+                                                      "saleId":  "60370668130522803812090031184482507490980777142002699660607469216372747625058",
+                                                      "state":  "1",
+                                                      "endTime":  "1796645844",
+                                                      "bidder":  "0x0000000000000000000000000000000000000000",
+                                                      "bid":  "0",
+                                                      "pausedAt":  "0",
+                                                      "minimumBid":  "50000000000000000"
+                                                  },
+                                    "edition-4-opened":  {
+                                                             "block":  12282217,
+                                                             "timestamp":  1796559456,
+                                                             "saleId":  "38499332198125733739327074249856048606097902620433959925450763229215167591505",
+                                                             "status":  "1",
+                                                             "bidCount":  "0",
+                                                             "liveUnits":  "0",
+                                                             "oneOfOneEnd":  "1796645844",
+                                                             "closeAt":  "1796646744",
+                                                             "softEnd":  "0",
+                                                             "endTime":  "1796646744",
+                                                             "backstop":  "1796733144",
+                                                             "oneOfOneState":  "1",
+                                                             "biddingOpen":  "true",
+                                                             "count":  "0",
+                                                             "step":  "0",
+                                                             "price":  "0",
+                                                             "revenue":  "0",
+                                                             "rationed":  "false",
+                                                             "cutUnits":  "0",
+                                                             "cutoff":  "0",
+                                                             "departures":  "0"
+                                                         },
+                                    "started-5":  {
+                                                      "block":  12282219,
+                                                      "timestamp":  1796559480,
+                                                      "saleId":  "66938490035737458576785208073669849847276344073565636085742409603153858919783",
+                                                      "state":  "1",
+                                                      "endTime":  "1796645880",
+                                                      "bidder":  "0x0000000000000000000000000000000000000000",
+                                                      "bid":  "0",
+                                                      "pausedAt":  "0",
+                                                      "minimumBid":  "50000000000000000"
+                                                  },
+                                    "edition-4-bids":  {
+                                                           "block":  12282224,
+                                                           "timestamp":  1796559540,
+                                                           "saleId":  "38499332198125733739327074249856048606097902620433959925450763229215167591505",
+                                                           "status":  "1",
+                                                           "bidCount":  "4",
+                                                           "liveUnits":  "7",
+                                                           "oneOfOneEnd":  "1796645844",
+                                                           "closeAt":  "1796646744",
+                                                           "softEnd":  "0",
+                                                           "endTime":  "1796646744",
+                                                           "backstop":  "1796733144",
+                                                           "oneOfOneState":  "1",
+                                                           "biddingOpen":  "true",
+                                                           "count":  "4",
+                                                           "step":  "24",
+                                                           "price":  "316000000000000",
+                                                           "revenue":  "1264000000000000",
+                                                           "rationed":  "false",
+                                                           "cutUnits":  "3",
+                                                           "cutoff":  "0",
+                                                           "departures":  "0"
+                                                       },
+                                    "independent-started-1":  {
+                                                                  "block":  12282241,
+                                                                  "timestamp":  1796559804,
+                                                                  "saleId":  "21502573709948863093981743638498173682448319065807551559255943124735281909397",
+                                                                  "state":  "1",
+                                                                  "endTime":  "1796646204",
+                                                                  "bidder":  "0x0000000000000000000000000000000000000000",
+                                                                  "bid":  "0",
+                                                                  "pausedAt":  "0",
+                                                                  "minimumBid":  "50000000000000000"
+                                                              },
+                                    "independent-started-2":  {
+                                                                  "block":  12282242,
+                                                                  "timestamp":  1796559816,
+                                                                  "saleId":  "64106273274285848587206120170519987282362809026754773862075765716185037083125",
+                                                                  "state":  "1",
+                                                                  "endTime":  "1796646216",
+                                                                  "bidder":  "0x0000000000000000000000000000000000000000",
+                                                                  "bid":  "0",
+                                                                  "pausedAt":  "0",
+                                                                  "minimumBid":  "50000000000000000"
+                                                              },
+                                    "independent-edition-2-bids":  {
+                                                                       "block":  12282247,
+                                                                       "timestamp":  1796559876,
+                                                                       "saleId":  "4837773330018452709000556445538772939429289548731792521557620850962047861168",
+                                                                       "status":  "1",
+                                                                       "bidCount":  "3",
+                                                                       "liveUnits":  "4",
+                                                                       "oneOfOneEnd":  "1796646216",
+                                                                       "closeAt":  "1796647116",
+                                                                       "softEnd":  "0",
+                                                                       "endTime":  "1796647116",
+                                                                       "backstop":  "1796733516",
+                                                                       "oneOfOneState":  "1",
+                                                                       "biddingOpen":  "true",
+                                                                       "count":  "4",
+                                                                       "step":  "4",
+                                                                       "price":  "121000000000000",
+                                                                       "revenue":  "484000000000000",
+                                                                       "rationed":  "false",
+                                                                       "cutUnits":  "1",
+                                                                       "cutoff":  "0",
+                                                                       "departures":  "0"
+                                                                   }
+                                },
+                  "nextMoveNonce":  5,
+                  "independentToken":  "0xa23Fb4781dD3780c509DeE8E51d2480E0674C48B",
+                  "independentEditions":  "0x16022d1c783AAa98d1D323e7d914FF4351Cda574"
               }
 }
