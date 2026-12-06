@@ -58,7 +58,7 @@ After that call the configurator holds nothing.
 
 The network is one address. For a Sepolia deployment, `DeployGuards` requires it to be a
 deployed Safe with a threshold of at least 2. The Safe of the recorded Sepolia instances r5 to
-r10 has a threshold of 2 of 3. The network holds every network role once it calls
+r11 has a threshold of 2 of 3. The network holds every network role once it calls
 `acceptNetwork()` on the manager.
 
 [`test/deploy/DeployCore.t.sol`](../test/deploy/DeployCore.t.sol) deploys from a test with these
@@ -114,13 +114,16 @@ Forge's `broadcast/` output is not committed, and the deployment record is. You 
 
 The public inputs of one deployment live in `config/sepolia-<round>/`: `accounts.json` (holders
 and the network Safe), `genesis.json`, `deploy.env` and `manifest-epoch0.json`. The commands in
-the next steps show r6. r6 to r10 reuse r5's network Safe and holders, and r7 to r10 were built
+the next steps show r6. r6 to r11 reuse r5's network Safe and holders, and r7 to r11 were built
 the same way:
 
 - r7: `make_genesis.py r7 r6` and `make_manifest.py r7 r6 <commit>`.
 - r8 and r9: the same with `r8 r7`, then `r9 r8`.
 - r10: `make_genesis.py` from its own `accounts.json`, which names the same Safe and holders,
   and `make_manifest.py r10 r9 <commit>`.
+- r11: `make_genesis.py` from its own `accounts.json`, a copy of r10's, and
+  `make_manifest.py r11 r10 <commit>`. Its `deploy.env` sets no `AUCTION_DURATION`, so r11
+  runs the 24-hour 1/1 auction of the launch defaults. r10 set it to 1 hour.
 
 ### 2. Genesis and manifest
 
@@ -183,7 +186,7 @@ estimate supplied the deployer's factory as a state override, because the factor
 exist before the broadcast. Several creations can be estimated only once the contracts they read exist, so the node
 estimates them during the broadcast. Broadcast through an endpoint whose `eth_estimateGas` cap
 is above the largest creation. publicnode's cap is 50M gas, which r5's largest creation
-exceeded at 51.2M. r6 to r10 were broadcast through Tenderly's public gateway:
+exceeded at 51.2M. r6 to r11 were broadcast through Tenderly's public gateway:
 
 ```powershell
 ./script/sepolia/deploy.ps1 -SignerModule <path> -EnvFile config/sepolia-r6/deploy.env `
@@ -438,7 +441,7 @@ does six things:
 | `DEPLOY_NAMESPACE` | `keccak256("6529-stream/core")` | Required |
 | `NETWORK_FEE_RECIPIENT`, `MUSEUM`, `MARKETPLACE_OWNER` | Placeholders | Required |
 | `MANIFEST_PATH` or `MANIFEST_DIGEST`, `MANIFEST_URI` | A placeholder digest | Required (`MANIFEST_PATH` is hashed with SHA-256) |
-| `AUCTION_DURATION` | 24 hours | Optional; a testnet round can shorten the 1/1 auction to 1 hour |
+| `AUCTION_DURATION` | 24 hours | Optional; a testnet round can shorten the 1/1 auction to 1 hour, as r10 did. r11 leaves it unset and runs 24 hours |
 | `ACCEPT_NETWORK` | `1` accepts in the same run | Leave unset: the Safe accepts |
 | `VRF_COORDINATOR`, `VRF_SUBSCRIPTION_ID`, `VRF_KEY_HASH`, `VRF_NATIVE_PAYMENT`, `VRF_CALLBACK_GAS_LIMIT` (200,000), `VRF_CONFIRMATIONS` (3), `VRF_RETRY_DELAY` (3 days) | Unset: no entropy module | The round's subscription |
 | `DELEGATION_CONTRACT` | A mock is deployed | Unused: the official Sepolia deployment |

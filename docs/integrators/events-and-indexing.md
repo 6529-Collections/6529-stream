@@ -26,16 +26,17 @@ own changes.
 
   | Instance | Record | `startBlock` |
   | --- | --- | ---: |
-  | r10 (current) | `core-1795871904.json` | 12,230,273 |
+  | r11 (current) | `core-1796556948.json` | 12,282,036 |
+  | r10 | `core-1795871904.json` | 12,230,273 |
   | r9 | `core-1795840548.json` | 12,227,835 |
   | r8 | `core-1795440624.json` | 12,196,001 |
   | r7 | `core-1795423896.json` | 12,194,636 |
   | r6 | `core-1795412520.json` | 12,193,722 |
 
-  Only these five Sepolia instances run the current design. r6 and r7 run the module code
+  Only these six Sepolia instances run the current design. r6 and r7 run the module code
   from before commit `961bc956`, whose five module changes
   [Addresses](addresses.md#which-instance-to-use) lists. Their `auctionClock` returns three
-  values. The `auctionClock` of r8, r9 and r10 returns four.
+  values. The `auctionClock` of r8 to r11 returns four.
 - The tables list the events of the code on `main`. An instance runs
   the commit its record names, so take its event signatures from a build of that commit.
 

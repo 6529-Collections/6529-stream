@@ -18,29 +18,47 @@ The gate's ABI is exported with the protocol's, as
 [`abi/SepoliaOpenGate.json`](../../abi/SepoliaOpenGate.json). The
 [ABI manifest](../../abi/manifest.json) marks the entry `"testOnly": true`.
 
+## The gate on r11
+
+r11 is the current instance. It uses every launch default, so its 1/1 English auction runs
+24 hours. The scripts in this folder work with r11, and the contract names and signing
+domains used here are r11's.
+
+| | |
+| --- | --- |
+| The gate | [`0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`](https://sepolia.etherscan.io/address/0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435), created on 6 December 2026 in block 12,282,132; its source is verified on [Sourcify](https://repo.sourcify.dev/11155111/0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435) |
+| State | **Open**: it has held `CURATION_SIGNER` since block 12,282,133 and `PLATFORM` since block 12,282,134 |
+| r11's addresses | [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json); the [Sepolia README](../../deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) describes the deployment |
+| What ran through it | [flows-r11.md](../../deployments/11155111/flows-r11.md) |
+
+To close the gate on r11, the network Safe revokes the two roles (two Safe transactions, two
+owner signatures each, effective at once):
+
+```powershell
+./script/sepolia/flows.ps1 -SignerModule <path> -State <state.json> -Record deployments/11155111/core-1796556948.json -Step gateRevoke
+```
+
+`-Step gateState` then prints `curationSigner false` and `platform false`. Packages registered
+before the revocation stay approved. The network stops those too with
+`PackageRegistry.killSignerApprovals(0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435)`.
+`-Step gateGrant` opens the gate again.
+
 ## The gate on r10
 
-r10 is the current instance and the first deployed under the name 6529 Stream. The scripts in
-this folder work with r10, and the contract names and signing domains used here are r10's.
+r10 was deployed on 28 November 2026 and is the first instance under the name 6529 Stream. It
+has the contract names and signing-domain names of r11, so the scripts in this folder work
+with it too. Its 1/1 English auction runs 1 hour. r10's gate is a separate contract at
+another address, and it stays open.
 
 | | |
 | --- | --- |
 | The gate | [`0xD40A02677136bd5F147775FC2C143d90c42A424F`](https://sepolia.etherscan.io/address/0xD40A02677136bd5F147775FC2C143d90c42A424F), created on 28 November 2026 in block 12,230,316; its source is verified on [Sourcify](https://repo.sourcify.dev/11155111/0xD40A02677136bd5F147775FC2C143d90c42A424F) |
 | State | **Open**: it has held `CURATION_SIGNER` since block 12,230,317 and `PLATFORM` since block 12,230,318 |
-| r10's addresses | [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json); the [Sepolia README](../../deployments/11155111/README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) describes the deployment |
+| r10's addresses | [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json); the [Sepolia README](../../deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) describes the deployment |
 | What ran through it | [flows-r10.md](../../deployments/11155111/flows-r10.md) |
 
-To close the gate on r10, the network Safe revokes the two roles (two Safe transactions, two
-owner signatures each, effective at once):
-
-```powershell
-./script/sepolia/flows.ps1 -SignerModule <path> -State <state.json> -Record deployments/11155111/core-1795871904.json -Step gateRevoke
-```
-
-`-Step gateState` then prints `curationSigner false` and `platform false`. Packages registered
-before the revocation stay approved. The network stops those too with
-`PackageRegistry.killSignerApprovals(0xD40A02677136bd5F147775FC2C143d90c42A424F)`.
-`-Step gateGrant` opens the gate again.
+Closing r10's gate takes the same `gateRevoke` step with r10's record,
+`deployments/11155111/core-1795871904.json`.
 
 ## The gate on r9
 
@@ -49,11 +67,11 @@ was before the protocol was renamed from "6529 Works" to "6529 Stream", so its c
 the earlier name:
 
 - Every signing domain. The package registry's is `6529 Works Package Registry` on r9 and
-  `6529 Stream Package Registry` on r10.
+  `6529 Stream Package Registry` on r10 and r11.
 - The hash domains and salts, which keep the `6529WORKS_` and `6529-works/` spellings.
-- The configurator's getter, which is `worksManager()` on r9 and `streamManager()` on r10.
+- The configurator's getter, which is `worksManager()` on r9 and `streamManager()` on r10 and r11.
 
-The scripts in this folder read the current names, so they work with r10 and do not work with r9. r9's
+The scripts in this folder read the current names, so they work with r10 and r11 and do not work with r9. r9's
 gate is a separate contract at another address, and it stays open.
 
 | | |
@@ -130,19 +148,20 @@ head it reports the gate's two grants as differences. Run the read-back in this 
 ## The curated flow through the gate
 
 Addresses come from the instance's deployment record, a JSON object of `<name>: <address>`
-pairs. For r10 it is [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json). ABIs are in
-[`abi/`](../../abi/). `gateState` prints the gate's address; on r10 it is
-`0xD40A02677136bd5F147775FC2C143d90c42A424F`. On another instance it differs, because it
+pairs. For r11 it is [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json). ABIs are in
+[`abi/`](../../abi/). `gateState` prints the gate's address; on r11 it is
+`0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`. On another instance it differs, because it
 depends on the gate's code and on that instance's `CurationVerifier` and `Stream6529`.
 
 Every step is an ordinary transaction or an EIP-712 signature (`eth_signTypedData_v4`) by the
 connected wallet, called `W` here. Steps 1 and 4 go through the gate, and step 3 uses its two
 pure helpers. Every other step is the same as on an instance without a gate.
 
-On r10 the artist created a collection through the gate, the keeper key registered a package
-of ten items with the gate's attestation, the artist accepted it and `SaleStarter.start`
-started one sale. r10 ran no bid, no settlement and no edition sale
-([flows-r10.md](../../deployments/11155111/flows-r10.md)).
+On r11, as on r10, the artist created a collection through the gate, the keeper key
+registered a package of ten items with the gate's attestation, the artist accepted it and
+`SaleStarter.start` started one sale. Neither instance ran a bid, a settlement or an edition
+sale ([flows-r11.md](../../deployments/11155111/flows-r11.md),
+[flows-r10.md](../../deployments/11155111/flows-r10.md)).
 
 ### 1. A collection (optional)
 
@@ -280,8 +299,9 @@ StreamWorkFacts6529.open(address stream, uint256 tokenId, PackageItem item, Medi
   `Stream6529.WorkMinted(tokenId, collectionId, artistId, minter, serial, facts)`,
   `StreamWorkFacts6529.RecordOpened(token, tokenId, item, media)`, and with (b)
   `EnglishAuction.BidPlaced`.
-- `saleId` is `EnglishAuction.saleIdOf(stream, tokenId)`. The auction runs 3,600 seconds on r10.
-  A bid in the last 15 minutes moves the end to 15 minutes after that bid.
+- `saleId` is `EnglishAuction.saleIdOf(stream, tokenId)`. The auction runs 86,400 seconds
+  (24 hours) on r11 and 3,600 seconds on r10. A bid in the last 15 minutes moves the end to
+  15 minutes after that bid.
 
 ### 7. The edition sale (edition masters only), right after the start
 
@@ -337,22 +357,23 @@ approved template, lists it and approves each work itself, as the
 
 r8 is the instance deployed before r9, on 23 November 2026. It has no gate.
 
-| | r8 | r9 and r10 with the gate open |
+| | r8 | r9, r10 and r11 with the gate open |
 | --- | --- | --- |
-| Addresses | [`core-1795440624.json`](../../deployments/11155111/core-1795440624.json) | r9: [`core-1795840548.json`](../../deployments/11155111/core-1795840548.json); r10: [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json) |
-| Code | `main` at `961bc956` | r9: `main` at `355a7a71`; r10: `main` at `c6d49658` |
+| Addresses | [`core-1795440624.json`](../../deployments/11155111/core-1795440624.json) | r9: [`core-1795840548.json`](../../deployments/11155111/core-1795840548.json); r10: [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json); r11: [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json) |
+| Code | `main` at `961bc956` | r9: `main` at `355a7a71`; r10: `main` at `c6d49658`; r11: `main` at `aa6fa59b` |
 | Registering a package (step 4) | The attestation is a curation signer's signature, made by the operator | The attestation comes from `gate.attestationOf(root)`, with no signature |
 | The curator's statement | Appended by the curator key after registration (not required by any contract) | Left out |
 | A collection (step 1) | Created by the platform key | `gate.createCollection`, by anyone |
 | Everything else | | The same calls |
 
 Apart from the gate's own functions, every function named in the steps has the same signature
-on r8, r9 and r10. At `355a7a71`
+on r8, r9, r10 and r11. At `355a7a71`
 `Accounts`, `EnglishAuction` and `PackageRegistry` gained functions, so use that commit's ABIs
 for r9. r10 makes the same calls under the name 6529 Stream, so every signing domain differs
-from r9's; use the ABIs in [`abi/`](../../abi/) for r10.
+from r9's. r11 makes them under the same name as r10. Use the ABIs in [`abi/`](../../abi/)
+for r10 and r11: the exported ABIs are the same at both instances' commits.
 
-Each instance's curation signers and platform key keep their roles on r9 and r10, so the
+Each instance's curation signers and platform key keep their roles on r9, r10 and r11, so the
 operator's own flows run as on r8.
 
 ## Gas
@@ -362,8 +383,9 @@ broadcasts. Anvil applies Prague gas costs (`evm_version = "prague"` in `foundry
 rows with no Sepolia figure come from the fork run before r9's broadcast, and the others from
 the run before r10's.
 
-The second column is the receipt on r10, for the steps that ran there
-([flows-r10.md](../../deployments/11155111/flows-r10.md)). Sepolia runs the Glamsterdam fork,
+The second and third columns are the receipts on r10 and r11, for the steps that ran there
+([flows-r10.md](../../deployments/11155111/flows-r10.md),
+[flows-r11.md](../../deployments/11155111/flows-r11.md)). Sepolia runs the Glamsterdam fork,
 which reprices state creation, so each of those steps cost between 2.5 and 6.9 times its first
 figure.
 
@@ -372,19 +394,19 @@ role grant (110,887 against 116,205), `acceptPackage` (229,900 against 229,912) 
 `SaleStarter.start` (751,300 against 751,313). The other six agree, except that the
 `registerManifest` of one of the ten records replayed at 147,958 against 147,970.
 
-| Step | Local fork | r10 (Sepolia) |
-| --- | ---: | ---: |
-| Deploy the gate | 842,766 | 5,782,064 |
-| Each role grant (the Safe's `execTransaction`) | 110,887 | 294,245 |
-| `gate.createCollection` | 135,150 | 481,930 |
-| A record: `writeChunk` and `registerManifest` (for one of r10's ten records, `registerManifest` used 581,858) | 120,842 and 147,970 | 621,958 and 581,870 |
-| A media file registered only | 145,436 | 579,336 |
-| `registerPackage` with the gate's attestation | 112,693 | 284,033 |
-| `acceptPackage` (the first: it creates the account) | 229,900 | 841,752 |
-| `SaleStarter.start` (the instance's first sale) | 751,300 | 2,763,049 |
-| `startWithBid`, then `StreamWorkFacts6529.open` | 386,373 and 206,212 | |
-| `UniformEditionAuction.open` | 400,591 | |
-| A 1/1 bid; an edition bid | 74,182; 86,127 | |
-| 1/1 `settle`; edition `settle` (two bids) | 137,186; 149,727 | |
-| `claimBid`; `claim` of an outbid 1/1 bid | 74,168; 31,996 | |
-| `release` to the artist | 101,658 | |
+| Step | Local fork | r10 (Sepolia) | r11 (Sepolia) |
+| --- | ---: | ---: | ---: |
+| Deploy the gate | 842,766 | 5,782,064 | 5,782,064 |
+| Each role grant (the Safe's `execTransaction`) | 110,887 | 294,245 | 294,245 |
+| `gate.createCollection` | 135,150 | 481,930 | 481,930 |
+| A record: `writeChunk` and `registerManifest` (for one of r10's ten records, `registerManifest` used 581,858) | 120,842 and 147,970 | 621,958 and 581,870 | 621,958 and 581,870 |
+| A media file registered only | 145,436 | 579,336 | 579,336 |
+| `registerPackage` with the gate's attestation | 112,693 | 284,033 | 284,033 |
+| `acceptPackage` (the first: it creates the account) | 229,900 | 841,752 | 841,732 |
+| `SaleStarter.start` (the instance's first sale) | 751,300 | 2,763,049 | 2,763,059 |
+| `startWithBid`, then `StreamWorkFacts6529.open` | 386,373 and 206,212 | | |
+| `UniformEditionAuction.open` | 400,591 | | |
+| A 1/1 bid; an edition bid | 74,182; 86,127 | | |
+| 1/1 `settle`; edition `settle` (two bids) | 137,186; 149,727 | | |
+| `claimBid`; `claim` of an outbid 1/1 bid | 74,168; 31,996 | | |
+| `release` to the artist | 101,658 | | |

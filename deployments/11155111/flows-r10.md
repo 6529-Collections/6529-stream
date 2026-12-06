@@ -2,11 +2,11 @@
 
 On 28 November 2026 a test-only contract,
 [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), opened r10 to any wallet, and one
-curated work went through it to a started sale. r10 is the current Sepolia instance of the plain
+curated work went through it to a started sale. r10 is a Sepolia instance of the plain
 permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)) and the first deployed
 under the name 6529 Stream. It runs `main` at `c6d49658`; its addresses are in
 [`core-1795871904.json`](core-1795871904.json) and its deployment is recorded in the
-[Sepolia README](README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate).
+[Sepolia README](README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate).
 r9 ran the same flows ([flows-r9.md](flows-r9.md)).
 
 The gate removes curation on this test instance: while it holds `CURATION_SIGNER` and
@@ -118,7 +118,7 @@ account.
 
 The two tables hold 44 transactions, which used 82,705,529 gas on Sepolia. The 37 deployment
 transactions are counted in the
-[Sepolia README](README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate).
+[Sepolia README](README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate).
 
 r10 ran no bid, settlement, edition sale, Independent Stream sale, VRF work, dispute or
 finalized record. A local fork of Sepolia ran the deployment, the Safe's three calls, the gate and

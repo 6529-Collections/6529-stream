@@ -35,7 +35,7 @@ period is the network's own setting, 7 days at launch.
 | Maturity | **Pre-audit.** AI agents have reviewed the code and no external auditor has. Do not use this code to hold value. |
 | Release | [`v1.0.0-rc.3`](docs/releases/v1.0.0-rc.3.md), 23 November 2026. Its contracts and its deploy and verify scripts are the code deployed as Sepolia instance r8 (`961bc956`). |
 | Mainnet | Not deployed. |
-| Testnet | Five [Sepolia instances](#sepolia-instances) of the [plain permanent core](docs/adr/0010-plain-permanent-core.md), with throwaway signers. The current one, r10, is open to any wallet. |
+| Testnet | Six [Sepolia instances](#sepolia-instances) of the [plain permanent core](docs/adr/0010-plain-permanent-core.md), with throwaway signers. The current one, r11, is open to any wallet. |
 | Tests | The [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) reports one run of every test layer. [What is not tested](docs/testing/README.md#what-is-not-tested) lists the gaps. |
 | Known limits | [Known limitations](docs/audit/known-limitations.md) |
 
@@ -71,14 +71,15 @@ Each instance is a separate deployment of the whole system, from `main` at the c
 
 | Instance | Deployed | Commit | What it is |
 | --- | --- | --- | --- |
-| [r10](deployments/11155111/README.md#sepolia-r10-28-november-2026-current-instance-with-an-open-gate) | 2026-11-28 | `c6d49658` | The current instance, the first under the name 6529 Stream, with an open gate |
+| [r11](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) | 2026-12-06 | `aa6fa59b` | The current instance, with an open gate. It uses every launch default, so a 1/1 auction runs 24 hours |
+| [r10](deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `c6d49658` | The first instance under the name 6529 Stream, with an open gate. Its 1/1 auction runs 1 hour |
 | [r9](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `355a7a71` | Deployed earlier that day under the earlier name, with an open gate |
 | [r8](deployments/11155111/README.md#sepolia-r8-23-november-2026-earlier-instance) | 2026-11-23 | `961bc956` | The code of `v1.0.0-rc.3`, with that commit's module fixes. Its governance is as the genesis configuration installed it |
 | [r7](deployments/11155111/README.md#sepolia-r7-23-november-2026-clean-reference-instance) | 2026-11-23 | `5de6abaa` | The reference instance without those fixes. Its governance is also as the genesis configuration installed it |
 | [r6](deployments/11155111/README.md#sepolia-r6-23-november-2026-module-swap-test-instance) | 2026-11-23 | `2aac8579` | Kept for a module-swap test, with a renderer announced for the `RENDERER` slot of `Stream6529` |
 
 The [open gate](script/sepolia/open-gate.md) is a test-only contract that removes the curation
-step, so any wallet can use r10 and r9. The gate refuses every chain but Sepolia and a local
+step, so any wallet can use r11, r10 and r9. The gate refuses every chain but Sepolia and a local
 development chain, and must never be deployed on mainnet. The five Sepolia deployments before
 r6 ran the code from before the plain permanent core.
 
