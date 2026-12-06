@@ -5,7 +5,7 @@ A reference implementation, not production software: pre-audit, unaudited, with 
 alerting, retries across runs or key management. See keeper/README.md.
 
 Each run is stateless and idempotent. It reads the chain (the deployment's event logs from
-`--from-block`, and views), decides which permissionless steps are due now, simulates each with
+`--from-block`, in windows of `--log-window` blocks, and views), decides which permissionless steps are due now, simulates each with
 eth_call, and sends the ones that would succeed (or, with --dry-run, only prints them). A step
 someone else already took is simply no longer due. The keeper holds no role: its key only pays
 gas. Reads go to the node over JSON-RPC; every transaction is signed and sent by Foundry's
@@ -50,6 +50,8 @@ import argparse
 import json
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -74,6 +76,10 @@ OUTCOME_NONE = 0
 PRODUCT_STREAM = keccak256(b"PRODUCT_STREAM")
 # How many chunks one attestComplete call walks; a large file takes several calls.
 ATTEST_CHUNKS = 512
+# The most blocks one eth_getLogs request covers (--log-window).
+LOG_WINDOW = 45_000
+# One request is tried at most this many times; the waits between tries are 1, 2, 4 and 8 seconds.
+ATTEMPTS = 5
 
 # Canonical ABI types (src/interfaces/types/PackageTypes.sol, ContentTypes.sol, ISplitWallet.sol).
 PAYEES = "(uint256,address,uint32)[]"
@@ -191,17 +197,41 @@ class Reverted(Exception):
     pass
 
 
+def _transient(exc: OSError) -> bool:
+    """Whether a failed request is tried again: HTTP 429, HTTP 5xx, or a timeout. Any other
+    failure (a refused connection, another HTTP status) is not."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or 500 <= exc.code < 600
+    if isinstance(exc, urllib.error.URLError):
+        return isinstance(exc.reason, TimeoutError)
+    return isinstance(exc, TimeoutError)
+
+
 class Rpc:
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, log_window: int = LOG_WINDOW, sleep=time.sleep) -> None:
+        if log_window < 1:
+            raise ValueError("log_window must be at least 1")
         self.url = url
+        self.log_window = log_window
+        self._sleep = sleep
         self._id = 0
 
     def request(self, method: str, params: list) -> object:
+        """One JSON-RPC request. A transient HTTP failure (`_transient`) is tried again, up to
+        ATTEMPTS tries in all, and the last failure is raised. A JSON-RPC `error` reply (an
+        eth_call revert, a refused log range) raises `Reverted` at once and is never retried."""
         self._id += 1
         body = json.dumps({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params})
         req = urllib.request.Request(self.url, body.encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            reply = json.loads(resp.read())
+        for attempt in range(ATTEMPTS):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    reply = json.loads(resp.read())
+                break
+            except OSError as exc:  # HTTPError, URLError and TimeoutError are all OSErrors
+                if attempt == ATTEMPTS - 1 or not _transient(exc):
+                    raise
+                self._sleep(2**attempt)
         if "error" in reply:
             raise Reverted(json.dumps(reply["error"]))
         return reply["result"]
@@ -223,8 +253,15 @@ class Rpc:
         return int(self.request("eth_getBlockByNumber", ["latest", False])["timestamp"], 16)
 
     def logs(self, address: str, sig: str, from_block: int) -> list[dict]:
-        query = {"address": address, "topics": [topic(sig)], "fromBlock": hex(from_block)}
-        return self.request("eth_getLogs", [dict(query, toBlock="latest")])
+        """The logs from `from_block` to the latest block, read once here, in consecutive
+        windows of at most `log_window` blocks: each block is asked for exactly once, in order."""
+        latest = int(self.request("eth_blockNumber", []), 16)
+        query = {"address": address, "topics": [topic(sig)]}
+        out: list[dict] = []
+        for start in range(from_block, latest + 1, self.log_window):
+            end = min(start + self.log_window - 1, latest)
+            out += self.request("eth_getLogs", [dict(query, fromBlock=hex(start), toBlock=hex(end))])
+        return out
 
 
 # ------------------------------------------------------------------ the keeper
@@ -799,6 +836,13 @@ def load_request(path: Path) -> dict:
     }
 
 
+def _window(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--rpc-url", required=True)
@@ -810,6 +854,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--password-file", help="forwarded to cast send with --account")
     p.add_argument("--dry-run", action="store_true", help="print the due steps; send nothing")
     p.add_argument("--from-block", type=int, help="first block to read logs from")
+    p.add_argument(
+        "--log-window",
+        type=_window,
+        default=LOG_WINDOW,
+        help=f"most blocks in one eth_getLogs request (default {LOG_WINDOW})",
+    )
     p.add_argument("--starts", type=Path, help="directory of start-request JSON files")
     p.add_argument("--steps", default=DEFAULT_STEPS, help=f"comma-separated ({DEFAULT_STEPS})")
     for opt in OPT_IN_STEPS:
@@ -830,7 +880,7 @@ def main(argv: list[str] | None = None) -> int:
     starts = [load_request(f) for f in sorted(args.starts.glob("*.json"))] if args.starts else []
     steps = set(filter(None, args.steps.split(","))) | {o for o in OPT_IN_STEPS if getattr(args, o)}
     keeper = Keeper(
-        rpc=Rpc(args.rpc_url),
+        rpc=Rpc(args.rpc_url, args.log_window),
         c=contracts,
         sender=args.sender,
         cast_signing=signing,

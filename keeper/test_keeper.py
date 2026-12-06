@@ -27,7 +27,9 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -504,6 +506,110 @@ class RequestTest(unittest.TestCase):
             path.write_text(json.dumps({"mintData": "0x" + k.word(64).hex(), "media": "0x"}), "utf-8")
             with self.assertRaises(SystemExit):
                 k.load_request(path)
+
+
+class _RangeRpc(k.Rpc):
+    """An Rpc whose node is at block `latest` and holds one log in every block; it records the
+    (fromBlock, toBlock) of each eth_getLogs request."""
+
+    def __init__(self, latest: int, window: int) -> None:
+        super().__init__("http://unused.invalid", window)
+        self.latest, self.ranges, self.heights = latest, [], 0
+
+    def request(self, method, params):
+        if method == "eth_blockNumber":
+            self.heights += 1
+            return hex(self.latest)
+        assert method == "eth_getLogs", method
+        query = params[0]
+        first, last = int(query["fromBlock"], 16), int(query["toBlock"], 16)
+        self.ranges.append((first, last))
+        return [{"blockNumber": hex(n)} for n in range(first, last + 1)]
+
+
+class LogPagingTest(unittest.TestCase):
+    def _read(self, first: int, latest: int, window: int) -> list[tuple[int, int]]:
+        rpc = _RangeRpc(latest, window)
+        logs = rpc.logs("0x" + "aa" * 20, "E()", first)
+        # Every block from `first` to `latest` exactly once, in order: no gap and no overlap.
+        self.assertEqual([int(g["blockNumber"], 16) for g in logs], list(range(first, latest + 1)))
+        self.assertEqual(rpc.heights, 1)  # the latest block is read once per call
+        self.assertTrue(all(last - start < window for start, last in rpc.ranges))
+        return rpc.ranges
+
+    def test_ARangeShorterThanOneWindowIsOneRequest(self) -> None:
+        self.assertEqual(self._read(100, 104, 10), [(100, 104)])
+
+    def test_AnExactMultipleOfTheWindow(self) -> None:
+        self.assertEqual(self._read(100, 129, 10), [(100, 109), (110, 119), (120, 129)])
+
+    def test_ARemainderGetsAShorterLastWindow(self) -> None:
+        self.assertEqual(self._read(100, 121, 10), [(100, 109), (110, 119), (120, 121)])
+
+    def test_OneBlockAndAWindowOfOne(self) -> None:
+        self.assertEqual(self._read(7, 7, 10), [(7, 7)])
+        self.assertEqual(self._read(7, 9, 1), [(7, 7), (8, 8), (9, 9)])
+
+    def test_AStartPastTheLatestBlockAsksForNothing(self) -> None:
+        self.assertEqual(self._read(50, 49, 10), [])
+
+    def test_TheWindowMustBeAtLeastOne(self) -> None:
+        with self.assertRaises(ValueError):
+            k.Rpc("http://unused.invalid", 0)
+        argv = ["--rpc-url", "u", "--deployment", "d", "--from", ZERO, "--dry-run", "--log-window", "0"]
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            k.main(argv)
+
+
+class _Reply(io.BytesIO):
+    def __init__(self, reply: dict) -> None:
+        super().__init__(json.dumps(reply).encode())
+
+
+def _http(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("http://unused.invalid", code, "status", None, None)
+
+
+class RetryTest(unittest.TestCase):
+    """`Rpc.request` against a scripted `urlopen`: each entry is raised or returned in turn."""
+
+    def _request(self, script: list, method: str = "eth_chainId") -> tuple[object, list[int], int]:
+        waits: list[int] = []
+        rpc = k.Rpc("http://unused.invalid", sleep=waits.append)
+        with mock.patch.object(k.urllib.request, "urlopen", side_effect=script) as urlopen:
+            try:
+                result = rpc.request(method, [])
+            except Exception as exc:  # noqa: BLE001 - the test inspects it
+                result = exc
+        return result, waits, urlopen.call_count
+
+    def test_SucceedsAfterRateLimitReplies(self) -> None:
+        script = [_http(429), _http(429), _Reply({"result": "0x1"})]
+        self.assertEqual(self._request(script), ("0x1", [1, 2], 3))
+
+    def test_RetriesServerErrorsAndTimeouts(self) -> None:
+        timeouts = [urllib.error.URLError(TimeoutError()), TimeoutError()]
+        script = [_http(503), *timeouts, _Reply({"result": "0x1"})]
+        self.assertEqual(self._request(script), ("0x1", [1, 2, 4], 4))
+
+    def test_GivesUpAfterTheBound(self) -> None:
+        result, waits, calls = self._request([_http(429)] * 9)
+        self.assertIsInstance(result, urllib.error.HTTPError)
+        self.assertEqual(result.code, 429)
+        self.assertEqual((waits, calls), ([1, 2, 4, 8], k.ATTEMPTS))
+
+    def test_AJsonRpcErrorIsNotRetried(self) -> None:
+        error = {"code": -32701, "message": "exceed maximum block range: 50000"}
+        for method in ("eth_getLogs", "eth_call"):
+            result, waits, calls = self._request([_Reply({"error": error})] * 2, method)
+            self.assertIsInstance(result, k.Reverted)
+            self.assertEqual((waits, calls), ([], 1))
+
+    def test_OtherFailuresAreNotRetried(self) -> None:
+        for failure in (_http(400), _http(404), urllib.error.URLError(ConnectionRefusedError())):
+            result, waits, calls = self._request([failure] * 2)
+            self.assertIs(result, failure)
+            self.assertEqual((waits, calls), ([], 1))
 
 
 # ------------------------------------------------------------------ end to end on anvil
