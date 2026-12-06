@@ -76,8 +76,9 @@ were deployed. Those nine keep the earlier name in their contracts: the signing 
 configurator's `worksManager()`. r10, deployed that day from the renamed code, is the first
 instance under the new name.
 
-The scripts, the keeper and the walkthrough in this repository use the names the code has had
-since 28 November 2026. They work with r10 and r11 and with none of r1 to r9.
+The scripts and the keeper in this repository use the names the code has had since 28 November
+2026. They work with r10 and r11 and with none of r1 to r9. The local walkthrough uses the same
+names, but it deploys to a local chain and reads no Sepolia instance.
 
 The edition token was renamed once before. r1 to r3 deployed it as 6529 Editions, with the
 fixed-price and Dutch sale adapters. r4 is the first deployment under the name 6529 Stream
@@ -179,8 +180,9 @@ package registered with the gate's approval and no curation signer, the artist's
 and the start through `SaleStarter`.
 
 The gate was left open: the revocation was not sent. At block 12,282,180 the sale of token 1, a
-6529 Stream work, was active with no bid. It ends at 12:09:36 UTC on 7 December 2026, 24
-hours after its start, and any account can settle it after that. r11 ran no bid, settlement,
+6529 Stream work, was active with no bid. At that block its scheduled end was 12:09:36 UTC on
+7 December 2026, 24 hours after its start. A bid in the last 15 minutes moves the end, so read
+the sale's current end before settling; any account can settle it once it has ended. r11 ran no bid, settlement,
 edition sale, Independent Stream sale, VRF work, dispute or finalized record. No module is
 announced and no operation is pending.
 

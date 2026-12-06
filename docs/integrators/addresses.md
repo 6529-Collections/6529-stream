@@ -83,7 +83,9 @@ You need Foundry and an endpoint that serves the state of `forkBlock` and `eth_g
    directory. The source commit does not hold the record, which was written after the
    broadcast. For r7 to r11 it does not hold the `config/sepolia-rN/` directory either.
 3. Export the variables of the instance's `deploy.env` into your shell, for example
-   [`config/sepolia-r11/deploy.env`](../../config/sepolia-r11/deploy.env).
+   [`config/sepolia-r11/deploy.env`](../../config/sepolia-r11/deploy.env). r11's file sets no
+   `AUCTION_DURATION`, so first unset one left in the shell by an earlier instance: the
+   read-back compares the auction's duration with it.
 4. Set `DEPLOYMENT` to the instance's record, for example
    `deployments/11155111/core-1796556948.json`.
 5. Run the script:
