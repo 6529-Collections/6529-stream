@@ -28,7 +28,7 @@ period (`StreamDirectory6529.unclaimedPeriod()`, 180 days at launch) and the res
 | `open` | An edition master's 1/1 has started, its edition sale is not open, and the 1/1 has not settled | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
 | `settle` | A 1/1 auction has ended | `EnglishAuction.settle(saleId)` |
 | `editions` | An edition sale is past its close (or its 1/1 was cancelled) and not settled | `settle(saleId, settlementOrderFor(saleId, keeper))`, repeated until it returns true; the settlement seals the edition at the count sold |
-| `abandon` | `abandonable(saleId)` is true (21 days after the close, when the 1/1 never completed) | `UniformEditionAuction.abandon(saleId)` |
+| `abandon` | `abandonable(saleId)` is true (21 days after the close, when the 1/1 never completed) | `abandon(saleId)` |
 | `adopt` | The network moved an edition to the edition auction (`EditionRebound`) and it has no sale there | Nothing is sent: `adopt` is the network's action. The keeper prints it |
 | `finalize` | A work's finalize notice has come due (`WorkRules.FINALIZE_NOTICE`, 14 days) | `WorkRules.finalize(stream, tokenId, 0)` |
 | `vaults` | A work's seller vault, or its royalty vault, is not deployed | `SplitFactory.createWallet(payees, 0)`, once for each missing vault |
@@ -80,6 +80,10 @@ is one request:
 
 The keeper reads the item, its payees and its content hash out of `mintData`. It assumes the
 standard (canonical) ABI encoding that `abi.encode` and ethers produce.
+
+The `editions`, `abandon` and `expire` steps run on `UniformEditionAuction` and, when the
+deployment record names it, on `IndependentEditionAuction`, the Independent Stream edition auction.
+The `open` and `adopt` steps cover 6529 Stream only.
 
 ### What it does not do
 
