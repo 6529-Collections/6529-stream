@@ -29,9 +29,9 @@ drawings are made by the script in this folder.
   must not hold a double quote, a backslash or a control character. The planner stops if one
   does.
 - `year` is a whole number.
-- `media` is the path of an SVG file, from the repository root. The file is stored whole in the
-  content store as the work's primary file. Keep it under 14,500 bytes, so that its upload fits
-  the one `cast send` that `flows.ps1` can make on Windows.
+- `media` is the path of an SVG file inside the repository, from its root. The file is stored
+  whole in the content store as the work's primary file. Keep it under 14,500 bytes, so that
+  its upload fits the one `cast send` that `flows.ps1` can make on Windows.
 - `edition` is `true` for an edition master, whose edition has no cap, and `false` for an
   original.
 
@@ -51,7 +51,13 @@ $w = 'script/sepolia/works/r11-stream.json'
 The curated package is the file's works in order, so `-Index` counts from 0 in the file. A
 different file, or the same file after an edit, is a different package with its own root.
 
-For an artist's Independent Stream contract, `-Work` names the work of the file (0 to 4):
+The file's name, without `.json`, keeps a run's records apart. It goes before the label of
+every transaction planned with `-Works` (`r11-stream-saleStarter-0`), and the state file keeps
+the package's root under `root-<name>`. One state file holds one package per name. If a file is
+edited after its package was registered, `package` and `gatePackage` stop before they send
+anything. Give the edited file a new name. A file with no works also stops the driver.
+
+For an artist's Independent Stream contract, `-Work` is the index of a work of the file, from 0:
 
 ```powershell
 $w = 'script/sepolia/works/r11-independent.json'

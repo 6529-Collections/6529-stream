@@ -1336,7 +1336,13 @@ contract Flows is Script {
     ///      pair of contracts can run several edition sales.
     function _independentVariant() internal view returns (uint256 variant) {
         variant = vm.envOr("FLOWS_INDEPENDENT_WORK", uint256(0));
-        require(variant < 5, "FLOWS_INDEPENDENT_WORK is 0 to 4");
+        if (_fromFile()) {
+            require(
+                variant < _fileWorks(), "FLOWS_INDEPENDENT_WORK is past the last work of the file"
+            );
+        } else {
+            require(variant < 5, "FLOWS_INDEPENDENT_WORK is 0 to 4");
+        }
     }
 
     /// @dev Whether the Independent Stream work is an edition master: works 1 to 4, or what the

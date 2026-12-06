@@ -85,6 +85,10 @@
     package or gatePackage, starter, openEdition and the others that take -Index) then act on the
     package of the file's works, and the independent* steps on the file's work -Work. Pass the same
     -Works to every step of those works. Without it every step acts on the built-in works.
+    Every transaction planned in a -Works run is recorded with the file's name before its label
+    (`r11-stream-saleStarter-0`), so the labels of two files, or of a file and the built-in works,
+    stay apart. One state file holds one package per file name: an edited works file needs a new
+    name before it is packaged.
 #>
 param(
     [Parameter(Mandatory)] [string] $SignerModule,
@@ -141,7 +145,8 @@ param(
     [string] $Editions = '',
     # Which Independent Stream work the independent* steps act on: 0, an original; 1 to 4, an
     # edition master (each with its own media, so one pair of contracts runs several edition sales).
-    [ValidateSet(0, 1, 2, 3, 4)] [int] $Work = 0,
+    # With -Works it is the index of a work of the file instead.
+    [ValidateRange(0, 255)] [int] $Work = 0,
     # start, starter, startWithBid, starterRequest: the role whose wallet signs the artist's move
     # when it is not the account's root (a wallet consolidated with the artist, such as wallet2).
     [string] $MoveSigner = '',
@@ -170,21 +175,32 @@ $env:FLOWS_RECORD = $Record
 if ($Token) { $env:FLOWS_TOKEN = $Token } else { Remove-Item Env:FLOWS_TOKEN -ErrorAction SilentlyContinue }
 if ($Editions) { $env:FLOWS_EDITIONS = $Editions } else { Remove-Item Env:FLOWS_EDITIONS -ErrorAction SilentlyContinue }
 $env:FLOWS_INDEPENDENT_WORK = "$Work"
-# The state note that keeps a package's root: one per works file, so the built-in package's stays.
-$RootNote = if ($Works) { "root-$([IO.Path]::GetFileNameWithoutExtension($Works))" } else { 'root' }
 if ($Out) { $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out) }
 $Contracts = Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Record) | ConvertFrom-Json
 # -Works: each work of the file goes to Flows.s.sol as one JSON object (FLOWS_WORK_<i>), with its
 # media path replaced by that file's text, so forge needs no access to more files.
 Remove-Item Env:FLOWS_WORKS, Env:FLOWS_WORK_* -ErrorAction SilentlyContinue
+# The works file's name: it goes before the label of every transaction a -Works run plans, and
+# names the state note that keeps the package's root.
+$WorksName = if ($Works) { [IO.Path]::GetFileNameWithoutExtension($Works) } else { '' }
 if ($Works) {
     $list = @((Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Works) | ConvertFrom-Json).works)
+    if ($list.Count -eq 0) { throw "-Works: $Works has no works" }
+    if ($Work -ge $list.Count -or $Index -ge $list.Count) {
+        throw "-Works: $Works has $($list.Count) works, so -Work and -Index go from 0 to $($list.Count - 1)"
+    }
     $env:FLOWS_WORKS = "$($list.Count)"
     for ($i = 0; $i -lt $list.Count; $i++) {
-        $list[$i].media = [IO.File]::ReadAllText((Join-Path $Repo $list[$i].media))
+        # Only an SVG file inside the repository is read: its bytes become public calldata.
+        $media = [IO.Path]::GetFullPath((Join-Path $Repo $list[$i].media))
+        if (-not $media.StartsWith($Repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or $media -notmatch '\.svg$') {
+            throw "-Works: the media of work $i is not an SVG file in the repository"
+        }
+        $list[$i].media = [IO.File]::ReadAllText($media)
         Set-Item "Env:FLOWS_WORK_$i" ($list[$i] | ConvertTo-Json -Compress)
     }
 }
+elseif ($Work -gt 4) { throw '-Work is 0 to 4 for the built-in works' }
 # 0.05 gwei and 0.2 gwei by default (cast's own max fee can fall below the priority fee);
 # FLOWS_PRIORITY_FEE and FLOWS_MAX_FEE (wei) override them when Sepolia's base fee is near zero.
 $PriorityFee = if ($env:FLOWS_PRIORITY_FEE) { $env:FLOWS_PRIORITY_FEE } else { '50000000' }
@@ -227,6 +243,18 @@ function Set-Note([string]$Key, $Value) {
     $s = Read-State
     $s.notes | Add-Member -NotePropertyName $Key -NotePropertyValue $Value -Force
     Write-State $s
+}
+
+# Keeps a package's root: the built-in package's under `root`, a works file's under
+# `root-<file name>`. A different root under a name already used stops the step before anything
+# is sent, so an edited works file cannot replace the record of the package minted from it.
+function Set-RootNote([string]$Root) {
+    $key = if ($WorksName) { "root-$WorksName" } else { 'root' }
+    $kept = Get-Note $key
+    if ($WorksName -and $kept -and $kept -ne $Root) {
+        throw "this state file already holds another package for '$WorksName' ($kept): give the edited works file a new name"
+    }
+    Set-Note $key $Root
 }
 
 function Get-Note([string]$Key) {
@@ -460,7 +488,8 @@ function Send-Broadcast([string]$Label, [string]$Sig, [string[]]$Arguments) {
     return Add-Receipt $Label 'any' $run.receipts[-1]
 }
 
-# Sends every TX line of a plan; -Label renames the transaction of a one-transaction plan.
+# Sends every TX line of a plan; -Label renames the transaction of a one-transaction plan. In a
+# -Works run the works file's name goes before every other label.
 function Send-Items($Items) {
     foreach ($i in $Items) {
         if ($i[0] -ne 'TX') { continue }
@@ -468,6 +497,7 @@ function Send-Items($Items) {
             if (@($Items | Where-Object { $_[0] -eq 'TX' }).Count -ne 1) { throw "-Label needs a one-transaction plan" }
             $i[1] = $Label
         }
+        elseif ($WorksName) { $i[1] = "$WorksName-$($i[1])" }
         # Windows limits a command line to 32,767 characters; 30,000 leaves room for the
         # rest of the `cast send` arguments.
         if ($i[5].Length -gt 30000) {
@@ -550,7 +580,7 @@ switch ($Step) {
     'package' {
         $deadline = (Get-Timestamp) + 7 * 86400
         $plan = Invoke-Plan 'package(uint64)' @("$deadline")
-        Set-Note $RootNote (Get-Info $plan 'root')
+        Set-RootNote (Get-Info $plan 'root')
         $approval = New-Signature (Get-Sign $plan 'approval')
         $acceptance = New-Signature (Get-Sign $plan 'acceptance')
         Send-Items (Invoke-Plan 'registerTx(bytes)' @($approval))
@@ -768,7 +798,7 @@ switch ($Step) {
         $deadline = (Get-Timestamp) + 7 * 86400
         $plan = Invoke-Plan 'package(uint64)' @("$deadline")
         $root = Get-Info $plan 'root'
-        Set-Note $RootNote $root
+        Set-RootNote $root
         $acceptance = New-Signature (Get-Sign $plan 'acceptance')
         Send-Items (Invoke-Plan 'registerTx(bytes32)' @($root) '' $GateScript)
         Send-Items (Invoke-Plan 'acceptTx(uint64,bytes)' @("$deadline", $acceptance))
