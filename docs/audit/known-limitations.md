@@ -1,6 +1,6 @@
 # Known limitations and accepted risks
 
-6529 Stream v1 has 140 open limitations and accepted risks. Each has an ID that is never
+6529 Stream v1 has 144 open limitations and accepted risks. Each has an ID that is never
 reused, and a row that states the limit, what follows from it, what bounds the damage, and the
 record that accepted it. Rows cite the specification's rule IDs. The contracts have not been
 audited ([project status](../../README.md#status)).
@@ -130,6 +130,7 @@ batch.
 | LIM-GV-34 | Accepted | The royalty-rate lock exists on `Stream6529` and `IndependentStream6529` only. `EditionsBase.setRoyalty` has no lock check. | The TERMS module can set the receiver and rate of any edition's royalty, also when its master's rate is locked. | None in the editions contract. A TERMS module takes effect only after `moduleDelay` (LIM-GV-30), and royalties are advisory (LIM-SAL-8). | `EditionsBase.setRoyalty`; `StreamBase.setRoyalty` |
 | LIM-GV-35 | Accepted | `StreamWorkFacts6529` takes more from a RECORDS module than record edits. The module can finalize a record, repin a finalized work unless the repin is locked, change a license unless it is locked or CC0, and set both locks for good. | A hostile RECORDS module can do each of these to any work with an open record. It cannot change media, a finalized record or a CC0 license, or pass a lock. | A RECORDS module takes effect only after `moduleDelay`, 7 days at launch, which the network changes at once (LIM-GV-30). | `StreamWorkFacts6529` (`setLicense`, `finalize`, `repin`, `lock`) |
 | LIM-GV-36 | Accepted | An active editions minter can create an edition of any existing master that has none (`EditionsBase.create`). It chooses the royalty receiver, a rate of up to 100%, and the cap. A cap of zero means no cap until the seal. | A hostile or faulty sale contract can take a master's one edition and set its royalty receiver and maximum. | The network admits a sale contract after `moduleDelay` and removes one at once. It can rebind an unsealed edition once `rebindDelay` has passed. The admission checklist covers what a sale contract may do ([checklist](../operations/replacing-modules.md#sale-contracts-minters)). | `EditionsBase.create` |
+| LIM-GV-37 | Accepted | Adding a removed minter again does not restore it at once. `addMinter` clears the removal and starts a new wait of `moduleDelay`. Until the wait ends, the contract counts as neither an active minter nor a removed one. [Details][n-gv-37]. | During the wait the contract's running sales record no sale and burn nothing on 6529 Stream, and seal nothing on 6529 Stream Editions. `rescue` and `rebind` do not reach what it holds. | Leave a removed minter removed while its sales finish: it still records outcomes and burns. Removing the re-added contract again restores that. The wait is 7 days at launch (LIM-GV-30). | `Modules.addMinter`; `StreamBase`; `EditionsBase.seal` |
 
 ### LIM-GV-6: what the readback checks
 
@@ -267,6 +268,23 @@ acts.
 The new network lists every holder from the manager's `RoleGranted` and `RoleRevoked` logs with
 `script/VerifyCore.s.sol --sig "holders()"`.
 
+### LIM-GV-37: a removed minter added again
+
+A removed minter keeps its record, so it still records the outcome of a token it holds in
+primary sale and burns one (`Modules._wasActiveMinter`). `addMinter` on that contract clears
+the removal time and sets a new activation time, `moduleDelay` after the call. Until that time:
+
+- on 6529 Stream, the contract mints nothing, records no outcome and burns nothing;
+- on 6529 Stream Editions, it creates and seals no edition, and mints only copies of editions
+  sealed before its removal;
+- an edition auction's settlement, void, abandonment and close of an unsealed sale wait with
+  it, because each of them seals;
+- `rescue` and `rebind` are blocked, because both count from the removal time that the
+  re-addition cleared.
+
+A removed minter seals nothing either (`EditionsBase.seal`). The edition auction voids an
+unsealed sale of a removed minter without sealing.
+
 [n-gv-6]: #lim-gv-6-what-the-readback-checks
 [n-gv-18]: #lim-gv-18-who-holds-the-network-address
 [n-gv-23]: #lim-gv-23-what-a-delivery-contract-can-and-cannot-do
@@ -275,6 +293,7 @@ The new network lists every holder from the manager's `RoleGranted` and `RoleRev
 [n-gv-29]: #lim-gv-29-the-network-as-its-own-platform-holder
 [n-gv-32]: #lim-gv-32-what-a-replacement-module-inherits
 [n-gv-33]: #lim-gv-33-what-a-handover-leaves-in-place
+[n-gv-37]: #lim-gv-37-a-removed-minter-added-again
 
 ## Identity and recovery
 
@@ -298,6 +317,7 @@ The new network lists every holder from the manager's `RoleGranted` and `RoleRev
 | LIM-ID-27 | Accepted | A freeze blocks a contest, and the network can place a freeze again ([ID-8][id]). | A freeze placed with a replacement covers the replacement's whole contest window. | None. The freeze is the network's first step against a stolen key (LIM-ID-7). | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-ID-28 | Accepted | A replaced accounts module must never be named in the directory again ([ID-44][id], [ID-46][id]). The directory accepts any module the network proposes, a replaced one included, and a module named again writes again. [Details][n-id-28]. | The module named again drops what the successor recorded: an artist registered there is unknown, a root replaced there acts again, and a freeze placed there is not in force. | Only the network proposes a module, and the proposal waits `moduleDelay`, 7 days at launch (LIM-GV-30). The [checklist](../operations/replacing-modules.md#accounts-accounts-on-streamdirectory6529) forbids naming a replaced module again. To undo a replacement, deploy a module whose `previous` is the module in force. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-ID-29 | Accepted | An address reserved as a new root in the replaced module when its successor is activated stays reserved there ([ID-43][id]). [Details][n-id-29]. | The address never registers as an artist and never becomes another account's root. It can still become the root of the account it was reserved for. | The [checklist](../operations/replacing-modules.md#accounts-accounts-on-streamdirectory6529) says to settle or cancel pending root changes before activating, where possible. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
+| LIM-ID-30 | Accepted | The consolidation adapter reads at most four registrations in each direction of a pair (`MAX_REGISTRATIONS_READ`) ([the adapter](../spec/identity-and-recovery.md#the-consolidation-adapter)). | A live registration behind four that are not live is not found. The wallet then does not count as consolidated with the root, and only the account's other wallets act for it. | The network can swap the source (`setConsolidationSource`, 7 days). | `ConsolidationAdapter` contract notes |
 
 ### LIM-ID-2: the payout during a restraint
 
@@ -485,6 +505,7 @@ the game theory of that rule and first recorded LIM-EA-1 to LIM-EA-12.
 | LIM-EA-20 | Accepted | The edition auction stores times in 32 bits. It refuses an open from 2^32 seconds (7 February 2106), and a soft end past that time reverts with `ClockOverflow`. | No edition sale opens on this edition auction from that date. | The network replaces the edition auction before then. | `test_Clocks_RevertAtTheBoundInsteadOfWrapping` |
 | LIM-EA-21 | Accepted | A sale contract can close an edition for good by sealing it at zero ([ED-25][ed]). `StreamEditions6529.seal` takes any supply not below the copies minted, zero included. | An edition sealed at zero never mints a copy. | Only the edition's own sale contract seals. The network adds sale contracts after `moduleDelay`, removes a faulty one at once, and can rebind an unsealed edition with no copies. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-EA-22 | Accepted | After a restart, an edition sale shows the 1/1 end it recorded ([EA-17][ed], [IND-56][ind]). The sale caches its 1/1's end and reads it again only on a bid or raise near the close, and at settlement. [Details][n-ea-22]. | `endTimes(saleId)` can show an end other than the 1/1's, in two cases. Neither moves money. | The sale settles and every bidder claims. `endTimes(saleId)` shows the close in force. | `UniformEditionAuction` contract notes |
+| LIM-EA-23 | Accepted | The lens and settlement round the network fee differently. `Clearing.networkFee` is `floor(revenue * feeShare / 100,000)`. Settlement rounds the seller's part down and pays the network the rest. | The fee settlement pays can be 1 wei more than the lens reports, and the seller's part 1 wei less. | `SaleSettled` logs the two amounts settlement paid. | `IUniformEditionAuction.Clearing` contract notes |
 
 ### LIM-EA-15: settlement orders and shared relayers
 
@@ -549,6 +570,7 @@ changed, the 1/1 is settled and the work is offered again.
 | LIM-ECO-11 | Accepted | Unclaimed shares and credits go to the network after the unclaimed period ([ECO-44 to ECO-46][eco]). `StreamDirectory6529.unclaimedPeriod` is 180 days at launch. The network changes it at once, zero allowed, and a forfeit or expiry reads it when attempted. | A change applies to marks and credits already running. At a period of zero, anyone can mark a share and forfeit it in the same block. Money that arrives after a mark is never taken by that mark. | Claim within the period. Every change of the setting is logged with the old and new values. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-ECO-12 | Accepted | A governed vault's forward log can name a token the vault never held. `forwardERC721` and `forwardERC1155` are permissionless and take any token address, so a contract that does nothing makes the vault emit `TokenForwarded`. | An indexer that trusts the log alone can be misled. | Key the log on the token address and match the token's own `Transfer` ([events](../integrators/events-and-indexing.md#caveats)). | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-ECO-13 | Accepted | A payee who cannot release can still be marked and forfeited ([ECO-44][eco]). An artist payee with a frozen account or an unresolved payout address cannot release. A mark still starts, and the share goes to the network after the period. | A long freeze or an unresolved account can cost the artist that share. | A freeze lasts 14 days per placement. The period is 180 days at launch. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
+| LIM-ECO-14 | Accepted | A release also pays the network fee vault, from a balance read after the payee's transfer. The ledger records the reading taken before it. A token whose reported balance changes during a release can make the two disagree. | A later release of that token from that vault can revert with an arithmetic panic, until the vault's reported receipts return to the earlier level. ETH is unaffected, and so are tokens whose balances change only by transfers. | A vault cannot be changed. A marketplace chooses the royalty token, so the risk is limited to non-standard tokens paid as royalties (LIM-ECO-6). | `SplitLedger._due` contract notes |
 
 ### LIM-ECO-1: where `recover` can move a credit
 
@@ -715,7 +737,7 @@ from rendering it.
 | LIM-ENT-5 | Accepted | The owner of the VRF subscription can cancel it or remove the module at once, outside the governed delays. `DeployGuards.checkSubscription` requires a mainnet owner to be the network, but no script calls it today. | If the subscription is cancelled, curated VRF works cannot start until a new subscription is funded and `setConfig` (24 hours) points the module at it. | The network keeps little in the subscription, and no record sets the amount. Its current practice is to watch the coordinator's `SubscriptionCanceled`, `SubscriptionConsumerRemoved` and `SubscriptionOwnerTransferRequested` events. | [script README, after the broadcast, step 3][script-vrf] |
 | LIM-ENT-7 | Accepted | A module replacement can redraw the seed of content that is not minted yet. A coordinator replacement orphans pending requests, and each pending content is requested again. Seeds already delivered survive a coordinator replacement ([ENT-8][ent]). | After a module replacement, such content can get a different seed from the one first delivered. Minted works keep their seeds: the seed is stored in the token at mint ([ENT-18][ent]). | The network replaces the module or coordinator while no request is pending, or publishes the redraw. | [Entropy](../spec/entropy.md) |
 | LIM-ENT-8 | Accepted | Independent Stream VRF is paid by the requester and is off at launch ([ENT-20 to ENT-22][ent]). The wrapper address is zero at launch, so no request is possible until the network sets one (`setWrapper`, 7 days). [Details][n-ent-8]. | `requestIndependentSeed` refuses a caller that cannot receive the returned overpayment. An Independent Stream VRF work mints only after its seed is delivered. | Read the wrapper's quote before requesting. | `VrfEntropyIndependent.t.sol` |
-| LIM-ENT-9 | Accepted | A contract on a suspended template can still buy an Independent Stream seed ([ENT-20][ent]). `requestIndependentSeed` asks the module's `isActive`, which also passes a suspended template and refuses a revoked one. | The artist pays for a seed that the artist's contract cannot use while the template stays suspended. Nothing of the network's is used. | None. The requester pays and chooses to ask. | `VrfEntropyModule.requestIndependentSeed`; `IndependentStreamRegistry.isActive` |
+| LIM-ENT-9 | Accepted | A wallet of the artist can still buy an Independent Stream seed for a contract on a suspended template ([ENT-20][ent]). `requestIndependentSeed` asks the module's `isActive`, which also passes a suspended template and refuses a revoked one. | The artist pays for a seed that the artist's contract cannot use while the template stays suspended. Nothing of the network's is used. | None. The requester pays and chooses to ask. | `VrfEntropyModule.requestIndependentSeed`; `IndependentStreamRegistry.isActive` |
 
 ### LIM-ENT-1: how many requests can be outstanding
 
@@ -754,7 +776,7 @@ returns anything paid above it.
 | LIM-IND-6 | Accepted | Two kinds of work can never be offered again: a work cancelled by a dispute, and a work whose content is barred (`EnglishAuction.restart`, `IndependentStreamRegistry.isBarred`). | A dispute cancel burns the token and refunds the bid. | None for the work itself. After an upheld dispute the network can release a burned token's content to be minted again (`releaseContent`, 24 hours). | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-IND-7 | Accepted | Through `StreamDirectory6529` ([IND-4][ind]) the network names four modules for every deployed Independent Stream token: the accounts module, which answers who acts for the artist; the Independent Stream module, which answers who can mint; and the shared TERMS and RECORDS modules. | A new module applies to every Independent Stream token from the moment it is installed. | Each module takes effect only after `moduleDelay`, 7 days at launch. The network can change that setting at once, with no floor. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-IND-8 | Accepted | An Independent Stream module deployed without naming the module it replaces serves only what it lists itself. A module that names its predecessor reads that module's listings through (LIM-IND-10). | A module with no predecessor, installed before its listings are migrated, serves fewer tokens. | The network deploys a replacement that names the module in force, or migrates the listings before installing it. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
-| LIM-IND-9 | Accepted | The Independent Stream module answers who mints into an Independent Stream token ([IND-30][ind], [IND-76][ind]). The token has no minter list of its own. | A wrong module could mint new tokens into an Independent Stream contract. It cannot move or burn a sold token, or record it again. | A module takes effect only after `moduleDelay`, which the network can change at once (LIM-GV-30). No held token depends on it. A missing module stops more than minting ([details](#an-empty-independent_stream-slot)). | [ADR 0010](../adr/0010-plain-permanent-core.md) |
+| LIM-IND-9 | Accepted | The Independent Stream module answers who mints into an Independent Stream token ([IND-30][ind], [IND-76][ind]). The token has no minter list of its own. | A wrong module can mint new tokens into an Independent Stream contract. It cannot move, burn or record again a token that is sold or that another account holds. | A module takes effect only after `moduleDelay`, which the network can change at once (LIM-GV-30). No held token depends on it. A missing module stops more than minting ([details](#an-empty-independent_stream-slot)). | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-IND-10 | Accepted | A successor module copies a listing once, and the module it replaced still takes listings ([IND-41][ind], [IND-67][ind]). [Details][n-ind-10]. | A change made in the replaced module after the successor copied a listing does not reach the successor. A master the successor has already paired can get a second editions contract listed through the replaced module. | The edition auction opens a sale only for the editions contract its master's entry names, so the second one sells nothing ([IND-78][ind]). At a replacement the network retires the replaced module as a writer. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-IND-11 | Accepted | The network can remove the Independent Stream module at once (`removeModule`, no delay). An empty slot stops every Independent Stream token's new mints, editions and seals, and the English auction then serves no Independent Stream token. | Running Independent Stream sales take no bids and settle unsold with the bid credited back. An open edition sale is voided with refunds. `rescue` and `rebind` wait ([details](#an-empty-independent_stream-slot)). | The network replaces the module and does not leave the slot empty ([Replacing a module](../operations/replacing-modules.md#independent-stream-module-independentstreamregistry)). A replacement waits `moduleDelay`. | `Modules.removeModule`; `IndependentStreamMembership`; `EnglishAuction` |
 
@@ -835,11 +857,6 @@ These behaviors are by design. A behavior that departs from an ADR is in the
   escrow's own, and the directory's `UnclaimedPeriodSet`, ordered by block and log index. `test_RevenueEscrow_EveryEventReplaysToTheSameState` replays both logs to the same state.
 - `CURRENCY_DEFAULT` means ETH. A signed item can name it, so a later mint policy must keep that
   meaning for items signed before it.
-- A minter added again waits `moduleDelay`, like a new one. During the wait it records and burns
-  nothing on 6529 Stream and seals nothing on 6529 Stream Editions. It mints only editions sealed
-  before its removal. An edition auction's settlement, void, abandonment and close of an unsealed
-  sale wait with it, because each seals. `rescue` and `rebind` are blocked too, because re-adding
-  clears the removal. Removing it again restores what a removed minter can do.
 - `lowerFeeShare` lowers only the share of the split ledger's network fee vault. The fee
   recipient it is given must be `SplitLedger.network()`, which is fixed in permanent code, so the
   seller and the fee recipient cannot be swapped. A work whose royalty vault names another fee

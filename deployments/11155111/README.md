@@ -750,9 +750,14 @@ the manifest names.
 `VerifyCore.s.sol` checks the state right after genesis, including that no module is announced.
 Since block 12,193,898 a renderer is announced for `Stream6529`'s `RENDERER` slot (the renderer
 proposal of r6's flows), so a run at the chain's head stops at
-`Stream6529.RENDERER announced at genesis`. Run it against an archive endpoint at a block before
-that, with r6's `deploy.env` loaded and
-`DEPLOYMENT=deployments/11155111/core-1795412520.json`:
+`Stream6529.RENDERER announced at genesis`.
+
+The scripts on `main` do not work with r6
+([the names the earlier records use](#names-the-earlier-records-use)). Check out `5de6abaa`,
+the commit that added r6's record. Its `src/` and deploy scripts are those of `2aac8579`, and it
+holds `config/sepolia-r6/deploy.env` and the record, so no file needs copying. From that
+checkout, run the script against an archive endpoint at a block before 12,193,898, with r6's
+`deploy.env` loaded and `DEPLOYMENT=deployments/11155111/core-1795412520.json`:
 
 ```bash
 forge script script/VerifyCore.s.sol --rpc-url https://sepolia.gateway.tenderly.co --fork-block-number 12193897
@@ -866,11 +871,12 @@ holders:
 As on r4, one parameter deviates from the mainnet defaults: the 1/1 English auction runs 1 hour
 (`AUCTION_DURATION=3600`).
 
-r5 has a new VRF subscription that serves only r5:
+r5 has a new VRF subscription. It served only r5 until r6 was deployed, and r6 to r10 reuse it:
 - Subscription ID: `89333215533523544286942655033330382207138972885355549119019072655576170365979`, on the VRF v2.5 coordinator `0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B`.
 - Owner: the operator, who is the deployer `0x26A3f4505145b5E6164260cc868e50ddd9863697`.
 - Funding: 0.02 Sepolia ETH at creation, topped up with 0.3 ETH ([`0xddbc5dd2…`](https://sepolia.etherscan.io/tx/0xddbc5dd24cad0e3ccd4fc59a6ba807017a17bcc156349cf6d7a016850c657a49)), native payment. The first request stayed pending on 0.02 ETH and was fulfilled two blocks after the top-up.
-- Consumers: r5's entropy module only, added before the broadcast to its predicted address.
+- Consumers: at r5's deployment, r5's entropy module only, added before the broadcast to its
+  predicted address. r6 to r10 each added their own entropy module later, and none was removed.
 - Why a new one: the operator's older subscription, from the September prototype, has two old
   consumers and a pending request, so the coordinator refuses to remove them
   (`PendingRequestExists`). Verify requires the module to be its subscription's only consumer.
@@ -1242,7 +1248,7 @@ its own VRF subscription.
 | Source | `main` at `e5fe78c` ([#66](https://github.com/6529-Collections/6529-works/pull/66)), solc 0.8.37, `prague` |
 | Source verification | [Sourcify](https://sourcify.dev): all 23 contracts, `exact_match` for both the runtime and the creation code (linked in the contracts table). Etherscan verification was not submitted: it needs an Etherscan API key, which this run did not have. |
 | Record | [`1792095396.json`](1792095396.json). Its `confirmed` field is `false`: no live Verify has confirmed it. |
-| Running Verify | Run it from `e5fe78c` or any later commit whose committed policy is unchanged: step 11 of that commit's runbook, with `DEPLOYMENT=deployments/11155111/1792095396.json` and `MANIFEST_PATH=config/sepolia-r3/manifest-epoch0.json`. |
+| Running Verify | Run it from `e5fe78c` or any later commit with the same `src/` and committed policy: step 11 of that commit's runbook, with `DEPLOYMENT=deployments/11155111/1792095396.json` and `MANIFEST_PATH=config/sepolia-r3/manifest-epoch0.json`. |
 | Genesis | [`config/sepolia-r3/genesis.json`](../../config/sepolia-r3/genesis.json): the committed policy at `e5fe78c` with r1's holders; `tools/check_genesis.py --config` passes on it |
 | Epoch-0 manifest | [`config/sepolia-r3/manifest-epoch0.json`](../../config/sepolia-r3/manifest-epoch0.json), SHA-256 `aa2d15fdd4853ca62c0ddbb4e6ea7bb6de56a7f99eac622c1b29ad1437f9fcb5` |
 | Namespace | `keccak256("6529-works/sepolia/r3")` = `0x1e2d250a5836f85ae457635f32970b1a8d9bdf46fb78f0a9d69cbd9905ec59f1` |

@@ -735,7 +735,7 @@ Forge measures every figure in Prague gas.
 | PROP-GAS-4 | The harness's cold-account correction is exact (a `start` from a fully cold state equals the corrected figure after warming every account), adds nothing for accounts already cold, and refuses storage it does not cool. | [`GasHarness.t.sol`](../../test/integration/GasHarness.t.sol) `test_GasHarness_TheColdAccountCorrectionIsExact`, `test_GasHarness_NothingIsAddedForAccountsAlreadyCold`, `test_GasHarness_RequireCooledRefusesStorageItDoesNotCool` |
 | PROP-GAS-5 | The state-growth counter counts a slot once. It ignores overwrites, zero-to-zero, reverted writes, out-of-gas and `INVALID` frames and transient storage. It counts `CREATE` and ETH sent to a fresh account or an empty precompile as new accounts. | [`StateGrowth.t.sol`](../../test/helpers/StateGrowth.t.sol) (24 tests, among them `test_OneNewSlot`, `test_ZeroToZeroIsNotNew`, `test_WriteInARevertedCallIsNotNew`, `test_WriteInAFrameThatRanOutOfGasIsNotNew`, `test_WriteInAFrameThatHitInvalidIsNotNew`, `test_TransientStorageIsNeverASlot`, `test_CreateIsANewAccountWithItsSlots`, `test_EthToAnEmptyPrecompileIsANewAccount`) |
 | PROP-GAS-6 | With every record, media and locator cap filled on the real stack, Stream's `tokenURI` and Editions' `uri` cost at most 8,000,000 Prague gas (`TOKEN_URI_BUDGET`) and create no state. | [`TokenUriBudget.t.sol`](../../test/integration/TokenUriBudget.t.sol) `test_Budget_*`; `GasReport.t.sol` `test_Gas_TokenURIBySize`; [`RendererGas.t.sol`](../../test/content/renderer/RendererGas.t.sol) `RendererGasTest`, `RendererGasBudgetTest` |
-| PROP-GAS-7 | Worst-case bounded inputs, measured in Prague gas, fit the EIP-7825 cap of 16,777,216 gas: claim batches and the largest payee list, `consume` and `registerPackage`, manifest registration and attestation at `MAX_CHUNKS`, and genesis `configure`. | [`GasCap.t.sol`](../../test/economics/GasCap.t.sol) `test_WorstCaseAtomicClaimBatchFitsTheCap`, `test_WorstCaseAtomicSignedBatchFitsTheCap`, `test_MaximumWalletDeploymentFitsTheCap`; [`PackageRegistryGas.t.sol`](../../test/curation/PackageRegistryGas.t.sol) `test_txCap_consumeWorstCase`, `test_txCap_registerPackageMaxSignature`; `ContentStore.t.sol` `test_RegisterManifest_OneCallOf512FitsTheTransactionGasCap`; `Base64Attest.t.sol` `test_Attest_AtMaxChunksEveryCallFitsTheTransactionGasCap`; [`GenesisConfig.t.sol`](../../test/governance/GenesisConfig.t.sol) `test_GenesisConfig_ConfigureFitsTheTransactionCap`; [`GenesisPorted.t.sol`](../../test/integration/GenesisPorted.t.sol) `test_GenesisConfigureFitsTheTransactionCap`, `test_MaximumWiringFitsTheTransactionCap` |
+| PROP-GAS-7 | Worst-case bounded inputs fit the EIP-7825 cap of 16,777,216 gas, in Prague gas: claim batches, the largest payee list, `IMintPolicy.authorize`, `registerPackage`, manifest registration and attestation at `MAX_CHUNKS`, genesis `configure`, a work's own calls and both auctions' `settle`. | [`GasCap.t.sol`](../../test/economics/GasCap.t.sol) `test_WorstCaseAtomicClaimBatchFitsTheCap`, `test_WorstCaseAtomicSignedBatchFitsTheCap`, `test_MaximumWalletDeploymentFitsTheCap`; [`PackageRegistryGas.t.sol`](../../test/curation/PackageRegistryGas.t.sol) `test_txCap_consumeWorstCase`, `test_txCap_registerPackageMaxSignature`; `ContentStore.t.sol` `test_RegisterManifest_OneCallOf512FitsTheTransactionGasCap`; `Base64Attest.t.sol` `test_Attest_AtMaxChunksEveryCallFitsTheTransactionGasCap`; [`GenesisConfig.t.sol`](../../test/governance/GenesisConfig.t.sol) `test_GenesisConfig_ConfigureFitsTheTransactionCap`; [`GenesisPorted.t.sol`](../../test/integration/GenesisPorted.t.sol) `test_GenesisConfigureFitsTheTransactionCap`, `test_MaximumWiringFitsTheTransactionCap`; [`WorkGasCap.t.sol`](../../test/records/WorkGasCap.t.sol) `test_txCap_*`; [`UniformEditionAuctionGasCap.t.sol`](../../test/sales/edition/UniformEditionAuctionGasCap.t.sol) `test_txCap_everySettleCallOfTheWidestSale`; [`EnglishAuctionGasCap.t.sol`](../../test/sales/auction/EnglishAuctionGasCap.t.sol) `test_txCap_settleWithEveryFallback` |
 | PROP-GAS-8 | The VRF callback creates no storage slot. `MIN_CALLBACK_GAS` is 100,000 gas, and the callback, repriced as ADR 0004 models Glamsterdam, uses at most half of it. | [`VrfEntropyModule.t.sol`](../../test/entropy/VrfEntropyModule.t.sol) `test_Callback_UsesUnderHalfTheFloorUnderGlamsterdam` |
 
 The steady-state start rows of PROP-GAS-1 are one and two parties, a VRF work, an edition
@@ -743,10 +743,36 @@ master, an artist's first work and the first work in a new collection. The deplo
 start ever, the auction's first bid and `SaleStarter.start` have regression ceilings of their
 own (`FIRST_START_CEILING`, `FIRST_BID_CEILING` and `STARTER_CEILING` in `GasReport.t.sol`).
 
-The tests of PROP-GAS-7 count intrinsic and calldata gas. No test compares the worst case of
-these operations with the cap: mint, `openRecord`, relicense with 16 consents, the longest locator, the
-preferred-locator scan, `createEdition`, the edition auction's `settle` calls and settlement
-with every fallback. `test_ALargeWorkIsAttestedInPiecesThenMarkedComplete` in
+The tests of PROP-GAS-7 count intrinsic and calldata gas, with the EIP-7623 calldata floor.
+`test_txCap_consumeWorstCase` measures `IMintPolicy.authorize` on the package registry, the
+call that consumes an item.
+
+`WorkGasCap.t.sol` has six tests of a work's own calls. `IStream.mint` and `IEditions.create`
+have no loop. The other four run with every bound the contracts set on their input reached at
+once:
+
+- `IWorkFacts.open` with 32 media files, 16 parties and payees and a 64-byte license ID;
+- `IWorkRules.relicense` with 16 consents and a license text of 16 full chunks;
+- `IWorkDelivery.addLocator` with a 66-byte `ipfs://` URI, the longest the delivery contract
+  accepts, as a file's sixteenth locator;
+- `ILocators.preferredLocator` over a file's 16 locators.
+
+`UniformEditionAuctionGasCap.t.sol` checks every `settle` call of one sale. The sale has 512
+steps that each hold a bid, 2^32 - 1 units bid and a cap one unit lower. It has 400 departures
+from the clearing step and a payout gas limit of 3,000,000. `EnglishAuctionGasCap.t.sol` checks one `settle` in which both
+payouts and the delivery fail. In both, the seller's wallet and the fee recipient burn all the
+gas they are given.
+
+These three files measure each call in forge with the storage of the fixture's contracts
+cooled. `vm.cool` cools storage and leaves a touched account warm. Each figure therefore adds
+2,500 gas, the EIP-2929 difference between a cold and a warm account, for each account the
+test names. `WorkGasCap.t.sol` names its 11 fixture contracts and 16 party wallets. The edition
+test names eight contracts and two payout wallets, and the English test names nine accounts.
+The tests price any other account as the test left it. The parties in
+`WorkGasCap.t.sol` sign with keys: the contracts set no bound on the signature check of an
+ERC-1271 wallet.
+
+`test_ALargeWorkIsAttestedInPiecesThenMarkedComplete` in
 `SyncOnChainResumePorted.t.sol` checks that `syncOnChain` of a large work completes in calls
 that each use under 30% of the cap.
 
@@ -782,5 +808,7 @@ and the Halmos proofs.
   (`CoreIntegrationBase.sol`) deploys with `DeployCore` and reads the deployment back with
   `VerifyCore` before any test runs. The only tests of `DeployCore` and `VerifyCore`
   themselves are unit tests, in `test/deploy/`.
-- Worst-case gas against the transaction cap for the operations listed under
-  [PROP-GAS-7](#gas-state-growth-and-the-transaction-cap), which no test compares with the cap.
+- Worst-case gas of a transaction on a chain. The tests of
+  [PROP-GAS-7](#gas-state-growth-and-the-transaction-cap) measure in forge, and three of the
+  files add a fixed surcharge for cold accounts in place of a cold transaction. No test bounds
+  the signature check of a party's ERC-1271 wallet.

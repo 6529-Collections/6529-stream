@@ -44,10 +44,11 @@ A contract deployed once and never replaced. The permanent contracts are:
 Between them they hold ownership, the facts of a finished work, money already owed and the
 network's settings for its waiting periods.
 
-`ClaimRouter` is not a permanent contract, although `DeployCore` deploys it among them. The
-[economics specification](spec/economics-and-payouts.md#contracts) lists it as a module. It
-keeps no state and holds no money, and no permanent contract calls it or stores its address, so
-a new one replaces it by being deployed.
+`ClaimRouter` is neither a permanent contract nor a [module](#module), although `DeployCore`
+deploys it among the permanent contracts. It has no owner and no storage, and it holds no money.
+No module slot names it, and no permanent contract calls it or stores its address, so anyone can
+deploy another one. The [economics specification](spec/economics-and-payouts.md#contracts)
+lists it the same way.
 
 `DeployCore` deploys two governance contracts in the same group: `GovernanceConfigurator`, which
 configures once and ends with no role, and the `StreamAccessManager` it deploys, through which
