@@ -98,6 +98,8 @@ interface IEditionsStream {
 ///      - `INFO <key> <value>`.
 ///      The package is deterministic: the same artist and collections always give the same
 ///      files, items and root, so every step can be re-run and re-derived.
+///      The driver's `-Works` replaces the built-in works with the titled works of a file (see
+///      "works from a file" below and `script/sepolia/works/README.md`).
 ///      `script/sepolia/flows.ps1` is the driver.
 contract Flows is Script {
     /// @notice The deployment in the record has no entropy module (deployed without VRF).
@@ -216,6 +218,77 @@ contract Flows is Script {
         return vm.envOr("FLOWS_COLLECTION2", uint256(2));
     }
 
+    // ------------------------------------------------------------------ works from a file
+
+    /// @dev The number of works the driver passes from a works file (`flows.ps1 -Works`), or 0
+    ///      for the built-in works. The driver sets `FLOWS_WORKS` to the count and, for each
+    ///      work `i`, `FLOWS_WORK_<i>` to one JSON object: a `title`, a `description`, an
+    ///      `artist`, a `year`, the `media` (the text of an SVG file) and an `edition` flag (true:
+    ///      an uncapped edition master). With them, the curated package is those works in order,
+    ///      and the `independent*` entry points act on the work whose index
+    ///      `FLOWS_INDEPENDENT_WORK` gives.
+    function _fileWorks() internal view returns (uint256) {
+        return vm.envOr("FLOWS_WORKS", uint256(0));
+    }
+
+    function _fromFile() internal view returns (bool) {
+        return _fileWorks() != 0;
+    }
+
+    function _workJson(uint256 i) internal view returns (string memory) {
+        return vm.envString(string.concat("FLOWS_WORK_", i.toString()));
+    }
+
+    /// @dev A text member of a work. It goes between quotes into the record as it is, so it
+    ///      must need no JSON escape.
+    function _text(string memory json, string memory key)
+        internal
+        pure
+        returns (string memory text)
+    {
+        text = vm.parseJsonString(json, key);
+        bytes memory b = bytes(text);
+        for (uint256 k; k < b.length; ++k) {
+            require(
+                b[k] >= 0x20 && b[k] != '"' && b[k] != "\\", "works file: text needs a JSON escape"
+            );
+        }
+    }
+
+    /// @dev Work `i` of the works file: its media, stored whole as one `Identity` file, and its
+    ///      descriptive record.
+    function _fileWork(uint256 i) internal view returns (File memory media, File memory rec) {
+        string memory json = _workJson(i);
+        media.stored = bytes(vm.parseJsonString(json, ".media"));
+        media.encoding = IContentStore.Encoding.Identity;
+        media.mime = "image/svg+xml";
+        media.sha = sha256(media.stored);
+        rec.stored = abi.encodePacked(
+            '{"name":"',
+            _text(json, ".title"),
+            '","description":"',
+            _text(json, ".description"),
+            '","artists":["',
+            _text(json, ".artist"),
+            '"],"year":',
+            vm.parseJsonUint(json, ".year").toString(),
+            ',"medium":"SVG"}'
+        );
+        rec.encoding = IContentStore.Encoding.Identity;
+        rec.mime = "application/json";
+        rec.sha = sha256(rec.stored);
+    }
+
+    /// @dev Whether work `i` of the works file is an edition master.
+    function _fileEdition(uint256 i) internal view returns (bool) {
+        return vm.parseJsonBool(_workJson(i), ".edition");
+    }
+
+    /// @dev The number of items in the package: the built-in ten, or the works of the file.
+    function _itemCount() internal view returns (uint256) {
+        return _fromFile() ? _fileWorks() : ITEMS;
+    }
+
     // ------------------------------------------------------------------ deterministic content
 
     /// @dev `n` pseudo-random bytes from `seed`.
@@ -254,7 +327,11 @@ contract Flows is Script {
     }
 
     /// @dev The descriptive record of item `i` (uploaded: one `Identity` chunk of JSON).
-    function _recordFile(uint256 i) internal pure returns (File memory f) {
+    function _recordFile(uint256 i) internal view returns (File memory f) {
+        if (_fromFile()) {
+            (, f) = _fileWork(i);
+            return f;
+        }
         f.stored = abi.encodePacked(
             '{"name":"r1 flows #',
             i.toString(),
@@ -266,8 +343,13 @@ contract Flows is Script {
         f.sha = sha256(f.stored);
     }
 
-    /// @dev The primary file of item `i`: a measured base64 file for items 0, 1 and 4.
-    function _primary(uint256 i) internal pure returns (File memory) {
+    /// @dev The primary file of item `i`: a measured base64 file for items 0, 1 and 4, or the
+    ///      media of work `i` of the works file.
+    function _primary(uint256 i) internal view returns (File memory f) {
+        if (_fromFile()) {
+            (f,) = _fileWork(i);
+            return f;
+        }
         if (i == ITEM_FIRST_START) return _b64File(0);
         if (i == ITEM_SECOND_START) return _b64File(1);
         if (i == ITEM_CONTENT) return _b64File(2);
@@ -328,7 +410,10 @@ contract Flows is Script {
         PackageItem memory item;
         bool master = _isMaster(i);
         item.kind = master ? uint8(ItemKind.EDITION_MASTER) : uint8(ItemKind.ORIGINAL);
-        item.collectionId = i == ITEM_NEW_COLLECTION ? _collection2() : _collection();
+        // The built-in roles (second collection, VRF seed, capped edition) belong to the
+        // built-in works only.
+        bool builtIn = !_fromFile();
+        item.collectionId = builtIn && i == ITEM_NEW_COLLECTION ? _collection2() : _collection();
         item.contentHash = primary.sha;
         item.mediaHash = StreamHashing.mediaHash(w.media);
         item.recordFileId = _fileId(a, _recordFile(i));
@@ -337,11 +422,11 @@ contract Flows is Script {
         item.payees = new ISplitWallet.Payee[](1);
         item.payees[0] = ISplitWallet.Payee(uint256(uint160(lead)), address(0), 100_000);
         item.license = License("CC0-1.0", a.cc0TextFileId);
-        item.seedPolicy = i == ITEM_VRF ? uint8(SeedPolicy.VRF) : uint8(SeedPolicy.NONE);
+        item.seedPolicy = builtIn && i == ITEM_VRF ? uint8(SeedPolicy.VRF) : uint8(SeedPolicy.NONE);
         item.sale = SaleTerms(SaleKind.ENGLISH_AUCTION, CURRENCY_ETH, "");
         item.edition = master
             ? EditionTerms(
-                i == ITEM_CAPPED_MASTER ? EDITION_CAP : 0,
+                builtIn && i == ITEM_CAPPED_MASTER ? EDITION_CAP : 0,
                 CURRENCY_ETH,
                 SaleKind.UNIFORM_AUCTION,
                 ""
@@ -350,14 +435,16 @@ contract Flows is Script {
         w.item = item;
     }
 
-    /// @dev Items 5, 8 and 9 are edition masters: uncapped, capped and the disputed one.
-    function _isMaster(uint256 i) internal pure returns (bool) {
+    /// @dev Items 5, 8 and 9 are edition masters: uncapped, capped and the disputed one. A
+    ///      works file marks its own.
+    function _isMaster(uint256 i) internal view returns (bool) {
+        if (_fromFile()) return _fileEdition(i);
         return i == ITEM_MASTER || i == ITEM_CAPPED_MASTER || i == ITEM_DISPUTE_MASTER;
     }
 
     function _works(Addrs memory a) internal view returns (Work[] memory works) {
-        works = new Work[](ITEMS);
-        for (uint256 i; i < ITEMS; ++i) {
+        works = new Work[](_itemCount());
+        for (uint256 i; i < works.length; ++i) {
             works[i] = _work(a, i);
         }
     }
@@ -459,10 +546,19 @@ contract Flows is Script {
     // ------------------------------------------------------------------ 1. content
 
     /// @notice The uploads: the three measured base64 files (chunk, manifest, attestation), each
-    ///         item's record (chunk and manifest) and each registered-only primary file. Prints
-    ///         only what the chain does not have yet.
+    ///         item's record (chunk and manifest) and each registered-only primary file. With a
+    ///         works file: each work's media and record, both stored whole. Prints only what the
+    ///         chain does not have yet.
     function content() external view {
         Addrs memory a = _addrs();
+        if (_fromFile()) {
+            for (uint256 i; i < _itemCount(); ++i) {
+                (File memory media, File memory rec) = _fileWork(i);
+                _storeTx(a, string.concat("media-", i.toString()), media);
+                _storeTx(a, string.concat("record-", i.toString()), rec);
+            }
+            return;
+        }
         IContentStore store = IContentStore(a.store);
         for (uint256 k; k < 3; ++k) {
             File memory f = _b64File(k);
@@ -580,7 +676,7 @@ contract Flows is Script {
         bytes32 root = _root(_leaves(works));
         _info("root", vm.toString(root));
         _info("evidence", vm.toString(_evidence(root)));
-        for (uint256 i; i < ITEMS; ++i) {
+        for (uint256 i; i < works.length; ++i) {
             _info(
                 string.concat("item-", i.toString()),
                 vm.toString(StreamHashing.itemHash(works[i].item))
@@ -1234,7 +1330,8 @@ contract Flows is Script {
 
     /// @dev Which Independent Stream work the `independent*` entry points act on
     ///      (`FLOWS_INDEPENDENT_WORK`): 0, an original (the default), or 1 to 4, an edition master
-    ///      whose edition the Independent Stream edition auction sells. Masters 2 to 4 differ from
+    ///      whose edition the Independent Stream edition auction sells. With a works file it is
+    ///      the index of a work of the file instead. Masters 2 to 4 differ from
     ///      master 1 in their media and record only (a token mints a content hash once), so one
     ///      pair of contracts can run several edition sales.
     function _independentVariant() internal view returns (uint256 variant) {
@@ -1242,9 +1339,17 @@ contract Flows is Script {
         require(variant < 5, "FLOWS_INDEPENDENT_WORK is 0 to 4");
     }
 
+    /// @dev Whether the Independent Stream work is an edition master: works 1 to 4, or what the
+    ///      works file says of the work.
+    function _independentMaster() internal view returns (bool) {
+        uint256 variant = _independentVariant();
+        return _fromFile() ? _fileEdition(variant) : variant != 0;
+    }
+
     /// @dev A label suffix that keeps the works' transactions apart.
     function _independentSuffix() internal view returns (string memory) {
         uint256 variant = _independentVariant();
+        if (_fromFile()) return string.concat("-work-", variant.toString());
         if (variant == 0) return "";
         return variant == 1 ? "-master" : string.concat("-master-", variant.toString());
     }
@@ -1259,6 +1364,7 @@ contract Flows is Script {
     ///      small SVG and its JSON record.
     function _independentFiles() internal view returns (File memory media, File memory rec) {
         uint256 variant = _independentVariant();
+        if (_fromFile()) return _fileWork(variant);
         bool master = variant != 0;
         media.stored = master
             ? bytes(
@@ -1314,7 +1420,7 @@ contract Flows is Script {
         w.media = new MediaFile[](1);
         w.media[0] = MediaFile(_fileId(a, media), media.sha, uint8(FileRole.PRIMARY));
         PackageItem memory item;
-        bool master = _independentVariant() != 0;
+        bool master = _independentMaster();
         item.kind = master ? uint8(ItemKind.EDITION_MASTER) : uint8(ItemKind.ORIGINAL);
         item.collectionId = 1;
         item.contentHash = media.sha;
@@ -1484,7 +1590,7 @@ contract Flows is Script {
     ///         the master (1 to 4).
     function independentOpenEditionTx(address editionsToken, uint256 tokenId) external view {
         Addrs memory a = _addrs();
-        require(_independentVariant() != 0, "the edition masters are works 1 to 4");
+        require(_independentMaster(), "not an edition master (built in: works 1 to 4)");
         address adapter = vm.parseJsonAddress(_record(), ".IndependentEditionAuction");
         _info("saleId", uint256(keccak256(abi.encode(editionsToken, tokenId))).toString());
         _tx(

@@ -64,6 +64,8 @@
     ./flows.ps1 -SignerModule <path> -State <state.json> $r -Step gateCollection -From artist -Name 'Open gate'
     ./flows.ps1 -SignerModule <path> -State <state.json> $r -Step gatePackage
     ./flows.ps1 -SignerModule <path> -State <state.json> $r -Step gateRevoke
+    ./flows.ps1 -SignerModule <path> -State <state.json> $r -Step content -Works script/sepolia/works/<file>.json
+    ./flows.ps1 -SignerModule <path> -State <state.json> $r -Step independentContent -Token <token> -Works script/sepolia/works/<file>.json -Work 1
 
     The prague step replays each recorded transaction with
     `cast run <tx> --quick --evm-version prague`: the parent block's state, Prague gas costs.
@@ -77,6 +79,12 @@
     them back; gateState prints the address and the roles; gateCollection creates a collection
     through it (-From, -Name); gatePackage is the `package` step with the gate's approval in
     place of a curation signer's and with no curator statement.
+
+    -Works replaces the built-in works with the works of a file (script/sepolia/works/README.md):
+    each has its own title, description, artist name and SVG media. The curated steps (content,
+    package or gatePackage, starter, openEdition and the others that take -Index) then act on the
+    package of the file's works, and the independent* steps on the file's work -Work. Pass the same
+    -Works to every step of those works. Without it every step acts on the built-in works.
 #>
 param(
     [Parameter(Mandatory)] [string] $SignerModule,
@@ -141,6 +149,9 @@ param(
     [string] $Out = '',
     # gateCollection: the name of the collection created through the open gate.
     [string] $Name = 'Open gate',
+    # A works file, relative to the repository root (script/sepolia/works/README.md): the works
+    # the steps act on in place of the built-in ones.
+    [string] $Works = '',
     [switch] $ExpectRevert,
     [string] $GasLimit = '500000'
 )
@@ -159,8 +170,21 @@ $env:FLOWS_RECORD = $Record
 if ($Token) { $env:FLOWS_TOKEN = $Token } else { Remove-Item Env:FLOWS_TOKEN -ErrorAction SilentlyContinue }
 if ($Editions) { $env:FLOWS_EDITIONS = $Editions } else { Remove-Item Env:FLOWS_EDITIONS -ErrorAction SilentlyContinue }
 $env:FLOWS_INDEPENDENT_WORK = "$Work"
+# The state note that keeps a package's root: one per works file, so the built-in package's stays.
+$RootNote = if ($Works) { "root-$([IO.Path]::GetFileNameWithoutExtension($Works))" } else { 'root' }
 if ($Out) { $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out) }
 $Contracts = Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Record) | ConvertFrom-Json
+# -Works: each work of the file goes to Flows.s.sol as one JSON object (FLOWS_WORK_<i>), with its
+# media path replaced by that file's text, so forge needs no access to more files.
+Remove-Item Env:FLOWS_WORKS, Env:FLOWS_WORK_* -ErrorAction SilentlyContinue
+if ($Works) {
+    $list = @((Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Works) | ConvertFrom-Json).works)
+    $env:FLOWS_WORKS = "$($list.Count)"
+    for ($i = 0; $i -lt $list.Count; $i++) {
+        $list[$i].media = [IO.File]::ReadAllText((Join-Path $Repo $list[$i].media))
+        Set-Item "Env:FLOWS_WORK_$i" ($list[$i] | ConvertTo-Json -Compress)
+    }
+}
 # 0.05 gwei and 0.2 gwei by default (cast's own max fee can fall below the priority fee);
 # FLOWS_PRIORITY_FEE and FLOWS_MAX_FEE (wei) override them when Sepolia's base fee is near zero.
 $PriorityFee = if ($env:FLOWS_PRIORITY_FEE) { $env:FLOWS_PRIORITY_FEE } else { '50000000' }
@@ -526,7 +550,7 @@ switch ($Step) {
     'package' {
         $deadline = (Get-Timestamp) + 7 * 86400
         $plan = Invoke-Plan 'package(uint64)' @("$deadline")
-        Set-Note 'root' (Get-Info $plan 'root')
+        Set-Note $RootNote (Get-Info $plan 'root')
         $approval = New-Signature (Get-Sign $plan 'approval')
         $acceptance = New-Signature (Get-Sign $plan 'acceptance')
         Send-Items (Invoke-Plan 'registerTx(bytes)' @($approval))
@@ -744,7 +768,7 @@ switch ($Step) {
         $deadline = (Get-Timestamp) + 7 * 86400
         $plan = Invoke-Plan 'package(uint64)' @("$deadline")
         $root = Get-Info $plan 'root'
-        Set-Note 'root' $root
+        Set-Note $RootNote $root
         $acceptance = New-Signature (Get-Sign $plan 'acceptance')
         Send-Items (Invoke-Plan 'registerTx(bytes32)' @($root) '' $GateScript)
         Send-Items (Invoke-Plan 'acceptTx(uint64,bytes)' @("$deadline", $acceptance))

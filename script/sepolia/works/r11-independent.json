@@ -1,0 +1,20 @@
+{
+  "works": [
+    {
+      "title": "Sundial",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Four rings of unequal hours around a small, still center. A clock for a day that does not divide evenly.",
+      "media": "script/sepolia/works/art/sundial.svg",
+      "edition": false
+    },
+    {
+      "title": "Interference",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Two ringed discs laid over each other. Where the rings cross they brighten, the way two ripples do on still water.",
+      "media": "script/sepolia/works/art/interference.svg",
+      "edition": true
+    }
+  ]
+}

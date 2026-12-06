@@ -1,0 +1,44 @@
+{
+  "works": [
+    {
+      "title": "Tidewater",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Seven ridges under a low sun, drawn the evening after a long drive along the coast. I kept the layers flat so the light does the work.",
+      "media": "script/sepolia/works/art/tidewater.svg",
+      "edition": false
+    },
+    {
+      "title": "Meridian Drift",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "A plotter study of level curves. Each line keeps its distance from the next, and none of them cross.",
+      "media": "script/sepolia/works/art/meridian-drift.svg",
+      "edition": true
+    },
+    {
+      "title": "Loom No. 4",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "One tile, turned or not turned, a hundred times. The fourth weave in a series about how little it takes to make a pattern wander.",
+      "media": "script/sepolia/works/art/loom.svg",
+      "edition": false
+    },
+    {
+      "title": "Growth Rings",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "Thirty rings around an off-center heart. Wide years and narrow years, read from the end grain.",
+      "media": "script/sepolia/works/art/growth-rings.svg",
+      "edition": false
+    },
+    {
+      "title": "Paper Moons",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Cut-paper discs packed onto a pale sheet until nothing more would fit. A few carry a smaller moon inside.",
+      "media": "script/sepolia/works/art/paper-moons.svg",
+      "edition": false
+    }
+  ]
+}
