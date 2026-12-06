@@ -351,6 +351,61 @@ class AdoptReportTest(unittest.TestCase):
         self.assertEqual(self._out("0x" + "99" * 20, False), "")
 
 
+class IndependentEditionsTest(unittest.TestCase):
+    """The Independent Stream edition auction, where the deployment record names it, gets the same
+    settle, abandon and expire steps as the 6529 Stream one."""
+
+    def _keeper(self, views: dict, both: bool) -> "FakeKeeper":
+        log = {"topics": ["0x0", hex(9), "0x" + "00" * 12 + "77" * 20, hex(1)]}
+        keeper = FakeKeeper(views, {})
+        keeper.c["UniformEditionAuction"] = "0x" + "ed" * 20
+        if both:
+            keeper.c["IndependentEditionAuction"] = "0x" + "1d" * 20
+        keeper.asked = []
+        keeper.logs = lambda contract, sig: keeper.asked.append(contract) or (
+            [log] if contract == "IndependentEditionAuction" else []
+        )
+        keeper.send = lambda contract, signature, *args, label: keeper.sends.append(
+            (contract, signature.split("(")[0], label)
+        ) or True
+        return keeper
+
+    def _closed(self) -> dict:
+        times = b"".join(k.word(v) for v in (0, 0, 0, 100, 0, 4, 0))
+        return {
+            ("auction", None): k.word(0) * 4 + k.word(2),
+            ("endTimes", None): times,
+            ("settlementOrderFor", None): k.word(32) + k.word(0),
+            ("abandonable", None): k.word(1),
+            ("creditOf", None): k.word(5) + k.word(5) + k.word(0),
+        }
+
+    def test_AClosedIndependentEditionSaleIsSettledThere(self) -> None:
+        keeper = self._keeper(self._closed(), both=True)
+        keeper.rpc = type("R", (), {"call": lambda self, to, data, sender: k.word(1)})()
+        keeper.step_editions(200)
+        self.assertEqual(
+            keeper.sends,
+            [("IndependentEditionAuction", "settle", "settle edition sale of edition 1 on IndependentEditionAuction")],
+        )
+
+    def test_AbandonAndExpireCoverItToo(self) -> None:
+        keeper = self._keeper(self._closed(), both=True)
+        keeper.step_abandon()
+        keeper.step_expire(PERIOD)
+        self.assertEqual(
+            [(c, name) for c, name, _ in keeper.sends],
+            [("IndependentEditionAuction", "abandon"), ("IndependentEditionAuction", "expireCredit")],
+        )
+
+    def test_ARecordWithoutItIsNotAsked(self) -> None:
+        keeper = self._keeper(self._closed(), both=False)
+        keeper.step_editions(200)
+        keeper.step_abandon()
+        self.assertNotIn("IndependentEditionAuction", keeper.asked)
+        self.assertEqual(keeper.sends, [])
+
+
 class RoyaltyVaultTest(unittest.TestCase):
     """A missing royalty vault is deployed when the sale's fee terms derive the work's receiver,
     and only reported otherwise."""

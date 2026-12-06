@@ -502,44 +502,46 @@ class Keeper:
                 label = f"settle 1/1 sale of token {token_id}"
                 self.send("EnglishAuction", "settle(uint256)", sale, label=label)
 
+    def edition_auctions(self) -> list[str]:
+        """The edition auctions in the deployment record: the one for 6529 Stream and, where the
+        record names it, the one for Independent Stream. Both run the same contract code."""
+        return [n for n in ("UniformEditionAuction", "IndependentEditionAuction") if n in self.c]
+
     def step_editions(self, now: int) -> None:
-        for sale, _, edition_id in self.sales("UniformEditionAuction"):
-            status = w(self.view("UniformEditionAuction", "auction(uint256)", sale), 4)
-            if status in (EA_SETTLED, EA_VOID):
-                continue
-            # endTimes: (oneOfOneEnd, closeAt, softEnd, endTime, backstop, oneOfOneState, open)
-            times = self.view("UniformEditionAuction", "endTimes(uint256)", sale)
-            if now < w(times, 3) and w(times, 5) != 5:  # not closed, and the 1/1 not cancelled
-                continue
-            for _ in range(64):  # each call advances settlement; a typical sale needs one
-                # The rest of this keeper's own sweep (each settler sweeps on its own).
-                sig = "settlementOrderFor(uint256,address)"
-                order = tail(self.view("UniformEditionAuction", sig, sale, self.sender), 32)
-                data = call_data("settle(uint256,uint256[])", sale, order)
-                try:
-                    result = self.rpc.call(self.c["UniformEditionAuction"], data, self.sender)
-                    done = w(result, 0) == 1
-                except Reverted as exc:  # the 1/1 not settled yet, or the edition not created
-                    print(f"skip  settle edition sale of edition {edition_id}: {_short(exc)}")
-                    break
-                if not self.send(
-                    "UniformEditionAuction",
-                    "settle(uint256,uint256[])",
-                    sale,
-                    order,
-                    label=f"settle edition sale of edition {edition_id}",
-                ) or done or self.dry_run:
-                    break
+        for auction in self.edition_auctions():
+            for sale, _, edition_id in self.sales(auction):
+                self.settle_edition_sale(auction, sale, edition_id, now)
+
+    def settle_edition_sale(self, auction: str, sale: int, edition_id: int, now: int) -> None:
+        what = f"edition sale of edition {edition_id}" + _on(auction)
+        status = w(self.view(auction, "auction(uint256)", sale), 4)
+        if status in (EA_SETTLED, EA_VOID):
+            return
+        # endTimes: (oneOfOneEnd, closeAt, softEnd, endTime, backstop, oneOfOneState, open)
+        times = self.view(auction, "endTimes(uint256)", sale)
+        if now < w(times, 3) and w(times, 5) != 5:  # not closed, and the 1/1 not cancelled
+            return
+        for _ in range(64):  # each call advances settlement; a typical sale needs one
+            # The rest of this keeper's own sweep (each settler sweeps on its own).
+            sig = "settlementOrderFor(uint256,address)"
+            order = tail(self.view(auction, sig, sale, self.sender), 32)
+            data = call_data("settle(uint256,uint256[])", sale, order)
+            try:
+                result = self.rpc.call(self.c[auction], data, self.sender)
+                done = w(result, 0) == 1
+            except Reverted as exc:  # the 1/1 not settled yet, or the edition not created
+                print(f"skip  settle {what}: {_short(exc)}")
+                break
+            sent = self.send(auction, "settle(uint256,uint256[])", sale, order, label=f"settle {what}")
+            if not sent or done or self.dry_run:
+                break
 
     def step_abandon(self) -> None:
-        for sale, _, edition_id in self.sales("UniformEditionAuction"):
-            if w(self.view("UniformEditionAuction", "abandonable(uint256)", sale), 0):
-                self.send(
-                    "UniformEditionAuction",
-                    "abandon(uint256)",
-                    sale,
-                    label=f"abandon edition sale of edition {edition_id}",
-                )
+        for auction in self.edition_auctions():
+            for sale, _, edition_id in self.sales(auction):
+                if w(self.view(auction, "abandonable(uint256)", sale), 0):
+                    label = f"abandon edition sale of edition {edition_id}" + _on(auction)
+                    self.send(auction, "abandon(uint256)", sale, label=label)
 
     def step_adopt(self) -> None:
         """Report editions the network moved to this edition auction (`IEditions.rebind`) that
@@ -634,17 +636,17 @@ class Keeper:
                     account,
                     label=f"expire {account}'s aged credit on EnglishAuction",
                 )
-        edition_logs = self.logs("UniformEditionAuction", sig)
-        for account in sorted({topic_address(g, 1) for g in edition_logs}):
-            credit = self.view("UniformEditionAuction", "creditOf(address)", account)
-            if w(credit, 1) and now >= w(credit, 2) + period:
-                self.send(
-                    "UniformEditionAuction",
-                    "expireCredit(address,address)",
-                    account,
-                    ETH,
-                    label=f"expire {account}'s aged credit on UniformEditionAuction",
-                )
+        for auction in self.edition_auctions():
+            for account in sorted({topic_address(g, 1) for g in self.logs(auction, sig)}):
+                credit = self.view(auction, "creditOf(address)", account)
+                if w(credit, 1) and now >= w(credit, 2) + period:
+                    self.send(
+                        auction,
+                        "expireCredit(address,address)",
+                        account,
+                        ETH,
+                        label=f"expire {account}'s aged credit on {auction}",
+                    )
         escrow_sig = "Credited(address,address,address,uint256,uint256)"
         credits = self.logs("RevenueEscrow", escrow_sig)
         pairs = sorted({(topic_address(g, 1), topic_address(g, 2)) for g in credits})
@@ -789,6 +791,11 @@ class Keeper:
             self.step_release()
         if "rescues" in steps:
             self.step_rescues(works, now)
+
+
+def _on(auction: str) -> str:
+    """Names the Independent Stream edition auction in a label; the 6529 Stream one is the default."""
+    return "" if auction == "UniformEditionAuction" else f" on {auction}"
 
 
 def _short(exc: Exception) -> str:
