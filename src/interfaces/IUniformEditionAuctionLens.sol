@@ -7,20 +7,21 @@ import { IUniformEditionAuctionStorage } from "./IUniformEditionAuctionStorage.s
 
 /// @title IUniformEditionAuctionLens
 /// @notice The read side of the uniform-price edition auction: every view of a sale, computed
-///         from the adapter's storage words (`IUniformEditionAuctionStorage.storageWord`) with the
-///         clearing code its settlement runs (`UniformClearing`), the adapter's own views (its
+///         from the adapter's storage words (`storageWord`) with `UniformClearing` (the
+///         adapter's settlement scan gives the same clearing), the adapter's own views (its
 ///         settings, credits, sale kind and ERC-165), and the master and abandonment checks the
-///         adapter's `open` and `abandon` consult. Stateless and bound to no adapter: deployed in its own
-///         transaction and pinned by the adapter's constructor (`IUniformEditionAuctionStorage.lens`),
-///         it reads every sale from its caller, the adapter, which forwards its own views here,
-///         so each view below has the signature `IUniformEditionAuction` gives it. Errors are
-///         the adapter's.
+///         adapter's `open` and `abandon` consult. Stateless and bound to no adapter: deployed in
+///         its own transaction and pinned by the adapter's constructor
+///         (`IUniformEditionAuctionStorage.lens`), it reads every sale from its caller, the
+///         adapter, which forwards its own views here, so each view below has the signature
+///         `IUniformEditionAuction` gives it. Errors are the adapter's.
 /// @dev Views that depend on the 1/1 read it live, through `IEnglishAuctionClock.auctionClock`
-///      (an adopted sale that runs on its own does not read it). The adapter's fallback forwards every selector it does not declare, so the lens's own
+///      (an adopted sale that runs on its own does not read it). The adapter's fallback forwards
+///      every selector it does not declare, so the lens's own
 ///      `masterTerms`, `sweepOf` and `settlementOrderFor` are answered at the adapter's address
 ///      too. Every forwarded call is read-only (a `staticcall`), and the adapter's ERC-165 does
 ///      not advertise the lens's own views. `masterTerms` is the one call that writes: it
-///      deploys the sale's split wallets, so the adapter calls it directly, and through the
+///      deploys the sale's split vaults, so the adapter calls it directly, and through the
 ///      fallback it answers only when they exist. Call the views at the adapter: called
 ///      directly, the lens reads its caller's words.
 interface IUniformEditionAuctionLens {
@@ -31,7 +32,7 @@ interface IUniformEditionAuctionLens {
     ///        its close is counted from (the adoption plus `ADOPTED_RUN`).
     /// @param oneOfOneState The 1/1's state now: never NONE or CANCELLED (SETTLED for an adopted
     ///        sale that runs on its own).
-    /// @param seller The artist-portion split wallet the sale pays.
+    /// @param seller The artist-portion split vault the sale pays.
     /// @param feeShare The network's share of the revenue, out of 100,000.
     /// @param feeRecipient The network fee recipient now (settlement reads it again).
     /// @param royaltyReceiver The royalty receiver the edition is created with.
@@ -136,9 +137,9 @@ interface IUniformEditionAuctionLens {
 
     /// @notice The network fee recipient a payout of the caller pays now: the economics
     ///         resolver's for the deployment's product (6529 Stream Editions or Independent
-    ///         Stream), or, when it names none or the escrow and `token` is nonzero, the recipient
-    ///         the caller's sale of edition `id` of `token` recorded at open (zero when it has
-    ///         none).
+    ///         Stream), or, when it names none or the escrow, or its call fails, and `token` is
+    ///         nonzero, the recipient the caller's sale of edition `id` of `token` recorded at
+    ///         open (zero when it has none).
     /// @param token The edition contract, or zero for the resolver's answer alone.
     /// @param id The edition ID.
     /// @return The recipient.
@@ -192,8 +193,10 @@ interface IUniformEditionAuctionLens {
     /// @notice Whether the caller's new opens are paused (`ISaleAdapter.paused`).
     /// @return True while paused.
     function paused() external view returns (bool);
-    /// @notice Whether the caller serves `token` (`ISaleAdapter.isTarget`): only 6529 Stream
-    ///         Editions, while listed.
+    /// @notice Whether the caller serves `token` (`ISaleAdapter.isTarget`): for 6529 Stream
+    ///         Editions' deployment, only that contract, while listed; for the Independent Stream
+    ///         deployment, a contract the directory's Independent Stream module serves, with its
+    ///         master.
     /// @param token The token contract.
     /// @return True if served.
     function isTarget(address token) external view returns (bool);
@@ -210,13 +213,14 @@ interface IUniformEditionAuctionLens {
     /// @return `uint256(keccak256(abi.encode(token, id)))`.
     function saleIdOf(address token, uint256 id) external pure returns (uint256);
     /// @notice The Independent Stream registry (`ISaleAdapter.independentStreamRegistry`): zero for
-    ///         6529 Stream Editions' deployment, which serves no Independent Stream token; the
-    ///         pinned registry for the Independent Stream deployment (ADR 0008).
+    ///         6529 Stream Editions' deployment, which serves no Independent Stream token; for the
+    ///         Independent Stream deployment, the directory's INDEPENDENT_STREAM module now (ADR
+    ///         0008).
     /// @return The registry, or zero.
     function independentStreamRegistry() external view returns (address);
-    /// @notice Refused by the lens (`ISaleAdapter.TargetNotAllowed(next)`): 6529 Stream Editions'
+    /// @notice Always reverts with `ISaleAdapter.TargetNotAllowed(next)`: 6529 Stream Editions'
     ///         deployment serves no Independent Stream token, and the Independent Stream deployment
-    ///         declares its own `setIndependentStreamRegistry`, which never reaches its lens.
+    ///         stores no registry (it reads the directory's module).
     /// @param expected Ignored.
     /// @param next The registry asked for.
     function setIndependentStreamRegistry(address expected, address next) external pure;
@@ -230,12 +234,13 @@ interface IUniformEditionAuctionLens {
     /// @return The 1/1's end, the close, the soft end, the end, the backstop and the states.
     function endTimes(uint256 saleId) external view returns (IUniformEditionAuction.EndTimes memory);
     /// @notice The live result: what the sale would sell, and at what price, if it closed now.
-    ///         After the close the book is frozen, so it equals the settlement's result.
-    ///         Reverts with `UnknownAuction`.
+    ///         After the close the book is frozen, so it equals the settlement's result. All
+    ///         zero for a VOID sale. Reverts with `UnknownAuction`.
     /// @param saleId The sale ID.
     /// @return The clearing of the live book, with the cutoff its departures give.
     function clearing(uint256 saleId) external view returns (IUniformEditionAuction.Clearing memory);
-    /// @notice A sale's stored settlement and sweep progress; all zero before it settles.
+    /// @notice A sale's stored settlement and sweep progress; all zero until the book is
+    ///         cleared, and for a VOID sale.
     /// @param saleId The sale ID.
     /// @return The stored result.
     function settlement(uint256 saleId)
@@ -261,8 +266,8 @@ interface IUniformEditionAuctionLens {
         returns (IUniformEditionAuction.BidOutcome memory);
     /// @notice Whether a new bid of `quantity` at `step` would win, how many copies, and what it
     ///         would change, if placed now and the sale then closed. `quote(saleId, s, 1)` is
-    ///         "what would one more bid at step s change". Reverts with `UnknownAuction` or
-    ///         `InvalidStep`.
+    ///         "what would one more bid at step s change". Reverts with `UnknownAuction`,
+    ///         `InvalidStep` or `InvalidQuantity` (zero, or past the sale's 2^32 - 1 live units).
     /// @param saleId The sale ID.
     /// @param step The step of the hypothetical bid.
     /// @param quantity Its units, from 1.
@@ -274,7 +279,7 @@ interface IUniformEditionAuctionLens {
     /// @notice The lowest step at which a new bid of `quantity` would win at least one copy if
     ///         the sale closed now. Winning is monotone in the step (model-checked, with and
     ///         without a cap), so this may be found by binary search. Reverts with
-    ///         `UnknownAuction`.
+    ///         `UnknownAuction` or `InvalidQuantity`.
     /// @param saleId The sale ID.
     /// @param quantity The units of the hypothetical bid, from 1.
     /// @return found Whether any step would win (false only when even the top step would not).
@@ -312,7 +317,7 @@ interface IUniformEditionAuctionLens {
         returns (IUniformEditionAuction.Departure[] memory);
     /// @notice The order `settle` needs from a settler that has not swept yet: the clearing
     ///         step's departure indexes sorted by position; empty unless the result is rationed,
-    ///         and once SETTLED.
+    ///         and once SETTLED or VOID. Reverts with `UnknownAuction`.
     /// @param saleId The sale ID.
     /// @return order The departure indexes in position order.
     function settlementOrder(uint256 saleId) external view returns (uint256[] memory order);

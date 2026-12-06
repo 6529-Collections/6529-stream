@@ -12,7 +12,7 @@ import { ISaleAdapter } from "../interfaces/ISaleAdapter.sol";
 import { BoundedCall } from "./BoundedCall.sol";
 
 /// @title ProtocolContracts
-/// @notice Recognises the protocol contracts that can neither pull a split-wallet payout nor
+/// @notice Recognises the protocol contracts that can neither pull a split-vault payout nor
 ///         accept an ETH payment: the revenue escrow, the claim router, every sale adapter
 ///         and the English auction, every token contract of the core (`IStream`, `IEditions`:
 ///         6529 Stream, 6529 Stream Editions and the Independent Stream tokens), the accounts
@@ -25,8 +25,7 @@ import { BoundedCall } from "./BoundedCall.sol";
 ///      ledger that derives it. Contracts that declare none of these interfaces (the split
 ///      ledger and release verifier, the split vaults and governed vaults, the content store,
 ///      the statement log, the AccessManager, the renderer and the other dependencies) are not
-///      recognised here;
-///      callers that know one compare its address, and the runbook covers the rest.
+///      recognized here; a caller that must refuse one checks for it itself.
 ///      Each ERC-165 probe forwards all the gas EIP-150 allows (`BoundedCall`), and a probe that
 ///      runs short reverts with `BoundedCall.BoundedCallShortfall`: running short never reads as
 ///      "not a protocol contract", which would let a payout be routed to one.
@@ -34,6 +33,10 @@ library ProtocolContracts {
     /// @notice Whether `account` declares the interface of the revenue escrow, the claim
     ///         router, a sale adapter, the English auction, a core token contract, the accounts
     ///         module or the package registry.
+    /// @dev Reverts with `BoundedCall.BoundedCallShortfall` when a probe runs short of gas.
+    /// @param account The address to test.
+    /// @return Whether `account` declares one of those interfaces through ERC-165, which any
+    ///         contract can do; false for an address without code.
     function isProtocolContract(address account) internal view returns (bool) {
         if (account.code.length == 0 || !BoundedCall.supportsERC165(account)) return false;
         return _declares(account, type(IRevenueEscrow).interfaceId)

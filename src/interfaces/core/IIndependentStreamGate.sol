@@ -13,8 +13,8 @@ pragma solidity 0.8.37;
 interface IIndependentStreamGate {
     /// @notice Whether `minter` may mint for `token` now: the token is listed and not delisted
     ///         and `minter` is one of the network's Independent Stream sale contracts for tokens of
-    ///         its form. Who may record a sale is the token's own answer (the account that minted
-    ///         the work), not the module's.
+    ///         its form. Who may record a sale is the token's own answer (an account that minted
+    ///         in that token and holds the work), not the module's.
     /// @param token The Independent Stream token contract.
     /// @param minter The sale contract.
     /// @return True if it may mint.

@@ -13,7 +13,7 @@ enum ItemKind {
 
 /// @notice How a listed party is credited (ADR 0001 section 3).
 /// @dev ARTIST parties are credited authors; COLLABORATOR parties are credited contributors.
-///      The first party of every item is the lead ARTIST, whose active authority signs "move to
+///      The first party of every item is the lead ARTIST, whose account signs "move to
 ///      Stream", edits the work record and finalizes.
 enum PartyRole {
     ARTIST,
@@ -23,7 +23,7 @@ enum PartyRole {
 /// @notice Where a seeded work's seed comes from (ADR 0001 section 9).
 /// @dev NONE: unseeded, `seed` is zero. ARTIST: `seed` is chosen by the artist and committed in
 ///      the package. VRF: `seed` is zero in the package; the entropy module delivers it, keyed by
-///      the item hash, before the sale can start.
+///      the item's content hash, before the sale can start.
 enum SeedPolicy {
     NONE,
     ARTIST,
@@ -42,7 +42,7 @@ struct Party {
     uint8 role;
 }
 
-/// @notice A work's license (ADR 0001 section 8, owner direction 11 October 2026).
+/// @notice A work's license (ADR 0001 section 8).
 /// @dev `spdxId` is an SPDX identifier or `LicenseRef-` expression in its original case, for
 ///      display and URLs, from `[A-Za-z0-9.+-]` (at most `Limits.MAX_LICENSE_ID_BYTES`), for
 ///      example `CC0-1.0`; its canonical key is `StreamHashing.licenseKey(spdxId)`, keccak256 of
@@ -60,8 +60,8 @@ struct License {
 /// @dev `saleKind` is a `SaleKind` label; only an admitted adapter reporting the same kind may
 ///      sell the work (6529 Stream admits the English auction at genesis, and later methods by
 ///      governance: ADR 0005). `currency` is `CURRENCY_ETH` (`address(0)`)
-///      or `CURRENCY_DEFAULT`, which means ETH. `params` is the encoding the kind defines, checked by its adapter; the
-///      English auction takes none, so it must be empty.
+///      or `CURRENCY_DEFAULT`, which means ETH. `params` is the encoding the kind defines,
+///      checked by its adapter; the English auction takes none, so it must be empty.
 struct SaleTerms {
     bytes32 saleKind;
     address currency;
@@ -73,7 +73,7 @@ struct SaleTerms {
 /// @dev `maxCount` is the creator's optional cap on the count (0 for none), which 6529 Stream
 ///      Editions enforces for every minter: the sale decides how many copies exist, so the terms
 ///      fix no size and no price. `saleKind` is any label a sale adapter claims (`SaleKind`,
-///      `ISaleAdapter.saleKind`, ADR 0005),`SaleKind.UNIFORM_AUCTION` in rc.2.
+///      `ISaleAdapter.saleKind`, ADR 0005); the edition auction claims `SaleKind.UNIFORM_AUCTION`.
 ///      `currency` and `params` are that kind's, opaque to the token and the package registry,
 ///      which check only a nonzero kind and a bounded `params` length (`EditionRules`); a priced
 ///      method carries its price in `params`, and the adapter validates both when it opens a
@@ -121,10 +121,12 @@ struct PackageItem {
 }
 
 /// @notice The lead artist's revocable "move to Stream" authorization (ADR 0001 section 3).
-/// @dev An EIP-712 `Typehashes.MOVE_TO_STREAM` signature by the lead artist's active authority
-///      in the package registry's domain. The nonce is single-use per artist ID and revocable;
-///      the registry tracks nonces in a bitmap of 255 per word (word `nonce / 255`, bit
-///      `nonce % 255`), so any `uint256` nonce works. An authority the artist rotated away from
+/// @dev An EIP-712 `Typehashes.MOVE_TO_STREAM` signature by a wallet of the lead artist's
+///      account (`IAccounts.isWallet`) in the package registry's domain. `signature` is
+///      `abi.encodePacked(wallet, sig)`: the signing wallet's 20 bytes, then its signature.
+///      The nonce is single-use per artist ID and revocable; the registry tracks nonces in a
+///      bitmap of 255 per word (word `nonce / 255`, bit `nonce % 255`), so any `uint256`
+///      nonce works. An authority the artist rotated away from
 ///      never becomes its authority again, so its unused moves stay void; a new authority that is
 ///      an ERC-1271 or EIP-7702 wallet accepting the old key's signatures revives them (the
 ///      artist's own configuration).
@@ -136,9 +138,10 @@ struct MoveAuthorization {
 
 /// @notice A party's acceptance of a package root (ADR 0001 sections 3 and 11).
 /// @dev An EIP-712 `Typehashes.PACKAGE_ACCEPTANCE` signature in the package registry's domain,
-///      by `account` when it has no artist ID yet (the acceptance then creates one), or by the
-///      active authority of `account`'s artist ID. `profileId` is the artist's unverified claim
-///      of a 6529 profile; it must match the record when one exists. A rotated-away authority's
+///      by `account` when it has no artist ID yet (the acceptance then creates one), or by any
+///      wallet of `account`'s artist account (`IAccounts.isWallet`). `profileId` is the artist's
+///      unverified claim of a 6529 profile; it must match the record when one exists. A
+///      rotated-away authority's
 ///      unused acceptances stay void, unless a new authority that is an ERC-1271 or EIP-7702
 ///      wallet accepts the old key's signatures (the artist's own configuration).
 struct PartyAcceptance {
@@ -148,8 +151,8 @@ struct PartyAcceptance {
     uint64 deadline;
 }
 
-/// @notice The `data` a sale adapter passes to `IStream.mint` to start a curated work: opaque to
-///         the adapter, `abi.encode(StreamMintRequest)`.
+/// @notice The `request` a sale contract passes to `IMintPolicy.authorize` to start a curated
+///         work: opaque to the sale contract, `abi.encode(StreamMintRequest)`.
 struct StreamMintRequest {
     bytes32 packageRoot;
     PackageItem item;

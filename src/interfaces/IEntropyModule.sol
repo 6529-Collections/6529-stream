@@ -8,22 +8,23 @@ import { PackageItem } from "./types/PackageTypes.sol";
 /// @notice The optional VRF module for seeded 1/1s, revealed before any sale starts (ADR 0001
 ///         section 9).
 /// @dev Entropy is never in Core's mint path. Seeds are drawn once per content hash (one seed per
-///      work, whatever package lists it) and requested before any token exists. 6529 Stream's
-///      `mint` requires `isDeliveredContent(item.contentHash)` for a VRF item (one storage word)
-///      and `IWorkRecords.openRecord` stores `seedOfContent(item.contentHash)`, so nothing ever
-///      sits in sale custody waiting for randomness. The item-keyed reads (`isDelivered`,
-///      `seedOf`) go through the link `requestSeed` records; the renderer reads `seedOf` before a
-///      record opens. The VRF fulfillment stores the seed here, with no callback into
+///      work, whatever package lists it) and requested before any token exists. At a start the
+///      mint policy (`IMintPolicy.authorize`) requires `isDeliveredContent(item.contentHash)` for
+///      a VRF item (one storage word) and states `seedOfContent(item.contentHash)` in the facts
+///      6529 Stream's `mint` stores, so nothing ever sits in sale custody waiting for randomness.
+///      The item-keyed reads (`isDelivered`, `seedOf`, `requestOf`) go through the link
+///      `requestSeed` records. The VRF fulfillment stores the seed here, with no callback into
 ///      any token or adapter. Anyone may request, for an item of an approved package that is not
 ///      yet consumed and whose seed policy is VRF (checked against the package registry), which
-///      keeps the subscription safe from spam. An item whose content already has a delivered or
-///      pending draw only joins it. While no seed is fixed, anyone may add another request with
-///      an exponential backoff: the k-th repeat once `retryDelay() * 2^(k-1)` (the base at least
-///      3 days) has passed since the previous request, the wait capped at 30 days for the VRF
-///      module, so a repeat always stays possible; the VRF module restarts the count when its
-///      coordinator is replaced. The first delivery wins:
-///      any outstanding request from the coordinator that issued it may deliver until the
-///      content's seed is fixed, and later deliveries are no-ops. Seeds are permanent.
+///      limits what a caller can spend from the subscription to one draw per approved VRF content
+///      and its repeats. An item whose content already has a delivered draw, or a pending one
+///      whose wait still runs, only joins it. While no seed is fixed, anyone may add another
+///      request with an exponential backoff: the k-th repeat once `retryDelay() * 2^(k-1)` (the
+///      base at least 3 days) has passed since the previous request, the wait capped at 30 days
+///      for the VRF module, so a repeat always stays possible; the VRF module restarts the count
+///      when its coordinator is replaced. The first delivery wins: any outstanding request from
+///      the coordinator that issued it may deliver until the content's seed is fixed, and later
+///      deliveries are no-ops. Seeds are permanent.
 interface IEntropyModule is IERC165 {
     /// @notice The item was linked to its content's draw; it reads that draw's seed.
     /// @param itemHash The linked item's hash (`StreamHashing.itemHash`).
@@ -61,7 +62,10 @@ interface IEntropyModule is IERC165 {
     event WrapperSet(address previous, address next, bytes32 codeHash);
 
     /// @notice The item is not in an approved package, is already consumed, has no content hash,
-    ///         or is not VRF.
+    ///         or is not VRF. For an Independent Stream request: the item is not VRF or has no
+    ///         content hash, no provider is set, the directory names no Independent Stream or
+    ///         accounts module, the contract is not listed as served, or the caller is not a
+    ///         wallet of its artist.
     error NotRequestable(bytes32 itemHash);
     /// @notice The seed was already delivered.
     error SeedAlreadyDelivered(bytes32 itemHash);
@@ -76,13 +80,14 @@ interface IEntropyModule is IERC165 {
     error InvalidConfig();
     /// @notice `retryDelay` is outside the module's bounds (3 to 30 days for the VRF module).
     error InvalidRetryDelay(uint64 retryDelay);
-    /// @notice The VRF callback was called by `have`, not by the coordinator `want`.
+    /// @notice The VRF callback was called by `have`, which is neither the coordinator `want`
+    ///         nor the provider of paid requests.
     error OnlyCoordinatorCanFulfill(address have, address want);
-    /// @notice The request ID was never issued by the current coordinator.
+    /// @notice The request ID was never issued to this module by the caller.
     error UnknownRequest(uint256 requestId);
-    /// @notice The coordinator returned a zero or already used request ID.
+    /// @notice The coordinator or the provider returned a zero or already used request ID.
     error InvalidRequestId(uint256 requestId);
-    /// @notice The coordinator delivered other than exactly one random word.
+    /// @notice The delivery carried other than exactly one random word.
     error InvalidRandomWords(uint256 requestId);
     /// @notice The payment sent is below the provider's quoted price.
     /// @param price The quoted price.
@@ -96,10 +101,12 @@ interface IEntropyModule is IERC165 {
     ///         with no seed fixed: `retryDelay()` before the first repeat, doubling with each
     ///         repeat up to the module's cap. Returns zero when the item only joined a delivered
     ///         or pending draw. A linked item called again once the wait has passed with no seed
-    ///         fixed makes a new request for the content. After consumption only the item that consumed the
-    ///         content may still be linked, and only to an already delivered seed (no request,
-    ///         no proof or package check), so a minted work reads its seed by item hash.
-    ///         Permissionless.
+    ///         fixed makes a new request for the content. After consumption only the item that
+    ///         consumed the content may still be linked, and only to an already delivered seed (no
+    ///         request, no proof or package check), so a minted work reads its seed by item hash.
+    ///         Permissionless. Reverts with `NotRequestable` when the gate refuses,
+    ///         `SeedAlreadyDelivered` for a linked item whose seed is delivered, and
+    ///         `RequestPending` for a linked item while the wait runs.
     /// @param item The package item; the module computes its hash itself.
     /// @param packageRoot An approved package root that lists the item.
     /// @param proof The Merkle proof of the item's leaf (`StreamHashing.leaf(itemHash)`) under
@@ -114,18 +121,19 @@ interface IEntropyModule is IERC165 {
     /// @param itemHash The item's hash (`StreamHashing.itemHash`).
     /// @return True once the seed is delivered.
     function isDelivered(bytes32 itemHash) external view returns (bool);
-    /// @notice Whether the seed of `contentHash` was delivered: one storage word, read by 6529
-    ///         Stream's `mint` for a VRF item (a seed belongs to its content, whichever package
-    ///         lists it, and a content hash is consumed by one item only).
+    /// @notice Whether the seed of `contentHash` was delivered: one storage word, read by the
+    ///         mint policy's `authorize` for a VRF item (a seed belongs to its content, whichever
+    ///         package lists it, and a content hash is consumed by one item only).
     /// @param contentHash The content hash.
     /// @return True once the content's seed is delivered.
     function isDeliveredContent(bytes32 contentHash) external view returns (bool);
-    /// @notice The delivered seed of `contentHash`, which `IWorkRecords.openRecord` stores; reverts
-    ///         with `SeedNotDelivered(contentHash)` before delivery.
+    /// @notice The delivered seed of `contentHash`, which the mint policy states in the facts of
+    ///         a VRF work; reverts with `SeedNotDelivered(contentHash)` before delivery.
     /// @param contentHash The content hash.
     /// @return The seed.
     function seedOfContent(bytes32 contentHash) external view returns (bytes32);
-    /// @notice The delivered seed of the item's content. Reverts with `SeedNotDelivered`.
+    /// @notice The delivered seed of the item's content. Reverts with
+    ///         `SeedNotDelivered(itemHash)` before delivery and for an item never linked.
     /// @param itemHash The item's hash (`StreamHashing.itemHash`).
     /// @return The seed: the delivered random word, unchanged.
     function seedOf(bytes32 itemHash) external view returns (bytes32);
@@ -146,13 +154,16 @@ interface IEntropyModule is IERC165 {
     /// @return The base delay in seconds.
     function retryDelay() external view returns (uint64);
     /// @notice The VRF coordinator.
-    /// @return The coordinator's address, the only account that may deliver seeds.
+    /// @return The coordinator's address: the account that delivers the seeds `requestSeed`
+    ///         asked for.
     function coordinator() external view returns (address);
     /// @notice Sets the VRF coordinator (Chainlink migrations): code hash `nextCodeHash`, not an
-    ///         EIP-7702 delegated account. SUCCESSOR_SETTER role (7-day class), compare-and-set.
+    ///         EIP-7702 delegated account. Restricted (role and delay: docs/audit/roles.md),
+    ///         compare-and-set.
     /// @param expected The current coordinator; any other value reverts with
     ///        `ExpectedValueMismatch`.
-    /// @param next The new coordinator, which must differ from the current one.
+    /// @param next The new coordinator, which must differ from the current one and from the
+    ///        provider of paid requests (`Dependency.InvalidDependency`).
     /// @param nextCodeHash The reviewed code hash `next` must have now and at every later use.
     function setCoordinator(address expected, address next, bytes32 nextCodeHash) external;
 
@@ -161,10 +172,11 @@ interface IEntropyModule is IERC165 {
     ///         the provider's quoted price (`InsufficientPayment`); exactly the price goes to the
     ///         provider with the request and the rest returns to the caller (`RefundFailed` if
     ///         the caller refuses it); no network subscription is used. Only a wallet of the
-    ///         contract's artist may request, while the artist registry lists the contract ACTIVE,
-    ///         for an item whose seed policy is VRF with a content hash (`NotRequestable`). One
-    ///         request is outstanding per draw; a repeat follows the same backoff as `requestSeed`.
-    ///         The first delivery is final.
+    ///         contract's artist may request, while the Independent Stream registry serves the
+    ///         contract (`IIndependentStreamRegistry.isActive`), for an item whose seed policy is
+    ///         VRF with a content hash (`NotRequestable`). A repeat follows the same backoff as
+    ///         `requestSeed` (`RequestPending` while the wait runs). The first delivery is final
+    ///         (`SeedAlreadyDelivered` after it).
     /// @param token The Independent Stream contract.
     /// @param item The item; only its seed policy and content hash are read.
     /// @return requestId The provider's ID for the request.

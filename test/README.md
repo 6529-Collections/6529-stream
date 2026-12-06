@@ -100,9 +100,9 @@ A file may hold more than one test contract when tests of one subject need diffe
 - `GovernanceFixture` is the shared governance fixture.
 - `HandlerReach` drives a handler's self-test: it compares each action's state diff with its
   expectation.
-- `TextOracles`, `Pr744Utf8` and `Pr744Escape` are reference implementations for the text
-  libraries. The two `Pr744` libraries are copied verbatim from pull request #744 of the
-  earlier 6529Stream repository, the code the v1 text libraries port.
+- `TextOracles`, `ReferenceUtf8` and `ReferenceJsonEscape` are reference implementations for
+  the text libraries. The two `Reference` libraries are copied verbatim from pull request #744
+  of the earlier 6529Stream repository, the code the v1 text libraries port.
 - `UniformClearingReference` is the edition auction's brute-force clearing and first-in,
   first-out fill. It has its own test.
 - `StateGrowth` meters state growth. It has its own test.

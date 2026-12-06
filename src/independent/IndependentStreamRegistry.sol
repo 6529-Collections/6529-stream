@@ -105,6 +105,8 @@ contract IndependentStreamRegistry is
     mapping(address token => mapping(bytes32 itemHash => Item)) private _items;
     mapping(address token => mapping(bytes32 contentHash => Release)) private _releases;
 
+    /// @notice Deploys the module. A replacement starts with the entropy module its predecessor
+    ///         names.
     /// @param authority_ The AccessManager.
     /// @param directory_ The permanent directory.
     /// @param facts_ The permanent record contract.
@@ -134,6 +136,8 @@ contract IndependentStreamRegistry is
 
     /// @notice Approves a template version: its ownerless deployer, which alone creates its
     ///         copies. The network. Once per deployer.
+    /// @dev Reverts with `TemplateStatusInvalid` for a deployer already recorded, the form PAIR
+    ///      or an address with no code.
     /// @param deployer The version's `IndependentStreamDeployer` (code).
     /// @param version Its version number.
     /// @param form ERC721 or ERC1155.
@@ -147,13 +151,15 @@ contract IndependentStreamRegistry is
     }
 
     /// @notice Suspends a version: its contracts join, mint and open new sales no more; running
-    ///         sales finish. The network.
+    ///         sales finish. The network. Reverts with `TemplateStatusInvalid` unless the
+    ///         version is APPROVED.
     /// @param deployer The version's deployer.
     function suspendTemplate(address deployer) external restricted {
         _move(deployer, TemplateStatus.APPROVED, TemplateStatus.SUSPENDED);
     }
 
-    /// @notice Lifts a suspension. The network.
+    /// @notice Lifts a suspension. The network. Reverts with `TemplateStatusInvalid` unless the
+    ///         version is SUSPENDED.
     /// @param deployer The version's deployer.
     function resumeTemplate(address deployer) external restricted {
         _move(deployer, TemplateStatus.SUSPENDED, TemplateStatus.APPROVED);
@@ -161,6 +167,7 @@ contract IndependentStreamRegistry is
 
     /// @notice Revokes a version: its contracts are no longer served, and their running sales
     ///         end unsold with refunds. The network, which can reverse it (`reinstateTemplate`).
+    ///         Reverts with `TemplateStatusInvalid` unless the version is APPROVED or SUSPENDED.
     /// @param deployer The version's deployer.
     function revokeTemplate(address deployer) external restricted {
         TemplateStatus current = templateOf(deployer).status;
@@ -172,19 +179,23 @@ contract IndependentStreamRegistry is
     }
 
     /// @notice Reverses a revocation: REVOKED to APPROVED. The network. A revocation writes no
-    ///         listing, so the version's contracts are served again as listed.
+    ///         listing, so the version's contracts are served again as listed. Reverts with
+    ///         `TemplateStatusInvalid` unless the version is REVOKED.
     /// @param deployer The version's deployer.
     function reinstateTemplate(address deployer) external restricted {
         _move(deployer, TemplateStatus.REVOKED, TemplateStatus.APPROVED);
     }
 
-    /// @notice Adds (`admitted`) or removes an Independent Stream sale contract, at once. The
-    ///         network. A sale contract mints for one form of token only: the English auction for
+    /// @notice Adds (`admitted`) or removes an Independent Stream sale contract; the change
+    ///         applies in the call. Restricted (role and delay: docs/audit/roles.md). A sale
+    ///         contract mints for one form of token only: the English auction for
     ///         ERC721 (1/1) contracts, the edition auction for ERC1155 contracts. A removed one may
     ///         be added again, with a form again. Removal stops new works only: the sale contract
     ///         still finishes the sales it started, and from then the rescue and rebind waits of
     ///         the Independent Stream tokens count from the removal. The network's waiting period
     ///         applies to installing this module in the directory, not to each sale contract.
+    /// @dev Reverts with `SaleContractInvalid` when adding one that is added and not removed or
+    ///      an address with no code, or removing one that is not added or already removed.
     /// @param adapter The sale contract (code, to add).
     /// @param form ERC721 or ERC1155, to add (PAIR matches no token, so it mints nothing);
     ///        ignored on a removal.
@@ -208,6 +219,8 @@ contract IndependentStreamRegistry is
     ///         network. An unlisted contract is skipped. A delisting never touches tokens,
     ///         ownership, records or funds; it stops new works and sales, and running sales end
     ///         unsold with refunds.
+    /// @dev Reverts with `BatchTooLarge` over `MAX_BATCH` contracts and `NotListed(address(0))`
+    ///      for the status NONE.
     /// @param tokens The Independent Stream contracts.
     /// @param status ACTIVE or DELISTED.
     /// @param ref A reference to the decision.
@@ -236,8 +249,8 @@ contract IndependentStreamRegistry is
 
     /// @notice Lowers a listed contract's network share. The network. Lower only: nothing raises
     ///         it. The TERMS module moves the royalty receivers of existing works to the new share.
-    /// @param token The contract.
-    /// @param share The new share, below the current one.
+    /// @param token The contract; one not listed reverts with `NotListed`.
+    /// @param share The new share, below the current one (`FeeShareNotLowered` otherwise).
     function lowerFeeShare(address token, uint32 share) external restricted {
         uint32 current = listingOf(token).feeShare;
         if (listingOf(token).status == Status.NONE) revert NotListed(token);
@@ -258,8 +271,8 @@ contract IndependentStreamRegistry is
 
     /// @inheritdoc IMintPolicy
     /// @dev For a listed Independent Stream 1/1 contract: `tokenId` must be burned and named by
-    ///      `tokenOfContent(contentHash)`, and `beneficiary` must be the contract's artist. The
-    ///      burned item is barred for good.
+    ///      `tokenOfContent(contentHash)`, and `beneficiary` must be the contract's artist
+    ///      (`ReleaseRefused` otherwise). The burned item is barred for good.
     function releaseContent(
         address token,
         uint256 tokenId,
@@ -333,6 +346,9 @@ contract IndependentStreamRegistry is
     /// @notice Approves an item for one mint into a listed Independent Stream 1/1 contract, with
     ///         the royalty rate its work gets. Any wallet of the contract's artist's account. An
     ///         approval may be changed until the item is minted.
+    /// @dev Reverts with `NotArtist` unless `token` is a listed 1/1 contract and the caller a
+    ///      wallet of its artist's account, `InvalidRoyaltyRate` over 100,000, and
+    ///      `ItemNotApproved` for an item already minted or barred.
     /// @param token The Independent Stream 1/1 contract.
     /// @param itemHash `StreamHashing.itemHash` of the item.
     /// @param royaltyRate The royalty rate, out of 100,000.
@@ -347,6 +363,8 @@ contract IndependentStreamRegistry is
 
     /// @notice Withdraws an item's approval before it is minted. Any wallet of the contract's
     ///         artist's account.
+    /// @dev Reverts with `NotArtist` as `approveItem` does, and `ItemNotApproved` for an item
+    ///      already minted.
     /// @param token The Independent Stream 1/1 contract.
     /// @param itemHash The item hash.
     function revokeItem(address token, bytes32 itemHash) external {
@@ -412,8 +430,8 @@ contract IndependentStreamRegistry is
     }
 
     /// @inheritdoc IMintPolicy
-    /// @dev The same checks as `authorize` except the caller's; nothing is consumed or deployed
-    ///      (the vaults are predicted).
+    /// @dev The same checks as `authorize`, except that neither the caller nor the directory's
+    ///      current module is checked; nothing is consumed or deployed (the vaults are predicted).
     function preview(address token, bytes calldata request)
         external
         view

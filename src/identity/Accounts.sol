@@ -159,6 +159,11 @@ contract Accounts is IArtistRegistry, AccessManaged, EIP712 {
         uint256 indexed artistId, address indexed from, ArtistIdentity identity, uint48 frozenUntil
     );
 
+    /// @notice Deploys the module against its wiring. Reverts with
+    ///         `Dependency.InvalidDependency` unless `source` is a contract that declares
+    ///         `IConsolidationSource` and has code hash `sourceCodeHash`, and a nonzero
+    ///         `w.previous` is a contract that declares `IArtistRegistry`. An EIP-7702
+    ///         delegated account is refused as either.
     /// @param initialAuthority The AccessManager.
     /// @param source The consolidation source (the v1 `ConsolidationAdapter`).
     /// @param sourceCodeHash The reviewed code hash of `source`.
@@ -260,6 +265,9 @@ contract Accounts is IArtistRegistry, AccessManaged, EIP712 {
     ///         module is in force: the replaced module changes no more, so a copy answers as
     ///         the read did, and the account's reads then cost what they cost a first module.
     ///         An account recorded here, or unknown to the replaced module, is skipped.
+    /// @dev For each account, reverts with `IModuleSlots.NotModule` unless the directory's
+    ///      ACCOUNTS slot names this module, and with `Dependency.InvalidDependency` when the
+    ///      replaced module knows the account but does not answer for its pending change.
     /// @param artistIds The accounts to copy.
     function copyAccounts(uint256[] calldata artistIds) external {
         for (uint256 i; i < artistIds.length; ++i) {
@@ -902,8 +910,11 @@ contract Accounts is IArtistRegistry, AccessManaged, EIP712 {
         return mapped != 0 || (reserved != 0 && reserved != artistId);
     }
 
-    /// @dev False for payouts that would strand or stall pull-only artist funds: none of these
-    ///      can call `release`, and a release some other caller triggers for them pays them.
+    /// @dev False for payouts that would strand pull-only artist funds: none of these can call
+    ///      `release`, and the split ledger pays an artist's share only on the payout address's
+    ///      own call or signature (`ISplitWallet.NotPayoutAddress`), so the share would stay in
+    ///      its vault until the unclaimed-share rule sent it to the network (`ISplitLedger.mark`,
+    ///      `forfeit`).
     ///      Refused: the contracts this module knows (its wiring, its AccessManager, its
     ///      consolidation source and the list fixed at deployment); the split factory's
     ///      vaults; any contract that declares (ERC-165) a network contract's interface; and

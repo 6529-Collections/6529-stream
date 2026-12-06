@@ -22,7 +22,7 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 /// @dev Crediting and flushing are permissionless and never consult the asset allowlist: a credit
 ///      is backed by funds that arrived by exact balance delta, and credits are isolated per asset,
 ///      so a hostile token can only affect its own credits. The governed path, {recover}, moves a
-///      split wallet's credit only to a replacement wallet with an identical payee configuration
+///      split vault's credit only to a replacement wallet with an identical payee configuration
 ///      (consent is trivially satisfied because the payees and shares are identical; ADR 0003),
 ///      the network's own credits (an account whose `authority()` is this escrow's, such as the
 ///      fee and museum vaults) wherever the network names, and any other account's credit
@@ -35,9 +35,11 @@ import { TokenTransfer } from "./TokenTransfer.sol";
 ///      depositee's credit), recovery (the replacement's credit), expiry (the expired account's
 ///      credit, and the fee vault's as it is credited), and in the view {expirableAt}. A flush
 ///      takes the whole credit and reads no period. If that read fails, the call reverts and the
-///      money stays. Every amount credited to an account stays that account's at least for the
-///      period in force from the block it was credited in, and may move to the network ({expire})
-///      less than twice that after it. Credits are grouped in windows: a credit to an account and
+///      money stays. No amount credited to an account can expire sooner than one period after
+///      the block it was credited in, the period being the one in force when the escrow aged
+///      the amount (an amount already aged stays aged if the period is raised later; see
+///      below), and it may move to the network ({expire}) less than twice that after it.
+///      Credits are grouped in windows: a credit to an account and
 ///      asset with no open window opens one; the window takes every credit for one period, and all
 ///      of its credits may move once a period has passed since its last one. Guarantees, whoever
 ///      deposits and whenever (P is the period in force when the escrow looks):
@@ -96,7 +98,10 @@ contract RevenueEscrow is IRevenueEscrow, AccessManaged, ReentrancyGuardTransien
     /// @inheritdoc IRevenueEscrow
     mapping(address account => address replacement) public recoveryConsent;
 
-    /// @param authority The AccessManager governing {recover}.
+    /// @notice Fixes the split factory.
+    /// @dev Reverts with `Dependency.InvalidDependency` for a factory without code or with an
+    ///      EIP-7702 delegation.
+    /// @param authority The AccessManager governing {recover} and {sweepExcess}.
     /// @param factory_ The split factory whose wallet configurations {recover} compares.
     constructor(address authority, ISplitFactory factory_) AccessManaged(authority) {
         Dependency.check(address(factory_));

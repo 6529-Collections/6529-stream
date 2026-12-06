@@ -7,12 +7,13 @@ import { ISplitWallet } from "./ISplitWallet.sol";
 
 /// @title ISplitLedger
 /// @notice The one permanent split contract (ADR 0001 section 7): it predicts and deploys every
-///         split wallet ({ISplitFactory}), keeps every wallet's accounting and executes its
+///         split vault ({ISplitFactory}), keeps every wallet's accounting and executes its
 ///         releases ({ISplitWallet}), and verifies signed releases ({IReleaseVerifier}). A wallet
 ///         is a minimal vault that only the ledger can command, so withdrawing depends on no
 ///         deployment beyond the vault's 66 bytes of code, once per wallet.
 ///         Every release also pays the network fee vault ({ISplitFactory.network}) its share of
-///         the same asset when the vault is a fixed payee of the wallet (a royalty wallet). A
+///         the same asset when the vault is a fixed payee of the wallet (a royalty wallet); a
+///         payment the vault or the token refuses leaves that share due. A
 ///         payee's share that anyone marked and that is still unreleased once the unclaimed
 ///         period has passed goes to the network ({mark}, {forfeit}). The period is the
 ///         network's setting (`IDirectory.unclaimedPeriod`, 180 days at launch), read when a
@@ -22,7 +23,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     /// @notice Anyone marked payee `payee`'s share of `asset` in `wallet`: unless the payee's
     ///         released total reaches `target` before the unclaimed period in force has passed
     ///         since `markedAt`, the rest of it may go to the network.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param payee The payee's index.
     /// @param target The released total the payee must reach: its entitlement when marked.
@@ -36,7 +37,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
     );
     /// @notice `amount` of payee `payee`'s marked share of `asset` in `wallet` went to the network
     ///         (also reported, as for any release, by a `Released` event naming the network).
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param payee The payee's index.
     /// @param amount The amount paid to the network, counted as released for the payee.
@@ -53,6 +54,15 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
 
     /// @notice Executes a payee's signed release from `authorization.wallet`. Anyone may submit
     ///         it; it works for fixed and artist-resolved payees alike.
+    /// @dev Reverts with `WrongWallet` unless `authorization.wallet` is the wallet of `payees`
+    ///      and `salt`, `UnknownPayee`, `PayoutUnresolved`, `NotPayoutAddress` unless
+    ///      `authorization.account` is the payee's current payout address,
+    ///      `SignatureVerifier.SignatureExpired` after the deadline,
+    ///      `SignatureVerifier.InvalidSignature`, `BoundedCall.BoundedCallShortfall` when the
+    ///      signer's ERC-1271 check ran short of gas, `NonceAlreadyUsed`, `InvalidRecipient` for
+    ///      a zero recipient, the wallet or the ledger, `AmountExceedsReleasable` for an exact
+    ///      amount above what is due, and otherwise as {ISplitWallet.release} does. A release
+    ///      that reverts leaves its nonce unused.
     /// @param payees The payee list of `authorization.wallet`.
     /// @param salt The salt of `authorization.wallet`.
     /// @param authorization The signed release; its `account` must be the payee's current payout
@@ -68,28 +78,37 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
         bytes calldata signature
     ) external returns (uint256 amount);
 
-    /// @notice Marks payee `index`'s share of `asset` in the wallet for `payees` and `salt`: what it
-    ///         can release now. Anyone may call. If the payee's released total has not reached
-    ///         that level once the unclaimed period has passed, {forfeit} sends the rest of it to
-    ///         the network. Money that
-    ///         arrives after the mark is never part of it. A mark the payee has not yet released
-    ///         past cannot be replaced, so nobody can restart its clock.
-    /// @dev Reverts with `WalletNotDeployed` for a wallet not deployed, `NothingToRelease` when the
-    ///      payee has nothing releasable, and {MarkPending} while its earlier mark runs.
+    /// @notice Marks payee `index`'s share of `asset` in the wallet for `payees` and `salt`:
+    ///         what it can release now. Anyone may call. If the payee's released total has not
+    ///         reached that level once the unclaimed period has passed, {forfeit} sends the rest
+    ///         of it to the network. Money that arrives after the mark is never part of it. A
+    ///         mark the payee has not yet released up to cannot be replaced, so nobody can
+    ///         restart its clock.
+    /// @dev Reverts with `ReentrancyGuardReentrantCall` during a release or forfeit of the
+    ///      wallet, `WalletNotDeployed` for a wallet this ledger has not deployed, `UnknownPayee`,
+    ///      `ObservedDecreased`, `TokenTransfer.TokenReadFailed` when an ERC-20 does not answer
+    ///      `balanceOf` with one word, `NothingToRelease` when the payee has nothing releasable,
+    ///      {MarkPending} while its earlier mark runs, and OpenZeppelin's
+    ///      `SafeCast.SafeCastOverflowedUintDowncast` for a level of 2^208 or more. Arithmetic
+    ///      on a token's inconsistent `balanceOf` answers can also revert with a panic.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param index The payee's index.
     function mark(Payee[] calldata payees, bytes32 salt, address asset, uint256 index) external;
 
-    /// @notice Sends to the network what is still unreleased of payee `index`'s marked share, at
+    /// @notice Sends to the network what is still unreleased of payee `index`'s marked share,
     ///         once the unclaimed period in force (`IDirectory.unclaimedPeriod`, read now) has
     ///         passed since the mark: the marked level minus what the payee has released,
     ///         at most what it can release now. Anyone may call. The amount counts as released
     ///         for the payee, and the mark is cleared.
-    /// @dev Reverts with {MarkNotDue} before the mark matures and `NothingToRelease` when the
-    ///      payee reached its mark; it also reverts, and the money stays, if the resolver does
-    ///      not answer the period. Like a release, it also pays the network its own share.
+    /// @dev Reverts with `ReentrancyGuardReentrantCall` during a release or forfeit of the
+    ///      wallet, `UnknownPayee`, {MarkNotDue} when there is no mark or it has not matured, and
+    ///      `NothingToRelease` when the payee reached its mark or can release nothing now. It
+    ///      also reverts, and the money stays, if the resolver does not answer the period, with
+    ///      an arithmetic panic while the mark's time plus the period passes 2^48 seconds, and
+    ///      as {ISplitWallet.release} does for the balances and the payment, whose recipient is
+    ///      the network fee vault. Like a release, it also pays the network its own share.
     /// @param payees The wallet's payee list.
     /// @param salt The wallet's salt.
     /// @param asset The asset (ETH is `address(0)`).
@@ -100,7 +119,7 @@ interface ISplitLedger is ISplitFactory, ISplitWallet, IReleaseVerifier {
         returns (uint256 amount);
 
     /// @notice Payee `index`'s mark in `wallet` for `asset`.
-    /// @param wallet The split wallet.
+    /// @param wallet The split vault.
     /// @param asset The asset (ETH is `address(0)`).
     /// @param index The payee's index.
     /// @return target The released total the payee must reach; zero when there is no mark.

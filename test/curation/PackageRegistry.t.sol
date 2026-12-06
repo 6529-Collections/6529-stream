@@ -416,7 +416,7 @@ contract PackageRegistryTest is CurationBase {
         registry.acceptPackage(root, a, sig);
     }
 
-    function test_revokePackage_onlyGuardian() public {
+    function test_revokePackage_onlyNetwork() public {
         bytes32 root = keccak256("root");
         _register(root);
         address[3] memory callers = [admin, successor, stream];

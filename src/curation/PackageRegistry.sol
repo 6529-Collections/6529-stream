@@ -90,9 +90,9 @@ import { SpdxId } from "../stream/SpdxId.sol";
 ///      every package that signer approved before the kill.
 ///
 ///      Terms. Every work locks the 6529 Stream economics in force at its start
-///      (`IEconomicsResolver.newWorkTerms`): the seller (the split wallet of the item's payees,
+///      (`IEconomicsResolver.newWorkTerms`): the seller (the split vault of the item's payees,
 ///      salt zero), the network's fee recipient and share, the royalty receiver (the seller
-///      when the share is zero, else the split wallet of `Splits.royaltyPayees(seller,
+///      when the share is zero, else the split vault of `Splits.royaltyPayees(seller,
 ///      feeRecipient, feeShare)`, salt zero) and the royalty rate. The rate is the network's
 ///      default at the start; no party signs it.
 contract PackageRegistry is
@@ -160,6 +160,11 @@ contract PackageRegistry is
     /// @inheritdoc IMintPolicy
     mapping(bytes32 itemHash => bool) public isBarred;
 
+    /// @notice Deploys the mint policy with its verifier, directory, economics resolver, entropy
+    ///         module, CC0 text and the policy it replaces. 6529 Stream is bound later
+    ///         (`bindStream`).
+    /// @dev Reverts with `Dependency.InvalidDependency` when the directory, the resolver, the
+    ///      replaced policy, the verifier or a nonzero entropy module fails its install check.
     /// @param authority_ The AccessManager that governs this registry.
     /// @param verifier_ The initial curation verifier.
     /// @param verifierCodeHash The reviewed code hash `verifier_` must have.
@@ -247,8 +252,10 @@ contract PackageRegistry is
     /// @inheritdoc IPackageRegistry
     /// @dev The root must be approved. The artist registry checks the proof: the account itself
     ///      when it has no artist ID yet (the acceptance then creates the identity, artist ID
-    ///      `uint160(account)`), otherwise any wallet of its account; the profile fields must
-    ///      match the record. A repeat is a no-op.
+    ///      `uint160(account)`), otherwise any wallet of its account; on a first acceptance the
+    ///      profile fields must match the record. A repeat runs the same root, deadline and proof
+    ///      checks, which can revert; once they pass it writes nothing and returns the recorded
+    ///      artist ID.
     function acceptPackage(
         bytes32 packageRoot,
         PartyAcceptance calldata acceptance,
@@ -320,7 +327,8 @@ contract PackageRegistry is
     ///      Stream and the caller one of its active minters; the item rules; the root is live;
     ///      the proof places the item; content, seed and edition fields; every party accepted
     ///      the root; a wallet of the lead's account signed the move, unexpired, on an unused
-    ///      nonce (spent here); the content rules after a burn; a VRF item's delivered seed.
+    ///      nonce (spent here); the content rules after a burn; economics terms that can be
+    ///      locked (`InvalidWorkTerms`); a VRF item's delivered seed.
     function authorize(address token, bytes calldata request)
         external
         returns (MintFacts memory facts, MintTerms memory terms)
@@ -354,11 +362,11 @@ contract PackageRegistry is
     ///      approved root, a proof, the parties' acceptances, the move, a VRF item's delivered
     ///      seed (the seed reads zero until it is delivered), and the content rules
     ///      (`ContentUsed`, `ContentReserved`: content a live token holds, or reserved after a
-    ///      burn), which depend on what was minted and are read from the token. A party that has not accepted the root counts as the artist
-    ///      it would be accepted as: its artist ID, or its own address as a number while it has
-    ///      none, so the item of a new artist can be checked before any acceptance. The creator
-    ///      is the lead's active authority now, or the lead's own address while it has no
-    ///      identity.
+    ///      burn), which depend on what was minted and are read from the token. A party that has
+    ///      not accepted the root counts as the artist it would be accepted as: its artist ID, or
+    ///      its own address as a number while it has none, so the item of a new artist can be
+    ///      checked before any acceptance. The creator is the lead's active authority now, or the
+    ///      lead's own address while it has no identity.
     function preview(address token, bytes calldata request)
         external
         view

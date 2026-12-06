@@ -22,6 +22,10 @@ library DataUri {
     ///         gives `ok` false (and the input itself) after a count that costs about 7 gas a
     ///         byte, so a caller that takes untrusted text bounds the cost of the writes here
     ///         (each hit costs about 470 gas).
+    /// @param value The text to escape.
+    /// @param maxHits The most `%` and `#` bytes the text may hold.
+    /// @return ok False when the text holds more than `maxHits` of them.
+    /// @return out The escaped text when `ok`; `value` itself otherwise, or when it holds none.
     function escape(string memory value, uint256 maxHits)
         internal
         pure

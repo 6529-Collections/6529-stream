@@ -12,7 +12,7 @@ import { License, PackageItem } from "../interfaces/types/PackageTypes.sol";
 import { StreamHashing } from "../interfaces/types/StreamHashing.sol";
 import { SpdxId } from "../stream/SpdxId.sol";
 
-/// @title WorkFacts
+/// @title StreamWorkFacts6529
 /// @notice The permanent record of each work, for 6529 Stream and for every Independent Stream
 ///         token: its media files, its descriptive record, its license and, once finalized, its
 ///         pinned renderer. Who may change a record, and when, is the business of each token's
@@ -30,9 +30,10 @@ import { SpdxId } from "../stream/SpdxId.sol";
 ///      - `finalized`, `licenseLocked`, `repinLocked` and `onChainComplete` never go back to
 ///        false;
 ///      - "on-chain complete" is checked against the content store, by anyone.
-///      Every call to the token contract or its RECORDS module is made before this contract
-///      reads the state it checks, so a token that calls back into this contract cannot change
-///      what a call has already checked.
+///      `open` reads `opened`, and `finalize` reads `finalized`, after their calls to the token
+///      contract, so a token that calls back into this contract cannot open or finalize a
+///      record twice. The ERC-4906 call to the token (`open`, `markOnChainComplete`) is made
+///      after every write.
 contract StreamWorkFacts6529 is IWorkFacts {
     /// @notice The most chunks of a license text: a bound on the work one call does.
     uint256 public constant MAX_LICENSE_TEXT_CHUNKS = 16;
@@ -44,6 +45,7 @@ contract StreamWorkFacts6529 is IWorkFacts {
 
     mapping(address token => mapping(uint256 tokenId => Facts)) private _facts;
 
+    /// @notice Fixes the content store and the CC0 text for good. Neither is checked here.
     /// @param contentStore_ The content store.
     /// @param cc0TextFileId_ The text file every CC0 license names.
     constructor(address contentStore_, bytes32 cc0TextFileId_) {

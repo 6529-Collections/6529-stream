@@ -22,9 +22,10 @@ import { IWorkFacts } from "../interfaces/core/IWorkFacts.sol";
 /// @title StreamBase
 /// @notice The plain permanent ERC-721 of works (ADR 0010): who owns each token, the facts fixed
 ///         at mint, and how the first sale ended. Shared by 6529 Stream (`Stream6529`) and each
-///         Independent Stream artist's token (`IndependentStream6529`), which differ only in the
-///         hooks at the end: who the minters are, which artists the token takes, where the modules
-///         are, and who the admin is.
+///         Independent Stream artist's token (`IndependentStream6529`), which differ in the
+///         hooks at the end (who the minters are, which artists the token takes, where the
+///         modules are, and who the admin is) and in one `_update` override of the Independent
+///         Stream token, which records who minted.
 /// @dev What a module or minter can do here, and nothing more:
 ///      - an active minter mints, stating the work's facts; the contract checks them;
 ///      - a minter (active or removed) that holds a token with no outcome recorded records the
@@ -34,9 +35,11 @@ import { IWorkFacts } from "../interfaces/core/IWorkFacts.sol";
 ///      - `facts()`, the RECORDS module and the TERMS module emit ERC-4906 updates.
 ///      The network alone may `rescue` a token that a removed minter still holds unsold, once
 ///      `rescueDelay` (the network's setting) has passed since the removal. Transfers,
-///      approvals and `ownerOf` are OpenZeppelin's, untouched, and call nothing outside this
-///      contract; `mint`, `burn` and `rescue` move tokens without a receiver callback.
-///      No assembly, no hand-packed words, no gas numbers, no `try`/`catch`.
+///      approvals and `ownerOf` are OpenZeppelin's, untouched: the only call they make outside
+///      this contract is `safeTransferFrom`'s ERC-721 acceptance check of a receiver that has
+///      code. `mint`, `burn` and `rescue` move tokens without a receiver callback.
+///      No assembly, no hand-packed words, no gas numbers, and no `try`/`catch` of its own
+///      (OpenZeppelin's acceptance check has one).
 abstract contract StreamBase is ERC721, IStream {
     /// @inheritdoc IStream
     uint48 public rescueDelay = 14 days;
@@ -59,6 +62,8 @@ abstract contract StreamBase is ERC721, IStream {
     mapping(uint256 tokenId => Work) private _works;
     mapping(uint256 collectionId => Collection) private _collections;
 
+    /// @notice Sets the name, the symbol, the record contract and the first owner, and logs the
+    ///         launch value of `rescueDelay`.
     /// @param name_ The ERC-721 name.
     /// @param symbol_ The ERC-721 symbol.
     /// @param facts_ The permanent record contract (`IWorkFacts`).
@@ -75,9 +80,13 @@ abstract contract StreamBase is ERC721, IStream {
     // ------------------------------------------------------------------------------ minters
 
     /// @inheritdoc IStream
-    /// @dev Writes five new storage slots (the owner, three work slots, the content's token),
-    ///      six with a seed. Mints without a receiver callback: nothing outside this contract
-    ///      runs during a mint except the `_isMinter` hook.
+    /// @dev Writes at most five new storage slots (the owner; the work's first two slots; its
+    ///      royalty slot, unless the receiver and the rate are zero; the content's token, unless
+    ///      the content was minted before), six with a seed. One more, `to`'s balance, when `to`
+    ///      holds no token of this contract, and `totalMinted` on the first mint. An Independent
+    ///      Stream token writes one more, `hasMinted[minter]`, on a minter's first mint. Mints
+    ///      without a receiver callback: the only code outside this contract that can run
+    ///      during a mint is what the `_isMinter` and `_takesArtist` hooks call.
     function mint(address to, MintFacts calldata f) external returns (uint256 tokenId) {
         if (!_isMinter(msg.sender)) revert IModules.NotMinter(msg.sender);
         if (
@@ -341,7 +350,8 @@ abstract contract StreamBase is ERC721, IStream {
     /// @dev Whether `account` may mint now.
     function _isMinter(address account) internal view virtual returns (bool);
 
-    /// @dev Whether `account` is or was an active minter.
+    /// @dev Whether `account` may finish a sale it started: on 6529 Stream a minter that is
+    ///      active, or was active and is removed (one added again and still waiting is not).
     function _wasMinter(address account) internal view virtual returns (bool);
 
     /// @dev Whether this token takes works of `artistId`: every artist unless the concrete

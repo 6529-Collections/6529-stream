@@ -31,13 +31,13 @@ import { IIndependentStreamRegistry } from "../interfaces/IIndependentStreamRegi
 ///      (`IIndependentStreamGate.feeShareOf`), which only ever goes down. An Independent Stream
 ///      pair needs no pairing here: unless the network paired a token itself (`setEditions`), a
 ///      token's partner is the one the Independent Stream module lists
-///      (`IIndependentStreamRegistry.entry(token)
-///      .partner`), read when it is needed, so a master's rate change reaches its edition and the
-///      share of an Independent Stream edition can be lowered.
+///      (`IIndependentStreamRegistry.entry(token).partner`), read when it is needed, so a
+///      master's rate change reaches its edition and the share of an Independent Stream edition
+///      can be lowered.
 contract StreamTerms is AccessManaged, ITerms {
     /// @notice The network paired an editions contract with a token contract.
     /// @param token The ERC-721 token contract.
-    /// @param editions The editions contract (zero: unpaired).
+    /// @param editions The editions contract.
     event EditionsSet(address indexed token, address editions);
 
     /// @notice The editions contract's `stream()` is not the token, or it is already paired.
@@ -57,6 +57,10 @@ contract StreamTerms is AccessManaged, ITerms {
     mapping(address token => address editions) private _editionsOf;
     mapping(address editions => address token) private _tokenOfEditions;
 
+    /// @notice Deploys the module and pairs a nonzero `editions_` with `stream_`. Reverts with
+    ///         `InvalidEditions` when a nonzero `editions_` answers `stream()` with another
+    ///         address, and without that error when its `stream()` call itself fails (an
+    ///         `editions_` without code included). A zero `editions_` pairs nothing.
     /// @param authority_ The AccessManager (the network).
     /// @param splitFactory_ The split factory.
     /// @param stream_ 6529 Stream.

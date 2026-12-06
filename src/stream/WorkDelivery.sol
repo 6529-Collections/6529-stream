@@ -16,8 +16,8 @@ import { Limits } from "../interfaces/types/Limits.sol";
 /// @title WorkDelivery
 /// @notice The first delivery contract of the RECORDS module `WorkRules`: where copies of a
 ///         work's media are served from, for every token the module serves. Append-only,
-///         content-addressed locators per media file (the artist's before finalize, the
-///         PLATFORM role's at any time), the storage operator's preferences among them and its
+///         content-addressed locators per media file (the artist's before finalize, a
+///         restricted caller's at any time), the storage operator's preferences among them and its
 ///         mark on a locator that died. Replaceable as a whole (`IWorkRules.setDelivery`); it
 ///         has no authority over any fact of a work.
 /// @dev Reads what it needs on every call (open, finalized, on-chain complete and the media
@@ -69,6 +69,7 @@ contract WorkDelivery is AccessManaged, ERC165, IWorkDelivery {
             => mapping(uint256 tokenId => mapping(bytes32 fileId => mapping(bytes32 => bool)))
     ) private _locatorUris;
 
+    /// @notice Fixes the RECORDS module, the record contract and the directory. None is checked.
     /// @param authority_ The AccessManager governing this contract.
     /// @param records_ The RECORDS module this contract serves (`WorkRules`).
     /// @param facts_ The permanent record contract (`IWorkFacts`).
@@ -82,7 +83,8 @@ contract WorkDelivery is AccessManaged, ERC165, IWorkDelivery {
     }
 
     /// @inheritdoc IWorkDelivery
-    /// @dev After finalize the call goes through the PLATFORM role only. A URI already
+    /// @dev After finalize the call is restricted (role and delay: docs/audit/roles.md), and
+    ///      before it for any caller but a wallet of the lead artist's account. A URI already
     ///      registered for the file is refused, compared as exact bytes; the set is shared, so
     ///      whichever side adds a URI first holds it.
     function addLocator(address token, uint256 tokenId, bytes32 fileId, Locator calldata locator)
@@ -146,6 +148,8 @@ contract WorkDelivery is AccessManaged, ERC165, IWorkDelivery {
     ///      on-chain copy of an on-chain complete work, else no locator. Every choice is among
     ///      the live locators, whoever added them: a dead one is never served, and a file
     ///      preference naming one is passed over. ONCHAIN follows the flag `IWorkFacts` records.
+    ///      Reverts with `RecordNotOpen` if the work's record is not open, and with
+    ///      `FileNotInWork` if `fileId` is not one of its media files.
     function preferredLocator(address token, uint256 tokenId, bytes32 fileId)
         external
         view

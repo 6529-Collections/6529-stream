@@ -4,9 +4,9 @@ pragma solidity 0.8.37;
 /// @title SSTORE2
 /// @notice Content-addressed byte storage in contract code: `write` deploys `0x00 || data` as
 ///         runtime code by CREATE2 with `salt = keccak256(data)` and returns the address the
-///         chain actually deployed it at. Callers keep that pointer: nothing here, and no read,
-///         recomputes an address, so a future change to how CREATE2 derives addresses cannot
-///         stop writes or misdirect reads.
+///         chain actually deployed it at. Callers keep that pointer: no write and no read here
+///         recomputes an address ({pointerOf} is for tooling), so a future change to how CREATE2
+///         derives addresses cannot stop writes or misdirect reads.
 /// @dev The leading STOP byte means a pointer can never execute. One chunk holds at most
 ///      24,575 bytes so that STOP plus data fits EIP-170. Reads check the STOP prefix, and
 ///      {readVerified} also checks the bytes against an expected keccak256 hash, which callers
@@ -29,13 +29,20 @@ library SSTORE2 {
     /// @notice `pointer` has no code, or its code does not start with the STOP byte.
     error SSTORE2InvalidPointer(address pointer);
     /// @notice The range `[start, end)` is reversed or ends past the `size` data bytes behind
-    ///         the pointer.
+    ///         the pointer. From {copyInto}: the bytes do not fit the destination, and the
+    ///         values are the destination offset, that offset plus the data length, and the
+    ///         destination's length.
     error SSTORE2OutOfBounds(uint256 start, uint256 end, uint256 size);
     /// @notice The data behind `pointer` does not hash (keccak256) to the expected hash.
     error SSTORE2HashMismatch(address pointer);
 
     /// @notice Deploys `data` and returns the pointer the chain created. Reverts unless the
     ///         creation produced code of exactly `data.length + 1` bytes.
+    /// @dev Reverts with `SSTORE2ChunkTooLarge` above `MAX_CHUNK_LENGTH` bytes and with
+    ///      `SSTORE2WriteFailed` when the creation fails, as it does for bytes this contract
+    ///      already wrote.
+    /// @param data The bytes to store, at most `MAX_CHUNK_LENGTH`.
+    /// @return pointer The contract whose code is `0x00 || data`.
     function write(bytes memory data) internal returns (address pointer) {
         if (data.length > MAX_CHUNK_LENGTH) revert SSTORE2ChunkTooLarge(data.length);
         bytes memory code = abi.encodePacked(PREAMBLE, data);
@@ -50,11 +57,18 @@ library SSTORE2 {
 
     /// @notice The pointer at which `deployer` stores `data` with {write} under today's CREATE2
     ///         rule. For off-chain tooling and tests only: no write or read depends on it.
+    /// @param deployer The contract that calls {write}.
+    /// @param data The bytes to store.
+    /// @return The predicted pointer.
     function pointerOf(address deployer, bytes memory data) internal pure returns (address) {
         return _predict(deployer, keccak256(data), keccak256(abi.encodePacked(PREAMBLE, data)));
     }
 
     /// @notice The number of data bytes behind `pointer`.
+    /// @dev Reverts with `SSTORE2InvalidPointer` when `pointer` has no code or its code does not
+    ///      start with the STOP byte. Every read below starts with this check.
+    /// @param pointer A pointer {write} returned.
+    /// @return The code size minus the STOP byte.
     function size(address pointer) internal view returns (uint256) {
         uint256 codeLength = pointer.code.length;
         uint256 first = 1;
@@ -72,11 +86,18 @@ library SSTORE2 {
     }
 
     /// @notice All data bytes behind `pointer`.
+    /// @param pointer A pointer {write} returned.
+    /// @return The stored bytes.
     function read(address pointer) internal view returns (bytes memory) {
         return _copy(pointer, 0, size(pointer));
     }
 
     /// @notice Data bytes `[start, end)` behind `pointer`.
+    /// @dev Reverts with `SSTORE2OutOfBounds` when the range is reversed or ends past the data.
+    /// @param pointer A pointer {write} returned.
+    /// @param start The first byte to return, from 0.
+    /// @param end One past the last byte to return.
+    /// @return The bytes of the range.
     function read(address pointer, uint256 start, uint256 end)
         internal
         view
@@ -89,6 +110,10 @@ library SSTORE2 {
 
     /// @notice Copies all data bytes behind `pointer` into `dest` from byte `offset` and returns
     ///         how many. Reverts with `SSTORE2OutOfBounds` if they do not fit `dest`.
+    /// @param pointer A pointer {write} returned.
+    /// @param dest The buffer to copy into.
+    /// @param offset The position in `dest` of the first byte copied.
+    /// @return n The number of bytes copied.
     function copyInto(address pointer, bytes memory dest, uint256 offset)
         internal
         view
@@ -104,6 +129,10 @@ library SSTORE2 {
     }
 
     /// @notice All data bytes behind `pointer`, which must hash to `expectedHash`.
+    /// @dev Reverts with `SSTORE2HashMismatch` otherwise.
+    /// @param pointer The pointer to read.
+    /// @param expectedHash The keccak256 hash the bytes must have.
+    /// @return data The stored bytes.
     function readVerified(address pointer, bytes32 expectedHash)
         internal
         view

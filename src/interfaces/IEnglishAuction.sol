@@ -27,7 +27,8 @@ import { IEconomicsResolver } from "./IEconomicsResolver.sol";
 ///      then). An unsold Independent Stream work stays in this auction's custody with no outcome,
 ///      and anyone may offer it again here (`restart`); its artist cannot take it out without a
 ///      sale. An Independent Stream sale is closed with refunds only when its token is no longer
-///      served by the Independent Stream module (delisted, or its version revoked); removing this
+///      served by the Independent Stream module (delisted, or its version revoked) or its token
+///      refuses the settlement (`IEnglishAuctionRefusal.settleOrRefund`); removing this
 ///      auction as a sale contract or suspending a version lets running sales finish and unsold
 ///      works be offered again here, since the token lets the account that minted a work record its
 ///      sale for good. A work the network rescued (`IStream.rescue`, outcome RESCUED) closes its
@@ -276,17 +277,24 @@ interface IEnglishAuction {
     error NotPaused();
     /// @notice A compare-and-set setter's expected value is stale.
     error ExpectedValueMismatch();
-    /// @notice The bid's value does not match `msg.value`.
+    /// @notice Declared, and never raised by `EnglishAuction`: a bid's amount is its `msg.value`.
     error InvalidPayment();
 
     /// @notice Admits an item through the token's mint policy, mints it into this auction's
     ///         custody and opens its auction. Permissionless. Refused while starts are paused.
+    /// @dev Reverts with `SalePaused`, `TargetNotAllowed` for a token with no policy, as the
+    ///      policy's `authorize` and the token's `mint` do, `InvalidSaleTerms` for terms this
+    ///      auction cannot sell by (another sale kind, sale parameters, no seller, the escrow
+    ///      or this auction as seller, a fee share above 100,000) or when the minted token is
+    ///      not in this auction's custody after the mint, and `InvalidAuctionState` when a
+    ///      sale of that token already exists here.
     /// @param token The token contract.
     /// @param request The policy's request (for 6529 Stream, `abi.encode(StreamMintRequest)`).
     /// @return saleId `saleIdOf(token, tokenId)`.
     function start(address token, bytes calldata request) external returns (uint256 saleId);
 
     /// @notice `start` plus a first bid of `msg.value` by the caller.
+    /// @dev Reverts as `start` and `bid` do.
     /// @param token The token contract.
     /// @param request The policy's request.
     /// @param recipient Who receives the token if the bid wins, or zero for the caller.
@@ -304,31 +312,49 @@ interface IEnglishAuction {
     ///         or not this auction may still mint new works. The 15 minutes are the time an
     ///         edition sale stays open after its 1/1's end, so a sale that followed the ended
     ///         sale has closed before the work has a new end.
+    /// @dev Reverts with `SalePaused`, `InvalidAuctionState` for any other sale (an unknown one,
+    ///      a 6529 Stream work, a pending delivery), `TargetNotAllowed` for a token no longer
+    ///      served, `RestartTooEarly`, and `InvalidSaleTerms` for a fee share above 100,000.
     /// @param saleId A settled sale of an Independent Stream work still in custody with no outcome.
     function restart(uint256 saleId) external;
 
     /// @notice Bids `msg.value` for `recipient` (the caller when zero).
+    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is ACTIVE,
+    ///      `TargetNotAllowed` for an Independent Stream token no longer served,
+    ///      `InvalidRecipient` for this auction as recipient, and `BidTooLow`.
     /// @param saleId The sale.
     /// @param recipient Who receives the token if the bid wins, or zero for the caller.
     function bid(uint256 saleId, address recipient) external payable;
 
     /// @notice The high bidder withdraws while the auction is paused for a dispute; its bid is
     ///         credited back and stays as a reserve the next bid must reach.
+    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is PAUSED, and
+    ///      `NotHighBidder`.
     /// @param saleId The sale.
     function withdrawBid(uint256 saleId) external;
 
     /// @notice Settles an ended auction. Permissionless.
+    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is ENDED,
+    ///      `RevenuePayment.PaymentInsufficientGas` or `DeliveryInsufficientGas` when the caller
+    ///      cannot forward the payout or delivery gas in full, and as the token's
+    ///      `recordPrimarySale` does (`IStream.NotInPrimarySale` while this auction, removed
+    ///      and added again as a minter, waits to become active).
     /// @param saleId The sale.
     function settle(uint256 saleId) external;
 
     /// @notice Delivers a pending token to `to`. The winning bidder names any `to` at any time;
     ///         the recipient it named claims to itself at any time, and to another address only
     ///         from 14 days after the auction's end.
+    /// @dev Reverts with `NoPendingDelivery` when nothing is pending or the caller is neither
+    ///      the bidder nor the recipient, and `InvalidRecipient` for a `to` the caller may not
+    ///      name.
     /// @param saleId The sale.
     /// @param to Where the token goes: neither zero nor this auction.
     function claimDelivery(uint256 saleId, address to) external;
 
     /// @notice Sends all of the caller's credit to `to`.
+    /// @dev Reverts with `InvalidRecipient` for zero, `NothingToClaim`, and `ClaimFailed` when
+    ///      `to` refuses the ETH.
     /// @param to Where the ETH goes; not zero.
     /// @return amount The amount sent.
     function claim(address to) external returns (uint256 amount);
@@ -336,23 +362,31 @@ interface IEnglishAuction {
     /// @notice Sends the part of `account`'s credit that has itself waited the unclaimed period
     ///         (`IDirectory.unclaimedPeriod`, read now) to the network's fee recipient.
     ///         Permissionless. The rest of the credit then starts a new wait.
+    /// @dev The recipient is the economics resolver's for 6529 Stream, read now. Reverts with
+    ///      `NothingToClaim`, `CreditNotExpired`, `InvalidRecipient` when the resolver names no
+    ///      recipient, and `ClaimFailed` when the recipient refuses the ETH.
     /// @param account The credited account.
     /// @return amount The amount sent.
     function expireCredit(address account) external returns (uint256 amount);
 
     /// @notice Pauses a live auction for a dispute, once, for at most 3 days. Governed.
+    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is ACTIVE, and
+    ///      `PauseExhausted`.
     /// @param saleId The sale.
     /// @param disputeRef A reference to the dispute, emitted; not checked.
     function pause(uint256 saleId, bytes32 disputeRef) external;
 
     /// @notice Resumes a paused auction for its remaining time or the governed duration,
     ///         whichever is longer (the anti-snipe window if longer still). Governed.
+    /// @dev Reverts with `UnknownSale`, and `InvalidAuctionState` unless the auction is PAUSED.
     /// @param saleId The sale.
     function resume(uint256 saleId) external;
 
     /// @notice Cancels a paused auction after an upheld dispute: credits the high bid back and
     ///         burns the token. Governed. `outcomeRef` must be the token's own latest dispute
     ///         outcome in the statement log, recorded after the pause.
+    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is PAUSED, and
+    ///      `OutcomeNotRecorded`.
     /// @param saleId The sale.
     /// @param outcomeRef The statement-log entry hash.
     function cancel(uint256 saleId, bytes32 outcomeRef) external;
@@ -367,12 +401,15 @@ interface IEnglishAuction {
     ///         an anti-snipe window of 1 minute to 1 day and at most the duration, an increment
     ///         share of 1,000 to 100,000, and a refusal gas kept or raised, at most doubled,
     ///         between 3,000,000 and 15,000,000. Governed, compare-and-set.
+    /// @dev Reverts with `ExpectedValueMismatch` for a stale `expected`, and `InvalidConfig`.
     /// @param expected The parameters the caller expects now.
     /// @param next The new parameters.
     function setConfig(AuctionConfig calldata expected, AuctionConfig calldata next) external;
 
     /// @notice Sets 6529 Stream's mint policy. Governed, compare-and-set. A nonzero policy must
     ///         support `IMintPolicy` (ERC-165).
+    /// @dev Reverts with `ExpectedValueMismatch` for a stale `expected`, and
+    ///      `Dependency.InvalidDependency` for a policy that is not installable.
     /// @param expected The policy the caller expects now.
     /// @param next The new policy, or zero to stop 6529 Stream starts.
     function setStreamPolicy(address expected, address next) external;
@@ -405,7 +442,7 @@ interface IEnglishAuction {
     /// @return The auction.
     function auction(uint256 saleId) external view returns (Auction memory);
 
-    /// @notice The smallest bid accepted now.
+    /// @notice The smallest bid accepted now. Reverts with `UnknownSale`.
     /// @param saleId The sale.
     /// @return The amount in wei.
     function minimumBid(uint256 saleId) external view returns (uint256);

@@ -23,7 +23,8 @@ import { IStream } from "../interfaces/core/IStream.sol";
 ///      - only the edition's own minter mints it, and copies minted never pass the maximum;
 ///      - the supply is sealed once, between the copies minted and the maximum, and a sealed
 ///        maximum never grows; burned copies still count toward it;
-///      - only a minter that is active, or was and is not removed, seals; a removed minter mints
+///      - only the edition's minter seals, and only while the hooks report it neither removed
+///        nor waiting to become active (`_minterRemovedAt`, `_wasMinter`); a removed minter mints
 ///        only the editions it sealed before its removal, up to the seal, so the winners of its
 ///        sealed sales are served, and an edition still open at its removal is frozen (no seal,
 ///        no copy) until the network rebinds it; a minter added again gains nothing while it
@@ -49,6 +50,8 @@ abstract contract EditionsBase is ERC1155, IEditions {
     string public contractURI;
     mapping(uint256 editionId => Edition) private _editions;
 
+    /// @notice Sets the ERC-721 of masters and the first owner, and logs the launch value of
+    ///         `rebindDelay`.
     /// @param stream_ The ERC-721 of masters.
     /// @param owner_ The first marketplace owner.
     constructor(address stream_, address owner_) ERC1155("") {
@@ -105,7 +108,7 @@ abstract contract EditionsBase is ERC1155, IEditions {
     /// @inheritdoc IEditions
     /// @dev The caller is the edition's minter. A minter reported removed (`_minterRemovedAt`
     ///      nonzero) seals nothing, and neither does one waiting to become active (`_wasMinter`
-    ///      false: added again after a removal), the same rule as a minter of the ERC-721.
+    ///      false: added again after a removal), as the ERC-721 treats a minter that waits.
     function seal(uint256 editionId, uint40 supply) external {
         Edition storage e = _editions[editionId];
         if (e.minter != msg.sender || !_wasMinter(msg.sender) || _minterRemovedAt(msg.sender) != 0)

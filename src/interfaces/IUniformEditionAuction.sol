@@ -28,7 +28,7 @@ import { ISaleAdapter } from "./ISaleAdapter.sol";
 ///      The edition contract is permanent and holds only the supply; this adapter holds the
 ///      edition creation rules: at `open` it checks the master's item against the master token
 ///      (`IStream.itemHashOf`, `IStream.workOf(id).kind == 1`), computes the seller, the fee
-///      share and the royalty receiver from the economics resolver, deploys the split wallets,
+///      share and the royalty receiver from the economics resolver, deploys the split vaults,
 ///      and creates the edition with the master's royalty rate. It stores the seller and the fee
 ///      share itself. If the network removes this adapter, the winners of a sale it sealed
 ///      before the removal still claim (a removed minter mints only editions it sealed before
@@ -82,7 +82,8 @@ import { ISaleAdapter } from "./ISaleAdapter.sol";
 ///      inside the clearing step, its units fill in arrival order (price-time priority): a bid's
 ///      `position` there is the step's entered units before it, counted in units that only
 ///      increase; a raise rejoins at the back of its new step; a raise out of a step leaves a
-///      departure (its old position and quantity) in that step's log. Settlement starts the cutoff at the units the step wins and sweeps the step's
+///      departure (its old position and quantity) in that step's log. Settlement starts the
+///      cutoff at the units the step wins and sweeps the step's
 ///      departures in position order, adding each whose position is below the cutoff; a bid at
 ///      the step then wins `clamp(cutoff - position, 0, quantity)`, the marginal bid partly.
 ///      Positions and departures exist only when a cap is set.
@@ -90,8 +91,10 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @notice A sale's lifecycle. CLOSED is derived: OPEN with its end passed (it can reopen
     ///         if the 1/1's end moves later). SETTLING: settlement under way, in calls of bounded
     ///         gas: the book still being scanned, or cleared and paid with the departure sweep not
-    ///         yet complete. SETTLED: claims are open. VOID: the 1/1 was cancelled, or the sale
-    ///         was abandoned because its master's sale never completed (`abandon`); claims refund.
+    ///         yet complete. SETTLED: claims are open. VOID: the 1/1 was cancelled, the sale
+    ///         was abandoned because its master's sale never completed (`abandon`), or at
+    ///         clearing the edition was no longer this adapter's to seal (`settle`); claims
+    ///         refund.
     enum AuctionStatus {
         NONE,
         OPEN,
@@ -136,7 +139,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param status The derived status.
     /// @param maxCount The creator's cap, locked at open; zero for none.
     /// @param terms The parameters locked at open.
-    /// @param seller The artist-portion split wallet, locked at open.
+    /// @param seller The artist-portion split vault, locked at open.
     /// @param feeRecipient The network fee recipient settlement would pay now: the economics
     ///        resolver's, or the one it named at open when it names none.
     /// @param feeShare The network share of revenue, out of 100,000, locked at open.
@@ -207,8 +210,10 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param price The clearing step's price, which every winner pays per copy; zero when
     ///        `count` is zero.
     /// @param revenue `count * price`.
-    /// @param networkFee `revenue - floor(revenue * (100,000 - feeShare) / 100,000)`: the
-    ///        seller's part rounds down and the network takes the rest.
+    /// @param networkFee `floor(revenue * feeShare / 100,000)`, as the lens computes it.
+    ///        Settlement pays `revenue - floor(revenue * (100,000 - feeShare) / 100,000)` (the
+    ///        seller's part rounds down and the network takes the rest), which can be 1 wei
+    ///        more.
     /// @param bestRevenue R*, the highest candidate revenue.
     /// @param rationed Whether the cap binds inside the clearing step.
     /// @param cutUnits The clearing step's winning units (all of them unless rationed).
@@ -369,9 +374,13 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param cutoff The final cutoff (rationed sales; zero otherwise).
     event AuctionSettled(uint256 indexed saleId, uint256 count, uint256 cutoff);
     /// @notice The sale is void: nothing is minted or paid, and every bid is refunded in full.
-    ///         Either the 1/1 was cancelled after an upheld dispute (`settle`), or the sale was
-    ///         abandoned because its master's sale never completed (`abandon`, which also seals
-    ///         the edition at zero: `IEditions.EditionSupplySealed(id, 0)`).
+    ///         The 1/1 was cancelled or reads as cancelled (a rescued work, or an Independent
+    ///         Stream contract its module no longer serves; `settle`), the sale was abandoned
+    ///         because its master's sale never completed (`abandon`), or at clearing the network
+    ///         had moved the edition to another adapter or removed this one as a minter
+    ///         (`settle`). The void also seals
+    ///         the edition at zero (`IEditions.EditionSupplySealed(id, 0)`) while the edition is
+    ///         still this adapter's, has no seal, and this adapter is not removed.
     /// @param saleId The sale ID.
     event AuctionVoided(uint256 indexed saleId);
     /// @notice The network closed, with a seal at the copies it had (zero for one with none),
@@ -429,11 +438,11 @@ interface IUniformEditionAuction is ISaleAdapter {
     error InvalidStep(uint256 step);
     /// @notice A quantity of zero, or one that would take a step's live units or the sale's live
     ///         units past 2^32 - 1, or, in a capped sale only (where units hold queue positions),
-    ///         a step's entered units.
+    ///         a step's entered units; also a bid past the sale's 2^32 - 1 bid IDs.
     error InvalidQuantity(uint256 quantity);
     /// @notice `msg.value` is not exactly the escrow or the top-up due.
     error IncorrectPayment(uint256 expected, uint256 paid);
-    /// @notice No live bid has this ID in this sale (never placed, claimed or withdrawn).
+    /// @notice No live bid has this ID in this sale (never placed, or already claimed).
     error UnknownBid(uint256 saleId, uint256 bidId);
     /// @notice The caller is not the bid's bidder.
     error NotBidder(address caller);
@@ -447,7 +456,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     error InvalidConfig();
     /// @notice The sale cannot be abandoned: it has paid or settled, its 1/1 auction still
     ///         answers that it is active, paused, ended or settled (the sale then settles as
-    ///         usual), it was adopted, or 21 days have not passed since its close.
+    ///         usual), it was adopted to run on its own, or 21 days have not passed since its
+    ///         close.
     error NotAbandonable(uint256 saleId);
     /// @notice A time that does not fit the 32-bit clocks the sale stores: a soft end or a 1/1
     ///         end at or past 2^32 seconds (7 February 2106). The adapter must be replaced before
@@ -480,14 +490,15 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param data Token-specific terms. For 6529 Stream Editions: `abi.encode(PackageItem item,
     ///        bytes32 packageRoot, bytes32[] proof)`: the master's EDITION_MASTER item, whose
     ///        `StreamHashing.itemHash` must equal the item hash 6529 Stream stored for `id`
-    ///        (`IStream.itemHashOf`, with `workOf(id).kind` 1), and the package it was approved in, which must still be
+    ///        (`IStream.itemHashOf`, with `workOf(id).kind` 1), and the package it was approved
+    ///        in, which must still be
     ///        approved and contain the item (`IItemApprovals.isApprovedItem` of the package
     ///        registry the lens names: a revoked package or a disabled signer opens no sale; a sale
     ///        already open is untouched). For an Independent Stream pair:
     ///        `abi.encode(PackageItem item)`. The edition terms must name
     ///        `SaleKind.UNIFORM_AUCTION` and `CURRENCY_ETH`, their `maxCount` is the cap, and their
     ///        params are empty. Before locking anything, `open` deploys the seller's and the
-    ///        royalty receiver's split wallets if they have no code (`ISplitFactory.createWallet`),
+    ///        royalty receiver's split vaults if they have no code (`ISplitFactory.createWallet`),
     ///        so no payment from this sale, and no royalty on its copies, can reach an undeployed
     ///        wallet.
     /// @return saleId `saleIdOf(token, id)`.
@@ -497,7 +508,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         (`IEditions.rebind`): one whose minter is this adapter, with no copies and no
     ///         seal. The network only (an AccessManager role), so the network chooses when the
     ///         moved sale runs. Checks the item and locks the cap, the configuration and the
-    ///         economics as `open` does, and deploys the seller's split wallet; the edition's
+    ///         economics as `open` does, and deploys the seller's split vault; the edition's
     ///         royalty receiver and rate stay as they are (the TERMS module's). If the master's
     ///         sale is still running, the sale follows the 1/1 as an opened one does; once the
     ///         master's sale has an outcome (`IStream.workOf(id).outcome` is not NONE), the sale
@@ -526,6 +537,9 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @notice Places a bid of `quantity` units at `step`, paying exactly
     ///         `quantity * stepPrice(saleId, step)` as `msg.value`. Anyone, while bidding is open
     ///         (`EndTimes.biddingOpen`); at least one unit, at least the base step.
+    /// @dev Reverts with `UnknownAuction`, `InvalidAuctionState` unless the sale is OPEN,
+    ///      `InvalidStep`, `InvalidQuantity`, `IncorrectPayment`, `BiddingClosed` once the end
+    ///      has passed or the 1/1 reads cancelled, and `ClockOverflow`.
     /// @param saleId The sale ID.
     /// @param step A step below the sale's `stepCount`.
     /// @param quantity Units, from 1; the step's and the sale's units stay below 2^32.
@@ -539,6 +553,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         `quantity * (price(newStep) - price(step))`. The bidder only, while bidding is
     ///         open. In a capped sale it rejoins at the back of `newStep`'s queue and leaves a
     ///         departure at its old step. Bids are never lowered; more units means another bid.
+    /// @dev Reverts as `bid` does, and with `UnknownBid` and `NotBidder`.
     /// @param saleId The sale ID.
     /// @param bidId The bid's ID.
     /// @param newStep A step above the bid's step and below `stepCount`.
@@ -554,8 +569,9 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         refused; it emits `AuctionCleared` and `ISaleAdapter.SaleSettled` (buyer and
     ///         recipient zero, quantity the count), and seals the edition at the count. If the
     ///         network has moved the edition to another adapter meanwhile (`IEditions.rebind`,
-    ///         possible only while it has no copies and no seal), the sale is void instead and
-    ///         every bid is refunded in full. When the cap binds inside the clearing step, that call and
+    ///         possible only while it has no seal), or removed this adapter as a minter, the sale
+    ///         is void instead and every bid is refunded in full. When the cap binds inside the
+    ///         clearing step, that call and
     ///         the next ones sweep a bounded number of the step's departures each. Each settler
     ///         (`msg.sender`) sweeps on its own: `order` is the rest of the caller's sweep,
     ///         departure indexes (`departures(saleId, step)`) whose positions strictly increase
@@ -567,6 +583,12 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         keeper that strands its own sweep settles from another address. A call on a
     ///         SETTLED sale returns `true` and changes nothing; on a VOID sale it reverts with
     ///         `InvalidAuctionState`.
+    /// @dev Reverts with `UnknownAuction`, `InvalidAuctionState` for a VOID sale,
+    ///      `SettlementNotReady`, `InvalidSettlementOrder`, `ClockOverflow`,
+    ///      `RevenuePayment.PaymentInsufficientGas` when the caller cannot forward the payout gas
+    ///      in full, as `IEnglishAuctionClock.auctionClock` does if the read of the 1/1 fails,
+    ///      and as `IEditions.seal` does at the clearing call (`IEditions.NotEditionMinter`
+    ///      while this adapter, removed and added again as a minter, waits to become active).
     /// @param saleId The sale ID.
     /// @param order The next departure indexes of the caller's own sweep, in position order;
     ///        empty when not rationed.
@@ -576,10 +598,12 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @notice Claims a bid: mints its copies to `to` (`IEditions.mint`) and sends its refund
     ///         to `to`, then deletes it. The bidder only, once the sale is SETTLED or VOID (a
     ///         void sale refunds the whole escrow and mints nothing).
+    /// @dev Reverts with `UnknownBid`, `NotBidder`, and `InvalidAuctionState` unless the sale is
+    ///      SETTLED or VOID.
     /// @param saleId The sale ID.
     /// @param bidId The bid's ID.
-    /// @param to The address that receives the copies and the refund; zero reverts, and a failed
-    ///        refund reverts with `ClaimFailed`.
+    /// @param to The address that receives the copies and the refund; zero or the adapter
+    ///        reverts with `InvalidRecipient`, and a failed refund reverts with `ClaimFailed`.
     /// @return unitsWon Copies minted.
     /// @return refund Wei sent to `to`.
     function claimBid(uint256 saleId, uint256 bidId, address to)
@@ -589,8 +613,11 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @notice Claims a bid for its bidder: mints its copies to the bidder and credits its
     ///         refund to the bidder's `claimable` ETH (`ISaleAdapter.Credited`). Permissionless,
     ///         once the sale is SETTLED or VOID. The refund joins the bidder's credit total but
-    ///         never a batch already waiting, so a caller cannot put it on an older clock. A bidder whose ERC-1155 hook refuses the copies
+    ///         never a batch already waiting, so a caller cannot put it on an older clock. A
+    ///         bidder whose ERC-1155 hook refuses the copies
     ///         claims with `claimBid` to another address.
+    /// @dev Reverts with `UnknownBid`, and `InvalidAuctionState` unless the sale is SETTLED or
+    ///      VOID.
     /// @param saleId The sale ID.
     /// @param bidId The bid's ID.
     /// @return unitsWon Copies minted to the bidder.
@@ -603,25 +630,29 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         period (`IDirectory.unclaimedPeriod()`, read now) to the network's fee recipient
     ///         (the economics resolver's, read now); `CreditNotExpired` before. Only that batch
     ///         moves; the rest of the credit starts a new batch now. Permissionless; an unclaimed
-    ///         bid becomes a credit through `claimBidFor`. Emits `Claimed` with that recipient as
-    ///         `to`.
+    ///         bid becomes a credit through `claimBidFor`. Emits `CreditExpired` with that
+    ///         recipient as `to`.
+    /// @dev Reverts with `NothingToClaim` for an account with no ETH credit or another currency,
+    ///      `InvalidRecipient` when the resolver names no recipient or its call fails, and
+    ///      `ClaimFailed` when the recipient refuses the ETH.
     /// @param account The credited account.
     /// @param currency `CURRENCY_ETH`; any other currency has nothing to send.
     /// @return amount The wei sent.
     function expireCredit(address account, address currency) external returns (uint256 amount);
 
-    /// @notice Sets the governed parameters for sales that open afterwards. PARAMETER_SETTER role
-    ///         (24 hours), compare-and-set. Bounds: a ladder `StepLadder.isValid` accepts (24,
-    ///         48, 96 or 192 steps per decade; a base price that is a power of ten from 10^12 up
-    ///         to the 96-bit field, `StepLadder.isBasePrice`; 64 to 512 steps; a top step of at
-    ///         least 10 ETH), a margin of at most 50,000, a soft-close window of 1 minute to 1
-    ///         hour, and a maximum extension of 1 hour to 7 days.
+    /// @notice Sets the governed parameters for sales that open afterwards. Restricted (role and
+    ///         delay: docs/audit/roles.md), compare-and-set. Bounds: a ladder `StepLadder.isValid`
+    ///         accepts (24, 48, 96 or 192 steps per decade; a base price that is a power of ten
+    ///         from 10^12 up to the 96-bit field, `StepLadder.isBasePrice`; 64 to 512 steps; a top
+    ///         step of at least 10 ETH), a margin of at most 50,000, a soft-close window of 1
+    ///         minute to 1 hour, and a maximum extension of 1 hour to 7 days.
     /// @param expected The parameters the caller expects are current; a stale value reverts with
     ///        `ExpectedValueMismatch`.
     /// @param next The new parameters, within the bounds above (`InvalidConfig`).
     function setConfig(AuctionConfig calldata expected, AuctionConfig calldata next) external;
 
-    /// @notice Sets the governed payout gas. PARAMETER_SETTER role, compare-and-set. Bounds,
+    /// @notice Sets the governed payout gas. Restricted (role and delay: docs/audit/roles.md),
+    ///         compare-and-set. Bounds,
     ///         fixed in code: 30,000 to 3,000,000, and after construction it only rises and at
     ///         most doubles per change, checked against the figure current when the change
     ///         executes. It applies to every later payout.
@@ -637,10 +668,13 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         soft-close extension of the edition sale does not move it), while the sale has
     ///         paid nothing (OPEN, or SETTLING with its scan in progress). The sale is void,
     ///         every bid refunded in full, and the edition sealed at zero (`IEditions.seal(id,
-    ///         0)`; `AuctionVoided`), so an edition whose master was burned stays created with
-    ///         a zero seal. Reverts with `UnknownAuction`, `NotAbandonable` (too early, the 1/1
-    ///         still answers active, paused, ended or settled, so `settle` completes the sale, or
-    ///         the sale was adopted), or `InvalidAuctionState` for a sale that has paid.
+    ///         0)`; `AuctionVoided`) while it is still this adapter's, has no seal, and this
+    ///         adapter is not removed as a minter, so an edition whose master was burned stays
+    ///         created with a zero seal. Reverts with `UnknownAuction`, `NotAbandonable` (too
+    ///         early, the 1/1 still answers active, paused, ended or settled, so `settle`
+    ///         completes the sale, the sale was adopted to run on its own, or the sale has
+    ///         paid), `BoundedCall.BoundedCallShortfall` when the read of the 1/1 runs short of
+    ///         gas, or as `IEditions.seal` does when the seal is refused (see `settle`).
     /// @param saleId The sale ID.
     function abandon(uint256 saleId) external;
 
@@ -651,7 +685,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @return abandonAt The earliest time it can be, from what is known now: its scheduled
     ///         close (its 1/1's final end plus 15 minutes, not moved by a soft-close extension)
     ///         plus 21 days; zero while its 1/1 auction answers in a way settlement can use, for
-    ///         an adopted sale, or when the sale is not OPEN.
+    ///         an adopted sale that runs on its own, or when the sale is neither OPEN nor SETTLING
+    ///         with its scan in progress.
     function abandonable(uint256 saleId) external view returns (bool ok, uint256 abandonAt);
 
     /// @notice The governed parameters new sales lock.
@@ -676,12 +711,13 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @return The 1/1's end, the close, the soft end, the end, the backstop and the states.
     function endTimes(uint256 saleId) external view returns (EndTimes memory);
     /// @notice The live result: what the sale would sell, and at what price, if it closed now.
-    ///         After the close the book is frozen, so it equals the settlement's result.
-    ///         Reverts with `UnknownAuction`.
+    ///         After the close the book is frozen, so it equals the settlement's result. All
+    ///         zero for a VOID sale. Reverts with `UnknownAuction`.
     /// @param saleId The sale ID.
     /// @return The clearing of the live book, with the cutoff its departures give.
     function clearing(uint256 saleId) external view returns (Clearing memory);
-    /// @notice A sale's stored settlement and sweep progress; all zero before it settles.
+    /// @notice A sale's stored settlement and sweep progress; all zero until the book is
+    ///         cleared, and for a VOID sale.
     /// @param saleId The sale ID.
     /// @return The stored result.
     function settlement(uint256 saleId) external view returns (Settlement memory);
@@ -702,7 +738,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         counts the raised units twice (at their old step and the new one), so it is not
     ///         a quote of a raise. It ignores a step's queue capacity (2^32 - 1 units ever
     ///         entered in a capped sale), so a bid it quotes can still revert with
-    ///         `InvalidQuantity` at a full step. Reverts with `UnknownAuction` or `InvalidStep`.
+    ///         `InvalidQuantity` at a full step. Reverts with `UnknownAuction`, `InvalidStep` or
+    ///         `InvalidQuantity` (zero, or past the sale's 2^32 - 1 live units).
     /// @param saleId The sale ID.
     /// @param step The step of the hypothetical bid.
     /// @param quantity Its units, from 1.
@@ -715,7 +752,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         the sale closed now: "wins at least one unit", not all `quantity` (at a split
     ///         cut step it may win fewer). Winning is monotone in the step (model-checked, with
     ///         and without a cap), so this may be found by binary search. Like `quote`, it adds
-    ///         a new bid and ignores a step's queue capacity. Reverts with `UnknownAuction`.
+    ///         a new bid and ignores a step's queue capacity. Reverts with `UnknownAuction` or
+    ///         `InvalidQuantity`.
     /// @param saleId The sale ID.
     /// @param quantity The units of the hypothetical bid, from 1.
     /// @return found Whether any step would win (false only when even the top step would not).
@@ -751,7 +789,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @notice The order `settle` needs: the clearing step's departure indexes sorted by
     ///         position: the order a settler that has not swept yet passes (each settler
     ///         sweeps on its own; the lens's `settlementOrderFor` gives a settler's rest); empty
-    ///         unless the result is rationed, and once SETTLED.
+    ///         unless the result is rationed, and once SETTLED or VOID. Reverts with
+    ///         `UnknownAuction`.
     /// @param saleId The sale ID.
     /// @return order The departure indexes in position order.
     function settlementOrder(uint256 saleId) external view returns (uint256[] memory order);

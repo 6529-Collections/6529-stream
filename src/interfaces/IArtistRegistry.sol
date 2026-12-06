@@ -16,7 +16,7 @@ import { ArtistIdentity, PendingChange } from "./types/IdentityTypes.sol";
 ///      `IArtistRegistry.setConsolidationSource` (a 6529-chain source later). The module never
 ///      asks the source about the root itself, so a failing source never locks an account out:
 ///      a source that reverts answers "no" for every other wallet. A source that runs short of
-///      gas must fail in a way the module recognises (`BoundedCall`'s shortfall), never by
+///      gas must fail in a way the module recognizes (`BoundedCall`'s shortfall), never by
 ///      answering "no" while it still holds gas.
 interface IConsolidationSource is IERC165 {
     /// @notice Whether `wallet` has a live two-way consolidation with `root`.
@@ -53,7 +53,7 @@ interface IConsolidationSource is IERC165 {
 ///
 ///      Freeze. The network may freeze an account at once for 14 days (`freeze`), and end a
 ///      freeze early (`unfreeze`). While frozen the account has no acting wallet, its payout
-///      reads zero (split wallets hold its money) and no pending change executes, with one
+///      reads zero (split vaults hold its money) and no pending change executes, with one
 ///      exception: the network's own `resolveContested` may uphold a contested replacement
 ///      while the account is frozen (the freeze then still runs for the new identity).
 ///      A freeze blocks a contest of a replacement: nobody can contest while the account is

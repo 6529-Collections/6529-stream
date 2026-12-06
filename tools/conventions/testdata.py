@@ -128,7 +128,7 @@ def floor_input(doc: dict, media: list[tuple], *, seed: str = "NONE",
         "policy": {"requiresDeclarations": True, "waivable": [], "allowsTimeCapsule": False},
         "contents": {DECL_FILE: data},
         "observed": {"fetched": receipts_observed(doc, stored), "dimensions": dims,
-                     "defaultRenderer": RENDERER, "codeHash": {RENDERER: "0x" + "44" * 32},
+                     "rendererModule": RENDERER, "codeHash": {RENDERER: "0x" + "44" * 32},
                      "dependencies": {}},
     }
 

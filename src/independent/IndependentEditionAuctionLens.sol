@@ -69,6 +69,7 @@ interface IIndependentStreamListing {
 contract IndependentEditionAuctionLens is UniformEditionAuctionLensBase {
     uint256 private constant _SLOT_TOKENS = 13;
 
+    /// @notice Deploys the lens; every argument is {UniformEditionAuctionLensBase}'s.
     /// @param englishAuction_ The adapter's English auction.
     /// @param escrow_ The adapter's revenue escrow.
     /// @param directory_ The directory: its INDEPENDENT_STREAM module and its unclaimed period.

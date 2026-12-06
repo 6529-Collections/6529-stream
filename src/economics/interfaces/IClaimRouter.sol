@@ -7,12 +7,12 @@ import { ISplitLedger } from "./ISplitLedger.sol";
 import { ISplitWallet } from "./ISplitWallet.sol";
 
 /// @title IClaimRouter
-/// @notice Stateless batch claims across split wallets (ADR 0001 section 7, "optional batch
+/// @notice Stateless batch claims across split vaults (ADR 0001 section 7, "optional batch
 ///         claims"). Plain items call the split ledger's `release`, which pays only a fixed
-///         payee's own account; artist-resolved payees are pull-only, so a plain item for one fails (and is
-///         skipped in continue mode). Signed items call `releaseWithAuthorization`, so an artist
-///         or any payee can batch its own releases with one signature per wallet. The router can
-///         never redirect funds and never holds any.
+///         payee's own account; artist-resolved payees are pull-only, so a plain item for one
+///         fails (and is skipped in continue mode). Signed items call
+///         `releaseWithAuthorization`, so an artist or any payee can batch its own releases with
+///         one signature per wallet. The router can never redirect funds and never holds any.
 /// @dev Continue mode reverts unless every item can be offered its minimum gas. It also reverts
 ///      when an item offered less than {SHORTFALL_REVERT_CEILING} fails after spending (all but
 ///      EIP-150's 1/64 reserve of) that gas, or because an ERC-1271 check could not get its gas,
@@ -96,8 +96,11 @@ interface IClaimRouter is IERC165 {
     /// @return The minimum gas per plain item.
     function MIN_ITEM_GAS() external view returns (uint256);
 
-    /// @notice The most signed claims one batch may carry (each may verify an ERC-1271 signature
-    ///         of up to 4 KiB), so a batch fits the EIP-7825 cap.
+    /// @notice The most signed claims one batch may carry. A batch whose items each verify an
+    ///         ERC-1271 signature of 4 KiB with a check of 190,000 gas fits the EIP-7825 cap in
+    ///         Prague gas (`test/economics/GasCap.t.sol`). The router sets no limit on one
+    ///         signature, and in continue mode it bounds their total length; the ledger refuses
+    ///         one above 65,536 bytes.
     /// @return The maximum number of items in a {claimSigned} batch.
     function MAX_SIGNED_CLAIMS() external view returns (uint256);
 
@@ -116,6 +119,8 @@ interface IClaimRouter is IERC165 {
     ///         on. A release from a wallet whose fixed payee is the network also pays the
     ///         network its share, so callers leave out the network's own index: an item
     ///         for it after a release of the same wallet and asset releases nothing and fails.
+    /// @dev Reverts with {TooManyClaims} or {TooManyPayees} before any item runs, with
+    ///      {ClaimCallFailed} in atomic mode, and with {ClaimInsufficientGas} in continue mode.
     /// @param claims The plain releases, at most {MAX_CLAIMS} (at most 8 in continue mode, the
     ///        router's `MAX_CONTINUE_CLAIMS`; `TooManyClaims` otherwise).
     /// @param continueOnFailure True for continue mode, false for atomic mode.
@@ -125,6 +130,8 @@ interface IClaimRouter is IERC165 {
         returns (uint256[] memory amounts);
 
     /// @notice Executes every signed claim in order, with the same failure modes as {claim}.
+    /// @dev Reverts as {claim} does, and in continue mode with {SignaturesTooLong} before any
+    ///      item runs.
     /// @param claims The signed releases, at most {MAX_SIGNED_CLAIMS} (at most 8 in continue
     ///        mode, as for {claim}, with at most 131,072 signature bytes in all, the router's
     ///        `MAX_CONTINUE_SIGNATURE_BYTES`; `SignaturesTooLong` otherwise).

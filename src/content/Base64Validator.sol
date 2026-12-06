@@ -7,11 +7,11 @@ pragma solidity 0.8.37;
 /// @dev Each byte of a word is classified with carry-free arithmetic: once every byte is below
 ///      0x80, adding a constant of at most 0x55 to a byte stays under 0x100 and subtracting a byte
 ///      from a constant of at least 0xAE never borrows, so bit 7 of each byte reports a range
-///      test independently of its neighbours. A byte is valid when it lies in `[0x2B, 0x7A]` and
+///      test independently of its neighbors. A byte is valid when it lies in `[0x2B, 0x7A]` and
 ///      outside the three gaps `[0x2C, 0x2E]`, `[0x3A, 0x40]` and `[0x5B, 0x60]`, which leaves
 ///      `+`, `/`, `0-9`, `A-Z` and `a-z`. A byte of 0x80 or more may carry into or borrow from
-///      its neighbour, which is harmless because the word is rejected. It already fails its own
-///      span test whatever its neighbours do, and the explicit bit-7 check is kept so that the
+///      its neighbor, which is harmless because the word is rejected. It already fails its own
+///      span test whatever its neighbors do, and the explicit bit-7 check is kept so that the
 ///      rejection does not rest on that argument alone.
 library Base64Validator {
     /// @notice Whether the first `length` bytes of `data` are all in `[A-Za-z0-9+/]`. `=` is not
@@ -22,6 +22,9 @@ library Base64Validator {
     ///      from `abi.encodePacked` or `bytes.concat` is not, and the fill would then overwrite
     ///      the next object. So it saves the last word first and restores it afterwards, and
     ///      nothing else is written. `length` must not exceed `data.length`.
+    /// @param data The bytes to check.
+    /// @param length How many leading bytes of `data` to check.
+    /// @return Whether each of them is in the alphabet; true for a `length` of zero.
     function isAlphabet(bytes memory data, uint256 length) internal pure returns (bool) {
         uint256 bad;
         assembly ("memory-safe") {

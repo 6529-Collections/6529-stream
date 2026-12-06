@@ -15,9 +15,10 @@ import { IModuleSlots } from "../interfaces/core/IModules.sol";
 ///         with a different gate).
 /// @dev Inherited source, never deployed alone. Every answer is a plain call to the directory or
 ///      to a module it names; a failing call reverts the whole call, so no default is ever read
-///      from a failure. The one exception is a missing module: an empty INDEPENDENT_STREAM slot
-///      answers "may not mint", so nothing new is minted or created, and the editions contract
-///      then reads every sale contract as removed, so nothing new is sealed either. Transfers,
+///      from a failure. A missing module is answered without a call: an empty ACCOUNTS slot
+///      admits no artist, and an empty INDEPENDENT_STREAM slot answers "may not mint", so
+///      nothing new is minted or created, and the editions contract then reads every sale
+///      contract as removed, so nothing new is sealed either. Transfers,
 ///      and the minting of an edition sealed before, ask no module. The module is also what
 ///      knows which sale contracts it removed: while the slot is empty the ERC-721 reads a sale
 ///      contract as never removed, so `rescue` waits, and no edition is rebound. A module that
@@ -29,6 +30,8 @@ abstract contract IndependentStreamMembership is IIndependentStreamMembership {
     /// @inheritdoc IIndependentStreamMembership
     uint256 public immutable artistId;
 
+    /// @notice Fixes the token's directory and artist. Reverts with `InvalidConfig` for a zero
+    ///         directory, a zero artist ID or one over 160 bits.
     /// @param directory_ The permanent directory (nonzero).
     /// @param artistId_ The artist (nonzero, at most 160 bits).
     constructor(address directory_, uint256 artistId_) {

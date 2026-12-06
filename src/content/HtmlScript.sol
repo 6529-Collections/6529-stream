@@ -35,6 +35,10 @@ library HtmlScript {
     ///         bytes inside the input) and every `<!--`. The input is not modified and the result
     ///         is a new string. A script with more than `maxLt` `<` bytes gives `ok` false and
     ///         the work stops there, so a caller that takes untrusted text bounds its cost here.
+    /// @param js The script text.
+    /// @param maxLt The most `<` bytes the text may hold.
+    /// @return ok False when the text holds more than `maxLt` `<` bytes.
+    /// @return out The rewritten text when `ok`; not to be read otherwise.
     function neutralize(string memory js, uint256 maxLt)
         internal
         pure

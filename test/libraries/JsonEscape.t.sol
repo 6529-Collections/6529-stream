@@ -5,7 +5,7 @@ import { Test, console2 } from "forge-std/Test.sol";
 import { JsonEscape } from "src/libraries/JsonEscape.sol";
 import { Utf8 } from "src/libraries/Utf8.sol";
 import { TextOracles as O } from "../helpers/TextOracles.sol";
-import { Pr744Escape } from "../helpers/Pr744Escape.sol";
+import { ReferenceJsonEscape } from "../helpers/ReferenceJsonEscape.sol";
 
 contract JsonEscapeHarness {
     function escape(string calldata raw) external pure returns (string memory) {
@@ -16,8 +16,8 @@ contract JsonEscapeHarness {
         return string(O.escape(bytes(raw)));
     }
 
-    function pr744Escape(string calldata raw) external pure returns (string memory) {
-        return Pr744Escape.escape(raw);
+    function referenceEscape(string calldata raw) external pure returns (string memory) {
+        return ReferenceJsonEscape.escape(raw);
     }
 }
 
@@ -38,7 +38,7 @@ contract JsonEscapeTest is Test {
         uint256 length = raw.length;
         bytes memory escaped = _escape(raw);
         assertEq(escaped, O.escape(raw), "escape parity (oracle)");
-        assertEq(escaped, bytes(Pr744Escape.escape(string(raw))), "escape parity (#744)");
+        assertEq(escaped, bytes(ReferenceJsonEscape.escape(string(raw))), "escape parity (#744)");
         assertEq(raw.length, length, "input length changed");
         assertEq(keccak256(raw), before, "input bytes changed");
     }
@@ -254,20 +254,20 @@ contract JsonEscapeTest is Test {
         for (uint256 i; i < dense.length; ++i) {
             dense[i] = bytes1(uint8(0x20 + (i % 0x60)));
         }
-        _report("escape, ASCII", h.escape, h.pr744Escape, h.oracleEscape, ascii);
-        _report("escape, '<' every 97 bytes", h.escape, h.pr744Escape, h.oracleEscape, mixed);
-        _report("escape, printable cycle", h.escape, h.pr744Escape, h.oracleEscape, dense);
+        _report("escape, ASCII", h.escape, h.referenceEscape, h.oracleEscape, ascii);
+        _report("escape, '<' every 97 bytes", h.escape, h.referenceEscape, h.oracleEscape, mixed);
+        _report("escape, printable cycle", h.escape, h.referenceEscape, h.oracleEscape, dense);
     }
 
     function _report(
         string memory label,
         function(string memory) external pure returns (string memory) optimized,
-        function(string memory) external pure returns (string memory) pr744,
+        function(string memory) external pure returns (string memory) referenceFn,
         function(string memory) external pure returns (string memory) naive,
         bytes memory raw
     ) internal view {
         (uint256 gOptimized, bytes memory a) = _gas(optimized, raw);
-        (uint256 gReference, bytes memory b) = _gas(pr744, raw);
+        (uint256 gReference, bytes memory b) = _gas(referenceFn, raw);
         (uint256 gNaive, bytes memory c) = _gas(naive, raw);
         assertEq(a, b);
         assertEq(a, c);

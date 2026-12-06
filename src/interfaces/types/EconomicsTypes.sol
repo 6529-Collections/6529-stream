@@ -27,13 +27,13 @@ struct ProductEconomics {
 }
 
 /// @notice The terms a new work locks at mint (ADR 0001 section 7 "locked at mint").
-/// @dev `seller` is the split wallet of the item's payees (the artist portion). `royaltyReceiver`
-///      is the split wallet paying `Splits.DENOMINATOR - feeShare` to `seller` and `feeShare` to
+/// @dev `seller` is the split vault of the item's payees (the artist portion). `royaltyReceiver`
+///      is the split vault paying `Splits.DENOMINATOR - feeShare` to `seller` and `feeShare` to
 ///      `feeRecipient`; when `feeShare` is zero the fee payee is omitted rather than created, and
 ///      `royaltyReceiver` is `seller` itself. Both are predicted CREATE2 addresses: they may not be
 ///      deployed yet, which is safe because ETH and ERC-20 transfers to them are held until anyone
-///      deploys the wallet, and a sale start never pays for a deployment (about 1.24M Prague gas
-///      for a one-payee wallet, ADR 0004).
+///      deploys the wallet, and a sale start never pays for a deployment (under 98,000 Prague
+///      gas for a one-payee wallet, which `IntegrationGasReport.test_Gas_CreateWallet` asserts).
 struct WorkTerms {
     address seller;
     address feeRecipient;

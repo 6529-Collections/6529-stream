@@ -133,6 +133,7 @@ contract WorkRules is AccessManaged, EIP712, IWorkRules, IWorkPowers, IDeliveryH
         fileStore;
     Store[] private _stores;
 
+    /// @notice Deploys the module and logs its first delivery contract. No argument is checked.
     /// @param authority_ The AccessManager (the network).
     /// @param facts_ The permanent record contract.
     /// @param directory_ The directory.

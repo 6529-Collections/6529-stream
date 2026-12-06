@@ -15,11 +15,15 @@ library DelegatedEOA {
     uint256 internal constant DESIGNATOR_LENGTH = 23;
 
     /// @notice Returns whether `account` currently carries an EIP-7702 delegation.
+    /// @param account The account to inspect.
+    /// @return Whether its code is exactly a 23-byte delegation designator.
     function isDelegated(address account) internal view returns (bool) {
         return _designatorWord(account) >> 232 == uint24(PREFIX);
     }
 
     /// @notice Returns the delegate of `account`, or zero when it is not delegated.
+    /// @param account The account to inspect.
+    /// @return delegate The address its designator names, or zero.
     function delegateOf(address account) internal view returns (address delegate) {
         uint256 word = _designatorWord(account);
         // Bits 231..72 hold the delegate; truncation drops the prefix above them.

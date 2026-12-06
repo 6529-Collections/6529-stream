@@ -140,7 +140,7 @@ struct Facts {
 /// @param removedAt When the network removed it; zero while it is not removed.
 /// @param firstActiveFrom When it was first to become active; kept when it is removed and added
 ///        again. Zero if it was never added; a first addition removed before it became active is
-///        cancelled and its whole record deleted.
+///        canceled and its whole record deleted.
 struct Minter {
     uint48 activeFrom;
     uint48 removedAt;
@@ -161,7 +161,9 @@ struct PendingModule {
 /// @param seller The wallet the artist side is paid to.
 /// @param feeRecipient The network's fee recipient when the sale starts.
 /// @param feeShare The network's share of the price, out of 100,000.
-/// @param creator The lead artist's acting wallet, which signed the move.
+/// @param creator Who started the sale, as the policy answers: on 6529 Stream the wallet of
+///        the lead artist's account that signed the move (in a preview, the lead's current
+///        authority, unverified); on Independent Stream the token contract itself.
 struct MintTerms {
     bytes32 saleKind;
     bytes params;

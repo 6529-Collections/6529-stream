@@ -4,13 +4,14 @@ pragma solidity 0.8.37;
 /// @title JsonEscape
 /// @notice Byte-exact escaping for JSON string values. Text placed inside a `<script>` element
 ///         goes through `HtmlScript.neutralize` instead.
-/// @dev Ported from 6529Stream's `StreamRenderContextV1.escape`, keeping its output byte
-///      for byte. Escaping preserves every other byte, including malformed UTF-8; validate UTF-8
-///      separately with `Utf8`. Inputs are never modified, and an input that needs no change is
-///      returned as the same memory reference. The encoder walks the input twice (count, then
-///      write): it skips whole 32-byte words that hold nothing to escape and jumps straight to
-///      the first byte that may. Byte reads may load memory past the
-///      input's end; only bytes inside the input are used.
+/// @dev `test/libraries/JsonEscape.t.sol` checks the output byte for byte against the reference
+///      encoder in `test/helpers/ReferenceJsonEscape.sol`, an earlier 6529 Stream renderer's
+///      encoder kept unchanged for the comparison. Escaping preserves every other byte,
+///      including malformed UTF-8; validate UTF-8 separately with `Utf8`. Inputs are never
+///      modified, and an input that needs no change is returned as the same memory reference.
+///      The encoder walks the input twice (count, then write): it skips whole 32-byte words
+///      that hold nothing to escape and jumps straight to the first byte that may. Byte reads
+///      may load memory past the input's end; only bytes inside the input are used.
 library JsonEscape {
     /// @dev Bit b is set when byte b needs escaping: 0x00-0x1f, '"', '<', '\' and 0xe2 (the
     ///      lead byte of U+2028/U+2029, which is escaped only when the full sequence follows).
@@ -29,6 +30,8 @@ library JsonEscape {
     ///      become a backslash, `u00` and two lowercase hex digits, so the result is also safe
     ///      inside an HTML `<script>` element; U+2028 and U+2029 (`e2 80 a8`, `e2 80 a9`)
     ///      become a backslash, `u202` and `8` or `9`, for JavaScript string compatibility.
+    /// @param value The text to escape.
+    /// @return out The escaped text, or `value` itself when nothing needs escaping.
     function escape(string memory value) internal pure returns (string memory out) {
         assembly ("memory-safe") {
             // Index (0-31) of the first non-zero byte of the non-zero word m.

@@ -14,10 +14,16 @@ import { IndependentStreamMembership } from "./IndependentStreamMembership.sol";
 /// @notice An Independent Stream artist's own ERC-721 of 1/1s: the same plain permanent token as
 ///         6529 Stream (`StreamBase`) with a different gate (ADR 0010). Permanent once deployed: a
 ///         full contract, never behind a proxy or a clone.
-/// @dev What differs from 6529 Stream, all through the hooks of `StreamBase`:
+/// @dev What differs from 6529 Stream, through the hooks of `StreamBase` and one `_update`
+///      override that records who minted:
 ///      - Minters: whoever the Independent Stream module the directory names says may mint for this
 ///        token (`IIndependentStreamGate.canMint`). A delisted artist's token stops minting at
-///        once; an empty INDEPENDENT_STREAM slot stops minting and nothing else.
+///        once. An empty INDEPENDENT_STREAM slot stops minting here, and more elsewhere: the
+///        partner editions contract creates and seals no edition and rebinds none, `rescue`
+///        waits, and in `EnglishAuction` a bid on a running sale of this token and `restart`
+///        revert with `TargetNotAllowed`, and `settle` credits the high bid back and leaves the
+///        work unsold. Transfers, and finishing a sale by an account that minted here, do not
+///        read the INDEPENDENT_STREAM slot.
 ///      - Finishing a sale: an account that minted here (`hasMinted`) records the outcome of, or
 ///        burns, a token it still holds with no outcome, whatever the Independent Stream module
 ///        says later. A hostile Independent Stream module can therefore mint junk into this token,
@@ -47,13 +53,17 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
     address private _renderer;
     PendingModule private _pendingRenderer;
 
+    /// @notice Deploys the artist's token with its one collection and, if given, its renderer.
+    ///         Reverts with `InvalidConfig` for a zero record contract or directory, or an artist
+    ///         ID that is zero or over 160 bits.
     /// @param name_ The ERC-721 name, also the one collection's name.
     /// @param symbol_ The ERC-721 symbol.
     /// @param facts_ The permanent record contract (`IWorkFacts`), nonzero.
     /// @param directory_ The permanent directory, nonzero.
     /// @param artistId_ The artist, nonzero and at most 160 bits.
     /// @param owner_ The first marketplace owner.
-    /// @param renderer_ The first RENDERER module (zero for none), installed at once.
+    /// @param renderer_ The first RENDERER module (zero for none), installed at once and not
+    ///        checked for code.
     constructor(
         string memory name_,
         string memory symbol_,
@@ -140,6 +150,8 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
     }
 
     /// @inheritdoc IERC165
+    /// @dev `IModuleSlots`, `IIndependentStream`, `IIndependentStreamMembership`, and what
+    ///      `StreamBase` answers.
     function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
         return interfaceId == type(IModuleSlots).interfaceId
             || interfaceId == type(IIndependentStream).interfaceId

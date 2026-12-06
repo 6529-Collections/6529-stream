@@ -30,16 +30,18 @@ import { JsonScan } from "./JsonScan.sol";
 /// @notice Builds the metadata of 6529 Stream works and the editions of 6529 Stream Editions
 ///         (ADR 0001 section 8 "`tokenURI` size"). Immutable and stateless: it only reads.
 /// @dev `tokenURI(token, id)` reads the token it is asked about (a Stream token, or an editions
-///      token, which it recognises by ERC-165 and follows to its master through
+///      token, which it recognizes by ERC-165 and follows to its master through
 ///      `IEditions.stream()`; an edition's ID is its master's token ID) only through plain
 ///      views: `IStream.workOf` and `collectionOf`, the work's permanent record in
 ///      `IWorkFacts.factsOf` (once), the shared content store, the preferred locators of the
 ///      token's RECORDS module's delivery contract, and optionally the statement log. A hostile
 ///      `token` can only change what its own call returns, so there is no list of tokens;
 ///      every read forwards all the gas it may (`BoundedCall.tryReadAll`, the gas rule of ADR
-///      0007), with a return-size cap, and reverts if it fails (fail closed), except the
-///      locator reads (below); a read that runs short reverts with `BoundedCallShortfall`, so a
-///      caller retries with more gas. A finalized
+///      0007), with a return-size cap, and reverts if it fails (fail closed), except four: the
+///      ERC-165 probe of `token` (a failure means a Stream token), the collection's name (a
+///      failure means no name), the record file's store entry (a failure means an incomplete
+///      record) and the locator reads (below). A read that runs short reverts with
+///      `BoundedCallShortfall`, so a caller retries with more gas. A finalized
 ///      work pins its renderer, possibly for good (its artist may renounce the repin), so no gas
 ///      figure is compiled here: a repricing can make `tokenURI` cost more, never fail.
 ///
@@ -60,11 +62,11 @@ import { JsonScan } from "./JsonScan.sol";
 ///      that is not an integer of at most six digits, or has an attribute that is not an object
 ///      whose members are only `trait_type`, `value`, `display_type` and `max_value`, each at most
 ///      once, with a string `trait_type` and a string or number `value`, or whose name is not
-///      printable ASCII, has a backslash or is one the renderer writes itself in any case or
-///      spacing. These bounds are chosen together, so that a record at every one of them at once
-///      still costs under 8M gas, whatever its bytes (`RendererGas.t.sol`: a row for every class of
-///      byte, and every cap at once; `TokenUriBudget.t.sol`: the budget proof on the real stack,
-///      with the record's caps).
+///      printable ASCII, has a backslash or two spaces in a row, or is one the renderer writes
+///      itself in any case or spacing. These bounds are chosen together, so that a record at
+///      every one of them at once still costs under 8M Prague gas, whatever its bytes
+///      (`RendererGas.t.sol`: a row for every class of byte, and every cap at once;
+///      `TokenUriBudget.t.sol`: the budget proof on the real stack, with the record's caps).
 ///
 ///      Output is `data:application/json;utf8,` followed by compact JSON, not base64, so the
 ///      media is not encoded twice. Every string from the Stream, a locator or the store is
@@ -79,11 +81,13 @@ import { JsonScan } from "./JsonScan.sol";
 ///      as it is, once the store has attested it as strict base64 with `isBase64Attested`, so
 ///      it cannot break out of the JSON string) and `Identity` (encoded here, and counted eight
 ///      times). `Gzip` and `GzipBase64` hold a compressed stream, not the media, so they are
-///      served by locator only. A JavaScript primary (stored as `Identity`, and whose record
-///      declares no `dependencies`) is wrapped in a small HTML page that sets `window.stream` in a
-///      script of its own (see `SHELL_HEAD`), with `</script` and `<!--` neutralized in the
-///      artist's (see `HtmlScript` for what that changes; a script with more than
-///      `MAX_SCRIPT_LT` `<` is not wrapped). Otherwise the preferred locator is
+///      served by locator only. A JavaScript primary (stored as `Identity`, of at most
+///      `SCRIPT_LIMIT` bytes in `tokenURI`, and whose record has no `dependencies` member
+///      longer than two bytes, so none or `[]`) is
+///      wrapped in a small HTML page that sets `window.stream` in a script of its own (see
+///      `SHELL_HEAD`), with `</script` and `<!--` neutralized in the artist's (see `HtmlScript`
+///      for what that changes; a script with more than `MAX_SCRIPT_LT` `<`, or one that is not
+///      UTF-8, is not wrapped). Otherwise the preferred locator is
 ///      given, plus a small on-chain preview if the work lists a complete PREVIEW image: a
 ///      preview is inlined by the same rules as a primary, so an unattested `Base64` preview is
 ///      given by locator.
@@ -137,9 +141,9 @@ contract Renderer is IRenderer {
     ///         with a chunk over it is not inlined (a record with one is not shown) until that
     ///         chunk is written whole or linked from fewer parts, which anyone may do. A bound on
     ///         the work of a read, chosen with the others so that every cap at once stays within
-    ///         the 8M budget (`TokenUriBudget.t.sol`), not a gas figure. Three parts of 8,192
-    ///         bytes make a full 24,575-byte chunk, so a chunk can still be built from parts a
-    ///         third of a chunk long.
+    ///         the 8M Prague-gas budget (`TokenUriBudget.t.sol`), not a gas figure. Three parts
+    ///         of at most 8,192 bytes make a full 24,575-byte chunk, so a chunk can still be
+    ///         built from parts a third of a chunk long.
     uint256 internal constant MAX_PARTS_PER_CHUNK = 3;
 
     /// @notice The content store the media and records are read from (immutable).
@@ -155,8 +159,8 @@ contract Renderer is IRenderer {
     uint256 internal constant MAX_NAME_BYTES = 128;
 
     /// @dev Return-size caps in bytes: a collection (five head words, the name's length word and
-    ///      the name), a locator, a `Work` (eleven words) and a `Facts` (twelve head words, the
-    ///      license ID and the media list, with room to spare).
+    ///      the name), a locator, a `Work` (eleven words) and a `Facts` (twelve head words, two
+    ///      length words, and the license ID and the media list at their `Limits`).
     uint256 private constant NAME_RETURN = MAX_NAME_BYTES + 192;
     uint256 private constant LOCATOR_RETURN = Limits.MAX_URI_BYTES + 256;
     uint256 private constant WORK_RETURN = 352;
@@ -222,6 +226,9 @@ contract Renderer is IRenderer {
         bool strict;
     }
 
+    /// @notice Fixes the content store, the statement log and the inline threshold for good.
+    /// @dev Reverts with `RendererThresholdInvalid` when `threshold` is zero or above
+    ///      `MAX_INLINE_BYTES`. Neither address is checked.
     /// @param store The content store.
     /// @param log The statement log to read dispute status from, or zero.
     /// @param threshold The largest cost-weighted primary file, in stored bytes, that `tokenURI`

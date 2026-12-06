@@ -17,8 +17,8 @@ import { Dependency } from "../libraries/Dependency.sol";
 ///      prefix: the registrant attests a large library first (`ContentStore.attestComplete`,
 ///      in pieces, by anyone), so the check is one read whatever the file's size.
 ///
-///      Genesis maps `register` to `Roles.PARAMETER_SETTER` (the network at 24 hours, so a
-///      version is public before it is permanent) and `deprecate` to `Roles.NETWORK` (no delay).
+///      `register` and `deprecate` are restricted: the AccessManager's role map decides who
+///      may call each and after what delay (docs/audit/roles.md).
 contract DependencyRegistry is IDependencyRegistry, AccessManaged {
     struct Entry {
         bytes32 fileId;
@@ -30,6 +30,11 @@ contract DependencyRegistry is IDependencyRegistry, AccessManaged {
 
     mapping(bytes32 name => mapping(bytes32 version => Entry)) private _entries;
 
+    /// @notice Sets the AccessManager and fixes the content store.
+    /// @dev Reverts with `Dependency.InvalidDependency` when `store_` has no code or is an
+    ///      EIP-7702 delegated account.
+    /// @param authority The AccessManager that governs `register` and `deprecate`.
+    /// @param store_ The content store.
     constructor(address authority, IContentStore store_) AccessManaged(authority) {
         Dependency.check(address(store_));
         store = store_;

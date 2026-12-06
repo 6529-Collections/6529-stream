@@ -30,9 +30,10 @@ interface IGrantCount {
 ///      package root once. The approval digest binds this contract and the chain ID, so an
 ///      attestation is valid for one verifier deployment only.
 ///
-///      Epochs. Every approval binds the signer's epoch at signing ({signerEpoch}): the time its
-///      current CURATION_SIGNER grant took effect, the number of times it was disabled or
-///      enabled, and a salt drawn from `block.prevrandao` at each of those changes. An approval
+///      Epochs. Every approval binds the signer's epoch at signing ({signerEpoch}), which has
+///      four parts: the manager's count of the grants that made it a CURATION_SIGNER member, the
+///      time its current grant took effect, the number of times it was disabled or enabled, and
+///      a salt drawn from `block.prevrandao` at each of those changes. An approval
 ///      made before a disable, or before a revocation of the role, never counts again. An
 ///      approval signed while the signer is disabled cannot name the epoch its re-enable will
 ///      start, because that epoch's salt comes from the re-enable's block. The signer re-signs
@@ -55,6 +56,7 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
 
     mapping(address signer => SignerState) private _signers;
 
+    /// @notice Deploys the verifier under its AccessManager. No signer is disabled.
     /// @param authority_ The AccessManager that governs this verifier and holds the signer role.
     constructor(address authority_)
         AccessManaged(authority_)
@@ -63,8 +65,10 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
 
     /// @inheritdoc ICurationVerifier
     /// @dev `attestation` must be the canonical `abi.encode(address signer, bytes signature)`;
-    ///      any other shape returns `(false, address(0))` rather than reverting. The signature
-    ///      must be over the signer's current epoch.
+    ///      any other shape returns `(false, address(0))` and does not revert. The signature
+    ///      must be over the signer's current epoch. For a well-shaped attestation of an active
+    ///      signer the call reverts where {signerEpoch} does, and with
+    ///      `BoundedCall.BoundedCallShortfall` when the signer's ERC-1271 check runs short of gas.
     function isApproved(bytes32 packageRoot, bytes32 evidenceHash, bytes calldata attestation)
         external
         view
@@ -80,7 +84,8 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
     }
 
     /// @inheritdoc ICurationSignerVerifier
-    /// @dev A network action with no delay. Any address may be disabled in advance.
+    /// @dev Restricted (role and delay: docs/audit/roles.md). Any address may be disabled in
+    ///      advance.
     ///      Ends the signer's epoch, so no approval it signed so far counts again.
     function disableSigner(address signer) external restricted {
         SignerState storage s = _signers[signer];
@@ -91,8 +96,8 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
     }
 
     /// @inheritdoc ICurationSignerVerifier
-    /// @dev A network action (7-day class). The signer starts a new epoch, salted
-    ///      from this block, so nothing signed while it was disabled counts.
+    /// @dev Restricted (role and delay: docs/audit/roles.md). The signer starts a new epoch,
+    ///      salted from this block, so nothing signed while it was disabled counts.
     function enableSigner(address signer) external restricted {
         SignerState storage s = _signers[signer];
         if (!s.disabled) revert SignerNotDisabled(signer);
@@ -130,8 +135,9 @@ contract Eip712CurationVerifier is ICurationSignerVerifier, AccessManaged, EIP71
     ///      stock OpenZeppelin AccessManager, which reverts on the call) counts zero. An answer
     ///      of up to two words that is not one word holding a `uint32` reverts with
     ///      `BoundedCall.BoundedCallMalformedReturn` instead of being truncated (a longer one is
-    ///      not copied and counts as no counter); a shortfall reverts (`BoundedCall`). `changes` counts `disableSigner` and `enableSigner` calls, and
-    ///      `salt` is drawn at the latest of them.
+    ///      not copied and counts as no counter); a shortfall reverts (`BoundedCall`). `changes`
+    ///      counts `disableSigner` and `enableSigner` calls, and `salt` is drawn at the latest of
+    ///      them.
     function signerEpoch(address signer) public view returns (uint256) {
         address manager = authority();
         (uint48 since,,,) = IAccessManager(manager).getAccess(Roles.CURATION_SIGNER, signer);

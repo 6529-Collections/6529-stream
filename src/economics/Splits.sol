@@ -4,7 +4,7 @@ pragma solidity 0.8.37;
 import { ISplitWallet } from "./interfaces/ISplitWallet.sol";
 
 /// @title Splits
-/// @notice Payee-list rules and share maths of the split ledger, shared with the contracts that
+/// @notice Payee-list rules and share math of the split ledger, shared with the contracts that
 ///         derive wallet addresses.
 /// @dev Rates use a 100,000 denominator so the 6.529% royalty is exact (ADR 0001 section 7).
 ///      Internal functions only, so nothing here is a linked library.
@@ -90,7 +90,8 @@ library Splits {
     /// @notice The canonical payee list of a work's royalty wallet (ADR 0001 section 7): the
     ///         seller wallet takes `DENOMINATOR - feeShare` and the network fee recipient takes
     ///         `feeShare`, both as fixed payees in address order. `feeShare` must be non-zero and
-    ///         below {DENOMINATOR}; with a zero fee share the seller wallet is the royalty wallet.
+    ///         below {DENOMINATOR}, and `seller` must differ from `feeRecipient`: this function
+    ///         checks neither. With a zero fee share the seller wallet is the royalty wallet.
     function royaltyPayees(address seller, address feeRecipient, uint32 feeShare)
         internal
         pure

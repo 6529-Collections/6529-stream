@@ -4,46 +4,41 @@ pragma solidity 0.8.37;
 /// @title SaleKind
 /// @notice Sale-kind labels carried by package sale terms and reported by each sale adapter
 ///         (ADR 0001 section 5 "Sale extensibility"). A kind is a `bytes32` label so a new
-///         adapter needs no change to Core or to the package format.
+///         adapter needs no change to the token contracts or to the package format.
 /// @dev Constants only; nothing here is linked bytecode.
 ///      Adding a sale method (ADR 0005) needs no new token contract: a new
-///      adapter claims a fresh label, `keccak256("<NAME>")`, and reports it from
-///      `ISaleAdapter.saleKind()`; packages approved afterwards name it in their terms; and
-///      governance admits the adapter on each token it may mint (`IMintTarget.setAdmittedMinter`,
-///      7-day class). A token mints only for an admitted adapter whose kind equals the terms'
-///      kind, so no label is reserved to one adapter forever and no token hard-wires one minter.
-///      Labels are never reused for a different method. FIXED_PRICE and DUTCH name rc.1's
-///      adapters, which ADR 0005 removes; FIXED_PRICE stays reserved for a restored fixed-price
-///      sale.
+///      adapter claims a fresh label, `keccak256("<NAME>")`, and reports it (an edition adapter
+///      from `ISaleAdapter.saleKind()`); packages approved afterwards name it in their terms; and
+///      the network adds the adapter as a minter of 6529 Stream or 6529 Stream Editions
+///      (`IModules.addMinter`, active after the token's `moduleDelay`); an Independent Stream
+///      token asks the Independent Stream module instead (`IIndependentStreamGate.canMint`).
+///      Each adapter sells only items whose terms name its own kind, and no token hard-wires
+///      one minter.
+///      Labels are never reused for a different method. FIXED_PRICE and DUTCH name the adapters
+///      of an earlier release, which ADR 0005 removes; FIXED_PRICE stays reserved for a restored
+///      fixed-price sale.
 library SaleKind {
     /// @notice The English auction: 6529 Stream's 1/1 sale method at genesis.
     bytes32 internal constant ENGLISH_AUCTION = keccak256("ENGLISH_AUCTION");
-    /// @notice rc.1's fixed-price sale, removed by ADR 0005; reserved for a restored
-    ///         fixed-price adapter.
+    /// @notice The fixed-price sale of an earlier release, removed by ADR 0005; reserved for a
+    ///         restored fixed-price adapter. No adapter in this repository reports it.
     bytes32 internal constant FIXED_PRICE = keccak256("FIXED_PRICE");
-    /// @notice rc.1's descending-price sale, removed by ADR 0005.
+    /// @notice The descending-price sale of an earlier release, removed by ADR 0005. No adapter
+    ///         in this repository reports it.
     bytes32 internal constant DUTCH = keccak256("DUTCH");
     /// @notice The uniform-price edition auction (`IUniformEditionAuction`, ADR 0005): one
     ///         auction per edition decides how many copies exist and their one price.
     bytes32 internal constant UNIFORM_AUCTION = keccak256("UNIFORM_AUCTION");
 }
 
-/// @notice What a token contract tells a sale adapter about a primary sale.
-/// @dev Returned by `IMintTarget.mint` and `IMintTarget.primaryTerms` (which, for a minted 6529
-///      Stream token, sets only the sale kind, seller, fee and creator; 6529 Stream Editions'
-///      `mint` sets only the sale kind). `currency` is the item's or edition's currency as
-///      approved: for a 6529 Stream item `CURRENCY_ETH` or `CURRENCY_DEFAULT`, which means
-///      ETH; for an edition, the sale method's own, opaque to the token
-///      (the edition auction accepts only ETH). `price` is zero: an English auction has none,
-///      and `EditionTerms` carries none (a priced sale method keeps its price in `params`).
-///      `params` are the sale method's, as approved. `seller` receives the artist portion (a
-///      split wallet's predicted CREATE2 address, which may not be deployed), `feeRecipient` the
-///      network portion, `feeShare` out of `Splits.DENOMINATOR` (100,000). `creator` is the lead
-///      artist's active authority, resolved through the artist registry when the terms are read.
-///      It is zero while a recovery override is pending (`IArtistRegistry.activeAuthorityOf`).
-///      Under ADR 0005 an unbid 6529 Stream work goes to the 6529 Network Museum
-///      (`IEconomicsResolver.museum`); only an Independent Stream work's creator receives an unbid
-///      token.
+/// @notice Primary-sale terms in the shape an earlier token interface returned. No contract in
+///         this repository uses the type: a mint policy answers `MintTerms`
+///         (`IMintPolicy.authorize`, CoreTypes.sol), and the edition auction's lens answers
+///         `IUniformEditionAuctionLens.MasterTerms`.
+/// @dev `saleKind` is a `SaleKind` label, `currency` the sale's currency (zero for ETH), `price`
+///      a price for a sale method that has one, and `params` the sale method's own parameters.
+///      `seller` receives the artist portion and `feeRecipient` the network portion, `feeShare`
+///      out of `Splits.DENOMINATOR` (100,000). `creator` is the lead artist's wallet.
 struct PrimaryTerms {
     bytes32 saleKind;
     address currency;
@@ -55,15 +50,11 @@ struct PrimaryTerms {
     address creator;
 }
 
-/// @notice What a token answers when a 1/1's primary sale settles (`IMintTarget.settlePrimary`):
-///         the terms the adapter pays by, and where the work went if the
-///         token moved it itself.
-/// @dev Static, so the adapter decodes it cheaply. `seller`, `feeRecipient` and `feeShare` are
-///      as in `PrimaryTerms`. `holder` is nonzero when the token moved the work out of the
-///      adapter's custody itself: 6529 Stream's museum, for a work that ended unsold. An adapter
-///      that is left an unsold work reads its creator from `IMintTarget.primaryTerms`. The
-///      English auction does not trust `holder`: it reads `ownerOf` after the call, so a token
-///      that reports a holder without moving the work still has it delivered.
+/// @notice The settlement answer of an earlier token interface. No contract in this repository
+///         uses the type: the English auction records a sale with `IStream.recordPrimarySale`
+///         and pays by the seller and fee share it stored at the start.
+/// @dev `seller`, `feeRecipient` and `feeShare` are as in `PrimaryTerms`; `holder` is an
+///      address that holds the work.
 struct PrimarySettlement {
     address seller;
     address feeRecipient;
@@ -71,9 +62,10 @@ struct PrimarySettlement {
     address holder;
 }
 
-/// @notice The terms a sale adapter locks for one sale, in the same shape in every adapter.
-/// @dev `id` is the token ID (an edition ID for 6529 Stream Editions). `price` is zero for the
-///      English auction; another sale method defines its own.
+/// @notice One sale's locked terms in the shape of an earlier adapter interface. No contract
+///         in this repository uses the type: each auction keeps its own storage layout
+///         (`EnglishAuction.Sale`, `IUniformEditionAuctionStorage`).
+/// @dev `id` is the token ID (an edition ID for 6529 Stream Editions), `currency` zero for ETH.
 struct LockedTerms {
     address token;
     uint256 id;

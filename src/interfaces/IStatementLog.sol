@@ -141,7 +141,7 @@ interface IStatementLog {
         external
         returns (bytes32 entryHash);
 
-    /// @notice Appends a statement that `signer` authorised by an EIP-712 signature; anyone may
+    /// @notice Appends a statement that `signer` authorized by an EIP-712 signature; anyone may
     ///         submit it.
     /// @param role The role `signer` speaks as; CURATOR and PLATFORM need that role with no
     ///        execution delay.
@@ -173,8 +173,9 @@ interface IStatementLog {
     function chainOf(address token, uint256 id) external view returns (uint64 count, bytes32 head);
 
     /// @notice The display rule for a work's dispute status: the entry hash of the subject's
-    ///         latest DISPUTE_OUTCOME entry, or zero; for a 6529 Stream token with no outcome of
-    ///         its own, the latest outcome about the package item it was minted from (subject
+    ///         latest DISPUTE_OUTCOME entry, or zero; for a live token of a contract that
+    ///         declares `IStream` (6529 Stream or an Independent Stream token) with no outcome of
+    ///         its own, the latest outcome about the item it was minted from (subject
     ///         `(address(0), uint256(itemHash))`), if any.
     /// @dev This is how a renderer shows dispute status (ADR 0001 section 12) without scanning
     ///      events; the entry itself is in the log's events under that hash. Precedence: the

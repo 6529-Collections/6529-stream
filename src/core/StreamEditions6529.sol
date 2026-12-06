@@ -7,7 +7,7 @@ import { IModules, IModuleSlots } from "../interfaces/core/IModules.sol";
 import { EditionsBase } from "./EditionsBase.sol";
 import { Modules } from "./Modules.sol";
 
-/// @title Editions
+/// @title StreamEditions6529
 /// @notice 6529 Stream Editions: the one shared ERC-1155 of editions (ADR 0010). `EditionsBase`
 ///         with its own minter list and TERMS slot (`Modules`); the admin is the network.
 /// @dev Its minters are the edition sale contracts the network adds, each active after the
@@ -21,6 +21,9 @@ contract StreamEditions6529 is EditionsBase, Modules {
     /// @notice The ERC-1155 collection symbol.
     string public constant symbol = "6529STREAMEDITIONS";
 
+    /// @notice Deploys 6529 Stream Editions with its genesis TERMS module and minters, active at
+    ///         once and not checked for code. Reverts with `IModuleSlots.InvalidModule` for a
+    ///         zero minter.
     /// @param authority_ The AccessManager.
     /// @param stream_ 6529 Stream.
     /// @param owner_ The first marketplace owner.
@@ -42,6 +45,7 @@ contract StreamEditions6529 is EditionsBase, Modules {
     }
 
     /// @inheritdoc EditionsBase
+    /// @dev Also `IModules` and `IModuleSlots`.
     function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
         return interfaceId == type(IModules).interfaceId
             || interfaceId == type(IModuleSlots).interfaceId || super.supportsInterface(interfaceId);

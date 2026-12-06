@@ -40,8 +40,8 @@ interface IIndependentStream is IModuleSlots, IIndependentStreamMembership {
 
     /// @notice Whether `account` minted at least one token here. Such an account may record
     ///         the outcome of, or burn, a token it still holds with no outcome, whatever the
-    ///         Independent Stream module answers later, so a missing or replaced module never
-    ///         strands a running sale.
+    ///         Independent Stream module answers later, so a missing or replaced module does not
+    ///         stop that account from finishing its sale in this token.
     /// @param account The account.
     /// @return True once it minted here.
     function hasMinted(address account) external view returns (bool);

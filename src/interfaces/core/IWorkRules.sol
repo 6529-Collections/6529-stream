@@ -5,13 +5,12 @@ import { License, PackageItem } from "../types/PackageTypes.sol";
 
 /// @title IWorkRules
 /// @notice The RECORDS module (replaceable): who may change a work's record in `IWorkFacts`,
-///         and when. It carries over the rules of today's `WorkRecords`: the lead artist edits
-///         the record until finalize and finalizes at any time; anyone finalizes 14 days after
-///         a recorded notice once the first sale ended; relicensing and a royalty-rate change
-///         need every party's consent (counted by account) and the network; the network alone
-///         repairs a finalized work's renderer; the artist renounces powers (with the network
-///         for the royalty and license powers). It also holds the delivery contract (locators)
-///         and the list of added stores.
+///         and when. The lead artist edits the record until finalize and finalizes at any
+///         time; anyone finalizes 14 days after a recorded notice once the first sale ended;
+///         relicensing and a royalty-rate change need every party's consent (counted by
+///         account) and the network; the network alone repins a finalized work's renderer; the
+///         artist renounces powers (with the network for the royalty and license powers). It
+///         also holds the delivery contract (locators) and the list of added stores.
 /// @dev Consents are EIP-712 signatures in this module's domain, bound to `workStateHash`,
 ///      which changes with every applied change, so no consent applies twice. A successor
 ///      module starts every work at a new state hash; pending signatures do not carry over.
@@ -79,7 +78,8 @@ interface IWorkRules {
     /// @param expectedStateHash The state the artist saw (not checked for a due notice).
     function finalize(address token, uint256 tokenId, bytes32 expectedStateHash) external;
 
-    /// @notice Replaces the license with every party's consent. The network only.
+    /// @notice Replaces the license with every party's consent. Restricted (role and delay:
+    ///         docs/audit/roles.md).
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param next The new license.
@@ -97,8 +97,9 @@ interface IWorkRules {
         bytes[] calldata partySignatures
     ) external;
 
-    /// @notice Changes the royalty rate with every party's consent (through `ITerms`). The
-    ///         network only.
+    /// @notice Changes the royalty rate with every party's consent (through `ITerms`).
+    ///         Restricted (role and delay: docs/audit/roles.md). The token logs `RoyaltySet`;
+    ///         no ERC-4906 update is emitted.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param rate The new rate, out of 100,000.
@@ -116,7 +117,8 @@ interface IWorkRules {
         bytes[] calldata partySignatures
     ) external;
 
-    /// @notice Replaces a finalized work's renderer. The network only.
+    /// @notice Replaces a finalized work's renderer. Restricted (role and delay:
+    ///         docs/audit/roles.md).
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param renderer The new renderer.
@@ -145,7 +147,8 @@ interface IWorkRules {
         bytes calldata artistSignature
     ) external;
 
-    /// @notice Replaces the delivery contract. The network only. The new contract must name this
+    /// @notice Replaces the delivery contract. Restricted (role and delay:
+    ///         docs/audit/roles.md). The new contract must name this
     ///         module and the record contract; that it serves its predecessor's locators is the
     ///         network's check before the call (`IWorkDelivery`).
     /// @param expected The current contract.
