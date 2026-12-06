@@ -87,7 +87,7 @@ documentation checks is `tools/check_invariant_shards.py`, which fails unless ex
 one test part selects each invariant test. Another is `tools/check_schema_hashes.py`, run with
 no arguments. It fails unless every schema hash that a page under `docs/` or the root README
 states right after a link to a schema file is the keccak-256 of that schema's `$id`. It reads
-only that form: the link, a colon, then the 32-byte hex value in a code span. A hash written
+only that form: the link, a colon, then a code span holding `0x` and 64 hex digits. A hash written
 any other way, or away from its link, is not checked. It does not read `docs/adr/`.
 
 Branch protection requires two checks of `ci.yml`: `Contracts` and `Static analysis`.
