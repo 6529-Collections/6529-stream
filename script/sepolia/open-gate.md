@@ -114,8 +114,10 @@ Safe transaction that takes effect at once.
 
 To close the gate, revoke the roles. The revocation takes effect at once, like the grant.
 `PackageRegistry.killSignerApprovals(gate)` also takes effect at once, and it stops the
-packages the gate approved before. `CurationVerifier.disableSigner(gate)` closes the gate at
-once too, but `enableSigner`, which opens it again, is a 7-day action.
+packages the gate approved before. `CurationVerifier.disableSigner(gate)` also takes effect at
+once, but it stops only the gate's package approvals. It does not stop `createCollection`: the
+gate forwards that call while it holds `PLATFORM`, so revoke `PLATFORM` to close that path.
+`enableSigner`, which restores the approvals, is a 7-day action.
 
 `VerifyCore.s.sol` compares the manager's role logs with the genesis file, so at the chain's
 head it reports the gate's two grants as differences. Run the read-back in this order:
@@ -197,9 +199,12 @@ a work by one artist:
 SepoliaOpenGate.oneItemPackage(PackageItem item) returns (bytes32 itemHash, bytes32 packageRoot)   // pure
 ```
 
-A package of one item has an empty proof. For several items the root is an OpenZeppelin
-sorted-pair Merkle root over `keccak256(itemHash)`, as
-[`StreamHashing.sol`](../../src/interfaces/types/StreamHashing.sol) computes it.
+A package of one item has an empty proof, and its root is its leaf. For several items the root
+is a Merkle root of sorted-pair keccak256 hashes over the leaves `keccak256(itemHash)`.
+[`StreamHashing.sol`](../../src/interfaces/types/StreamHashing.sol) computes the leaf and
+verifies a proof against a root. It does not build a tree: build it off chain, for example with
+the OpenZeppelin merkle-tree library's `StandardMerkleTree`, in the layout that file's header
+comment gives.
 
 ### 4. Register the package
 
@@ -211,7 +216,11 @@ PackageRegistry.registerPackage(bytes32 packageRoot, bytes32 evidenceHash, bytes
 - Pass the two values `attestationOf` returns, unchanged. Any account can send the transaction.
 - Event: `PackageRegistered(packageRoot, evidenceHash, verifier, signer)`, with `signer` the gate.
 - A root registers once. If `PackageRegistry.packageOf(root)` answers status 1 (approved), skip
-  the step. A revert with `PackageExists` means the same.
+  the step.
+- A revert with `PackageExists` shows only that the root was registered before. Read
+  `packageOf(root)` and continue only on status 1. Status 2 (revoked) includes a root whose
+  signer's approvals `killSignerApprovals` killed after it was registered. Such a root cannot be
+  registered again, so the package needs a new root.
 
 ### 5. The artist accepts the package (a signature, then a transaction anyone sends)
 

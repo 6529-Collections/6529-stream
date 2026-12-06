@@ -70,8 +70,8 @@ order:
 5. the two governed vaults, `FeeRecipientVault` and `MuseumVault`;
 6. `SplitLedger`, with `StreamDirectory6529` as its payout resolver (`DeployCore` lists it as
    `SplitFactory`, and it implements `ISplitFactory`);
-7. `ClaimRouter`, a module for stateless batch claims across vaults, which is deployed here but
-   is not a [permanent contract](glossary.md#permanent-contract);
+7. `ClaimRouter`, for batch claims across vaults, which is deployed here but is neither a
+   [permanent contract](glossary.md#permanent-contract) nor a [module](glossary.md#module);
 8. `RevenueEscrow`;
 9. `Stream6529`;
 10. `StreamEditions6529`;

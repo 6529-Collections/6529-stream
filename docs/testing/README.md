@@ -18,6 +18,7 @@ forge test --no-match-test "^invariant"               # unit, fuzz, integration,
 forge test --match-test "^invariant"                  # the invariant campaigns, 256 x 128
 python tools/check_snapshots.py                       # ABI and storage layout, after forge build
 python tools/check_rules.py --uncovered               # every rule names a test, or is listed as uncovered
+python tools/check_schema_hashes.py                   # every stated schema hash is keccak256 of the schema's $id
 python tools/make_vectors.py --check                  # real-data vectors and event topics
 ```
 
@@ -83,7 +84,10 @@ Four workflows in [`.github/workflows/`](../../.github/workflows) run the suite.
 In `ci.yml`, the checks against the build cover the docs facts, the snapshots, the exported
 ABIs, the vectors, the budgets, the genesis configuration and NatSpec. One of the
 documentation checks is `tools/check_invariant_shards.py`, which fails unless exactly
-one test part selects each invariant test.
+one test part selects each invariant test. Another is `tools/check_schema_hashes.py`, run with
+no arguments. It fails unless every schema hash that a page under `docs/` or the root README
+states right after a link to a schema file is the keccak-256 of that schema's `$id`. It does
+not read `docs/adr/`.
 
 Branch protection requires two checks of `ci.yml`: `Contracts` and `Static analysis`.
 `Contracts` is green only when every other job of the workflow is: the documentation checks,

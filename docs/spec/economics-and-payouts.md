@@ -30,7 +30,7 @@ does not sweep such tokens. The policies that decide the terms of new works are 
 | `StreamTerms` ([`ITerms`](../../src/interfaces/core/ITerms.sol)) | module (`TERMS`) | Sets a token's royalty receiver and rate, locks the rate, lowers the network's fee share. |
 | [`EconomicsResolver`](../../src/economics/EconomicsResolver.sol) | module | Per-product fee recipient, fee share, royalty rate, default license, the museum. |
 | [`AssetAllowlist`](../../src/economics/AssetAllowlist.sol) | module | ETH's opening bid and increment floor for the auction. |
-| [`ClaimRouter`](../../src/economics/ClaimRouter.sol) | module | Stateless batch claims across vaults. |
+| [`ClaimRouter`](../../src/economics/ClaimRouter.sol) | neither permanent nor a module | Batch claims across vaults. It has no owner and no storage, and no module slot names it. Anyone can deploy another one. |
 
 ## Launch terms
 

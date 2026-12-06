@@ -56,8 +56,10 @@ and runs the genesis wiring:
 
 After that call the configurator holds nothing.
 
-The network is one address. On Sepolia it is a Safe with a threshold of 2 of 3. It holds every
-network role once it calls `acceptNetwork()` on the manager.
+The network is one address. For a Sepolia deployment, `DeployGuards` requires it to be a
+deployed Safe with a threshold of at least 2. The Safe of the recorded Sepolia instances r5 to
+r10 has a threshold of 2 of 3. The network holds every network role once it calls
+`acceptNetwork()` on the manager.
 
 [`test/deploy/DeployCore.t.sol`](../test/deploy/DeployCore.t.sol) deploys from a test with these
 calls:

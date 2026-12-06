@@ -101,7 +101,8 @@ The node starts with 20 accounts:
 - `KEEP_ANVIL=1 bash script/local/walkthrough.sh` leaves the node running, so you can call the
   contracts with `cast`. The addresses are in the deployment record. This command reads the
   `tokenURI` of token 1:
-  `cast call <Stream6529> "tokenURI(uint256)(string)" 1 --rpc-url http://127.0.0.1:8545`.
+  `cast call <Stream6529> "tokenURI(uint256)(string)" 1 --rpc-url http://127.0.0.1:${WALKTHROUGH_PORT:-8545}`.
+  The URL uses the node's port: `WALKTHROUGH_PORT` if you set it, otherwise 8545.
 - The local deploy has no entropy module, so the walkthrough runs no VRF seed. It also runs no
   dispute, identity change, rescue, rebind or credit expiry. The
   [tests](../../test/README.md) cover all six on the same contracts.

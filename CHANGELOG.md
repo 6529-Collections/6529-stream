@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+- **Docs: follow-up to the pre-freeze batch.** No contract and no test logic changes.
+  - [Known limitations](docs/audit/known-limitations.md) has four new rows, 144 in all.
+    LIM-GV-37: a removed minter added again waits `moduleDelay`, and until then its running
+    sales record no sale, burn nothing and seal nothing (this was a note without an ID).
+    LIM-ID-30: the consolidation adapter reads at most four registrations in each direction.
+    LIM-EA-23: the fee the lens reports can be 1 wei less than the fee settlement pays.
+    LIM-ECO-14: for a token whose reported balance changes during a release, a later release
+    from that vault can revert with an arithmetic panic until its reported receipts return to
+    the earlier level. LIM-ENT-9 now names the artist's wallet as the buyer of the seed, and
+    LIM-IND-9 also covers a token another account holds.
+  - [Invariants](docs/audit/invariants.md): PROP-GAS-7 cites `WorkGasCap.t.sol`,
+    `UniformEditionAuctionGasCap.t.sol` and `EnglishAuctionGasCap.t.sol`, says how they measure
+    (cooled storage and a fixed surcharge for cold accounts) and names `IWorkFacts.open`,
+    `IEditions.create` and `IMintPolicy.authorize`, where it said `openRecord`, `createEdition`
+    and `consume`. The gap that listed those operations as untested is replaced by what the
+    tests leave out.
+  - `ClaimRouter` is neither a permanent contract nor a module. The economics specification,
+    the glossary and the architecture page now say so; the specification called it a module.
+  - The Sepolia record: the r6 read-back names the checkout it runs from (`5de6abaa`), the r5
+    VRF subscription is recorded as also serving r6 to r10, and the r3 Verify row requires the
+    same `src/` as well as the same committed policy.
+  - The script pages: the walkthrough's read-back uses `WALKTHROUGH_PORT`; the deploy guard
+    accepts a Safe with a threshold of at least 2, and 2 of 3 is the recorded Safe's; in the
+    open-gate guide, `disableSigner` stops the gate's approvals and not `createCollection`,
+    `StreamHashing.sol` computes leaves and verifies proofs and builds no tree, and a
+    `PackageExists` revert does not show that a root is approved.
+  - The testing guide lists `tools/check_schema_hashes.py`, and `.6529-writer.json` freezes
+    the mutation baseline page, a historical record.
+- **Pre-freeze batch: NatSpec corrections, gas-cap tests and tool fixes.** Under `src/` only
+  comments change: no executable code does.
+  - NatSpec is corrected across the core, governance, identity, record, sale, content,
+    economics, entropy, curation and Independent Stream contracts: retired contract names and
+    internal labels are removed, revert lists are completed on the entry points of the
+    permanent contracts, constructors get a `@notice`, and statements the code contradicted
+    are corrected.
+  - Three test files compare the operations of PROP-GAS-7 that had no such test with the
+    EIP-7825 transaction cap of 16,777,216 gas: `test/records/WorkGasCap.t.sol` (mint,
+    `IWorkFacts.open`, relicense, `addLocator`, `preferredLocator`, `IEditions.create`),
+    `test/sales/edition/UniformEditionAuctionGasCap.t.sol` (every `settle` call of the widest
+    sale) and `test/sales/auction/EnglishAuctionGasCap.t.sol` (`settle` with every fallback).
+  - `tools/check_schema_hashes.py` checks every schema hash a page states right after a link
+    to a schema file against keccak-256 of that schema's `$id`, and CI runs it with the
+    documentation checks.
+  - The conventions floor check reads the token's RENDERER module (`observed.rendererModule`)
+    where it read `defaultRenderer`, a function no contract has. The CID tools and the
+    generated `CidGoldenData.sol` name `WorkDelivery`, where they named a contract that no
+    longer exists.
 - **Tests: a validation record of `main` at `c6d49658`, and one fork test corrected.** A
   [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) of every test
   layer over the commit after the rename and the pre-freeze cleanups below: the build with its

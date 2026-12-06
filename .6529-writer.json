@@ -25,7 +25,8 @@
   "frozen": {
     "CHANGELOG.md": "Its entries record each change as it was made and are not rewritten.",
     "CLAUDE.md": "One line that includes AGENTS.md.",
-    "docs/adr/**": "Decision records keep their decisions, section numbers and deciders as written."
+    "docs/adr/**": "Decision records keep their decisions, section numbers and deciders as written.",
+    "docs/testing/mutation-baseline.md": "A historical record of the mutation campaigns before the plain permanent core; it is not updated."
   },
   "glossary": "docs/glossary.md",
   "false_claims": [
