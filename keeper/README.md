@@ -122,8 +122,15 @@ python keeper/keeper.py --rpc-url "$RPC_URL" --deployment <record>.json \
 
 `--steps` picks the steps to run, comma-separated. `--from-block` sets where log reading
 starts; the default is the record's `startBlock`, or 0 when the record has none. On a
-long-lived chain, set it to the deployment block and use a node whose `eth_getLogs` range limit
-allows it.
+long-lived chain, set it to the deployment block.
+
+`--log-window` sets the most blocks one `eth_getLogs` request covers (default 45,000, at
+least 1). For each log read, the keeper reads the latest block number once and asks for the
+blocks from `--from-block` to it in consecutive windows, so set the window at or below the
+node's range limit. A request that gets HTTP 429, an HTTP 5xx status or a timeout is tried
+again after waits of 1, 2, 4 and 8 seconds, five tries in all. If the fifth try fails, the run
+stops with that error. A JSON-RPC error reply, such as a revert or a refused block range, is
+not retried, and neither is any other failure. Nothing is retried between runs.
 
 ## How it is tested
 
@@ -143,6 +150,7 @@ The unit tests need no node. They cover:
 - the royalty vault check;
 - the rescue and adopt reports;
 - request and record parsing;
+- the log windows and the request retries;
 - that every function and event signature the keeper writes by hand is in the exported ABIs in
   [`abi/`](../abi/).
 

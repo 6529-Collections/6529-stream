@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Keeper: paged log reads and retried requests.** The reference keeper
+  ([keeper/README.md](keeper/README.md)) reads logs in windows of `--log-window` blocks
+  (default 45,000) up to the latest block, which it reads once for each log read. Before, it
+  asked for the whole range from `--from-block` in one `eth_getLogs` request, which a node with
+  a smaller range limit refuses. A request that gets HTTP 429, an HTTP 5xx status or a timeout
+  is tried again after waits of 1, 2, 4 and 8 seconds, five tries in all. A JSON-RPC error
+  reply is not retried. The steps and the transactions are unchanged. No contract changes.
 - **Docs: follow-up to the pre-freeze batch.** No contract and no test logic changes.
   - [Known limitations](docs/audit/known-limitations.md) has four new rows, 144 in all.
     LIM-GV-37: a removed minter added again waits `moduleDelay`, and until then its running
