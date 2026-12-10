@@ -14,7 +14,7 @@
                     "block":  12310692,
                     "gasUsed":  174114,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  83710
                 },
                 {
                     "label":  "deployOpenGate",
@@ -23,7 +23,7 @@
                     "block":  12310702,
                     "gasUsed":  5782064,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  842766
                 },
                 {
                     "label":  "grantOpenGate-curationSigner",
@@ -32,7 +32,7 @@
                     "block":  12310703,
                     "gasUsed":  294257,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  116217
                 },
                 {
                     "label":  "grantOpenGate-platform",
@@ -41,7 +41,7 @@
                     "block":  12310704,
                     "gasUsed":  294257,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  116217
                 },
                 {
                     "label":  "createCollection-openGate",
@@ -50,7 +50,7 @@
                     "block":  12310709,
                     "gasUsed":  482050,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  135270
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-0",
@@ -59,7 +59,7 @@
                     "block":  12310710,
                     "gasUsed":  7174258,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  1041124
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-0",
@@ -68,7 +68,7 @@
                     "block":  12310711,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-0",
@@ -77,7 +77,7 @@
                     "block":  12310712,
                     "gasUsed":  639084,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  123332
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-0",
@@ -86,7 +86,7 @@
                     "block":  12310713,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-1",
@@ -95,7 +95,7 @@
                     "block":  12310715,
                     "gasUsed":  12773429,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  1827677
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-1",
@@ -104,7 +104,7 @@
                     "block":  12310716,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-1",
@@ -113,7 +113,7 @@
                     "block":  12310717,
                     "gasUsed":  634458,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  122696
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-1",
@@ -122,7 +122,7 @@
                     "block":  12310718,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-2",
@@ -131,7 +131,7 @@
                     "block":  12310719,
                     "gasUsed":  5153134,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  757226
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-2",
@@ -140,7 +140,7 @@
                     "block":  12310720,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-2",
@@ -149,7 +149,7 @@
                     "block":  12310721,
                     "gasUsed":  687062,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  130074
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-2",
@@ -158,7 +158,7 @@
                     "block":  12310722,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-3",
@@ -167,7 +167,7 @@
                     "block":  12310723,
                     "gasUsed":  13171163,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  1883553
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-3",
@@ -176,7 +176,7 @@
                     "block":  12310724,
                     "gasUsed":  580841,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146941
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-3",
@@ -185,7 +185,7 @@
                     "block":  12310725,
                     "gasUsed":  608080,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  118934
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-3",
@@ -194,7 +194,7 @@
                     "block":  12310726,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-4",
@@ -203,7 +203,7 @@
                     "block":  12310727,
                     "gasUsed":  6760958,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  982988
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-4",
@@ -212,7 +212,7 @@
                     "block":  12310728,
                     "gasUsed":  580841,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146941
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-4",
@@ -221,7 +221,7 @@
                     "block":  12310729,
                     "gasUsed":  648336,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  124604
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-4",
@@ -230,7 +230,7 @@
                     "block":  12310730,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-5",
@@ -239,7 +239,7 @@
                     "block":  12310731,
                     "gasUsed":  20460674,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  2907882
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-5",
@@ -248,7 +248,7 @@
                     "block":  12310732,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-5",
@@ -257,7 +257,7 @@
                     "block":  12310733,
                     "gasUsed":  656058,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  125676
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-5",
@@ -266,7 +266,7 @@
                     "block":  12310734,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-6",
@@ -275,7 +275,7 @@
                     "block":  12310735,
                     "gasUsed":  2242235,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  348411
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-6",
@@ -284,7 +284,7 @@
                     "block":  12310736,
                     "gasUsed":  580817,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146917
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-6",
@@ -293,7 +293,7 @@
                     "block":  12310737,
                     "gasUsed":  657600,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  125888
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-6",
@@ -302,7 +302,7 @@
                     "block":  12310738,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-7",
@@ -311,7 +311,7 @@
                     "block":  12310739,
                     "gasUsed":  9559037,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  1376085
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-7",
@@ -320,7 +320,7 @@
                     "block":  12310740,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-7",
@@ -329,7 +329,7 @@
                     "block":  12310741,
                     "gasUsed":  637542,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  123120
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-7",
@@ -338,7 +338,7 @@
                     "block":  12310742,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-8",
@@ -347,7 +347,7 @@
                     "block":  12310743,
                     "gasUsed":  6575373,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  957021
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-8",
@@ -356,7 +356,7 @@
                     "block":  12310744,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-8",
@@ -365,7 +365,7 @@
                     "block":  12310745,
                     "gasUsed":  634458,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  122696
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-8",
@@ -374,7 +374,7 @@
                     "block":  12310746,
                     "gasUsed":  581858,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147958
                 },
                 {
                     "label":  "r12-stream-writeChunk-media-9",
@@ -383,7 +383,7 @@
                     "block":  12310747,
                     "gasUsed":  5600366,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  820034
                 },
                 {
                     "label":  "r12-stream-registerManifest-media-9",
@@ -392,7 +392,7 @@
                     "block":  12310748,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-stream-writeChunk-record-9",
@@ -401,7 +401,7 @@
                     "block":  12310749,
                     "gasUsed":  589565,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  116379
                 },
                 {
                     "label":  "r12-stream-registerManifest-record-9",
@@ -410,7 +410,7 @@
                     "block":  12310750,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-stream-registerPackage-openGate",
@@ -419,7 +419,7 @@
                     "block":  12310751,
                     "gasUsed":  284009,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  112669
                 },
                 {
                     "label":  "r12-stream-acceptPackage",
@@ -428,7 +428,7 @@
                     "block":  12310752,
                     "gasUsed":  841740,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  229900
                 },
                 {
                     "label":  "r12-stream-saleStarter-0",
@@ -437,7 +437,7 @@
                     "block":  12310754,
                     "gasUsed":  2763059,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  751323
                 },
                 {
                     "label":  "r12-stream-saleStarter-1",
@@ -446,7 +446,7 @@
                     "block":  12310755,
                     "gasUsed":  1748522,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577262
                 },
                 {
                     "label":  "r12-stream-saleStarter-2",
@@ -455,7 +455,7 @@
                     "block":  12310756,
                     "gasUsed":  1748822,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577562
                 },
                 {
                     "label":  "r12-stream-saleStarter-3",
@@ -464,7 +464,7 @@
                     "block":  12310757,
                     "gasUsed":  1748775,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577515
                 },
                 {
                     "label":  "r12-stream-saleStarter-4",
@@ -473,7 +473,7 @@
                     "block":  12310758,
                     "gasUsed":  1748496,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577236
                 },
                 {
                     "label":  "r12-stream-saleStarter-5",
@@ -482,7 +482,7 @@
                     "block":  12310760,
                     "gasUsed":  1748841,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577581
                 },
                 {
                     "label":  "r12-stream-saleStarter-6",
@@ -491,7 +491,7 @@
                     "block":  12310761,
                     "gasUsed":  1748795,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577535
                 },
                 {
                     "label":  "r12-stream-saleStarter-7",
@@ -500,7 +500,7 @@
                     "block":  12310762,
                     "gasUsed":  1748822,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  577562
                 },
                 {
                     "label":  "r12-stream-saleStarter-8",
@@ -509,7 +509,7 @@
                     "block":  12310763,
                     "gasUsed":  1747149,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  575889
                 },
                 {
                     "label":  "r12-stream-saleStarter-9",
@@ -518,7 +518,7 @@
                     "block":  12310764,
                     "gasUsed":  1747148,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  575888
                 },
                 {
                     "label":  "r12-stream-openEdition-2",
@@ -527,7 +527,7 @@
                     "block":  12310765,
                     "gasUsed":  698041,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  261041
                 },
                 {
                     "label":  "r12-stream-openEdition-5",
@@ -536,7 +536,7 @@
                     "block":  12310766,
                     "gasUsed":  698027,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  261027
                 },
                 {
                     "label":  "markOnChainComplete-1",
@@ -545,7 +545,7 @@
                     "block":  12310767,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-2",
@@ -554,7 +554,7 @@
                     "block":  12310768,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-3",
@@ -563,7 +563,7 @@
                     "block":  12310769,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-4",
@@ -572,7 +572,7 @@
                     "block":  12310770,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-5",
@@ -581,7 +581,7 @@
                     "block":  12310771,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-6",
@@ -590,7 +590,7 @@
                     "block":  12310772,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-7",
@@ -599,7 +599,7 @@
                     "block":  12310773,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-8",
@@ -608,7 +608,7 @@
                     "block":  12310774,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-9",
@@ -617,7 +617,7 @@
                     "block":  12310775,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "markOnChainComplete-10",
@@ -626,7 +626,7 @@
                     "block":  12310776,
                     "gasUsed":  58996,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56296
                 },
                 {
                     "label":  "r12-independent-independentDeploy",
@@ -635,7 +635,7 @@
                     "block":  12310778,
                     "gasUsed":  23025202,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  3152674
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-media-work-0",
@@ -644,7 +644,7 @@
                     "block":  12310779,
                     "gasUsed":  6415849,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  934511
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-media-work-0",
@@ -653,7 +653,7 @@
                     "block":  12310780,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-record-work-0",
@@ -662,7 +662,7 @@
                     "block":  12310781,
                     "gasUsed":  643710,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  123968
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-record-work-0",
@@ -671,7 +671,7 @@
                     "block":  12310782,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-independent-independentRegister",
@@ -680,7 +680,7 @@
                     "block":  12310783,
                     "gasUsed":  296920,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  124780
                 },
                 {
                     "label":  "r12-independent-independentApproveItem-work-0",
@@ -689,7 +689,7 @@
                     "block":  12310784,
                     "gasUsed":  151326,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  68506
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-media-work-1",
@@ -698,7 +698,7 @@
                     "block":  12310785,
                     "gasUsed":  5835636,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  853114
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-media-work-1",
@@ -707,7 +707,7 @@
                     "block":  12310786,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-record-work-1",
@@ -716,7 +716,7 @@
                     "block":  12310787,
                     "gasUsed":  629832,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  122060
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-record-work-1",
@@ -725,7 +725,7 @@
                     "block":  12310788,
                     "gasUsed":  581858,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147958
                 },
                 {
                     "label":  "r12-independent-independentApproveItem-work-1",
@@ -734,7 +734,7 @@
                     "block":  12310789,
                     "gasUsed":  151326,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  68506
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-media-work-2",
@@ -743,7 +743,7 @@
                     "block":  12310790,
                     "gasUsed":  11919187,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  1707697
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-media-work-2",
@@ -752,7 +752,7 @@
                     "block":  12310791,
                     "gasUsed":  580829,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146929
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-record-work-2",
@@ -761,7 +761,7 @@
                     "block":  12310792,
                     "gasUsed":  614248,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  119782
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-record-work-2",
@@ -770,7 +770,7 @@
                     "block":  12310793,
                     "gasUsed":  581858,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147958
                 },
                 {
                     "label":  "r12-independent-independentApproveItem-work-2",
@@ -779,7 +779,7 @@
                     "block":  12310794,
                     "gasUsed":  151326,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  68506
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-media-work-3",
@@ -788,7 +788,7 @@
                     "block":  12310795,
                     "gasUsed":  3180021,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  480103
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-media-work-3",
@@ -797,7 +797,7 @@
                     "block":  12310796,
                     "gasUsed":  580853,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  146953
                 },
                 {
                     "label":  "r12-independent-writeChunk-independent-record-work-3",
@@ -806,7 +806,7 @@
                     "block":  12310797,
                     "gasUsed":  629832,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  122060
                 },
                 {
                     "label":  "r12-independent-registerManifest-independent-record-work-3",
@@ -815,7 +815,7 @@
                     "block":  12310798,
                     "gasUsed":  581870,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  147970
                 },
                 {
                     "label":  "r12-independent-independentApproveItem-work-3",
@@ -824,7 +824,7 @@
                     "block":  12310799,
                     "gasUsed":  151326,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  68506
                 },
                 {
                     "label":  "r12-independent-independentEditionsDeploy",
@@ -833,7 +833,7 @@
                     "block":  12310800,
                     "gasUsed":  17806088,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  2416228
                 },
                 {
                     "label":  "independentEditionsRegister",
@@ -842,7 +842,7 @@
                     "block":  12310801,
                     "gasUsed":  521232,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  173052
                 },
                 {
                     "label":  "r12-independent-independentStart-work-0",
@@ -851,7 +851,7 @@
                     "block":  12310802,
                     "gasUsed":  1716489,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  485071
                 },
                 {
                     "label":  "r12-independent-independentStart-work-1",
@@ -860,7 +860,7 @@
                     "block":  12310803,
                     "gasUsed":  1010927,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  368587
                 },
                 {
                     "label":  "r12-independent-independentStart-work-2",
@@ -869,7 +869,7 @@
                     "block":  12310804,
                     "gasUsed":  1002674,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  360334
                 },
                 {
                     "label":  "r12-independent-independentStart-work-3",
@@ -878,7 +878,7 @@
                     "block":  12310805,
                     "gasUsed":  1010939,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  368599
                 },
                 {
                     "label":  "r12-independent-independentOpenEdition-2",
@@ -887,7 +887,7 @@
                     "block":  12310806,
                     "gasUsed":  845705,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  320285
                 },
                 {
                     "label":  "r12-independent-independentOpenEdition-4",
@@ -896,7 +896,7 @@
                     "block":  12310807,
                     "gasUsed":  845705,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  320285
                 },
                 {
                     "label":  "r12-independent-independentOpenRecord-work-0",
@@ -905,7 +905,7 @@
                     "block":  12310808,
                     "gasUsed":  728538,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  205818
                 },
                 {
                     "label":  "r12-independent-markOnChainComplete-1",
@@ -914,7 +914,7 @@
                     "block":  12310809,
                     "gasUsed":  58952,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56252
                 },
                 {
                     "label":  "r12-independent-independentOpenRecord-work-1",
@@ -923,7 +923,7 @@
                     "block":  12310810,
                     "gasUsed":  728922,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  206202
                 },
                 {
                     "label":  "r12-independent-markOnChainComplete-2",
@@ -932,7 +932,7 @@
                     "block":  12310811,
                     "gasUsed":  58952,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56252
                 },
                 {
                     "label":  "r12-independent-independentOpenRecord-work-2",
@@ -941,7 +941,7 @@
                     "block":  12310812,
                     "gasUsed":  728514,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  205794
                 },
                 {
                     "label":  "r12-independent-markOnChainComplete-3",
@@ -950,7 +950,7 @@
                     "block":  12310813,
                     "gasUsed":  58952,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56252
                 },
                 {
                     "label":  "r12-independent-independentOpenRecord-work-3",
@@ -959,7 +959,7 @@
                     "block":  12310814,
                     "gasUsed":  728934,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  206214
                 },
                 {
                     "label":  "r12-independent-markOnChainComplete-4",
@@ -968,7 +968,7 @@
                     "block":  12310815,
                     "gasUsed":  58952,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  56252
                 },
                 {
                     "label":  "bid-1-harbor-lights-bidder1",
@@ -977,7 +977,7 @@
                     "block":  12310818,
                     "gasUsed":  151693,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  63273
                 },
                 {
                     "label":  "bid-1-harbor-lights-bidder4",
@@ -986,7 +986,7 @@
                     "block":  12310819,
                     "gasUsed":  169802,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  74182
                 },
                 {
                     "label":  "bid-6-murmuration-bidder3",
@@ -995,7 +995,7 @@
                     "block":  12310820,
                     "gasUsed":  151693,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  63273
                 },
                 {
                     "label":  "claimCredits",
@@ -1004,7 +1004,7 @@
                     "block":  12310821,
                     "gasUsed":  32237,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  31996
                 },
                 {
                     "label":  "bid-independent-1-guilloche-bidder1",
@@ -1013,7 +1013,7 @@
                     "block":  12310822,
                     "gasUsed":  174180,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  84960
                 },
                 {
                     "label":  "stream-editionBid-2-1",
@@ -1022,7 +1022,7 @@
                     "block":  12310823,
                     "gasUsed":  269367,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86127
                 },
                 {
                     "label":  "stream-editionBid-2-2",
@@ -1031,7 +1031,7 @@
                     "block":  12310824,
                     "gasUsed":  269420,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86180
                 },
                 {
                     "label":  "stream-editionBid-2-3",
@@ -1040,7 +1040,7 @@
                     "block":  12310825,
                     "gasUsed":  269390,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86150
                 },
                 {
                     "label":  "stream-editionBid-2-4",
@@ -1049,7 +1049,7 @@
                     "block":  12310826,
                     "gasUsed":  269420,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86180
                 },
                 {
                     "label":  "stream-editionBid-5-1",
@@ -1058,7 +1058,7 @@
                     "block":  12310827,
                     "gasUsed":  269367,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86127
                 },
                 {
                     "label":  "stream-editionBid-5-2",
@@ -1067,7 +1067,7 @@
                     "block":  12310828,
                     "gasUsed":  269420,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86180
                 },
                 {
                     "label":  "stream-editionBid-5-3",
@@ -1076,7 +1076,7 @@
                     "block":  12310829,
                     "gasUsed":  269390,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  86150
                 },
                 {
                     "label":  "independent-editionBid-2-1",
@@ -1085,7 +1085,7 @@
                     "block":  12310830,
                     "gasUsed":  313221,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  128381
                 },
                 {
                     "label":  "independent-editionBid-2-2",
@@ -1094,7 +1094,7 @@
                     "block":  12310831,
                     "gasUsed":  313274,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  128434
                 },
                 {
                     "label":  "independent-editionBid-2-3",
@@ -1103,7 +1103,7 @@
                     "block":  12310832,
                     "gasUsed":  313244,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  128404
                 },
                 {
                     "label":  "independent-editionBid-4-1",
@@ -1112,7 +1112,7 @@
                     "block":  12310833,
                     "gasUsed":  313221,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  128381
                 },
                 {
                     "label":  "independent-editionBid-4-2",
@@ -1121,7 +1121,7 @@
                     "block":  12310834,
                     "gasUsed":  313244,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  128404
                 },
                 {
                     "label":  "independent-editionBid-4-3",
@@ -1130,7 +1130,7 @@
                     "block":  12310835,
                     "gasUsed":  215333,
                     "status":  "0x1",
-                    "prague":  null
+                    "prague":  111313
                 }
             ],
     "notes":  {

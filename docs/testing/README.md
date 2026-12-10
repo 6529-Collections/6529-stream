@@ -250,6 +250,6 @@ again:
   removed. It also lists two invariants that no test checks, INV-AUC-7 and INV-AUC-13
   ([Gaps](../audit/invariants.md#gaps)). `python tools/check_rules.py --uncovered` prints the
   counts.
-- The current contracts run on Sepolia only, in the six deployments r6 to r11
+- The current contracts run on Sepolia only, in the seven deployments r6 to r12
   ([records](../../deployments/11155111/README.md)). Each deployment's flows page ends with
   what it did not run. There is no mainnet deployment.

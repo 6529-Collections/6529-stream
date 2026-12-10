@@ -18,35 +18,51 @@ The gate's ABI is exported with the protocol's, as
 [`abi/SepoliaOpenGate.json`](../../abi/SepoliaOpenGate.json). The
 [ABI manifest](../../abi/manifest.json) marks the entry `"testOnly": true`.
 
+## The gate on r12
+
+r12 is the current instance. It uses every launch default, so its 1/1 English auction runs
+24 hours. The scripts in this folder work with r12, and the contract names and signing
+domains used here are r12's.
+
+| | |
+| --- | --- |
+| The gate | [`0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`](https://sepolia.etherscan.io/address/0x247c07467B9bcEC064b7cC9E0836381DC96DCE02), created on 10 December 2026 in block 12,310,702; its source is verified on [Sourcify](https://repo.sourcify.dev/11155111/0x247c07467B9bcEC064b7cC9E0836381DC96DCE02) |
+| State | **Open**: it has held `CURATION_SIGNER` since block 12,310,703 and `PLATFORM` since block 12,310,704 |
+| r12's addresses | [`core-1796927916.json`](../../deployments/11155111/core-1796927916.json); the [Sepolia README](../../deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) describes the deployment |
+| What ran through it | [flows-r12.md](../../deployments/11155111/flows-r12.md) |
+
+To close the gate on r12, the network Safe revokes the two roles (two Safe transactions, two
+owner signatures each, effective at once):
+
+```powershell
+./script/sepolia/flows.ps1 -SignerModule <path> -State <state.json> -Record deployments/11155111/core-1796927916.json -Step gateRevoke
+```
+
+`-Step gateState` then prints `curationSigner false` and `platform false`. Packages registered
+before the revocation stay approved. The network stops those too with
+`PackageRegistry.killSignerApprovals(0x247c07467B9bcEC064b7cC9E0836381DC96DCE02)`.
+`-Step gateGrant` opens the gate again.
+
 ## The gate on r11
 
-r11 is the current instance. It uses every launch default, so its 1/1 English auction runs
-24 hours. The scripts in this folder work with r11, and the contract names and signing
-domains used here are r11's.
+r11 was deployed on 6 December 2026 and was the current instance until r12. It has r12's
+contract names, signing-domain names and launch defaults, so the scripts in this folder work
+with it too. r11's gate is a separate contract at another address, and it stays open.
 
 | | |
 | --- | --- |
 | The gate | [`0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`](https://sepolia.etherscan.io/address/0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435), created on 6 December 2026 in block 12,282,132; its source is verified on [Sourcify](https://repo.sourcify.dev/11155111/0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435) |
 | State | **Open**: it has held `CURATION_SIGNER` since block 12,282,133 and `PLATFORM` since block 12,282,134 |
-| r11's addresses | [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json); the [Sepolia README](../../deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) describes the deployment |
+| r11's addresses | [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json); the [Sepolia README](../../deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate) describes the deployment |
 | What ran through it | [flows-r11.md](../../deployments/11155111/flows-r11.md) |
 
-To close the gate on r11, the network Safe revokes the two roles (two Safe transactions, two
-owner signatures each, effective at once):
-
-```powershell
-./script/sepolia/flows.ps1 -SignerModule <path> -State <state.json> -Record deployments/11155111/core-1796556948.json -Step gateRevoke
-```
-
-`-Step gateState` then prints `curationSigner false` and `platform false`. Packages registered
-before the revocation stay approved. The network stops those too with
-`PackageRegistry.killSignerApprovals(0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435)`.
-`-Step gateGrant` opens the gate again.
+Closing r11's gate takes the same `gateRevoke` step with r11's record,
+`deployments/11155111/core-1796556948.json`.
 
 ## The gate on r10
 
 r10 was deployed on 28 November 2026 and is the first instance under the name 6529 Stream. It
-has the contract names and signing-domain names of r11, so the scripts in this folder work
+has the contract names and signing-domain names of r12, so the scripts in this folder work
 with it too. Its 1/1 English auction runs 1 hour. r10's gate is a separate contract at
 another address, and it stays open.
 
@@ -67,12 +83,13 @@ was before the protocol was renamed from "6529 Works" to "6529 Stream", so its c
 the earlier name:
 
 - Every signing domain. The package registry's is `6529 Works Package Registry` on r9 and
-  `6529 Stream Package Registry` on r10 and r11.
+  `6529 Stream Package Registry` on r10, r11 and r12.
 - The hash domains and salts, which keep the `6529WORKS_` and `6529-works/` spellings.
-- The configurator's getter, which is `worksManager()` on r9 and `streamManager()` on r10 and r11.
+- The configurator's getter, which is `worksManager()` on r9 and `streamManager()` on r10,
+  r11 and r12.
 
-The scripts in this folder read the current names, so they work with r10 and r11 and do not work with r9. r9's
-gate is a separate contract at another address, and it stays open.
+The scripts in this folder read the current names, so they work with r10, r11 and r12 and do
+not work with r9. r9's gate is a separate contract at another address, and it stays open.
 
 | | |
 | --- | --- |
@@ -148,20 +165,19 @@ head it reports the gate's two grants as differences. Run the read-back in this 
 ## The curated flow through the gate
 
 Addresses come from the instance's deployment record, a JSON object of `<name>: <address>`
-pairs. For r11 it is [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json). ABIs are in
-[`abi/`](../../abi/). `gateState` prints the gate's address; on r11 it is
-`0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`. On another instance it differs, because it
+pairs. For r12 it is [`core-1796927916.json`](../../deployments/11155111/core-1796927916.json). ABIs are in
+[`abi/`](../../abi/). `gateState` prints the gate's address; on r12 it is
+`0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`. On another instance it differs, because it
 depends on the gate's code and on that instance's `CurationVerifier` and `Stream6529`.
 
 Every step is an ordinary transaction or an EIP-712 signature (`eth_signTypedData_v4`) by the
 connected wallet, called `W` here. Steps 1 and 4 go through the gate, and step 3 uses its two
 pure helpers. Every other step is the same as on an instance without a gate.
 
-On r11, as on r10, the artist created a collection through the gate, the keeper key
+On r12, as on r11 and r10, the artist created a collection through the gate. The keeper key
 registered a package of ten items with the gate's attestation, the artist accepted it and
-`SaleStarter.start` started one sale. Neither instance ran a bid, a settlement or an edition
-sale ([flows-r11.md](../../deployments/11155111/flows-r11.md),
-[flows-r10.md](../../deployments/11155111/flows-r10.md)).
+`SaleStarter.start` started the sales ([flows-r12.md](../../deployments/11155111/flows-r12.md),
+[flows-r11.md](../../deployments/11155111/flows-r11.md)).
 
 ### 1. A collection (optional)
 
@@ -300,8 +316,8 @@ StreamWorkFacts6529.open(address stream, uint256 tokenId, PackageItem item, Medi
   `StreamWorkFacts6529.RecordOpened(token, tokenId, item, media)`, and with (b)
   `EnglishAuction.BidPlaced`.
 - `saleId` is `EnglishAuction.saleIdOf(stream, tokenId)`. The auction runs 86,400 seconds
-  (24 hours) on r11 and 3,600 seconds on r10. A bid in the last 15 minutes moves the end to
-  15 minutes after that bid.
+  (24 hours) on r11 and r12, and 3,600 seconds on r10. A bid in the last 15 minutes moves the
+  end to 15 minutes after that bid.
 
 ### 7. The edition sale (edition masters only), right after the start
 
@@ -357,23 +373,25 @@ approved template, lists it and approves each work itself, as the
 
 r8 is the instance deployed before r9, on 23 November 2026. It has no gate.
 
-| | r8 | r9, r10 and r11 with the gate open |
+| | r8 | r9 to r12 with the gate open |
 | --- | --- | --- |
-| Addresses | [`core-1795440624.json`](../../deployments/11155111/core-1795440624.json) | r9: [`core-1795840548.json`](../../deployments/11155111/core-1795840548.json); r10: [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json); r11: [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json) |
-| Code | `main` at `961bc956` | r9: `main` at `355a7a71`; r10: `main` at `c6d49658`; r11: `main` at `aa6fa59b` |
+| Addresses | [`core-1795440624.json`](../../deployments/11155111/core-1795440624.json) | r9: [`core-1795840548.json`](../../deployments/11155111/core-1795840548.json)<br>r10: [`core-1795871904.json`](../../deployments/11155111/core-1795871904.json)<br>r11: [`core-1796556948.json`](../../deployments/11155111/core-1796556948.json)<br>r12: [`core-1796927916.json`](../../deployments/11155111/core-1796927916.json) |
+| Code | `main` at `961bc956` | r9: `main` at `355a7a71`<br>r10: `main` at `c6d49658`<br>r11: `main` at `aa6fa59b`<br>r12: `main` at `75eb6977` |
 | Registering a package (step 4) | The attestation is a curation signer's signature, made by the operator | The attestation comes from `gate.attestationOf(root)`, with no signature |
 | The curator's statement | Appended by the curator key after registration (not required by any contract) | Left out |
 | A collection (step 1) | Created by the platform key | `gate.createCollection`, by anyone |
 | Everything else | | The same calls |
 
 Apart from the gate's own functions, every function named in the steps has the same signature
-on r8, r9, r10 and r11. At `355a7a71`
+on r8 to r12. At `355a7a71`
 `Accounts`, `EnglishAuction` and `PackageRegistry` gained functions, so use that commit's ABIs
 for r9. r10 makes the same calls under the name 6529 Stream, so every signing domain differs
-from r9's. r11 makes them under the same name as r10. Use the ABIs in [`abi/`](../../abi/)
-for r10 and r11: the exported ABIs are the same at both instances' commits.
+from r9's. r11 and r12 make them under the same name as r10. Use the ABIs in
+[`abi/`](../../abi/) for r10, r11 and r12. They are r12's. Those of r10 and r11 are the same
+except for two custom errors r12 adds: `IndependentStreamModuleMissing` in `StreamTerms` and
+`NotRecordsModule` in `WorkRules`.
 
-Each instance's curation signers and platform key keep their roles on r9, r10 and r11, so the
+Each instance's curation signers and platform key keep their roles on r9 to r12, so the
 operator's own flows run as on r8.
 
 ## Gas

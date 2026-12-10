@@ -111,8 +111,10 @@ path. `forge` reads no file for it, so its file permissions in `foundry.toml` st
 
 The run that minted the r11 works is recorded in
 [`flows-r11.md`](../../../deployments/11155111/flows-r11.md#titled-works-with-on-chain-svg-art-6-december-2026).
+The run that minted the r12 works is recorded in
+[`flows-r12.md`](../../../deployments/11155111/flows-r12.md).
 The works are on chain as the committed bytes: editing a file here changes what a new run
-mints, not what r11 holds.
+mints, not what r11 or r12 holds.
 
 ## The drawings
 
