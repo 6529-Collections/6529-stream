@@ -1,0 +1,652 @@
+{
+    "addresses":  {
+                      "artist":  "0x111Cb972e6734feA580D403555a2a0ed4Cd3Ae1B"
+                  },
+    "txs":  [
+                {
+                    "label":  "acceptNetwork",
+                    "from":  "any",
+                    "hash":  "0x2275cb336255e80f4aecdcbcefde5f67bfff1a918a9d40fd42c122311f65c751",
+                    "block":  12310692,
+                    "gasUsed":  174114,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "deployOpenGate",
+                    "from":  "any",
+                    "hash":  "0x0eaacc7007efdf82eb57b01104c7ed0ce50bfd9aa58a0c76685fab47aa122bdd",
+                    "block":  12310702,
+                    "gasUsed":  5782064,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "grantOpenGate-curationSigner",
+                    "from":  "any",
+                    "hash":  "0xc144af899d2dbc57f607769943f05f32d2bd00b5048aaf822fea450364bb0a51",
+                    "block":  12310703,
+                    "gasUsed":  294257,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "grantOpenGate-platform",
+                    "from":  "any",
+                    "hash":  "0xe2f08b9d71ca445616f0400dc888fcf9c32f7ae69d340a522199930e8d2ba63e",
+                    "block":  12310704,
+                    "gasUsed":  294257,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "createCollection-openGate",
+                    "from":  "artist",
+                    "hash":  "0xd352a7f44f96fe022ce5b7cbea436507abf070956cf02ef7554afa1266ffbf8b",
+                    "block":  12310709,
+                    "gasUsed":  482050,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-0",
+                    "from":  "any",
+                    "hash":  "0xf1a9bd20adb9064bd3ea651056bd4d0dae9201e255bb65aa56586b72d8b41f37",
+                    "block":  12310710,
+                    "gasUsed":  7174258,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-0",
+                    "from":  "any",
+                    "hash":  "0xc8a1a830cc9f497a44adac99e7f9bd74d571f40522ecf9bfa1754ea95412df6c",
+                    "block":  12310711,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-0",
+                    "from":  "any",
+                    "hash":  "0x553b4fc8bd74cc8f70ec2c8dbd44da8d3d84ff6e46fb1f521f95a822f02fe3cb",
+                    "block":  12310712,
+                    "gasUsed":  639084,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-0",
+                    "from":  "any",
+                    "hash":  "0x89738eb2f316f1248d658028769b210dcb1eb455cd5f1978ea2197cf5e8fc070",
+                    "block":  12310713,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-1",
+                    "from":  "any",
+                    "hash":  "0x915ec5879aa8fa8bcad19bf6f35ea7106bc07e6e993029ca048736869065b66a",
+                    "block":  12310715,
+                    "gasUsed":  12773429,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-1",
+                    "from":  "any",
+                    "hash":  "0xc7c6615a75b94f1ff42c0a4b2e7b77c5814f4f87f58a5a1d7fde94c48e62716a",
+                    "block":  12310716,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-1",
+                    "from":  "any",
+                    "hash":  "0x5ecfd4fee054ee083904e2ef0647371feaea57c7d2f3e00ac9af2f65d175254d",
+                    "block":  12310717,
+                    "gasUsed":  634458,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-1",
+                    "from":  "any",
+                    "hash":  "0x1a86105c4f44982c167d655d96f7470fd20fc4b93844be1cbbb583308f12518d",
+                    "block":  12310718,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-2",
+                    "from":  "any",
+                    "hash":  "0x47ec57113477ad0eafb8fa6c9fe29ae1eaa973d90fe5855d46136744854263f8",
+                    "block":  12310719,
+                    "gasUsed":  5153134,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-2",
+                    "from":  "any",
+                    "hash":  "0xcb081c8b1da90d7b7c9dffc8f151d3212a4900f4bc4f84c33b49dbc36b983943",
+                    "block":  12310720,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-2",
+                    "from":  "any",
+                    "hash":  "0x626399e57526c022369e17c3a7ef9051a31f2622cb3790fe91154068229e4272",
+                    "block":  12310721,
+                    "gasUsed":  687062,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-2",
+                    "from":  "any",
+                    "hash":  "0xafd2f8455a3f49f927fb04ac24a5c936a44812d524974c394929acebb81cb784",
+                    "block":  12310722,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-3",
+                    "from":  "any",
+                    "hash":  "0x75e7a65d6478faf69dff42e121faa72e238388719e85d90938250573c986b341",
+                    "block":  12310723,
+                    "gasUsed":  13171163,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-3",
+                    "from":  "any",
+                    "hash":  "0x585f7db0c4ca6b9b46c6aaebfc122b4d8d9fd9f713ab91ebdac3ea1fb4b94973",
+                    "block":  12310724,
+                    "gasUsed":  580841,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-3",
+                    "from":  "any",
+                    "hash":  "0x3ec1b060b137972dbfb18e1860163b04194a50d049a50b6296ab6f598685dc80",
+                    "block":  12310725,
+                    "gasUsed":  608080,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-3",
+                    "from":  "any",
+                    "hash":  "0x10b10ea6acdf7ea3b5e7142b00fcc12ff34a5421fa9dc8bcfaaae3618c569b20",
+                    "block":  12310726,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-4",
+                    "from":  "any",
+                    "hash":  "0x883395e5562adfd61159d44de9ee80acde529c5b7f6eb7197f111364ca035cc7",
+                    "block":  12310727,
+                    "gasUsed":  6760958,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-4",
+                    "from":  "any",
+                    "hash":  "0x0c88c8f3f6bd6727efa5795a3478b11de08d300efb86eb71549b5cfbd4762984",
+                    "block":  12310728,
+                    "gasUsed":  580841,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-4",
+                    "from":  "any",
+                    "hash":  "0x4c07631cf711e414967aa93795e1102b04dd919aeae07d84221c581194497424",
+                    "block":  12310729,
+                    "gasUsed":  648336,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-4",
+                    "from":  "any",
+                    "hash":  "0x15b7fc587ec3b223c452d03d08db9df35ba6480a4f9704dbe19f83ee72eb7d32",
+                    "block":  12310730,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-5",
+                    "from":  "any",
+                    "hash":  "0x181c20490415ee228cafa80ef1c037693e7537c7e2eaf9f21c745da959f6275e",
+                    "block":  12310731,
+                    "gasUsed":  20460674,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-5",
+                    "from":  "any",
+                    "hash":  "0x6a9be92873f68106f63a56a25eb89ebd65cfa793d466bed36c8b6c1ba51ab800",
+                    "block":  12310732,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-5",
+                    "from":  "any",
+                    "hash":  "0xdd649fcfdcfa1f788c014ae89b33ba3b2c84258bea1f5e6736969e534d80b934",
+                    "block":  12310733,
+                    "gasUsed":  656058,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-5",
+                    "from":  "any",
+                    "hash":  "0xbe13e0911975a9c17b00d9170a404f891305c97cd831a2224e55d27dc07e26b5",
+                    "block":  12310734,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-6",
+                    "from":  "any",
+                    "hash":  "0x82f610168fd76ca7bb67abbb601a91b39858d5a7afbc730b1ce31f7b7f4244b6",
+                    "block":  12310735,
+                    "gasUsed":  2242235,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-6",
+                    "from":  "any",
+                    "hash":  "0xbd638650c2c3ccb5e17e218c858196c29166b4ef3786bbd781806ddd615ebc71",
+                    "block":  12310736,
+                    "gasUsed":  580817,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-6",
+                    "from":  "any",
+                    "hash":  "0xa1fb410c549c4bbe0f1b020878b07b57e95efd098afe7acb704e7ab4d4840ace",
+                    "block":  12310737,
+                    "gasUsed":  657600,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-6",
+                    "from":  "any",
+                    "hash":  "0xafcb401019c82957cc7946bcc243d1d621f5228a556dfcea9c5008d829c56d3f",
+                    "block":  12310738,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-7",
+                    "from":  "any",
+                    "hash":  "0xc6829b315385c9034d0efc4c444096718bf3fca7b3a3ad9ba2d8eb743d6cd915",
+                    "block":  12310739,
+                    "gasUsed":  9559037,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-7",
+                    "from":  "any",
+                    "hash":  "0x76ff05b0f57b49fa5e68a2f3516e1272544ff3fa84c216b05519cffe45dfb680",
+                    "block":  12310740,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-7",
+                    "from":  "any",
+                    "hash":  "0x8ba472eb3ac8220cb16272308b1f3aec965b552289c23eaa9c10a590a2d93bff",
+                    "block":  12310741,
+                    "gasUsed":  637542,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-7",
+                    "from":  "any",
+                    "hash":  "0xa480af88b7435b38d0847eb0e8a4afd3b291dc72e8330f8cb1ee685046ad5d3f",
+                    "block":  12310742,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-8",
+                    "from":  "any",
+                    "hash":  "0x4097ac8eb63611026aef1c701350257f57b1d8c6307e2db8811d089b01988595",
+                    "block":  12310743,
+                    "gasUsed":  6575373,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-8",
+                    "from":  "any",
+                    "hash":  "0xbb29cd34043307f9f05524f89177d82590a48adbe45e4f10d3e05ba9f61ed409",
+                    "block":  12310744,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-8",
+                    "from":  "any",
+                    "hash":  "0xcd9e3b54b361ac67c83e69c5a0457f51c5d43e5bf98258da3fd4e04c9beda74f",
+                    "block":  12310745,
+                    "gasUsed":  634458,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-8",
+                    "from":  "any",
+                    "hash":  "0x62ab39168a5769d294c6b16410046ada7f31adec91bb0043c7a6e4f3fc85f6c8",
+                    "block":  12310746,
+                    "gasUsed":  581858,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-media-9",
+                    "from":  "any",
+                    "hash":  "0xa16aea10b5ca7a94f652c03afaeed6e5101da88b5c6985916034818528e6ec05",
+                    "block":  12310747,
+                    "gasUsed":  5600366,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-media-9",
+                    "from":  "any",
+                    "hash":  "0x3037c0c2f97f55256ae9d86508d3b897b6cc046035b99735079ad9fb3ac901df",
+                    "block":  12310748,
+                    "gasUsed":  580853,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-writeChunk-record-9",
+                    "from":  "any",
+                    "hash":  "0xb07cc427fe44f93e0d58fd0a59dd67146ecbc850e009c249efee0dde30459f4d",
+                    "block":  12310749,
+                    "gasUsed":  589565,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerManifest-record-9",
+                    "from":  "any",
+                    "hash":  "0xa3251d0fc05a04da29c8a850e1dfbe5dd3a7a974bbba125f81475b1dea0c4ab7",
+                    "block":  12310750,
+                    "gasUsed":  581870,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-registerPackage-openGate",
+                    "from":  "any",
+                    "hash":  "0xf0dd6bcb4ec4779175aa2bb58e69bae04a38cb66a0d5b90fd7d1fe0fe5b85295",
+                    "block":  12310751,
+                    "gasUsed":  284009,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-acceptPackage",
+                    "from":  "any",
+                    "hash":  "0xa3f6295eb7c758f8752ca94a9207f54433c57199b240a2b626fe9b618748b57f",
+                    "block":  12310752,
+                    "gasUsed":  841740,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-0",
+                    "from":  "any",
+                    "hash":  "0x0bed454abbb745c7d84e55d32b896bd8b840310b167094ed4545a6f91cb3840d",
+                    "block":  12310754,
+                    "gasUsed":  2763059,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-1",
+                    "from":  "any",
+                    "hash":  "0x9ebe03f034d4d0ef40a2a2d094bcc0e58ccdc11d4808c4cf4fa0bc297c832b9d",
+                    "block":  12310755,
+                    "gasUsed":  1748522,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-2",
+                    "from":  "any",
+                    "hash":  "0x6846472e66696db99b9ca20796113e1d388b6e4243d4dcd94122dd4440337df5",
+                    "block":  12310756,
+                    "gasUsed":  1748822,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-3",
+                    "from":  "any",
+                    "hash":  "0x433e21b644fddcfd65f879f1f27dd2c8c1f02ac6eb812a1bc127a031766abd84",
+                    "block":  12310757,
+                    "gasUsed":  1748775,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-4",
+                    "from":  "any",
+                    "hash":  "0xc3becabc43da3c04de1eec0fa3a9d433581a20622ea75726e166e1718dac4200",
+                    "block":  12310758,
+                    "gasUsed":  1748496,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-5",
+                    "from":  "any",
+                    "hash":  "0x2742a9d67689a355e1140c644f7781fee17637bcd3f0b057c940dee6a791a888",
+                    "block":  12310760,
+                    "gasUsed":  1748841,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-6",
+                    "from":  "any",
+                    "hash":  "0x0ed18b12b83904085b7771c4a474db8316f6ca454f3b73f3b75c41c7e6941171",
+                    "block":  12310761,
+                    "gasUsed":  1748795,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-7",
+                    "from":  "any",
+                    "hash":  "0xdd17b1f0f63a8c1ffbccefbf70301bcbe37bc76f5cb339aad436f60aa1d649c6",
+                    "block":  12310762,
+                    "gasUsed":  1748822,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-8",
+                    "from":  "any",
+                    "hash":  "0x6ef3590ea0a803167a32d9ab4788f6efd347588944950a21d7090d523e69591b",
+                    "block":  12310763,
+                    "gasUsed":  1747149,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-saleStarter-9",
+                    "from":  "any",
+                    "hash":  "0xd56e83285f6ec1888e80f60932c3e17a8d5267312b817b7ba6e65f39dedaa427",
+                    "block":  12310764,
+                    "gasUsed":  1747148,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-openEdition-2",
+                    "from":  "any",
+                    "hash":  "0x9036cf1bf59b3d700a50bcc73efe84a1d0bfabfee8ead3ccb78940dca29b1a1b",
+                    "block":  12310765,
+                    "gasUsed":  698041,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-stream-openEdition-5",
+                    "from":  "any",
+                    "hash":  "0x2d59f1368b99a2460c4de7029b3f7ae74d6a65d7519784d811bf791de5384bc2",
+                    "block":  12310766,
+                    "gasUsed":  698027,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-1",
+                    "from":  "any",
+                    "hash":  "0x309823dd0f5461f3421734aa1668258deecc4d8e356fc1c1e65555e691d3f988",
+                    "block":  12310767,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-2",
+                    "from":  "any",
+                    "hash":  "0xb4d781c88b2ec0a572300eaa6d593821202f18200d0d5cf145ea0fbfeaa755dc",
+                    "block":  12310768,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-3",
+                    "from":  "any",
+                    "hash":  "0x4990e72fb4fc80043125e1f35a701527110b0de30eb012c8f20834605dd66fd2",
+                    "block":  12310769,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-4",
+                    "from":  "any",
+                    "hash":  "0x63718073a83d9c91e99d751a7042ff2bcc3ff6158f46ddca7bcc41d3558ed601",
+                    "block":  12310770,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-5",
+                    "from":  "any",
+                    "hash":  "0x7d10d52cf190a5aedbfa936b41b6d0f95055650000305f2a665f9030e5ec677d",
+                    "block":  12310771,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-6",
+                    "from":  "any",
+                    "hash":  "0x3431fd52ca3807d655df1cef28ced4296c0162082c841502453d4da3ca7ea7ae",
+                    "block":  12310772,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-7",
+                    "from":  "any",
+                    "hash":  "0x5866ee9a350523f0bd955aaaceb97792599afed0959fa76043e54f9a1cb08a70",
+                    "block":  12310773,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-8",
+                    "from":  "any",
+                    "hash":  "0x195eba16ed3b8ab176ad67be79d526d1520c017ed3c30949446383aadb438c76",
+                    "block":  12310774,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-9",
+                    "from":  "any",
+                    "hash":  "0xb1b4de010c92306145cfc46898814af764e5a416ed39812252d51b775ec61fc1",
+                    "block":  12310775,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "markOnChainComplete-10",
+                    "from":  "any",
+                    "hash":  "0xd86f1ccce7f557f1904a59360f492e40d828d13f02dcaee19e97567a6fac355d",
+                    "block":  12310776,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-independent-independentDeploy",
+                    "from":  "artist",
+                    "hash":  "0x290ff205547b81587ecd440e6072c972b5e1891142b82817feaf441179b321c2",
+                    "block":  12310778,
+                    "gasUsed":  23025202,
+                    "status":  "0x1",
+                    "prague":  null
+                },
+                {
+                    "label":  "r12-independent-writeChunk-independent-media-work-0",
+                    "from":  "any",
+                    "hash":  "0x68d132151526cb5a051d66f4420f4e4e1ad5656ab09a797d903ed42d51a055ef",
+                    "block":  12310779,
+                    "gasUsed":  6415849,
+                    "status":  "0x1",
+                    "prague":  null
+                }
+            ],
+    "notes":  {
+                  "openGate":  "0x247c07467B9bcEC064b7cC9E0836381DC96DCE02",
+                  "root-r12-stream":  "0x641fba592647a12a3fbf93d74dab24c20e1528007e54baed94407b63e727c921",
+                  "nextMoveNonce":  10,
+                  "independentToken":  "0xf38A299b6eF9854eCec557636a09266Bc05cE85F"
+              }
+}
