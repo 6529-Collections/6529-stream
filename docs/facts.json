@@ -5,8 +5,8 @@
   "status": {
     "maturity": "Pre-audit",
     "mainnet": "Not deployed",
-    "release": "v1.0.0-rc.3",
-    "releaseDate": "2026-11-23"
+    "release": "v1.0.0-rc.4",
+    "releaseDate": "2026-12-11"
   },
   "networks": {
     "mainnet": {
@@ -764,7 +764,7 @@
   },
   "links": {
     "repository": "https://github.com/6529-Collections/6529-stream",
-    "release": "https://github.com/6529-Collections/6529-stream/releases/tag/v1.0.0-rc.3",
+    "release": "https://github.com/6529-Collections/6529-stream/releases/tag/v1.0.0-rc.4",
     "docs": {
       "specification": "https://github.com/6529-Collections/6529-stream/blob/main/docs/spec/README.md",
       "editionsAndSales": "https://github.com/6529-Collections/6529-stream/blob/main/docs/spec/editions-and-sales.md",

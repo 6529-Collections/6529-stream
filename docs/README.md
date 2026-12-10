@@ -20,7 +20,7 @@ the others link to. If you are new to the system, start with the
 | Deploy | The [runbook](../script/README.md) and the [genesis configuration](../config/README.md) |
 | Replace a module or hand the network over | [Replacing a module](operations/replacing-modules.md) and [Handing the network over](operations/network-handover.md) |
 | Report a vulnerability | [SECURITY.md](../SECURITY.md) |
-| See what a release contains | The [release notes of `v1.0.0-rc.3`](releases/v1.0.0-rc.3.md), the current release candidate, and the [changelog](../CHANGELOG.md) |
+| See what a release contains | The [release notes of `v1.0.0-rc.4`](releases/v1.0.0-rc.4.md), the current release candidate, and the [changelog](../CHANGELOG.md) |
 
 ## Where each fact lives
 

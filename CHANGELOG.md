@@ -2,140 +2,41 @@
 
 ## Unreleased
 
-- **Sepolia r12, the current instance: r11 repeated on the newer code, with an open gate.**
-  r12 was deployed on 10 December 2026 from `main` at `75eb6977` (blocks 12,310,651 to
-  12,310,687, the Safe, holders, settings and launch defaults of r11), read back by
-  `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate),
-  [flows](deployments/11155111/flows-r12.md)). Every address is new. Its contracts carry the
-  three code changes of the review fixes below, in `WorkRules`, `StreamTerms` and
-  `RevenueEscrow`. The network then granted `CURATION_SIGNER` and `PLATFORM` to
-  `SepoliaOpenGate` at `0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`, the test-only contract
-  that lets any wallet try the curated path. **The gate removes curation on this test
-  instance**; it must never be deployed on mainnet. Fourteen titled works with on-chain SVG
-  drawings are in 24-hour 1/1 sales, with four edition sales beside them: ten 6529 Stream works
-  and four on an artist's Independent Stream contracts. r11 stays as deployed and is listed as
-  an earlier instance. No contract changed. Three testnet tools changed:
-  - a works file can name the artist's Independent Stream contracts (`contracts`), which
-    `Flows.s.sol` reads for the two deploy steps;
-  - `flows.ps1 -Step sync` takes `-Label`, so its labels stay unique across token contracts;
-  - `make_art.py` draws fourteen more SVG files.
+## 1.0.0-rc.4 (2026-12-11)
 
-  The [runbook](script/README.md) now says that a broadcast needs the deployer key to itself.
-- **README: what delisting does.** The "How it is used" table said that delisting a contract or
-  an artist stops new works only. It now agrees with the [features page](docs/features.md):
-  delisting stops new work and ends running sales, and leaves ownership, transfers, records,
-  royalties and sealed editions unaffected.
-- **Tests: the strict token transfer is pinned again.** `RevenueEscrow.flush` now pays with
-  the form of `TokenTransfer` that also takes an empty return, so no contract calls
-  `transferExact`, and the file fell under its coverage floor on `main`.
-  `test/economics/TokenTransferStrict.t.sol` calls `transferExact` and the strict
-  `totalSupply` read through a harness. Nine tests, two of them fuzzed over the amount, pin an
-  exact move and each refusal: a `transfer` that returns nothing, a `false`, a move that is
-  not exact, more than the balance, and a read of an account without code. No contract
-  changes.
+**For a user of rc.3.** Rebuild from this tag: every address is new, and no signature made for
+rc.3 is valid here.
 
-- **Docs: four leftovers of the same independent review.** The
-  [overview](docs/overview.md) and [ADR 0010](docs/adr/0010-plain-permanent-core.md) now say
-  that a transfer depends on no other contract of the protocol, and name the one outside
-  call: the standard acceptance check of a receiver with code. ADR 0010 no longer counts the
-  hooks of the token base. [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md) names
-  r7 as the instance built from `5de6abaa`; r6 was built from `2aac8579`. The
-  [test guide](test/README.md) describes the rule check's uncovered case.
+- The protocol is named 6529 Stream, and the code is licensed under Apache 2.0. Every EIP-712
+  domain name and every hash domain changed with the name. `WorksAccessManager`, `WorksHashing`
+  and `GovernanceConfigurator.worksManager()` are `StreamAccessManager`, `StreamHashing` and
+  `streamManager()`.
+- `Accounts` and `PackageRegistry` take the module they replace as a constructor argument, and
+  a replacement keeps identities and revocations.
+- A rescued sale ends `CANCELLED` and voids the edition sale that followed it. `rendererOf`
+  answers for a burned work, so edition copies keep their metadata.
+- `PackageRegistry.preview` runs every item check of `authorize`.
+- The ABIs of `WorkRules` and `StreamTerms` gain one error each (`NotRecordsModule`,
+  `IndependentStreamModuleMissing`), and `RevenueEscrow.flush` also pays a token whose
+  `transfer` returns no value.
 
-- **README: what 6529 Stream is and how it is used.** The opening of the
-  [README](README.md) now calls 6529 Stream the network's protocol for 1/1s (ERC-721) and 1/x
-  editions (ERC-1155), and names the other 6529 NFT contracts beside it: The Memes, 6529
-  Gradient and NextGen. A new section, "How it is used", sets out the three ways to use the
-  code: 6529 Stream with its Editions and 6529 Independent Stream, both inside the network,
-  and a self-deployed copy outside it. For each it gives the approval rule, the primary-sale
-  shares, the royalty at launch and whether its tokens earn TDH. It states the TDH rule that
-  makes a Main Stage submission eligible for 6529 Stream and how much TDH the tokens earn. A
-  second new section, "Why it exists", gives the purpose. A third, "What the contracts do", sets
-  the contracts beside a typical ERC-721 or ERC-1155 contract in one table. The [overview](docs/overview.md) takes the same first sentence. No contract and no
-  script changes.
-- **A features page.** [Features](docs/features.md) lists what the contracts do, area by
-  area: the token contracts, approval and consent, artist accounts, the two auctions, money,
-  the work's record, storage, metadata, randomness, statements, museum records, governance and
-  Independent Stream. It ends with the limits to know first. Each section links to the specification page
-  that owns its rules. The [documentation index](docs/README.md) lists the page.
-- **Keeper: three due steps it left unsent.** An independent review of `main` at `2884fd44`
-  found three cases in which the reference keeper ([keeper/README.md](keeper/README.md)) skipped
-  a step the contracts would have taken. No contract changes.
-  - `start`: after a sale was cancelled for a dispute and the network released the content, the
-    keeper skipped the start request of the new item. It took a token for live when `workOf`
-    answered, and `Stream6529.workOf` keeps answering after a burn. It now asks `ownerOf`. The
-    `vaults` step asks it too and no longer deploys a vault for a burned work.
-  - `open`: the keeper stopped trying to open an edition sale once the 1/1 had settled.
-    `UniformEditionAuction.open` takes the open until the edition sale's close, 15 minutes
-    (`CLOSE_OFFSET`) after the 1/1's end, and the keeper now tries until then. It skips a
-    cancelled 1/1 and a sale past its close.
-  - `expire`: the keeper listed the escrow's wallets from `Credited` logs alone.
-    `RevenueEscrow.recover` moves a credit to a replacement wallet and logs `Recovered` with no
-    `Credited` for it, so a replacement that never took a deposit was never checked. The keeper
-    now reads both logs.
-  - Tests: unit tests for each rule, in which the mocked `workOf` answers for a burned token as
-    the contract does, and anvil tests that run each case against the deployed stack. The
-    fixture registers a second package, whose item has the original's content, for the start
-    after a burn.
-- **Sepolia r11: every sale ended and settled on 7 December 2026.** The r11 record now holds
-  155 transactions
-  ([flows](deployments/11155111/flows-r11.md#the-later-bids-and-the-settlements-6-and-7-december-2026),
-  [state file](deployments/11155111/flows/r11.json)). The 23 new rows are one 1/1 bid, two
-  edition bids from a throwaway wallet, two marks that a work's media is complete on-chain,
-  and the reference keeper's eighteen settlements. Token 6 of `Stream6529` sold for 0.05 ETH,
-  its one bid. The nine other 6529 Stream tokens had no bid and went to `MuseumVault`. The
-  four Independent Stream tokens had no bid and stay in `EnglishAuction`. The four edition
-  sales cleared 20 copies for 0.003576 ETH. The record ends at settlement: nothing has been
-  released from a vault, no edition bid has been claimed, and r11 has run no restart, dispute,
-  VRF request or finalized record
-  ([what r11 does not show](deployments/11155111/flows-r11.md#what-r11-does-not-show)). The
-  [Sepolia README](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate)
-  gives r11's state at block 12,310,227. No contract and no script changed.
-- **Docs: corrections from an independent review of `main` at `2884fd44`.** The review found
-  places where a document said something the code does not do. No contract and no test logic
-  changes.
-  - [Network handover](docs/operations/network-handover.md): one curation signer alone can
-    approve a package. The page said that two signers together can. It now tells the incoming
-    network to review each signer by itself and how to disable one, and says that a registered
-    root starts no sale until every party has accepted it and the lead artist has signed the
-    move.
-  - [Invariants](docs/audit/invariants.md): 32 invariants were stated in list items with no
-    table row, so the rule checker did not check that they name a test. 30 of them now have a
-    row that names the unit, fuzz, replay or integration tests and Halmos proofs that check
-    them, with a list of what those tests leave out. Where the tests check less than the
-    statement said, the row states what is tested and the list keeps the rest. INV-AUC-7 and
-    INV-AUC-13 are marked as stated with no test.
-  - INV-STR-17 and INV-STR-18 are restated around the three kinds of event that fix parts of a
-    work: on-chain completeness, finalization and each lock. The page lists what each event
-    fixes, and what can still change the `tokenURI` of a finalized, on-chain complete work.
-  - INV-AUC-6 claims only the scripted runs that settle every sale and claim every credit.
-    Gaps says that no campaign follows a settlement's proceeds from an auction through the
-    split vaults, the escrow and the governed vaults to the payees, and names the integration
-    tests that follow single sales.
-  - Gaps says what the fork suites `DelegationFork.t.sol` and `DeploySimulationFork.t.sol`
-    cover, which RPC variables they need, and that they are skipped without them. No
-    pull-request check runs a fork test.
-  - [`tools/check_rules.py`](tools/check_rules.py) now fails on an invariant that a list item
-    states with no table row, unless
-    [`tools/rules-uncovered.txt`](tools/rules-uncovered.txt) lists it as uncovered. A list
-    item states an invariant when it begins with the invariant's ID, in any emphasis. The
-    list has two such entries, and the checker fails on an entry for an invariant that has a
-    row. `tools/test_check_rules.py` has eight new tests. The
-    [testing guide](docs/testing/README.md) describes the check, and its log replay row names
-    all the contracts the replay suites rebuild.
-  - [Audit guide](docs/audit/README.md) and [Scope](docs/audit/scope.md): both list the
-    permanent contracts as the [glossary](docs/glossary.md#permanent-contract) does. The audit
-    guide now names the two governed vaults and each Independent Stream token pair. Scope
-    lists `GovernedVault` in the permanent core, where it was among the modules. No size or
-    nSLOC figure changed.
-  - [Architecture](docs/architecture.md) and the audit guide: a transfer depends on no module
-    and on no other contract of the protocol. The pages said that a transfer calls nothing
-    outside the token. `safeTransferFrom` and every ERC-1155 transfer call the standard
-    acceptance check of a receiver that has code.
-  - The audit guide: Sepolia r6 was built from `main` at `2aac8579`, as its deployment record
-    says. The page said `5de6abaa`, which is the source of r7 and the commit that added r6's
-    record.
+- Release candidate 4, pre-audit and not production-ready. `src/`, the exported ABIs (`abi/`),
+  the deploy and verify scripts (`script/DeployCore.sol`, `DeployCore.s.sol`, `VerifyCore.sol`,
+  `VerifyCore.s.sol`, `CoreFactory.sol`, `ScriptIO.sol`, `DeployGuards.sol`), the genesis
+  policy (`config/genesis.core.example.json`), `foundry.toml` and the pinned libraries are
+  those of `75eb6977`, the commit Sepolia r12 was deployed from. Since that commit only one
+  test file, the Sepolia flow scripts and works files, r12's records and configuration copy,
+  and documentation changed. The [release notes](docs/releases/v1.0.0-rc.4.md) are linked from
+  the README's status table and the docs index, and `docs/facts.json` names the release. They
+  list the hosted workflow runs that are this release's evidence: no single validation record
+  covers `75eb6977`. There is no mainnet deployment and no external audit has started.
+- The entries below are grouped by area, newest first in each group. Each describes the change
+  when it was made: a later entry can change what an earlier one describes. Where an entry
+  calls r9, r10 or r11 "the current instance", it describes the day it was written: r12 is the
+  current instance.
+
+### Contracts
+
 - **Fixes from an independent review of `main` at `2884fd44`: finalize notices, royalty
   changes without the Independent Stream module, the escrow flush and the read-back.**
   **Deployed bytecode changes.** The executable code of `WorkRules`, `StreamTerms` and
@@ -194,53 +95,6 @@
     `test_Adopt_AfterARescue_RunsOnItsOwn` and
     `test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition`.
     `test_NoReturn_FlushRevertsAndKeepsCredit` is replaced by the two flush tests.
-- **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
-  an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
-  12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
-  read back by `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate),
-  [flows](deployments/11155111/flows-r11.md)). Every address is new. r11's `deploy.env` sets
-  no `AUCTION_DURATION`, so its 1/1 English auction runs the launch default of 24 hours. r10
-  ran a 1-hour auction. The network then granted `CURATION_SIGNER` and `PLATFORM` to
-  `SepoliaOpenGate` at `0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`, the test-only contract
-  that lets any wallet try the curated path. **The gate removes curation on this test
-  instance**; it must never be deployed on mainnet. No contract and no script
-  changed. r10 stays as deployed and is listed as the earlier instance.
-- **Keeper: paged log reads and retried requests.** The reference keeper
-  ([keeper/README.md](keeper/README.md)) reads logs in windows of `--log-window` blocks
-  (default 45,000) up to the latest block, which it reads once for each log read. Before, it
-  asked for the whole range from `--from-block` in one `eth_getLogs` request, which a node with
-  a smaller range limit refuses. A request that gets HTTP 429, an HTTP 5xx status or a timeout
-  is tried again after waits of 1, 2, 4 and 8 seconds, five tries in all. A JSON-RPC error
-  reply is not retried. The steps and the transactions are unchanged. No contract changes.
-- **Docs: follow-up to the pre-freeze batch.** No contract and no test logic changes.
-  - [Known limitations](docs/audit/known-limitations.md) has four new rows, 144 in all.
-    LIM-GV-37: a removed minter added again waits `moduleDelay`, and until then its running
-    sales record no sale, burn nothing and seal nothing (this was a note without an ID).
-    LIM-ID-30: the consolidation adapter reads at most four registrations in each direction.
-    LIM-EA-23: the fee the lens reports can be 1 wei less than the fee settlement pays.
-    LIM-ECO-14: for a token whose reported balance changes during a release, a later release
-    from that vault can revert with an arithmetic panic until its reported receipts return to
-    the earlier level. LIM-ENT-9 now names the artist's wallet as the buyer of the seed, and
-    LIM-IND-9 also covers a token another account holds.
-  - [Invariants](docs/audit/invariants.md): PROP-GAS-7 cites `WorkGasCap.t.sol`,
-    `UniformEditionAuctionGasCap.t.sol` and `EnglishAuctionGasCap.t.sol`, says how they measure
-    (cooled storage and a fixed surcharge for cold accounts) and names `IWorkFacts.open`,
-    `IEditions.create` and `IMintPolicy.authorize`, where it said `openRecord`, `createEdition`
-    and `consume`. The gap that listed those operations as untested is replaced by what the
-    tests leave out.
-  - `ClaimRouter` is neither a permanent contract nor a module. The economics specification,
-    the glossary and the architecture page now say so; the specification called it a module.
-  - The Sepolia record: the r6 read-back names the checkout it runs from (`5de6abaa`), the r5
-    VRF subscription is recorded as also serving r6 to r10, and the r3 Verify row requires the
-    same `src/` as well as the same committed policy.
-  - The script pages: the walkthrough's read-back uses `WALKTHROUGH_PORT`; the deploy guard
-    accepts a Safe with a threshold of at least 2, and 2 of 3 is the recorded Safe's; in the
-    open-gate guide, `disableSigner` stops the gate's approvals and not `createCollection`,
-    `StreamHashing.sol` computes leaves and verifies proofs and builds no tree, and a
-    `PackageExists` revert does not show that a root is approved.
-  - The testing guide lists `tools/check_schema_hashes.py`, and `.6529-writer.json` freezes
-    the mutation baseline page, a historical record.
 - **Pre-freeze batch: NatSpec corrections, gas-cap tests and tool fixes.** Under `src/` only
   comments change: no executable code does.
   - NatSpec is corrected across the core, governance, identity, record, sale, content,
@@ -260,28 +114,6 @@
     where it read `defaultRenderer`, a function no contract has. The CID tools and the
     generated `CidGoldenData.sol` name `WorkDelivery`, where they named a contract that no
     longer exists.
-- **Tests: a validation record of `main` at `c6d49658`, and one fork test corrected.** A
-  [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) of every test
-  layer over the commit after the rename and the pre-freeze cleanups below: the build with its
-  size margins, the whole suite (3,403 tests), the invariant campaigns at both profiles, the
-  deep fuzz run, the Halmos proofs, the Medusa harnesses, coverage, Slither, the gas ceilings,
-  the walkthrough, the keeper and the generators' checks. One row failed:
-  `test_ReadbackLogs_AreTheSameWhateverTheBlockRange`, a fork test no workflow runs, read the
-  r8 deployment record under the contract's new name, which a record written before the
-  rename does not have. The test now reads the name the record uses. No contract changes.
-- **Sepolia r10, the current instance: the first under the name 6529 Stream, with an open
-  gate.** r10 was deployed on 28 November 2026 from `main` at `c6d49658` (blocks 12,230,273 to
-  12,230,309, the Safe, holders and settings of r9, the committed policy), read back by
-  `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate),
-  [flows](deployments/11155111/flows-r10.md)). Every address is new. The network then granted
-  `CURATION_SIGNER` and `PLATFORM` to `SepoliaOpenGate` at
-  `0xD40A02677136bd5F147775FC2C143d90c42A424F`, the test-only contract that lets any wallet try
-  the curated path. **The gate removes curation on this test instance**; it must never be
-  deployed on mainnet. Nothing under `src/` changed. Two of the round's tools are corrected
-  for the rename: `make_manifest.py` writes the current manifest schema and repository
-  address, and `make_record.py` reads the manager with `streamManager()`. r9 stays as
-  deployed, under the earlier name, and is listed as the earlier instance.
 - **Pre-freeze cleanups for integrators: unused constants removed, the package registry's
   preview made complete, NatSpec and guide corrected.** The one behaviour change is in
   `PackageRegistry.preview`, a view of a replaceable module; no permanent contract's code
@@ -363,29 +195,6 @@
     the role matrix, the genesis example, the golden vectors and the mutation score tables) were
     regenerated. The integrator page's work state hash now shows the formula the module uses
     (`6529STREAM_WORK_STATE_V2`, with the module and the token contract).
-- **Tests: a validation record of `main` at `355a7a71`, and one fuzz test corrected.** A
-  [validation record](docs/testing/validation-2026-11-28.md) of every test layer over one
-  commit, after the changes below: the build with its size margins, the whole suite, the
-  invariant campaigns at both profiles, the Halmos proofs, the Medusa harnesses, coverage,
-  Slither, the gas ceilings, the walkthrough, the keeper and the generators' checks. One row
-  failed on its first run: at 10,000 runs `testFuzz_Mint_StoresValidFactsExactly` stated a
-  zero royalty receiver with a non-zero rate, which `mint` refuses by design. The test now
-  gives a zero receiver a zero rate, and the row passed on the corrected files. No contract
-  changed.
-- **Sepolia r9, the current instance, with an open gate for test pages.** r9 was deployed on
-  28 November 2026 from `main` at `355a7a71` (blocks 12,227,835 to 12,227,871, the Safe and
-  holders of r8, the committed policy), read back by `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate),
-  [flows](deployments/11155111/flows-r9.md)). The network then granted `CURATION_SIGNER` and
-  `PLATFORM` to `SepoliaOpenGate` (`script/sepolia/`, at
-  `0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac`), a test-only contract that lets any wallet try
-  the curated path: it approves every package root through ERC-1271 and forwards
-  `createCollection`. **The gate removes curation on this test instance.** It refuses every
-  chain but Sepolia and a local development chain and must never be deployed on mainnet.
-  Nothing under `src/` changed. `flows.ps1` gained the `gate*` steps
-  (`script/sepolia/OpenGate.s.sol` plans them; `gateRevoke` closes the gate); the calls a test
-  page makes are in [The open gate](script/sepolia/open-gate.md); tests in `test/sepolia/`.
-  r8 stays as deployed and is listed as the earlier instance.
 - **Module replacement keeps identities and revocations; the payout address check covers every
   protocol contract.** Three changes in replaceable modules (`Accounts`, `PackageRegistry`);
   no permanent contract changed. Both constructors take new arguments, so both modules have a
@@ -465,67 +274,6 @@
       (96.2%, floor 94 as before); `PackageRegistry` 562 of 599 and one more by a new test
       (94.0%, floor 91, was 92: four of the 21 new mutants survive as equivalents). The
       survivors are triaged on the [scores page](docs/testing/mutation-scores.md).
-
-- **A test for what `sendRescuedToMuseum` refuses.** AUC-58 says a work waiting for a pending
-  delivery is never moved; `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork`
-  now shows it, with an unsold work in the museum, before and after the auction is a removed
-  minter. LIM-SAL-10 no longer quotes an estimate for a sweep that is not implemented. Tests
-  and documents only.
-
-- **Deployment read-back, wallet guard and handover documents: hardening.** Scripts, tests,
-  tools and documents only; no contract under `src/` changed, so the build is still
-  `v1.0.0-rc.3`'s.
-    - **The read-back compares what genesis logged and replays the manager's role logs.**
-      `script/VerifyCore.s.sol` now requires the configurator's one `GovernanceConfigured` log
-      to carry the hashes the genesis file, the manifest and the wiring produce, so a genesis
-      that granted a key or made a wiring call the file does not name fails although every
-      value read from state matches. It then replays every log of the manager since the
-      deployment and fails, naming the account, when a role has a holder the file does not
-      name, a configured holder was revoked, or a selector is mapped outside the file.
-      `ALLOW_GOVERNANCE_CHANGES=1` reports such later changes instead of failing, for an
-      instance changed on purpose. `--sig "holders()"` lists who holds each role at a block.
-      The deploy script makes the same comparisons on its own run's logs before it records.
-      What the replay sees is as complete as the endpoint's logs (LIM-REL-2).
-    - **The network wallet's own code is checked.** Before the deploy guards read a Safe's
-      singleton, threshold, owners, modules or guard, the wallet's runtime code must be the
-      proxy a canonical Safe 1.3.0 or 1.4.1 factory creates (two code hashes, read on mainnet
-      and Sepolia). The read-back runs the same guards again, and on Sepolia and mainnet it
-      requires the record's delegation contract to be the official one with its pinned code
-      instead of taking the address from the record.
-    - **What a network handover moves.** GV-4, the handover section of the governance
-      specification, LIM-GV-26, the role matrix and an amendment note to ADR 0009 now say that
-      `acceptNetwork` moves the network address and the five network roles only: operational
-      roles, whoever holds them, and the brake stay until the new network revokes or replaces
-      them (new LIM-GV-33). New checklist:
-      [Handing the network over](docs/operations/network-handover.md). The behaviour is
-      unchanged and is now stated by `test/integration/NetworkHandover.t.sol`.
-    - **The Sepolia flow driver signs a digest it computed.** `flows.ps1` computes the Safe
-      transaction hash locally (`script/sepolia/SafeTx.ps1`, EIP-712 with Sepolia's chain ID),
-      compares the Safe's own answer through the endpoint with it and stops on a difference,
-      and requires the endpoint to report chain ID 11155111 before it signs or sends anything.
-- **Audit pack.** The invariants page lists the three campaigns that run on the deployed stack
-  (a work's lifecycle, work and minter states, the edition auction) as rows with their tests
-  (INV-LIF-1 to INV-LIF-15, INV-EA-1 to INV-EA-13) and the Medusa harnesses' Forge runners;
-  what it called placeholders is now stated as what has no stateful campaign, with what covers
-  each in part, and Gaps is rewritten to match. LIM-REL-1 says what `VerifyCore.s.sol` does
-  (it deploys the build again from the fork block and compares runtime code) and what is
-  still missing. The overview no longer calls the split ledger, escrow and content store
-  free of assembly, and says that an Independent Stream artist chooses their token's
-  renderer. The README's first paragraph names the edition sale as a uniform-price auction.
-- **CI.** The `Contracts` check now also waits for the Docs and Static analysis jobs, so it is
-  green only when every job of `ci.yml` is. New `tools/check_invariant_shards.py`, run in the
-  Docs job: every invariant test in the sources must be selected by exactly one filter of the
-  Tests job and of the nightly Deep invariants job.
-- **Mutation report.** `tools/mutation.py report` gives the mutants that timed out in their own
-  column and counts the other kills apart from them, in the Markdown and
-  the JSON (`killed_without_timeout`; `timeouts` now includes a survivor whose re-check timed
-  out). The score and the floors are unchanged.
-- **Wording.** The pull request template asks for what changed, how it was checked and the
-  security consequence. `test_RemoveMinter_AgainBeforeTheNewWaitStillCountsAsOnceActive` is
-  renamed `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive`. The README,
-  overview, documentation index, auditor pack index, testing guide and contributing guide
-  are shortened, and internal labels are removed from the rc.3 entries below, which gain a
-  summary for a user of rc.2.
 - **Sale exits after a rescue or a cancellation; edition metadata after a master is burned; one
   editions contract per Independent Stream master.** One two-line change in the permanent
   token base (`StreamBase`, so `Stream6529` and `IndependentStream6529`); everything else is
@@ -582,12 +330,307 @@
       23,957 (619), `IndependentEditionAuctionLens` 24,014 (562), `Stream6529` 14,870 (9,706),
       `IndependentStream6529` 14,159 (10,417). A comment in `Splits` said the tokens'
       `royaltyInfo` shares its arithmetic; it uses `Math.mulDiv`, and the comment now says so.
+
+### Deployment and Sepolia instances
+
+- **Sepolia r12, the current instance: r11 repeated on the newer code, with an open gate.**
+  r12 was deployed on 10 December 2026 from `main` at `75eb6977` (blocks 12,310,651 to
+  12,310,687, the Safe, holders, settings and launch defaults of r11), read back by
+  `VerifyCore`, and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r12.md)). Every address is new. Its contracts carry the
+  three code changes of the review fixes below, in `WorkRules`, `StreamTerms` and
+  `RevenueEscrow`. The network then granted `CURATION_SIGNER` and `PLATFORM` to
+  `SepoliaOpenGate` at `0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`, the test-only contract
+  that lets any wallet try the curated path. **The gate removes curation on this test
+  instance**; it must never be deployed on mainnet. Fourteen titled works with on-chain SVG
+  drawings are in 24-hour 1/1 sales, with four edition sales beside them: ten 6529 Stream works
+  and four on an artist's Independent Stream contracts. r11 stays as deployed and is listed as
+  an earlier instance. No contract changed. Three testnet tools changed:
+  - a works file can name the artist's Independent Stream contracts (`contracts`), which
+    `Flows.s.sol` reads for the two deploy steps;
+  - `flows.ps1 -Step sync` takes `-Label`, so its labels stay unique across token contracts;
+  - `make_art.py` draws fourteen more SVG files.
+
+  The [runbook](script/README.md) now says that a broadcast needs the deployer key to itself.
+- **Sepolia r11: every sale ended and settled on 7 December 2026.** The r11 record now holds
+  155 transactions
+  ([flows](deployments/11155111/flows-r11.md#the-later-bids-and-the-settlements-6-and-7-december-2026),
+  [state file](deployments/11155111/flows/r11.json)). The 23 new rows are one 1/1 bid, two
+  edition bids from a throwaway wallet, two marks that a work's media is complete on-chain,
+  and the reference keeper's eighteen settlements. Token 6 of `Stream6529` sold for 0.05 ETH,
+  its one bid. The nine other 6529 Stream tokens had no bid and went to `MuseumVault`. The
+  four Independent Stream tokens had no bid and stay in `EnglishAuction`. The four edition
+  sales cleared 20 copies for 0.003576 ETH. The record ends at settlement: nothing has been
+  released from a vault, no edition bid has been claimed, and r11 has run no restart, dispute,
+  VRF request or finalized record
+  ([what r11 does not show](deployments/11155111/flows-r11.md#what-r11-does-not-show)). The
+  [Sepolia README](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate)
+  gives r11's state at block 12,310,227. No contract and no script changed.
+- **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
+  an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
+  12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
+  read back by `VerifyCore`, and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r11.md)). Every address is new. r11's `deploy.env` sets
+  no `AUCTION_DURATION`, so its 1/1 English auction runs the launch default of 24 hours. r10
+  ran a 1-hour auction. The network then granted `CURATION_SIGNER` and `PLATFORM` to
+  `SepoliaOpenGate` at `0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`, the test-only contract
+  that lets any wallet try the curated path. **The gate removes curation on this test
+  instance**; it must never be deployed on mainnet. No contract and no script
+  changed. r10 stays as deployed and is listed as the earlier instance.
+- **Sepolia r10, the current instance: the first under the name 6529 Stream, with an open
+  gate.** r10 was deployed on 28 November 2026 from `main` at `c6d49658` (blocks 12,230,273 to
+  12,230,309, the Safe, holders and settings of r9, the committed policy), read back by
+  `VerifyCore`, and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r10.md)). Every address is new. The network then granted
+  `CURATION_SIGNER` and `PLATFORM` to `SepoliaOpenGate` at
+  `0xD40A02677136bd5F147775FC2C143d90c42A424F`, the test-only contract that lets any wallet try
+  the curated path. **The gate removes curation on this test instance**; it must never be
+  deployed on mainnet. Nothing under `src/` changed. Two of the round's tools are corrected
+  for the rename: `make_manifest.py` writes the current manifest schema and repository
+  address, and `make_record.py` reads the manager with `streamManager()`. r9 stays as
+  deployed, under the earlier name, and is listed as the earlier instance.
+- **Sepolia r9, the current instance, with an open gate for test pages.** r9 was deployed on
+  28 November 2026 from `main` at `355a7a71` (blocks 12,227,835 to 12,227,871, the Safe and
+  holders of r8, the committed policy), read back by `VerifyCore`, and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r9.md)). The network then granted `CURATION_SIGNER` and
+  `PLATFORM` to `SepoliaOpenGate` (`script/sepolia/`, at
+  `0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac`), a test-only contract that lets any wallet try
+  the curated path: it approves every package root through ERC-1271 and forwards
+  `createCollection`. **The gate removes curation on this test instance.** It refuses every
+  chain but Sepolia and a local development chain and must never be deployed on mainnet.
+  Nothing under `src/` changed. `flows.ps1` gained the `gate*` steps
+  (`script/sepolia/OpenGate.s.sol` plans them; `gateRevoke` closes the gate); the calls a test
+  page makes are in [The open gate](script/sepolia/open-gate.md); tests in `test/sepolia/`.
+  r8 stays as deployed and is listed as the earlier instance.
+- **Deployment read-back, wallet guard and handover documents: hardening.** Scripts, tests,
+  tools and documents only; no contract under `src/` changed, so the build is still
+  `v1.0.0-rc.3`'s.
+    - **The read-back compares what genesis logged and replays the manager's role logs.**
+      `script/VerifyCore.s.sol` now requires the configurator's one `GovernanceConfigured` log
+      to carry the hashes the genesis file, the manifest and the wiring produce, so a genesis
+      that granted a key or made a wiring call the file does not name fails although every
+      value read from state matches. It then replays every log of the manager since the
+      deployment and fails, naming the account, when a role has a holder the file does not
+      name, a configured holder was revoked, or a selector is mapped outside the file.
+      `ALLOW_GOVERNANCE_CHANGES=1` reports such later changes instead of failing, for an
+      instance changed on purpose. `--sig "holders()"` lists who holds each role at a block.
+      The deploy script makes the same comparisons on its own run's logs before it records.
+      What the replay sees is as complete as the endpoint's logs (LIM-REL-2).
+    - **The network wallet's own code is checked.** Before the deploy guards read a Safe's
+      singleton, threshold, owners, modules or guard, the wallet's runtime code must be the
+      proxy a canonical Safe 1.3.0 or 1.4.1 factory creates (two code hashes, read on mainnet
+      and Sepolia). The read-back runs the same guards again, and on Sepolia and mainnet it
+      requires the record's delegation contract to be the official one with its pinned code
+      instead of taking the address from the record.
+    - **What a network handover moves.** GV-4, the handover section of the governance
+      specification, LIM-GV-26, the role matrix and an amendment note to ADR 0009 now say that
+      `acceptNetwork` moves the network address and the five network roles only: operational
+      roles, whoever holds them, and the brake stay until the new network revokes or replaces
+      them (new LIM-GV-33). New checklist:
+      [Handing the network over](docs/operations/network-handover.md). The behaviour is
+      unchanged and is now stated by `test/integration/NetworkHandover.t.sol`.
+    - **The Sepolia flow driver signs a digest it computed.** `flows.ps1` computes the Safe
+      transaction hash locally (`script/sepolia/SafeTx.ps1`, EIP-712 with Sepolia's chain ID),
+      compares the Safe's own answer through the endpoint with it and stops on a difference,
+      and requires the endpoint to report chain ID 11155111 before it signs or sends anything.
+
+### Keeper
+
+- **Keeper: three due steps it left unsent.** An independent review of `main` at `2884fd44`
+  found three cases in which the reference keeper ([keeper/README.md](keeper/README.md)) skipped
+  a step the contracts would have taken. No contract changes.
+  - `start`: after a sale was cancelled for a dispute and the network released the content, the
+    keeper skipped the start request of the new item. It took a token for live when `workOf`
+    answered, and `Stream6529.workOf` keeps answering after a burn. It now asks `ownerOf`. The
+    `vaults` step asks it too and no longer deploys a vault for a burned work.
+  - `open`: the keeper stopped trying to open an edition sale once the 1/1 had settled.
+    `UniformEditionAuction.open` takes the open until the edition sale's close, 15 minutes
+    (`CLOSE_OFFSET`) after the 1/1's end, and the keeper now tries until then. It skips a
+    cancelled 1/1 and a sale past its close.
+  - `expire`: the keeper listed the escrow's wallets from `Credited` logs alone.
+    `RevenueEscrow.recover` moves a credit to a replacement wallet and logs `Recovered` with no
+    `Credited` for it, so a replacement that never took a deposit was never checked. The keeper
+    now reads both logs.
+  - Tests: unit tests for each rule, in which the mocked `workOf` answers for a burned token as
+    the contract does, and anvil tests that run each case against the deployed stack. The
+    fixture registers a second package, whose item has the original's content, for the start
+    after a burn.
+- **Keeper: paged log reads and retried requests.** The reference keeper
+  ([keeper/README.md](keeper/README.md)) reads logs in windows of `--log-window` blocks
+  (default 45,000) up to the latest block, which it reads once for each log read. Before, it
+  asked for the whole range from `--from-block` in one `eth_getLogs` request, which a node with
+  a smaller range limit refuses. A request that gets HTTP 429, an HTTP 5xx status or a timeout
+  is tried again after waits of 1, 2, 4 and 8 seconds, five tries in all. A JSON-RPC error
+  reply is not retried. The steps and the transactions are unchanged. No contract changes.
+
+### Testing and tools
+
+- **Tests: the strict token transfer is pinned again.** `RevenueEscrow.flush` now pays with
+  the form of `TokenTransfer` that also takes an empty return, so no contract calls
+  `transferExact`, and the file fell under its coverage floor on `main`.
+  `test/economics/TokenTransferStrict.t.sol` calls `transferExact` and the strict
+  `totalSupply` read through a harness. Nine tests, two of them fuzzed over the amount, pin an
+  exact move and each refusal: a `transfer` that returns nothing, a `false`, a move that is
+  not exact, more than the balance, and a read of an account without code. No contract
+  changes.
+- **Tests: a validation record of `main` at `c6d49658`, and one fork test corrected.** A
+  [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) of every test
+  layer over the commit after the rename and the pre-freeze cleanups below: the build with its
+  size margins, the whole suite (3,403 tests), the invariant campaigns at both profiles, the
+  deep fuzz run, the Halmos proofs, the Medusa harnesses, coverage, Slither, the gas ceilings,
+  the walkthrough, the keeper and the generators' checks. One row failed:
+  `test_ReadbackLogs_AreTheSameWhateverTheBlockRange`, a fork test no workflow runs, read the
+  r8 deployment record under the contract's new name, which a record written before the
+  rename does not have. The test now reads the name the record uses. No contract changes.
+- **Tests: a validation record of `main` at `355a7a71`, and one fuzz test corrected.** A
+  [validation record](docs/testing/validation-2026-11-28.md) of every test layer over one
+  commit, after the changes below: the build with its size margins, the whole suite, the
+  invariant campaigns at both profiles, the Halmos proofs, the Medusa harnesses, coverage,
+  Slither, the gas ceilings, the walkthrough, the keeper and the generators' checks. One row
+  failed on its first run: at 10,000 runs `testFuzz_Mint_StoresValidFactsExactly` stated a
+  zero royalty receiver with a non-zero rate, which `mint` refuses by design. The test now
+  gives a zero receiver a zero rate, and the row passed on the corrected files. No contract
+  changed.
+- **A test for what `sendRescuedToMuseum` refuses.** AUC-58 says a work waiting for a pending
+  delivery is never moved; `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork`
+  now shows it, with an unsold work in the museum, before and after the auction is a removed
+  minter. LIM-SAL-10 no longer quotes an estimate for a sweep that is not implemented. Tests
+  and documents only.
+- **CI.** The `Contracts` check now also waits for the Docs and Static analysis jobs, so it is
+  green only when every job of `ci.yml` is. New `tools/check_invariant_shards.py`, run in the
+  Docs job: every invariant test in the sources must be selected by exactly one filter of the
+  Tests job and of the nightly Deep invariants job.
+- **Mutation report.** `tools/mutation.py report` gives the mutants that timed out in their own
+  column and counts the other kills apart from them, in the Markdown and
+  the JSON (`killed_without_timeout`; `timeouts` now includes a survivor whose re-check timed
+  out). The score and the floors are unchanged.
 - **A failed scheduled workflow opens an issue.** The nightly, strength and mutation workflows
   run on `main` only, so a failed run showed on the Actions page and nowhere else; the nightly
   deep fuzz job failed three times in five days before it was read. Each workflow now ends
   with a job that, when a run on `main` fails, opens an issue titled `<workflow name> workflow
   failed on main` with a link to the run, or comments on the open one. That job alone may
   write issues; nothing else in the workflows gains a permission.
+
+### Documentation
+
+- **README: what delisting does.** The "How it is used" table said that delisting a contract or
+  an artist stops new works only. It now agrees with the [features page](docs/features.md):
+  delisting stops new work and ends running sales, and leaves ownership, transfers, records,
+  royalties and sealed editions unaffected.
+- **Docs: four leftovers of the same independent review.** The
+  [overview](docs/overview.md) and [ADR 0010](docs/adr/0010-plain-permanent-core.md) now say
+  that a transfer depends on no other contract of the protocol, and name the one outside
+  call: the standard acceptance check of a receiver with code. ADR 0010 no longer counts the
+  hooks of the token base. [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md) names
+  r7 as the instance built from `5de6abaa`; r6 was built from `2aac8579`. The
+  [test guide](test/README.md) describes the rule check's uncovered case.
+- **README: what 6529 Stream is and how it is used.** The opening of the
+  [README](README.md) now calls 6529 Stream the network's protocol for 1/1s (ERC-721) and 1/x
+  editions (ERC-1155), and names the other 6529 NFT contracts beside it: The Memes, 6529
+  Gradient and NextGen. A new section, "How it is used", sets out the three ways to use the
+  code: 6529 Stream with its Editions and 6529 Independent Stream, both inside the network,
+  and a self-deployed copy outside it. For each it gives the approval rule, the primary-sale
+  shares, the royalty at launch and whether its tokens earn TDH. It states the TDH rule that
+  makes a Main Stage submission eligible for 6529 Stream and how much TDH the tokens earn. A
+  second new section, "Why it exists", gives the purpose. A third, "What the contracts do", sets
+  the contracts beside a typical ERC-721 or ERC-1155 contract in one table. The [overview](docs/overview.md) takes the same first sentence. No contract and no
+  script changes.
+- **A features page.** [Features](docs/features.md) lists what the contracts do, area by
+  area: the token contracts, approval and consent, artist accounts, the two auctions, money,
+  the work's record, storage, metadata, randomness, statements, museum records, governance and
+  Independent Stream. It ends with the limits to know first. Each section links to the specification page
+  that owns its rules. The [documentation index](docs/README.md) lists the page.
+- **Docs: corrections from an independent review of `main` at `2884fd44`.** The review found
+  places where a document said something the code does not do. No contract and no test logic
+  changes.
+  - [Network handover](docs/operations/network-handover.md): one curation signer alone can
+    approve a package. The page said that two signers together can. It now tells the incoming
+    network to review each signer by itself and how to disable one, and says that a registered
+    root starts no sale until every party has accepted it and the lead artist has signed the
+    move.
+  - [Invariants](docs/audit/invariants.md): 32 invariants were stated in list items with no
+    table row, so the rule checker did not check that they name a test. 30 of them now have a
+    row that names the unit, fuzz, replay or integration tests and Halmos proofs that check
+    them, with a list of what those tests leave out. Where the tests check less than the
+    statement said, the row states what is tested and the list keeps the rest. INV-AUC-7 and
+    INV-AUC-13 are marked as stated with no test.
+  - INV-STR-17 and INV-STR-18 are restated around the three kinds of event that fix parts of a
+    work: on-chain completeness, finalization and each lock. The page lists what each event
+    fixes, and what can still change the `tokenURI` of a finalized, on-chain complete work.
+  - INV-AUC-6 claims only the scripted runs that settle every sale and claim every credit.
+    Gaps says that no campaign follows a settlement's proceeds from an auction through the
+    split vaults, the escrow and the governed vaults to the payees, and names the integration
+    tests that follow single sales.
+  - Gaps says what the fork suites `DelegationFork.t.sol` and `DeploySimulationFork.t.sol`
+    cover, which RPC variables they need, and that they are skipped without them. No
+    pull-request check runs a fork test.
+  - [`tools/check_rules.py`](tools/check_rules.py) now fails on an invariant that a list item
+    states with no table row, unless
+    [`tools/rules-uncovered.txt`](tools/rules-uncovered.txt) lists it as uncovered. A list
+    item states an invariant when it begins with the invariant's ID, in any emphasis. The
+    list has two such entries, and the checker fails on an entry for an invariant that has a
+    row. `tools/test_check_rules.py` has eight new tests. The
+    [testing guide](docs/testing/README.md) describes the check, and its log replay row names
+    all the contracts the replay suites rebuild.
+  - [Audit guide](docs/audit/README.md) and [Scope](docs/audit/scope.md): both list the
+    permanent contracts as the [glossary](docs/glossary.md#permanent-contract) does. The audit
+    guide now names the two governed vaults and each Independent Stream token pair. Scope
+    lists `GovernedVault` in the permanent core, where it was among the modules. No size or
+    nSLOC figure changed.
+  - [Architecture](docs/architecture.md) and the audit guide: a transfer depends on no module
+    and on no other contract of the protocol. The pages said that a transfer calls nothing
+    outside the token. `safeTransferFrom` and every ERC-1155 transfer call the standard
+    acceptance check of a receiver that has code.
+  - The audit guide: Sepolia r6 was built from `main` at `2aac8579`, as its deployment record
+    says. The page said `5de6abaa`, which is the source of r7 and the commit that added r6's
+    record.
+- **Docs: follow-up to the pre-freeze batch.** No contract and no test logic changes.
+  - [Known limitations](docs/audit/known-limitations.md) has four new rows, 144 in all.
+    LIM-GV-37: a removed minter added again waits `moduleDelay`, and until then its running
+    sales record no sale, burn nothing and seal nothing (this was a note without an ID).
+    LIM-ID-30: the consolidation adapter reads at most four registrations in each direction.
+    LIM-EA-23: the fee the lens reports can be 1 wei less than the fee settlement pays.
+    LIM-ECO-14: for a token whose reported balance changes during a release, a later release
+    from that vault can revert with an arithmetic panic until its reported receipts return to
+    the earlier level. LIM-ENT-9 now names the artist's wallet as the buyer of the seed, and
+    LIM-IND-9 also covers a token another account holds.
+  - [Invariants](docs/audit/invariants.md): PROP-GAS-7 cites `WorkGasCap.t.sol`,
+    `UniformEditionAuctionGasCap.t.sol` and `EnglishAuctionGasCap.t.sol`, says how they measure
+    (cooled storage and a fixed surcharge for cold accounts) and names `IWorkFacts.open`,
+    `IEditions.create` and `IMintPolicy.authorize`, where it said `openRecord`, `createEdition`
+    and `consume`. The gap that listed those operations as untested is replaced by what the
+    tests leave out.
+  - `ClaimRouter` is neither a permanent contract nor a module. The economics specification,
+    the glossary and the architecture page now say so; the specification called it a module.
+  - The Sepolia record: the r6 read-back names the checkout it runs from (`5de6abaa`), the r5
+    VRF subscription is recorded as also serving r6 to r10, and the r3 Verify row requires the
+    same `src/` as well as the same committed policy.
+  - The script pages: the walkthrough's read-back uses `WALKTHROUGH_PORT`; the deploy guard
+    accepts a Safe with a threshold of at least 2, and 2 of 3 is the recorded Safe's; in the
+    open-gate guide, `disableSigner` stops the gate's approvals and not `createCollection`,
+    `StreamHashing.sol` computes leaves and verifies proofs and builds no tree, and a
+    `PackageExists` revert does not show that a root is approved.
+  - The testing guide lists `tools/check_schema_hashes.py`, and `.6529-writer.json` freezes
+    the mutation baseline page, a historical record.
+- **Audit pack.** The invariants page lists the three campaigns that run on the deployed stack
+  (a work's lifecycle, work and minter states, the edition auction) as rows with their tests
+  (INV-LIF-1 to INV-LIF-15, INV-EA-1 to INV-EA-13) and the Medusa harnesses' Forge runners;
+  what it called placeholders is now stated as what has no stateful campaign, with what covers
+  each in part, and Gaps is rewritten to match. LIM-REL-1 says what `VerifyCore.s.sol` does
+  (it deploys the build again from the fork block and compares runtime code) and what is
+  still missing. The overview no longer calls the split ledger, escrow and content store
+  free of assembly, and says that an Independent Stream artist chooses their token's
+  renderer. The README's first paragraph names the edition sale as a uniform-price auction.
+- **Wording.** The pull request template asks for what changed, how it was checked and the
+  security consequence. `test_RemoveMinter_AgainBeforeTheNewWaitStillCountsAsOnceActive` is
+  renamed `test_RemoveMinter_ReaddedMinterRemovedDuringItsWaitKeepsWasActive`. The README,
+  overview, documentation index, auditor pack index, testing guide and contributing guide
+  are shortened, and internal labels are removed from the rc.3 entries below, which gain a
+  summary for a user of rc.2.
 
 ## 1.0.0-rc.3 (2026-11-23)
 

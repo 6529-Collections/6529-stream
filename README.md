@@ -101,14 +101,15 @@ period is the network's own setting, 7 days at launch.
 | Item | State |
 | --- | --- |
 | Maturity | **Pre-audit.** AI agents have reviewed the code and no external auditor has. Do not use this code to hold value. |
-| Release | [`v1.0.0-rc.3`](docs/releases/v1.0.0-rc.3.md), 23 November 2026. Its contracts and its deploy and verify scripts are the code deployed as Sepolia instance r8 (`961bc956`). |
+| Release | [`v1.0.0-rc.4`](docs/releases/v1.0.0-rc.4.md), 11 December 2026. Its contracts and its deploy and verify scripts are the code deployed as Sepolia instance r12 (`75eb6977`). |
 | Mainnet | Not deployed. |
 | Testnet | Seven [Sepolia instances](#sepolia-instances) of the [plain permanent core](docs/adr/0010-plain-permanent-core.md), with throwaway signers. The current one, r12, is open to any wallet. |
 | Tests | The [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) reports one run of every test layer. [What is not tested](docs/testing/README.md#what-is-not-tested) lists the gaps. |
 | Known limits | [Known limitations](docs/audit/known-limitations.md) |
 
-The two earlier release candidates, `v1.0.0-rc.1` and `v1.0.0-rc.2`, hold the code from before
-the plain permanent core.
+`v1.0.0-rc.3` holds the plain permanent core under the protocol's earlier name. The two release
+candidates before it, `v1.0.0-rc.1` and `v1.0.0-rc.2`, hold the code from before the plain
+permanent core.
 
 The protocol was named "6529 Works" until 28 November 2026. Records made before the rename keep
 the earlier name: the deployment records, the validation records, the release notes, the
@@ -139,7 +140,7 @@ Each instance is a separate deployment of the whole system, from `main` at the c
 
 | Instance | Deployed | Commit | What it is |
 | --- | --- | --- | --- |
-| [r12](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) | 2026-12-10 | `75eb6977` | The current instance, with an open gate. It uses every launch default, so a 1/1 auction runs 24 hours |
+| [r12](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) | 2026-12-10 | `75eb6977` | The current instance and the code of `v1.0.0-rc.4`, with an open gate. It uses every launch default, so a 1/1 auction runs 24 hours |
 | [r11](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate) | 2026-12-06 | `aa6fa59b` | The same design at an earlier commit, with an open gate and the same launch defaults |
 | [r10](deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `c6d49658` | The first instance under the name 6529 Stream, with an open gate. Its 1/1 auction runs 1 hour |
 | [r9](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `355a7a71` | Deployed earlier that day under the earlier name, with an open gate |
