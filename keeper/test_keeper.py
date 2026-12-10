@@ -5,9 +5,10 @@ Run from the repository root: `python -m unittest keeper.test_keeper` (or
 
 The unit tests need nothing. The end-to-end tests need `forge` and `anvil` on the PATH: they run
 the Foundry fixture keeper/test/KeeperFixture.t.sol once (the whole system deployed with the
-committed genesis, a curated two-work package and the artist's signed start requests), load its
-state into a fresh anvil node per test, and run the keeper there with `--unlocked` (anvil's own
-dev accounts sign; no private key appears anywhere). Without anvil or forge they are skipped,
+committed genesis, a curated two-work package, a second package for a start after a burn, and
+the artist's signed start requests), load its state into a fresh anvil node per test, and run
+the keeper there with `--unlocked` (anvil's own dev accounts sign; no private key appears
+anywhere). Without anvil or forge they are skipped,
 unless KEEPER_E2E_REQUIRE=1 is set, in which case a missing prerequisite fails (the convention
 of tools/content/test_anvil.py).
 """
@@ -15,6 +16,7 @@ of tools/content/test_anvil.py).
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -202,6 +204,20 @@ def _facts(opened: bool, finalized: bool = False, on_chain: bool = False) -> byt
     return k.word(32) + b"".join(k.word(x) for x in head)
 
 
+def _owner_of(*burned: int):
+    """`Stream6529.ownerOf` as the contract answers it: the holder of a live token, and a revert
+    with `ERC721NonexistentToken(tokenId)` for a burned one. `workOf` keeps answering for a burned
+    token (`StreamBase.burn`), so the tests mock that view as an answer, never as a revert."""
+
+    def owner_of(token_id):
+        if token_id in burned:
+            data = k.NONEXISTENT_TOKEN + k.word(token_id).hex()
+            raise k.Reverted(json.dumps({"code": 3, "message": "execution reverted", "data": data}))
+        return k.word("0x" + "ea" * 20)
+
+    return owner_of
+
+
 class ExpireRuleTest(unittest.TestCase):
     """Only money that has itself waited the unclaimed period in force goes to the network: the
     English auction's `expiresAt`, the edition auction's `creditOf` (total, aged, since) with
@@ -247,6 +263,30 @@ class ExpireRuleTest(unittest.TestCase):
         keeper.step_expire(PERIOD)
         (name, args), = keeper.sends
         self.assertEqual((name, args[1]), ("expireCredit", k.ETH))
+
+    def test_ARecoveredEscrowCreditIsCheckedAtItsReplacementWallet(self) -> None:
+        # `RevenueEscrow.recover` moved the wallet's credit to a replacement: it logged
+        # `Recovered` (wallet, replacement, asset) and no `Credited` for the replacement, which
+        # never took a deposit. The moved credit is found there and expired once it has aged.
+        wallet, replacement = "0x" + "a1" * 20, "0x" + "b2" * 20
+        topics = {name: "0x" + "00" * 12 + name[2:] for name in (wallet, replacement, k.ETH)}
+        logs = {
+            "Credited": [{"topics": ["0x0", topics[wallet], topics[k.ETH], topics[wallet]]}],
+            "Recovered": [{"topics": ["0x0", topics[wallet], topics[replacement], topics[k.ETH]]}],
+        }
+        asked = []
+
+        def expirable_at(account, asset, now):
+            asked.append((account, asset, now))
+            return k.word(3 if account == replacement else 0)
+
+        keeper = FakeKeeper({("expirableAt", None): expirable_at}, {})
+        keeper.logs = lambda contract, sig: (
+            logs[sig.split("(")[0]] if contract == "RevenueEscrow" else []
+        )
+        keeper.step_expire(PERIOD)
+        self.assertEqual(asked, [(wallet, k.ETH, PERIOD), (replacement, k.ETH, PERIOD)])
+        self.assertEqual(keeper.sends, [("expire", (replacement, k.ETH))])
 
 
 class AttestTest(unittest.TestCase):
@@ -414,6 +454,7 @@ class RoyaltyVaultTest(unittest.TestCase):
         seller, fee, receiver = "0x" + "11" * 20, "0x" + "fe" * 20, "0x" + "77" * 20
         views = {
             ("workOf", None): _work(receiver=receiver),
+            ("ownerOf", None): _owner_of(),
             ("isWallet", None): lambda w: k.word(int(w.lower() == seller)),
             ("saleIdOf", None): k.word(9),
             ("auction", None): k.word(0) * 3 + k.word(25_000),
@@ -455,17 +496,18 @@ class WorkGuardTest(unittest.TestCase):
         keeper = FakeKeeper({}, {"SaleStarted": [sale]})
         keeper.c["Stream6529"] = stream
         items = {2: (_item(k.EDITION_MASTER, k.word(7)), k.Dyn(b""))}
-        keeper.step_open({1: {"root": k.word(0), "content": k.word(9)}}, items)
+        keeper.step_open({1: {"root": k.word(0), "content": k.word(9)}}, items, 0)
         self.assertEqual(keeper.sends, [])
 
-    def test_ABurnedWorkDoesNotStopTheVaultsStep(self) -> None:
-        # workOf reverts for a burned work; the later work still gets its seller vault.
-        def work(token_id):
-            if token_id == 1:
-                raise k.Reverted("ERC721NonexistentToken(1)")
-            return _work()
-
-        keeper = FakeKeeper({("workOf", None): work, ("isWallet", None): k.word(0)}, {})
+    def test_ABurnedWorkGetsNoVaultAndDoesNotStopTheVaultsStep(self) -> None:
+        # Work 1 is burned: `workOf` still answers and `ownerOf` reverts. It gets no vault, and
+        # the later work still gets its seller vault.
+        views = {
+            ("workOf", None): _work(),
+            ("ownerOf", None): _owner_of(1),
+            ("isWallet", None): k.word(0),
+        }
+        keeper = FakeKeeper(views, {})
         seller = "0x" + "11" * 20
         works = {t: {"root": k.word(0), "content": k.word(t), "seller": seller} for t in (1, 2)}
         items = {t: (_item(0, k.word(t)), k.Dyn(b"")) for t in (1, 2)}
@@ -479,6 +521,7 @@ class WorkGuardTest(unittest.TestCase):
             {
                 ("tokenOfContent", None): k.word(2),
                 ("workOf", None): _work(),
+                ("ownerOf", None): _owner_of(1),
                 ("factsOf", None): lambda _token, t: _facts(opened=t == 1),
             },
             {},
@@ -490,20 +533,120 @@ class WorkGuardTest(unittest.TestCase):
         (name, args), = keeper.sends
         self.assertEqual((name, args[1]), ("open", 2))
 
-    def test_ABurnedTokensContentIsStartedAgain(self) -> None:
-        # tokenOfContent still names token 1, but it is burned: the request is started anew.
-        def work(_t):
-            raise k.Reverted("ERC721NonexistentToken(1)")
-
-        keeper = FakeKeeper({("tokenOfContent", None): k.word(1), ("workOf", None): work}, {})
+    def _start_keeper(self, token_of_content: int, burned: tuple[int, ...]) -> "FakeKeeper":
+        """A keeper holding one start request, on a chain where `tokenOfContent` names
+        `token_of_content` for the request's content and the tokens in `burned` are burned."""
+        views = {
+            ("tokenOfContent", None): k.word(token_of_content),
+            ("workOf", None): _work(),  # answers for every ID, a burned token's included
+            ("ownerOf", None): _owner_of(*burned),
+            ("factsOf", None): _facts(opened=True),
+        }
+        keeper = FakeKeeper(views, {})
         for name in ("Stream6529", "EnglishAuction", "SaleStarter"):
             keeper.c[name] = "0x" + "57" * 20
         keeper.starts = [
             {"name": "r", "content": k.word(7), "payees": None, "item": b"", "media": k.Dyn(b""),
-             "mintData": b""}
+             "mintData": b"the new item's request"}
         ]
-        keeper.step_start({})
+        keeper.ensure_vaults = lambda token_id, payees, minted: None
+        return keeper
+
+    def test_ABurnedTokensContentIsStartedAgain(self) -> None:
+        # tokenOfContent still names token 1 and workOf still answers for it, but it is burned
+        # (ownerOf reverts): the request is started anew.
+        keeper = self._start_keeper(token_of_content=1, burned=(1,))
+        keeper.step_start({1: {"content": k.word(7)}})
         self.assertEqual([name for name, _ in keeper.sends], ["start"])
+
+    def test_ALiveTokensContentIsNotStartedAgain(self) -> None:
+        keeper = self._start_keeper(token_of_content=1, burned=())
+        keeper.step_start({1: {"content": k.word(7)}})
+        self.assertEqual(keeper.sends, [])
+
+    def test_BurnReleaseAndNewStart(self) -> None:
+        # Token 1 held the content and was burned in its sale; the network released the
+        # content, so the contract takes the start of a new item with the same content. The
+        # release changes nothing the keeper reads: the chain looks as it did after the burn.
+        content = k.word(7)
+        keeper = self._start_keeper(token_of_content=1, burned=(1,))
+        keeper.step_start({1: {"content": content}})
+        (name, args), = keeper.sends
+        self.assertEqual((name, args[2]), ("start", k.blob(b"the new item's request")))
+        # The start minted token 2, which `tokenOfContent` names now. The next run sends no
+        # second start and finds token 2's vaults and record done.
+        keeper = self._start_keeper(token_of_content=2, burned=(1,))
+        keeper.step_start({1: {"content": content}, 2: {"content": content}})
+        self.assertEqual(keeper.sends, [])
+
+    def test_AnyOtherRevertOfOwnerOfStopsTheStart(self) -> None:
+        # Only `ERC721NonexistentToken` means burned. A node error is not read as a burn, which
+        # would send a start for content a live token holds.
+        def owner_of(_token_id):
+            raise k.Reverted('{"code": -32000, "message": "header not found"}')
+
+        keeper = self._start_keeper(token_of_content=1, burned=())
+        keeper._views[("ownerOf", None)] = owner_of
+        with self.assertRaises(k.Reverted):
+            keeper.step_start({1: {"content": k.word(7)}})
+        self.assertEqual(keeper.sends, [])
+
+
+class OpenRuleTest(unittest.TestCase):
+    """The keeper opens an edition sale while `UniformEditionAuction.open` takes it: never beside
+    a cancelled 1/1; otherwise until the edition sale's close, `CLOSE_OFFSET` after the 1/1's
+    end, whether the 1/1 is running, ended or settled; and at any time while the 1/1 is paused."""
+
+    NONE, ACTIVE, PAUSED, ENDED, SETTLED, CANCELLED = range(6)  # IEnglishAuction.AuctionState
+    END, OFFSET = 10_000, 900
+
+    def _sends(self, state: int, now: int, offset: int = OFFSET) -> list[str]:
+        stream = "0x" + "57" * 20
+        sale = {"topics": ["0x0", hex(1), "0x" + "00" * 12 + stream[2:], hex(1)], "data": "0x"}
+        views = {
+            ("saleIdOf", None): k.word(9),
+            # auctionClock: state, endTime, pausedAt, restartedAt
+            ("auctionClock", None): k.word(state) + k.word(self.END) + k.word(0) + k.word(0),
+            ("CLOSE_OFFSET", None): k.word(offset),
+        }
+        keeper = FakeKeeper(views, {"SaleStarted": [sale]})
+        keeper.c.update(Stream6529=stream, StreamEditions6529="0x" + "e1" * 20)
+        keeper.c["UniformEditionAuction"] = "0x" + "ed" * 20
+        # No edition sale yet: the edition auction's `auction(saleId)` reverts.
+        keeper.rpc = type("R", (), {"ok": lambda self, to, data, sender: False})()
+        items = {1: (_item(k.EDITION_MASTER, k.word(7)), k.Dyn(b""))}
+        keeper.step_open({1: {"root": k.word(0), "content": k.word(7)}}, items, now)
+        return [name for name, _ in keeper.sends]
+
+    def test_OpensAfterTheOneOfOneSettledUntilTheClose(self) -> None:
+        self.assertEqual(self._sends(self.SETTLED, self.END + 1), ["open"])
+        self.assertEqual(self._sends(self.SETTLED, self.END + self.OFFSET - 1), ["open"])
+
+    def test_DoesNotOpenFromTheClose(self) -> None:
+        for state in (self.ENDED, self.SETTLED):
+            self.assertEqual(self._sends(state, self.END + self.OFFSET), [], state)
+
+    def test_OpensWhileTheOneOfOneRunsOrHasEnded(self) -> None:
+        self.assertEqual(self._sends(self.ACTIVE, self.END - 1), ["open"])
+        self.assertEqual(self._sends(self.ENDED, self.END + 1), ["open"])
+
+    def test_NeverOpensBesideACancelledOneOfOne(self) -> None:
+        self.assertEqual(self._sends(self.CANCELLED, self.END - 1), [])
+
+    def test_OpensAtAnyTimeWhileTheOneOfOneIsPaused(self) -> None:
+        self.assertEqual(self._sends(self.PAUSED, self.END + 10 * self.OFFSET), ["open"])
+
+    def test_TheCloseOffsetIsReadFromTheChain(self) -> None:
+        self.assertEqual(self._sends(self.SETTLED, self.END + 59, offset=60), ["open"])
+        self.assertEqual(self._sends(self.SETTLED, self.END + 60, offset=60), [])
+
+    def test_TheStateNumbersAreTheContracts(self) -> None:
+        source = (ROOT / "src" / "interfaces" / "IEnglishAuction.sol").read_text(encoding="utf-8")
+        names = re.search(r"enum AuctionState \{([^}]*)\}", source).group(1).replace(",", " ").split()
+        self.assertEqual(names, ["NONE", "ACTIVE", "PAUSED", "ENDED", "SETTLED", "CANCELLED"])
+        states = (self.PAUSED, self.ENDED, self.CANCELLED)
+        self.assertEqual(states, tuple(names.index(n) for n in ("PAUSED", "ENDED", "CANCELLED")))
+        self.assertEqual((k.PAUSED_1, k.ENDED, k.CANCELLED_1), states)
 
 
 class SignaturesTest(unittest.TestCase):
@@ -680,8 +823,8 @@ def _free_port() -> int:
 
 
 def _build_fixture() -> Path:
-    """Runs the Foundry fixture once and writes genesis.json, deployment.json, chunk1.json and
-    starts/."""
+    """Runs the Foundry fixture once and writes genesis.json, deployment.json, chunk1.json,
+    remint1.json and starts/."""
     global _tmp
     _tmp = tempfile.TemporaryDirectory()
     out = Path(_tmp.name)
@@ -796,6 +939,37 @@ class Chain:
     def pay(self, sender: str, to: str, value: int) -> None:
         tx = {"from": sender, "to": to, "value": hex(value)}
         self._mined(self.rpc.request("eth_sendTransaction", [tx]))
+
+    def operator(self, role: str) -> str:
+        """The first key that holds an operational role in the committed genesis file, which the
+        fixture deploys with. The node has no key for it, so the node is told to send for it
+        (`anvil_impersonateAccount`), and it is given ETH for gas."""
+        genesis = json.loads((ROOT / "config" / "genesis.core.example.json").read_text("utf-8"))
+        account = next(h["account"] for h in genesis["holders"] if h["role"] == role)
+        self.rpc.request("anvil_impersonateAccount", [account])
+        self.rpc.request("anvil_setBalance", [account, hex(10**18)])
+        return account
+
+    def govern(self, contract: str, signature: str, *args) -> None:
+        """A governed call by the network, the way the AccessManager takes it: sent directly
+        when the function's role has no delay, otherwise scheduled, waited out and executed
+        (test/integration/CoreIntegrationBase.sol, `_govern`)."""
+        target, data = self.c[contract], k.call_data(signature, *args)
+        # The deployment record does not list the manager; every governed contract names it.
+        self.c["StreamAccessManager"] = k.a(self.view(contract, "authority()"), 0)
+        selector = data[:4] + bytes(28)  # a bytes4 argument is left-aligned in its word
+        sig = "canCall(address,address,bytes4)"
+        can = self.view("StreamAccessManager", sig, self.network, target, selector)
+        if k.w(can, 0):
+            self.send(self.network, contract, signature, *args)
+            return
+        delay = k.w(can, 1)
+        assert delay, f"the network holds no role for {signature}"
+        sig = "schedule(address,bytes,uint48)"
+        self.send(self.network, "StreamAccessManager", sig, target, k.blob(data), 0)
+        self.warp(delay)
+        sig = "execute(address,bytes)"
+        self.send(self.network, "StreamAccessManager", sig, target, k.blob(data))
 
     def _mined(self, tx_hash: str) -> dict:
         for _ in range(200):
@@ -1036,6 +1210,148 @@ class NetworkActionsTest(_E2E):
         out = ch.keeper("--steps", "rescues")
         self.assertIn("due   rescue of work 1", out)
         self.assertIn("done: 0 sent", out)
+
+
+class ReleasedContentTest(_E2E):
+    def _burn_in_dispute(self, token_id: int) -> None:
+        """An upheld dispute, as the contracts take it: a pauser pauses the work's sale, the
+        platform records the outcome in the statement log, and the network cancels the sale
+        citing that entry. The cancel burns the token."""
+        ch = self.chain
+        stream, sale = ch.c["Stream6529"], ch.sale(token_id)
+        ref = k.keccak256(b"keeper test dispute")
+        ch.send(ch.operator("PAUSER"), "EnglishAuction", "pause(uint256,bytes32)", sale, ref)
+        uri = b"ar://keeper-test-dispute-outcome"
+        statement = k.encode(
+            stream,  # token
+            token_id,  # id
+            k.keccak256(b"DISPUTE_OUTCOME"),  # kind
+            k.keccak256(b"6529-stream/dispute-outcome/1"),  # schema
+            2,  # content: the algorithm (SHA-256), then the digest
+            hashlib.sha256(uri).digest(),
+            k.blob(uri),  # uri
+            0,  # fileId
+            0,  # supersedes
+        )
+        types = "(address,uint256,bytes32,bytes32,(uint16,bytes32),string,bytes32,bytes32)"
+        sig = f"appendPlatform({types})"
+        ch.send(ch.operator("PLATFORM"), "StatementLog", sig, k.Dyn(statement))
+        sig = "disputeOutcomeOf(address,uint256)"
+        outcome = ch.view("StatementLog", sig, stream, token_id)[:32]  # the entry's hash
+        ch.govern("EnglishAuction", "cancel(uint256,bytes32)", sale, outcome)
+
+    def test_AReleasedContentIsStartedAgainAfterABurn(self) -> None:
+        # Work 2, the original, is burned in its sale. `tokenOfContent` keeps naming the burned
+        # token and `workOf` keeps answering for it. The keeper starts the request of another
+        # item with that content once the network has released the content, and not before.
+        ch = self.chain
+        stream = ch.c["Stream6529"]
+        first = k.load_request(_fixture / "starts" / "start1.json")
+        again = k.load_request(_fixture / "remint1.json")
+        content = first["content"]
+        self.assertEqual(again["content"], content, "the same content")
+        self.assertNotEqual(again["item"], first["item"], "in another item")
+
+        def token_of_content() -> int:
+            return k.w(ch.view("Stream6529", "tokenOfContent(bytes32)", content), 0)
+
+        ch.keeper("--steps", "start")
+        self.assertEqual(token_of_content(), 2)
+        self._burn_in_dispute(2)
+        with self.assertRaises(k.Reverted):
+            ch.view("Stream6529", "ownerOf(uint256)", 2)
+        work = ch.view("Stream6529", "workOf(uint256)", 2)
+        self.assertNotEqual(k.w(work, 0), 0, "workOf still answers with the burned token's item")
+        self.assertEqual(token_of_content(), 2, "tokenOfContent still names the burned token")
+
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copy(_fixture / "remint1.json", d)
+            # Before the release the mint policy refuses the content: the keeper tries the
+            # start, the simulation reverts and nothing is sent.
+            out = ch.keeper("--steps", "start", starts=Path(d))
+            self.assertIn("skip  start remint1 through SaleStarter: would revert", out)
+            self.assertIn("done: 0 sent", out)
+            self.assertEqual(k.w(ch.view("Stream6529", "totalMinted()"), 0), 2)
+
+            # The network releases the content to the artist (word 1 of `workOf` is the artist
+            # ID), a governed call with a delay. The next run starts the new item as work 3.
+            sig = "releaseContent(address,uint256,bytes32,uint256)"
+            ch.govern("PackageRegistry", sig, stream, 2, content, k.w(work, 1))
+            out = ch.keeper("--steps", "start", starts=Path(d))
+            self.assertIn("sent  start remint1 through SaleStarter", out)
+            self.assertEqual(token_of_content(), 3)
+            holder = k.a(ch.view("Stream6529", "ownerOf(uint256)", 3), 0)
+            self.assertEqual(holder, ch.c["EnglishAuction"].lower(), "work 3 is in its sale")
+            self.assertTrue(ch.opened(3)["opened"])
+            # Work 3 is live: the run after sends no second start.
+            self.assertIn("done: 0 sent", ch.keeper("--steps", "start", starts=Path(d)))
+
+        # A whole run with the burned work in the logs finishes. The burned item's request
+        # matches work 3 by its content, so the keeper does not try to start it again.
+        out = ch.keeper()
+        self.assertIn("done: ", out)
+        self.assertNotIn("start start1", out)
+
+
+class OpenWindowTest(_E2E):
+    """The edition sale of a master whose 1/1 someone settled before the sale was open: the
+    contract takes the open until the edition sale's close, `CLOSE_OFFSET` after the 1/1's end."""
+
+    def _settle_first(self, after_the_end: int) -> None:
+        """Starts both works without opening the edition sale, bids on the master's 1/1, moves
+        the clock to `after_the_end` seconds past that sale's end and has a stranger settle it."""
+        ch = self.chain
+        ch.keeper("--steps", "start")
+        ch.eth_bid(ch.accounts[2], 1)
+        end = k.w(ch.view("EnglishAuction", "auctionClock(uint256)", ch.sale(1)), 1)
+        ch.warp(end - ch.rpc.now() + after_the_end)
+        ch.send(ch.accounts[6], "EnglishAuction", "settle(uint256)", ch.sale(1))
+        state = k.w(ch.view("EnglishAuction", "auctionClock(uint256)", ch.sale(1)), 0)
+        self.assertEqual(state, 4, "the 1/1 is SETTLED")
+        sale = k.call_data("auction(uint256)", ch.edition_sale(1))
+        self.assertFalse(ch.rpc.ok(ch.c["UniformEditionAuction"], sale, ""), "no edition sale yet")
+
+    def test_AnEditionSaleOpensAfterItsOneOfOneSettled(self) -> None:
+        ch = self.chain
+        self._settle_first(60)
+        out = ch.keeper("--steps", "open")
+        self.assertIn("sent  open the edition sale of work 1", out)
+        minter = k.a(ch.view("StreamEditions6529", "editionOf(uint256)", 1), 0)
+        self.assertEqual(minter, ch.c["UniformEditionAuction"].lower(), "the open created it")
+        self.assertIn("done: 0 sent", ch.keeper("--steps", "open"))
+
+    def test_AnEditionSaleIsNotTriedFromItsClose(self) -> None:
+        ch = self.chain
+        self._settle_first(k.w(ch.view("UniformEditionAuction", "CLOSE_OFFSET()"), 0))
+        out = ch.keeper("--steps", "open")
+        self.assertNotIn("open the edition sale", out)
+        self.assertIn("done: 0 sent", out)
+
+
+class RecoveredCreditTest(_E2E):
+    def test_ARecoveredEscrowCreditExpiresAtItsReplacementWallet(self) -> None:
+        # The network moves an account's escrow credit to the replacement the account named.
+        # The escrow logs `Recovered` and no `Credited` for the replacement, which never took a
+        # deposit. The keeper expires the moved credit once it has waited the unclaimed period.
+        ch = self.chain
+        payer, account, replacement = ch.accounts[6], ch.accounts[4], ch.accounts[7]
+        amount = 4 * 10**17
+        ch.send(payer, "RevenueEscrow", "depositETH(address)", account, value=amount)
+        ch.send(account, "RevenueEscrow", "consentToRecovery(address)", replacement)
+        ch.govern("RevenueEscrow", "recover(address,address,address)", account, replacement, k.ETH)
+
+        def owed(who: str) -> int:
+            return k.w(ch.view("RevenueEscrow", "owed(address,address)", who, k.ETH), 0)
+
+        self.assertEqual((owed(account), owed(replacement)), (0, amount))
+        period = k.w(ch.view("StreamDirectory6529", "unclaimedPeriod()"), 0)
+        ch.warp(period - DAY)
+        self.assertIn("done: 0 sent", ch.keeper("--steps", "expire"), "not due yet")
+        ch.warp(DAY)
+        out = ch.keeper("--steps", "expire")
+        self.assertIn(f"sent  expire the aged escrow credit of {replacement.lower()}", out)
+        self.assertEqual(owed(replacement), 0)
+        self.assertEqual(owed(ch.c["FeeRecipientVault"]), amount, "moved to the network's vault")
 
 
 if __name__ == "__main__":

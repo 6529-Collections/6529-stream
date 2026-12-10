@@ -19,7 +19,8 @@ read on every run, never a constant here:
               when someone started it directly first, deploy its vaults and open its record
               in WorkFacts
   open        open the edition sale of every EDITION_MASTER 1/1 that has none yet (the open
-              creates the edition, in the same call)
+              creates the edition, in the same call), until that sale's close: 15 minutes
+              after the 1/1's end, a settled 1/1 included; never for a cancelled 1/1
   settle      settle every ended 1/1
   editions    settle every closed edition sale, with the keeper's own settlement order (the
               settlement seals the edition at the count sold)
@@ -67,8 +68,8 @@ DEFAULT_STEPS = (
 OPT_IN_STEPS = ("release", "mark", "notice")
 ETH = "0x" + "00" * 20
 EDITION_MASTER = 1
-# English auction states; edition auction statuses.
-ENDED, SETTLED_1 = 3, 4
+# English auction states (`IEnglishAuction.AuctionState`); edition auction statuses.
+PAUSED_1, ENDED, CANCELLED_1 = 2, 3, 5
 EA_SETTLED, EA_VOID = 4, 5
 # `Outcome` of a work's first sale (src/interfaces/core/CoreTypes.sol).
 OUTCOME_NONE = 0
@@ -349,11 +350,21 @@ class Keeper:
         head = data[w(data, 0) :]
         return {"opened": bool(w(head, 3)), "finalized": bool(w(head, 4)), "onChain": bool(w(head, 5))}
 
-    def work(self, token_id: int) -> bytes | None:
-        """`Stream6529.workOf` (eleven static words), or None for a burned or unknown token."""
+    def work(self, token_id: int) -> bytes:
+        """`Stream6529.workOf` (eleven static words). It answers for every ID: a burned token
+        keeps its record (`StreamBase.burn`) and an ID never minted reads as zeros, so an answer
+        does not show that the token is live. `holder` does."""
+        return self.view("Stream6529", "workOf(uint256)", token_id)
+
+    def holder(self, token_id: int) -> str | None:
+        """Who holds a 6529 Stream token (`ownerOf`), or None when no live token has the ID:
+        `ownerOf` reverts with `ERC721NonexistentToken` for a burned token and for an ID never
+        minted. Any other revert is not expected here and stops the run."""
         try:
-            return self.view("Stream6529", "workOf(uint256)", token_id)
-        except Reverted:
+            return a(self.view("Stream6529", "ownerOf(uint256)", token_id), 0)
+        except Reverted as exc:
+            if NONEXISTENT_TOKEN not in str(exc):
+                raise
             return None
 
     def unclaimed_period(self) -> int:
@@ -381,11 +392,11 @@ class Keeper:
     def step_start(self, works: dict) -> None:
         """Start each request through SaleStarter; if it was started directly, finish it."""
         for req in self.starts:
-            # One live token per content: a burned token's content may be minted again.
-            live = w(self.view("Stream6529", "tokenOfContent(bytes32)", req["content"]), 0)
-            if live and self.work(live) is None:
-                live = 0
-            if live == 0:
+            # One live token per content. `tokenOfContent` keeps naming a burned token, whose
+            # content the mint policy lets a new item mint again once the network has released
+            # it; until then the start reverts in the simulation and is not sent.
+            token = w(self.view("Stream6529", "tokenOfContent(bytes32)", req["content"]), 0)
+            if token == 0 or self.holder(token) is None:
                 self.send(
                     "SaleStarter",
                     f"start(address,address,bytes,{MEDIA})",
@@ -419,9 +430,9 @@ class Keeper:
         at the sale's fee share (`Splits.royaltyPayees`); the keeper deploys it only when that
         list derives the work's royalty receiver, and otherwise reports it (the TERMS module
         sets a new receiver, and deploys it, when the network's share is lowered)."""
-        work = self.work(token_id)
-        if work is None:
+        if self.holder(token_id) is None:
             return  # burned (a sale cancelled after an upheld dispute): no vaults to deploy
+        work = self.work(token_id)
         seller = minted.get("seller")
         if payees is not None and seller and self.wallet_missing(seller):
             self.send(
@@ -467,7 +478,12 @@ class Keeper:
     def wallet_for(self, payees: Dyn) -> str:
         return a(self.view("SplitFactory", f"walletFor({PAYEES},bytes32)", payees, 0), 0)
 
-    def step_open(self, works: dict, items: dict) -> None:
+    def step_open(self, works: dict, items: dict, now: int) -> None:
+        """Open the edition sale of each edition master that has none, while the contract takes
+        the open (`UniformEditionAuction.open`): never for a cancelled 1/1; otherwise until the
+        edition sale's close, `CLOSE_OFFSET` after the 1/1's end, whether the 1/1 is running,
+        ended or settled; and at any time while the 1/1 is paused for a dispute."""
+        close_offset = None  # read on the first sale that needs it
         for sale_1, token, token_id in self.sales("EnglishAuction"):
             if token.lower() != self.c["Stream6529"].lower():
                 continue
@@ -480,9 +496,16 @@ class Keeper:
             sale = w(self.view("UniformEditionAuction", sig, self.c["StreamEditions6529"], token_id), 0)
             if self.rpc.ok(self.c["UniformEditionAuction"], call_data("auction(uint256)", sale), ""):
                 continue  # already open (auction() reverts with UnknownAuction before)
-            state = w(self.view("EnglishAuction", "auctionClock(uint256)", sale_1), 0)
-            if state >= SETTLED_1:
-                continue  # settled or cancelled: past the edition sale's open window
+            clock = self.view("EnglishAuction", "auctionClock(uint256)", sale_1)  # state, end, ...
+            state, end = w(clock, 0), w(clock, 1)
+            if state == CANCELLED_1:
+                continue  # the contract never opens an edition sale beside a cancelled 1/1
+            if state != PAUSED_1:
+                if close_offset is None:
+                    # The lens's constant, answered through the edition auction's own address.
+                    close_offset = w(self.view("UniformEditionAuction", "CLOSE_OFFSET()"), 0)
+                if now >= end + close_offset:
+                    continue  # past the edition sale's close: the open reverts from here on
             req = self.request_for(works[token_id]["content"])
             proof = req["proof"] if req else array([], False)  # a one-item package has no proof
             data = encode(item, works[token_id]["root"], proof)
@@ -576,8 +599,7 @@ class Keeper:
                 label = f"finalize work {token_id}"
                 self.send("WorkRules", sig, stream, token_id, 0, label=label)
             elif token_id not in due and notice:
-                work = self.work(token_id)
-                if work is not None and w(work, 6) != OUTCOME_NONE:  # the first sale has ended
+                if w(self.work(token_id), 6) != OUTCOME_NONE:  # the first sale has ended
                     label = f"record the finalize notice of work {token_id}"
                     self.send("WorkRules", sig, stream, token_id, 0, label=label)
 
@@ -647,10 +669,18 @@ class Keeper:
                         ETH,
                         label=f"expire {account}'s aged credit on {auction}",
                     )
+        # Every wallet and asset the escrow may hold a credit for. A deposit logs `Credited`
+        # (wallet, asset). A recovery moves a credit to a replacement wallet and logs only
+        # `Recovered` (wallet, replacement, asset), so a replacement that never took a deposit
+        # appears in no `Credited`. The escrow's third way to credit, an expiry, pays the
+        # network's fee vault, whose credit never expires.
         escrow_sig = "Credited(address,address,address,uint256,uint256)"
         credits = self.logs("RevenueEscrow", escrow_sig)
-        pairs = sorted({(topic_address(g, 1), topic_address(g, 2)) for g in credits})
-        for wallet, asset in pairs:
+        pairs = {(topic_address(g, 1), topic_address(g, 2)) for g in credits}
+        recovered_sig = "Recovered(address,address,address,uint256,uint256,bool)"
+        recoveries = self.logs("RevenueEscrow", recovered_sig)
+        pairs |= {(topic_address(g, 2), topic_address(g, 3)) for g in recoveries}
+        for wallet, asset in sorted(pairs):
             sig = "expirableAt(address,address,uint256)"
             if w(self.view("RevenueEscrow", sig, wallet, asset, now), 0):
                 label = f"expire the aged escrow credit of {wallet}"
@@ -662,19 +692,14 @@ class Keeper:
         says it is possible."""
         delay = w(self.view("Stream6529", "rescueDelay()"), 0)
         for token_id in sorted(works):
-            work = self.work(token_id)
-            if work is None or w(work, 6) != OUTCOME_NONE:
+            if w(self.work(token_id), 6) != OUTCOME_NONE:
                 continue
             minter = works[token_id]["minter"]
             removed_at = w(self.view("Stream6529", "minterOf(address)", minter), 1)
-            try:
-                holder = a(self.view("Stream6529", "ownerOf(uint256)", token_id), 0)
-            except Reverted as exc:
+            holder = self.holder(token_id)
+            if holder is None:
                 # Burned with no outcome (its sale was cancelled after a dispute): `workOf` still
-                # answers, nobody holds the token and there is nothing to rescue. Any other
-                # revert is not expected here and stops the run.
-                if NONEXISTENT_TOKEN not in str(exc):
-                    raise
+                # answers, nobody holds the token and there is nothing to rescue.
                 continue
             if removed_at and holder.lower() == minter.lower() and now >= removed_at + delay:
                 print(
@@ -768,7 +793,7 @@ class Keeper:
             works = self.works()
         items = self.items()
         if "open" in steps:
-            self.step_open(works, items)
+            self.step_open(works, items, now)
         if "settle" in steps:
             self.step_settle()
         if "editions" in steps:

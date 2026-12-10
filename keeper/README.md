@@ -25,7 +25,7 @@ period (`StreamDirectory6529.unclaimedPeriod()`, 180 days at launch) and the res
 | --- | --- | --- |
 | `start` | A request in `--starts` whose content has no live token | `SaleStarter.start(auction, stream, mintData, media)`: the sale, the work's vaults and its record in one transaction |
 | `start`, already started | Someone started the same item directly, so `SaleStarter.start` would revert | `SplitFactory.createWallet` for each missing vault and `StreamWorkFacts6529.open(stream, tokenId, item, media)`, all permissionless |
-| `open` | An edition master's 1/1 has started, its edition sale is not open, and the 1/1 has not settled | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
+| `open` | An edition master's 1/1 has started and is not cancelled, its edition sale is not open, and that sale's close has not passed | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
 | `settle` | A 1/1 auction has ended | `EnglishAuction.settle(saleId)` |
 | `editions` | An edition sale is past its close (or its 1/1 was cancelled) and not settled | `settle(saleId, settlementOrderFor(saleId, keeper))`, repeated until it returns true; the settlement seals the edition at the count sold |
 | `abandon` | `abandonable(saleId)` is true (21 days after the close, when the 1/1 never completed) | `abandon(saleId)` |
@@ -41,6 +41,12 @@ period (`StreamDirectory6529.unclaimedPeriod()`, 180 days at launch) and the res
 | `notice` (opt-in, `--notice`) | A work's first sale has an outcome and it has no finalize notice | `WorkRules.finalize(stream, tokenId, 0)` from a non-artist, which records the notice |
 
 A split vault is the contract the code calls a split wallet (`createWallet`).
+
+`open` follows the rule of `UniformEditionAuction.open`. The contract takes the open until the
+edition sale's close, which is `CLOSE_OFFSET` (15 minutes) after the 1/1's end. The window stays
+open after the 1/1 has settled. While the 1/1 is paused for a dispute, the contract takes the open
+at any time. It never takes one beside a cancelled 1/1. The keeper reads `CLOSE_OFFSET` and the
+1/1's end from the chain.
 
 `vaults` builds the seller vault from the item's payees. It builds the royalty vault from the
 seller vault, the network fee recipient and the sale's fee share, and sends that creation only
@@ -65,6 +71,10 @@ on its own. The keeper reads `creditOf(account)` from the edition auction and `e
 (`since` plus the period) from the English auction. The escrow keeps its own windows, and the
 keeper asks it what an expiry would move now (`expirableAt(wallet, 0, now)`).
 
+The keeper finds the escrow's wallets in two of its logs. A deposit logs `Credited` for the
+wallet. `RevenueEscrow.recover` moves a credit to a replacement wallet and logs `Recovered`, with
+no `Credited` for the replacement, so the keeper reads the replacement from `Recovered`.
+
 ### Start requests
 
 A start needs the artist's signed move, which only exists off chain. Each file in `--starts`
@@ -80,6 +90,14 @@ is one request:
 
 The keeper reads the item, its payees and its content hash out of `mintData`. It assumes the
 standard (canonical) ABI encoding that `abi.encode` and ethers produce.
+
+A burned token is not live. `Stream6529.tokenOfContent` keeps naming it and `workOf` keeps
+answering for it, so the keeper asks `ownerOf`, which reverts for a burned token. A sale cancelled
+for an upheld dispute burns its token. The mint policy then refuses the content until the network
+releases it (`PackageRegistry.releaseContent`), and after the release it takes only another item,
+whose lead artist the release names. Until the release, each run simulates the start, prints
+`skip` and sends nothing. Remove the burned item's request from `--starts`: the release bars that
+item for good, and the keeper matches a request to a work by content hash alone.
 
 The `editions`, `abandon` and `expire` steps run on `UniformEditionAuction` and, when the
 deployment record names it, on `IndependentEditionAuction`, the Independent Stream edition auction.
@@ -150,7 +168,9 @@ The unit tests need no node. They cover:
 - the hand-written ABI encoding;
 - the royalty payee ordering;
 - the ClaimRouter batch rule and the mark rule;
-- the expiry rule under the period in force;
+- the expiry rule under the period in force, and an escrow credit moved by a recovery;
+- the start rule for the content of a burned token;
+- the open rule for each state of the 1/1 and on each side of the edition sale's close;
 - the royalty vault check;
 - the rescue and adopt reports;
 - request and record parsing;
@@ -161,8 +181,10 @@ The unit tests need no node. They cover:
 The anvil tests run the keeper against a deployed stack.
 [`test/KeeperFixture.t.sol`](test/KeeperFixture.t.sol) deploys the whole stack with the deploy
 library and the committed genesis policy. It registers a curated two-work package (an edition
-master and an original) and writes the chain state with `vm.dumpState`. Each test loads that
-state into a fresh anvil node and runs the keeper with `--unlocked`.
+master and an original). It also registers a second package of one item, which has the
+original's media and a record of its own, for a start after a burn. It writes the chain state
+with `vm.dumpState`. Each test loads that state into a fresh anvil node and runs the keeper with
+`--unlocked`.
 
 One test takes a full sale through these steps:
 
@@ -175,8 +197,21 @@ One test takes a full sale through these steps:
 7. a finalize notice and the finalize after it;
 8. a mark and its forfeit.
 
-Other tests cover steps someone else took first (a direct start, a settlement by a stranger),
-`--dry-run`, and a rescue reported only after the rescue period.
+Other tests cover:
+
+- steps someone else took first (a direct start, a settlement by a stranger);
+- `--dry-run`;
+- a rescue reported only after the rescue period;
+- a work burned when its sale is cancelled for a dispute: the keeper starts the content again
+  in another item once the network has released it, and not before;
+- an edition sale opened after a stranger settled its 1/1, and not tried from the sale's close;
+- an escrow credit the network recovered to a replacement wallet, which the keeper expires
+  after the unclaimed period.
+
+The burn test and the recovery test act for the network, which is one of the node's own
+accounts. They schedule a delayed call in the AccessManager, move the clock past the delay and
+execute it. The burn test also acts for a pauser key and the platform key of the committed
+genesis policy: the test tells the node to send for them (`anvil_impersonateAccount`).
 
 Without `anvil`, `forge` or `cast` on the PATH, the anvil tests are skipped. With
 `KEEPER_E2E_REQUIRE=1` they fail instead, which is what CI sets. The fixture compiles with the
