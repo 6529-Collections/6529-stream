@@ -2,6 +2,10 @@
 # Read by tools/check_rules.py, which reports each as known uncovered. This list can only
 # shrink: an entry for a rule that names a test, or for an ID the spec does not define, fails
 # the check. Format: <rule ID> <removed|declaration|uncovered> <note>
+#
+# An invariant that docs/audit/invariants.md states in a list item, with no table row, names
+# no test. The checker fails on it unless it is listed here as uncovered. Its entry fails once
+# the invariant has a table row.
 
 # Rows kept only to record that a rule was removed or retired; the ID is not reused.
 CUR-13 removed retired: the registry no longer records edition claims
@@ -99,3 +103,8 @@ PROP-STR-2 removed retired by ADR 0010
 # Plain-core restructuring (ADR 0010): new rules whose tests land with the core lanes; each
 # entry is removed when the rule names its test at integration.
 GV-22 removed The one-shot bind steps are gone; genesis modules and minters are constructor arguments (ADR 0010)
+
+# Invariants stated in docs/audit/invariants.md with no test of the statement. The page names
+# the nearest tests.
+INV-AUC-7 uncovered no test runs a sale to its end after its token stops blocking settlement
+INV-AUC-13 uncovered no test reads ownerOf against every sale

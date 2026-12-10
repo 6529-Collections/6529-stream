@@ -146,8 +146,12 @@ bid is credited back and the auction burns the token. Otherwise the sale resumes
 
 ## Trust boundaries
 
-- A collector's token depends on no other contract: transfers, approvals and `ownerOf` call
-  nothing outside the token, and `royaltyInfo` reads two storage values.
+- Owning and transferring a collector's token depends on no module and on no other contract
+  of the protocol. `transferFrom`, approvals and `ownerOf` call nothing outside the token, and
+  `royaltyInfo` reads two values of the token's own storage. `safeTransferFrom` of a work and
+  every transfer of edition copies make one outside call when the receiver has code: the
+  standard ERC-721 or ERC-1155 acceptance check. A receiver that refuses reverts that transfer
+  and no other.
 - `tokenURI` depends on the renderer: the pinned one for a finalized work, the RENDERER module
   otherwise. It never falls back to another renderer: when the renderer is missing or fails, `tokenURI`
   reverts.

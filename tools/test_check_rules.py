@@ -63,6 +63,8 @@ INVARIANTS = """# Invariants
 
 ALLOWLIST = "WG-4 removed no second move\n"
 
+STATED = "\n- INV-WG-4: Every move is logged.\n"
+
 
 class TempRepo:
     def __init__(self) -> None:
@@ -152,6 +154,56 @@ class CheckRulesTest(unittest.TestCase):
         problems = self.repo.problems()
         self.assertIn("INV-WG-3: no test contract named GadgetBase", problems[0])
         self.assertIn("INV-WG-3: names no test function", problems[1])
+
+    def test_AStatedInvariantWithNoRowFails(self) -> None:
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + STATED)
+        self.assertOneProblem("INV-WG-4: stated with no table row")
+
+    def test_AStatedInvariantIsCaughtInAnyEmphasisOrPunctuation(self) -> None:
+        for item in (
+            "- **INV-WG-4**: Every move is logged.",
+            "* INV-WG-4 - every move is logged.",
+            "+ `INV-WG-4` (moves): every move is logged.",
+            "1. _INV-WG-4_ Every move is logged.",
+            "  - INV-WG-4, logs: every move is logged.",
+        ):
+            with self.subTest(item=item):
+                self.repo.write("docs/audit/invariants.md", INVARIANTS + "\n" + item + "\n")
+                self.assertOneProblem("INV-WG-4: stated with no table row")
+
+    def test_AnInvariantNamedInsideASentenceIsNotStated(self) -> None:
+        text = "\nINV-WG-4 was removed.\n\n- The campaign of INV-WG-4 is gone.\n"
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + text)
+        self.assertEqual(self.repo.problems(), [])
+
+    def test_AStatedInvariantListedAsUncoveredIsReported(self) -> None:
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + STATED)
+        self.repo.write("tools/rules-uncovered.txt", ALLOWLIST + "INV-WG-4 uncovered no test yet\n")
+        result = cr.check(self.repo.root)
+        self.assertEqual(result.problems, [])
+        self.assertEqual(result.invariants, 3)
+        self.assertIn(("INV-WG-4", "uncovered", "no test yet"), result.uncovered)
+
+    def test_AStatedInvariantIsListedAsUncoveredOnly(self) -> None:
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + STATED)
+        self.repo.write("tools/rules-uncovered.txt", ALLOWLIST + "INV-WG-4 removed not really\n")
+        self.assertOneProblem("INV-WG-4: an invariant with no table row is listed as uncovered")
+
+    def test_AListItemForAnInvariantWithARowIsNotChecked(self) -> None:
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + "\n- INV-WG-1: the balance is in wei.\n")
+        self.assertEqual(self.repo.problems(), [])
+
+    def test_AnAllowlistEntryForAnInvariantWithARowFails(self) -> None:
+        self.repo.write("tools/rules-uncovered.txt", ALLOWLIST + "INV-WG-1 uncovered stale\n")
+        self.assertOneProblem("INV-WG-1 has a table row")
+
+    def test_AStatedInvariantIsNotATestOfARule(self) -> None:
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + STATED)
+        self.repo.write("tools/rules-uncovered.txt", ALLOWLIST + "INV-WG-4 uncovered no test yet\n")
+        self.repo.edit("docs/spec/widgets.md", "`testFuzz_Move_NeverOverpays`, INV-WG-1 |", "INV-WG-4 |")
+        problems = self.repo.problems()
+        self.assertIn("WG-2: names INV-WG-4", problems[0])
+        self.assertIn("WG-2: names no test", problems[1])
 
     def test_AnUnlistedUncoveredRuleFails(self) -> None:
         self.repo.write("tools/rules-uncovered.txt", "")

@@ -85,6 +85,20 @@ as untrusted until you have reviewed them. Do steps 1 to 4 of
 holder keeps these powers:
 
 - a pauser can pause;
-- two curation signers together can approve a package;
+- one curation signer alone can approve a package: the verifier accepts the attestation of any
+  one active signer, and anyone can then register the package root;
 - `PLATFORM` can record dispute outcomes, create collections and add locators;
 - a brake adds 7 days, once, to each delayed operation.
+
+Review each curation signer by itself, because one is enough to approve. For each signer that
+was not agreed, call `disableSigner(signer)` on the verifier and
+`revokeRole(CURATION_SIGNER, signer)` on the manager. Both take effect at once. `disableSigner`
+ends the signer's epoch, so no approval it signed before the call registers a root. A root that
+the signer's approval already registered stays live: `killSignerApprovals(signer)` on the
+package registry stops the unminted items of every such root, and `revokePackage` stops one
+root ([CUR-16, CUR-23](../spec/curation.md#rules-and-invariants)).
+
+A registered root starts no sale by itself. The mint policy authorizes an item only when every
+party the item names has accepted the root and a wallet of the lead artist's account has signed
+the move ([CUR-6, CUR-10](../spec/curation.md#rules-and-invariants)). The parties are the
+accounts the package names.

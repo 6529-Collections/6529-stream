@@ -27,7 +27,9 @@ from `forge build --sizes` on the `default` profile. The margin is what remains 
 No deployed contract in this table is a proxy, so its code never changes. The network replaces
 only modules and sale contracts, which the next two tables list
 ([ADR 0010](../adr/0010-plain-permanent-core.md)). The network's contracts are deployed once.
-Each artist deploys a copy of the two Independent Stream templates.
+Each artist deploys a copy of the two Independent Stream templates. The table holds every
+contract in the glossary's list of [permanent contracts](../glossary.md#permanent-contract),
+with the abstract contracts they are built on.
 
 | Contract | Source | nSLOC | Runtime (bytes) | Initcode (bytes) | EIP-170 margin |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -44,6 +46,7 @@ Each artist deploys a copy of the two Independent Stream templates.
 | `SplitLedger` (deployed under the name `SplitFactory`) | [`src/economics/SplitLedger.sol`](../../src/economics/SplitLedger.sol) | 363 | 11,686 | 12,691 | 12,890 |
 | `SplitVault` (the 66-byte split vault, held in the source as raw bytecode constants) | [`src/economics/SplitVault.sol`](../../src/economics/SplitVault.sol) | 8 |  |  |  |
 | `RevenueEscrow` | [`src/economics/RevenueEscrow.sol`](../../src/economics/RevenueEscrow.sol) | 199 | 7,819 | 8,285 | 16,757 |
+| `GovernedVault` (deployed twice: `FeeRecipientVault`, `MuseumVault`) | [`src/economics/GovernedVault.sol`](../../src/economics/GovernedVault.sol) | 114 | 5,237 | 5,785 | 19,339 |
 | `ContentStore` | [`src/content/ContentStore.sol`](../../src/content/ContentStore.sol) | 455 | 12,017 | 12,045 | 12,559 |
 
 ### Sale contracts (minters)
@@ -79,7 +82,6 @@ contract is installed in.
 | `EconomicsResolver` | [`src/economics/EconomicsResolver.sol`](../../src/economics/EconomicsResolver.sol) | 197 | 8,352 | 11,452 | 16,224 |
 | `AssetAllowlist` | [`src/economics/AssetAllowlist.sol`](../../src/economics/AssetAllowlist.sol) | 70 | 2,493 | 3,049 | 22,083 |
 | `ClaimRouter` | [`src/economics/ClaimRouter.sol`](../../src/economics/ClaimRouter.sol) | 148 | 4,102 | 4,421 | 20,474 |
-| `GovernedVault` (deployed twice: `FeeRecipientVault`, `MuseumVault`) | [`src/economics/GovernedVault.sol`](../../src/economics/GovernedVault.sol) | 114 | 5,237 | 5,785 | 19,339 |
 | `DependencyRegistry` | [`src/content/DependencyRegistry.sol`](../../src/content/DependencyRegistry.sol) | 66 | 2,988 | 3,433 | 21,588 |
 
 ### Governance

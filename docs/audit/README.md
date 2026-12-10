@@ -19,16 +19,28 @@ To build and run the tests, follow the [quickstart](../quickstart.md) and
 
 ## Where to start
 
-The permanent contracts can never be fixed after launch. They are the contracts in
-[`src/core/`](../../src/core/) (`Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529`,
-`StreamDirectory6529` and the abstract contracts they are built on), the split ledger and its
-vaults, the escrow and the content store. [Scope](scope.md#the-permanent-core) lists each one.
+The permanent contracts can never be fixed after launch. They are:
+
+- `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529` and `StreamDirectory6529` in
+  [`src/core/`](../../src/core/), with the abstract contracts they are built on;
+- `SplitLedger` and the split vaults it deploys;
+- `RevenueEscrow`;
+- the two governed vaults, which are `GovernedVault` deployed as `FeeRecipientVault` and as
+  `MuseumVault`;
+- `ContentStore`;
+- each Independent Stream token: the `IndependentStream6529` and
+  `IndependentStreamEditions6529` pair that each artist deploys.
+
+The [glossary](../glossary.md#permanent-contract) owns this list, and
+[Scope](scope.md#the-permanent-core) gives the source and size of each contract.
 
 The most useful review tries to break one sentence of the promise in
 [ADR 0010](../adr/0010-plain-permanent-core.md#what-permanent-promises):
 
 1. Once a collector holds a token, nobody can move, freeze or burn it: not the network and not
-   a module. A transfer never depends on another contract working.
+   a module. A transfer depends on no module and on no other contract of the protocol. The one
+   call a transfer makes outside the token is the standard acceptance check of a receiver that
+   has code, which `safeTransferFrom` and every ERC-1155 transfer make.
 2. Who made a work and the item it was minted from never change. Its media files never change,
    its description never changes once finalized, and a CC0 license can never be taken back.
 3. Permanent code pays out money already in a split vault or the escrow. An artist's share goes
@@ -60,7 +72,7 @@ contract enforces them.
 
 | Round | Built from | Instance | Deployment record | Flows |
 | --- | --- | --- | --- | --- |
-| r6 | `main` at `5de6abaa` | Module-swap test instance | [record](../../deployments/11155111/README.md#sepolia-r6-23-november-2026-module-swap-test-instance) | [flows](../../deployments/11155111/flows-r6.md) |
+| r6 | `main` at `2aac8579` | Module-swap test instance | [record](../../deployments/11155111/README.md#sepolia-r6-23-november-2026-module-swap-test-instance) | [flows](../../deployments/11155111/flows-r6.md) |
 | r7 | `main` at `5de6abaa` | Clean reference instance | [record](../../deployments/11155111/README.md#sepolia-r7-23-november-2026-clean-reference-instance) | [flows](../../deployments/11155111/flows-r7.md) |
 | r8 | `main` at `961bc956` | Earlier instance | [record](../../deployments/11155111/README.md#sepolia-r8-23-november-2026-earlier-instance) | [flows](../../deployments/11155111/flows-r8.md) |
 | r9 | `main` at `355a7a71` | Earlier instance, opened to any wallet by a gate | [record](../../deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | [flows](../../deployments/11155111/flows-r9.md) |

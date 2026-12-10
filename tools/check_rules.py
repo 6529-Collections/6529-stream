@@ -27,15 +27,25 @@ function, a handler action that asserts the property ("handler check"), or an `a
 hook ("after-campaign"). Every other identifier in backticks in that cell must occur in a test
 file, and a qualifying contract (`AuctionInvariantBase.afterInvariant`) must be defined there.
 
+Stated invariants. A list item of docs/audit/invariants.md that begins with an invariant ID
+states that invariant, whatever emphasis or punctuation surrounds the ID (`- INV-AUC-7: ...`,
+`* **INV-AUC-7** ...`, `1. INV-AUC-7 (...) ...`). A stated invariant that has no table row
+names no test. It must be listed in tools/rules-uncovered.txt as `uncovered`, and is then
+reported as known uncovered. A list item for an invariant that has a table row only adds
+detail to the row and is not checked. An ID named inside a sentence or a table cell is a
+reference, not a statement, and is not checked here.
+
 Known uncovered rules. A rule with no test today is listed in tools/rules-uncovered.txt, one
 per line: the rule ID, a category (`removed` for a row the spec keeps only to say the rule was
 removed, `declaration` for an off-chain convention with no on-chain behaviour to test,
 `uncovered` for a rule that should have a test and has none yet) and a note. A listed rule is
 reported as known uncovered, not as a failure. The list can only shrink: an entry for a rule
-that now names a test, or for an ID the specification does not define, is itself a failure,
-and a `removed` entry must be a row whose rule cell starts with "(Removed" or "Retired".
+that now names a test, for an invariant that has a table row, or for an ID that neither the
+specification nor docs/audit/invariants.md defines, is itself a failure, and a `removed` entry
+must be a row whose rule cell starts with "(Removed" or "Retired".
 
-Exits 0 when every reference resolves and every rule without a test is listed, 1 otherwise.
+Exits 0 when every reference resolves and every rule or invariant without a test is listed,
+1 otherwise.
 """
 
 from __future__ import annotations
@@ -57,6 +67,8 @@ REMOVED_MARKS = ("(Removed", "Retired")
 RULE_ROW = re.compile(r"^\|\s*([A-Z]{2,4}-\d+[a-z]?)\s*\|(.*)\|\s*$")
 INV_ROW = re.compile(r"^\|\s*(INV-[A-Z]{2,4}-\d+)\s*\|(.*)\|\s*$")
 PROP_ROW = re.compile(r"^\|\s*(PROP-[A-Z]{2,4}-\d+)\s*\|(.*)\|\s*$")
+# A list item that begins with an invariant ID, in any emphasis and before any punctuation.
+INV_STATED = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+[*_`]*(INV-[A-Z]{2,4}-\d+)(?![A-Za-z0-9])")
 CATALOGUE_ID = re.compile(r"\b((?:INV|PROP)-[A-Z]{2,4}-\d+)\b")
 TICKED = re.compile(r"`([^`\n]+)`")
 TEST_PREFIXES = ("test_", "testFuzz_", "invariant_", "check_", "property_")
@@ -124,6 +136,16 @@ def parse_rows(text: str, page: str, pattern: re.Pattern) -> list[Row]:
         if m:
             rows.append(Row(m.group(1), page, n, _cells(m.group(2))))
     return rows
+
+
+def parse_stated(text: str) -> list[tuple[str, int]]:
+    """Invariants a list item begins with (`- INV-AUC-7: ...`), each with its line number."""
+    stated = []
+    for n, line in enumerate(text.splitlines(), 1):
+        m = INV_STATED.match(line)
+        if m:
+            stated.append((m.group(1), n))
+    return stated
 
 
 def check_rule(row: Row, tree: TestTree, catalogue: set[str]) -> tuple[list[str], int]:
@@ -251,8 +273,6 @@ def check(root: Path) -> Result:
                     f"{row.page}:{row.line} {row.rule}: listed as removed, but the row is a live rule"
                 )
             result.uncovered.append((row.rule, category, note))
-    for rule in sorted(set(allow) - set(seen)):
-        result.problems.append(f"{ALLOWLIST}: {rule} is not a rule the specification defines")
 
     seen_inv: set[str] = set()
     for row in invariants:
@@ -260,6 +280,31 @@ def check(root: Path) -> Result:
             result.problems.append(f"{row.page}:{row.line} {row.rule}: defined twice")
         seen_inv.add(row.rule)
         result.problems += check_invariant(row, tree, catalogue)
+
+    # An invariant stated in a list item, with no table row, names no test.
+    stated_only: set[str] = set()
+    for rule, line in parse_stated(inv_text):
+        if rule in seen_inv or rule in stated_only:
+            continue
+        stated_only.add(rule)
+        where = f"{INVARIANTS}:{line} {rule}"
+        listed = allow.get(rule)
+        if not listed:
+            result.problems.append(f"{where}: stated with no table row, so it names no test")
+        elif listed[0] != "uncovered":
+            result.problems.append(
+                f"{where}: an invariant with no table row is listed as uncovered, not {listed[0]}"
+            )
+        else:
+            result.uncovered.append((rule, *listed))
+
+    for rule in sorted(set(allow) - set(seen) - stated_only):
+        if rule in seen_inv:
+            result.problems.append(
+                f"{ALLOWLIST}: {rule} has a table row in {INVARIANTS}; remove it from {ALLOWLIST}"
+            )
+        else:
+            result.problems.append(f"{ALLOWLIST}: {rule} is not a rule the specification defines")
     return result
 
 
@@ -282,7 +327,7 @@ def main(argv: list[str], root: Path = ROOT) -> int:
     if result.problems:
         print(f"{len(result.problems)} problem(s). {summary}")
         return 1
-    print(f"Every rule and invariant names tests that exist. {summary}")
+    print(f"Every rule and invariant names tests that exist or is listed as uncovered. {summary}")
     return 0
 
 
