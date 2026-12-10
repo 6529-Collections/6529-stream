@@ -33,7 +33,8 @@ decoder, hash table, hand-packed word or assembly in the tokens and records; no 
 ### What "permanent" promises
 
 1. Your token is yours: once you hold it, nobody (not the network, not any module) can move,
-   freeze or burn it, and a transfer never depends on any other contract working.
+   freeze or burn it, and a transfer never depends on any other contract of the protocol
+   working.
 2. The work is fixed: who made it and the item it was minted from never change, its media files
    never change, its description never changes once finalized, and a CC0 license can never be
    taken back.
@@ -95,7 +96,7 @@ call any of these periods a guarantee.
 
 | Answer | Behaviour |
 | --- | --- |
-| `ownerOf`, transfers, approvals | Always work; no call leaves the token contract |
+| `ownerOf`, transfers, approvals | Always work; no module is asked. The one call outside the token is the standard acceptance check of a receiver with code |
 | `royaltyInfo` | Two storage reads; no module is asked |
 | `tokenURI` | Reverts if its renderer is missing, fails, runs out of gas, or (pinned) has changed code. It never falls back to another renderer |
 | `mint` | Needs an active minter; existing tokens are unaffected |
@@ -162,7 +163,7 @@ is re-measured on the built stack.
 - A burn does not clear `tokenOfContent`; a content mints again when the token it names is
   burned. The mint policy reads that token to apply the release rules.
 - The seed is stored in the token at mint; the entropy "eras" list is gone.
-- The token contracts are split into a base with six frozen hooks (`StreamBase`,
+- The token contracts are split into a base with frozen hooks (`StreamBase`,
   `EditionsBase`) and a thin concrete contract, so the Independent Stream pair is the same code.
 - An Independent Stream token has no minter list: its minters are the Independent Stream module's
   answer, and the waiting period applies to installing that module in `StreamDirectory6529`. Which

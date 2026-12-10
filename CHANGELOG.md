@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Docs: four leftovers of the same independent review.** The
+  [overview](docs/overview.md) and [ADR 0010](docs/adr/0010-plain-permanent-core.md) now say
+  that a transfer depends on no other contract of the protocol, and name the one outside
+  call: the standard acceptance check of a receiver with code. ADR 0010 no longer counts the
+  hooks of the token base. [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md) names
+  r7 as the instance built from `5de6abaa`; r6 was built from `2aac8579`. The
+  [test guide](test/README.md) describes the rule check's uncovered case.
+
 - **README: what 6529 Stream is and how it is used.** The opening of the
   [README](README.md) now calls 6529 Stream the network's protocol for 1/1s (ERC-721) and 1/x
   editions (ERC-1155), and names the other 6529 NFT contracts beside it: The Memes, 6529

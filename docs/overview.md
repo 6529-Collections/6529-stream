@@ -67,7 +67,9 @@ The decision record [ADR 0010, a plain permanent core](adr/0010-plain-permanent-
 states what "permanent" promises:
 
 1. Your token is yours. Once you hold it, nobody can move, freeze or burn it: the network
-   cannot, and no module can. A transfer never depends on any other contract working.
+   cannot, and no module can. A transfer depends on no module and on no other contract of the
+   protocol. The one call it makes outside the token is the standard check that a receiver
+   with code accepts the token.
 2. The work is fixed. Who made it and the item it was minted from never change, and its media
    files never change. Its description never changes once finalized, and a CC0 license can
    never be taken back.

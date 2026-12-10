@@ -138,8 +138,8 @@ The table below replaces the earlier one, which is kept further down as history:
 carried the 370,000 ceiling of [ADR 0010](0010-plain-permanent-core.md) over gas and slot counts
 measured before the plain core, so no row of it could be compared with a transaction of the
 plain core. Every Prague figure, count and ceiling below is `test/integration/GasReport.t.sol`
-(`forge test --match-test test_Gas_Table -vv`) on `main` at `5de6abaa`, the source Sepolia r6 and
-r7 run. Sepolia
+(`forge test --match-test test_Gas_Table -vv`) on `main` at `5de6abaa`, the source Sepolia r7
+runs (r6 was built from `2aac8579`). Sepolia
 gas is the receipt on the r7 rehearsal (`5de6abaa`,
 [flows](../../deployments/11155111/flows-r7.md)), given only where r7 ran the row's own scenario
 (its replay at Prague prices is within 1% of the row); "—" means r7 did not run that scenario.
