@@ -10,8 +10,10 @@
   and a self-deployed copy outside it. For each it gives the approval rule, the primary-sale
   shares, the royalty at launch and whether its tokens earn TDH. It states the TDH rule that
   makes a Main Stage submission eligible for 6529 Stream and how much TDH the tokens earn. A
-  second new section, "Why it exists", gives the purpose. The [overview](docs/overview.md)
-  takes the same first sentence. No contract and no script changes.
+  second new section, "Why it exists", gives the purpose, and a third, "What is new here",
+  lists what the contracts are built to do that many NFT contracts do not, with a link to
+  where each point can be checked. The [overview](docs/overview.md) takes the same first
+  sentence. No contract and no script changes.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),

@@ -52,6 +52,26 @@ repository computes TDH.
 In every case the token code is the same, and nobody can move, freeze or burn a token a
 collector holds.
 
+## What is new here
+
+Many NFT contracts depend on an owner key, an upgradeable proxy or a metadata server that their
+deployer controls. These contracts are built so that what a collector and an artist rely on is
+kept by code that nobody can change, the network included. They are not audited yet
+([status](#status)). Each row says what the code is built to do and where to check it.
+
+| | What the contracts do | Where to check |
+| --- | --- | --- |
+| Permanent, with no proxy | The contracts that hold tokens, records and money are deployed once and have no upgrade path. Rules that can change live in replaceable modules, and the permanent code limits what a module can do | [ADR 0010](docs/adr/0010-plain-permanent-core.md), [architecture](docs/architecture.md) |
+| The token is the collector's | Once a collector holds a token, nobody can move, freeze or burn it: not the network, and not a module. A transfer depends on no module | [`src/core/`](src/core/README.md) |
+| Nobody is named without consent | Every party named in a work signs before the work can mint | [Curation](docs/spec/curation.md) |
+| Minted into its sale | A work is minted straight into its auction, so its first sale and that sale's split cannot be skipped. Anyone can start an approved sale and anyone can settle it: no operator key keeps sales moving | [Stream and auctions](docs/spec/stream-and-auctions.md) |
+| Shares that cannot be redirected | Proceeds and royalties go to a split vault whose payee list never changes. A release pays each payee its share, and a payment that its recipient refuses waits in an escrow for its owner | [Economics and payouts](docs/spec/economics-and-payouts.md) |
+| Editions at one price | An edition sells beside its 1/1 in a uniform-price auction. Every winner pays the same clearing price, and the supply is sealed at the count sold | [Editions and sales](docs/spec/editions-and-sales.md) |
+| Files that last | Files are addressed by hash and stored on Arweave and IPFS, and anyone can put them on-chain. `tokenURI` is built on-chain from the work's recorded facts | [Works and storage](docs/spec/works-and-storage.md), [rendering](docs/spec/rendering-and-tokenuri.md) |
+| A record that becomes final | Finalizing freezes the description and pins the renderer that draws it. A CC0 license can never be taken back | [Works and storage](docs/spec/works-and-storage.md) |
+| The same code for an artist's own contracts | An Independent Stream pair is a full copy of the shared token code, with no proxy, deployed by a contract nobody owns. The network can delist it and can never touch a token a collector holds | [Independent Stream](docs/spec/independent-stream.md) |
+| Open about its limits | The roles and their delays, the known limitations and the list of what is not tested are published. The current Sepolia instance is read back against its configuration and verified on Sourcify | [Auditor pack](docs/audit/README.md), [known limitations](docs/audit/known-limitations.md), [what is not tested](docs/testing/README.md#what-is-not-tested) |
+
 ## How it works
 
 An artist's own pair is built from the same code as the shared pair. Sales are in ETH. A 1/1
