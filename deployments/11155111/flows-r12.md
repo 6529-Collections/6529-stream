@@ -4,6 +4,7 @@ On 10 December 2026 a test-only contract,
 [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), opened r12 to any wallet.
 Fourteen titled works then went through to started sales, and four throwaway bidder keys placed
 bids.
+
 r12 is the current Sepolia instance of the plain permanent core
 ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). It runs `main` at `75eb6977` with
 every launch default, so its 1/1 English auction runs 24 hours. Its addresses are in
@@ -35,17 +36,18 @@ are written in. The second is the same transaction replayed on its parent block'
 Prague prices (`flows.ps1 -Step prague`, which runs `cast run --quick --evm-version prague`).
 
 [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) or
-[`script/sepolia/OpenGate.s.sol`](../../script/sepolia/OpenGate.s.sol) planned every transaction
-against the live chain. [`script/sepolia/flows.ps1`](../../script/sepolia/flows.ps1) sent each
-one with `cast send` and kept the state file, [`flows/r12.json`](flows/r12.json). The From
-column names these keys:
+[`script/sepolia/OpenGate.s.sol`](../../script/sepolia/OpenGate.s.sol) planned every
+transaction against the live chain.
+[`script/sepolia/flows.ps1`](../../script/sepolia/flows.ps1) sent each one with `cast send`
+and kept the state file, [`flows/r12.json`](flows/r12.json). The From column names these keys:
 
 - `any` is the keeper key, `0xc355996C5BB53121680Cea79A7290eB816487D50`, which holds no role.
 - `artist` is the throwaway artist key of r5 to r11,
   `0x111Cb972e6734feA580D403555a2a0ed4Cd3Ae1B`.
 - `bidder1` to `bidder4` are the throwaway bidder keys of r5 to r11:
   `0x87c149588aDd6f7cAe0a851EaE23B8eb44187c95`, `0x01e876C194a523faf9d2edFD0132cdA762e01A33`,
-  `0x74246c6CDe014636f8FC10F53dDabf780F05e79a` and `0x66dBd0eaeeAF88cC22b66bC95a927a6179B55289`.
+  `0x74246c6CDe014636f8FC10F53dDabf780F05e79a` and
+  `0x66dBd0eaeeAF88cC22b66bC95a927a6179B55289`.
 
 The network's three calls went through its Safe with two owner signatures each, and the keeper
 key sent them. `flows.ps1` computed each Safe transaction hash locally and compared it with the
@@ -282,19 +284,20 @@ step's price for each copy. The four edition sales took thirteen bids.
 
 The 125 transactions used 226,830,952 gas on Sepolia: 98 from the keeper key, 9 from the artist
 key and 18 from the four bidder keys.
+
 Replayed at Prague prices the same 125 transactions use 42,481,677 gas, so Sepolia's pricing
 made them cost 5.3 times as much.
 
 ## What r12 does not show
 
 - **No sale has ended.** The fourteen 1/1 sales end between 19:00:36 and
-  19:11:24 UTC on 11 December 2026, or later if a late bid extends one. Each
-  edition sale closes 15 minutes after its 1/1 sale ends. As the sales stand, the four close
-  between 19:15:48 and 19:26:24 UTC.
-- **No settlement, claim or release.** The operator runs the reference keeper
+  19:11:24 UTC on 11 December 2026, or later if a late bid extends one.
+  Each edition sale closes 15 minutes after its 1/1 sale ends. As the sales stand, the four
+  close between 19:15:48 and 19:26:24 UTC.
+- **No settlement and no payout.** The operator runs the reference keeper
   ([keeper/README.md](../../keeper/README.md)) against r12 every five minutes. It settles a
-  sale once that sale has ended. No edition bid is claimed, no copy is minted, no payee has
-  released a share and no vault has forwarded anything.
+  sale once that sale has ended. No copy of an edition is minted, no payee has released a
+  share and no vault has forwarded anything. The one claim so far is bidder 1's refunded bid.
 - **No unsold outcome.** A 6529 Stream work that ends with no bid goes to `MuseumVault`. An
   Independent Stream work that ends with no bid stays in `EnglishAuction`. Neither has happened
   on r12 yet.

@@ -79,8 +79,8 @@ configurator's `worksManager()`. r10, deployed that day from the renamed code, i
 instance under the new name.
 
 The scripts and the keeper in this repository use the names the code has had since 28 November
-2026. They work with r10, r11 and r12 and with none of r1 to r9. The local walkthrough uses the same
-names, but it deploys to a local chain and reads no Sepolia instance.
+2026. They work with r10, r11 and r12 and with none of r1 to r9. The local walkthrough uses the
+same names, but it deploys to a local chain and reads no Sepolia instance.
 
 The edition token was renamed once before. r1 to r3 deployed it as 6529 Editions, with the
 fixed-price and Dutch sale adapters. r4 is the first deployment under the name 6529 Stream
@@ -211,8 +211,8 @@ stood as follows:
 
 **r12 does not yet show a settlement.** Its record ends with the bids. The operator runs the
 reference keeper ([keeper/README.md](../../keeper/README.md)) against r12 every five minutes,
-and it settles each sale once that sale has ended. Nothing has been claimed or released. r12
-has also run no restart, no dispute, no VRF request and no finalized record
+and it settles each sale once that sale has ended. No sale has paid anyone yet. r12 has also
+run no restart, no dispute, no VRF request and no finalized record
 ([what r12 does not show](flows-r12.md#what-r12-does-not-show)).
 
 The gate is open. No module is announced and no operation is pending.
