@@ -90,6 +90,25 @@ contract TokenTransferStrictTest is Test {
         harness.transferExact(address(t), recipient, AMOUNT + 1);
     }
 
+    function testFuzz_TransferExact_MovesAnyAmountUpToTheBalance(uint256 amount) public {
+        amount = bound(amount, 1, AMOUNT);
+        MockERC20 t = new MockERC20("Plain", "PLN");
+        t.mint(address(harness), AMOUNT);
+        harness.transferExact(address(t), recipient, amount);
+        assertEq(t.balanceOf(recipient), amount, "the recipient has the amount");
+        assertEq(t.balanceOf(address(harness)), AMOUNT - amount, "the sender keeps the rest");
+    }
+
+    function testFuzz_TransferExact_RefusesAnyAmountAboveTheBalance(uint256 amount) public {
+        amount = bound(amount, AMOUNT + 1, type(uint256).max);
+        MockERC20 t = new MockERC20("Plain", "PLN");
+        t.mint(address(harness), AMOUNT);
+        vm.expectRevert(
+            abi.encodeWithSelector(TokenTransfer.TokenBalanceMismatch.selector, address(t))
+        );
+        harness.transferExact(address(t), recipient, amount);
+    }
+
     function test_TotalSupply_ReadsTheTokensSupply() public {
         MockERC20 t = new MockERC20("Plain", "PLN");
         t.mint(recipient, AMOUNT);

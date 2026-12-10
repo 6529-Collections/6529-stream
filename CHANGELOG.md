@@ -6,9 +6,10 @@
   the form of `TokenTransfer` that also takes an empty return, so no contract calls
   `transferExact`, and the file fell under its coverage floor on `main`.
   `test/economics/TokenTransferStrict.t.sol` calls `transferExact` and the strict
-  `totalSupply` read through a harness. Seven tests pin an exact move and each refusal: a
-  `transfer` that returns nothing, a `false`, a move that is not exact, more than the balance,
-  and a read of an account without code. No contract changes.
+  `totalSupply` read through a harness. Nine tests, two of them fuzzed over the amount, pin an
+  exact move and each refusal: a `transfer` that returns nothing, a `false`, a move that is
+  not exact, more than the balance, and a read of an account without code. No contract
+  changes.
 
 - **Docs: four leftovers of the same independent review.** The
   [overview](docs/overview.md) and [ADR 0010](docs/adr/0010-plain-permanent-core.md) now say
