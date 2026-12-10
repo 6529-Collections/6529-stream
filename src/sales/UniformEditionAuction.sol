@@ -286,8 +286,11 @@ abstract contract UniformEditionAuctionBase is
     /// @notice Closes, with a seal at the copies already minted (zero for an edition with
     ///         none), an edition the network moved to this adapter for
     ///         which no sale was opened here and none will be (`IUniformEditionAuction.
-    ///         closeEdition`): for example one whose master's sale was cancelled, which `adopt`
-    ///         refuses. The network only.
+    ///         closeEdition`). An example is an edition whose master has no recorded outcome and
+    ///         whose 1/1 sale was cancelled, as after an upheld dispute: `adopt` refuses it with
+    ///         `NoOneOfOneAuction`. An edition whose master has a recorded outcome, a rescue
+    ///         included, can be adopted instead, and its sale then runs on its own. The network
+    ///         only.
     /// @param token The edition contract.
     /// @param id The edition ID.
     function closeEdition(address token, uint256 id) external restricted nonReentrant {

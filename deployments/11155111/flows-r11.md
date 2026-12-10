@@ -1,4 +1,4 @@
-# Sepolia r11: the open gate, the works taken through it and the live sales (6 December 2026)
+# Sepolia r11: the open gate, the works taken through it and their sales (6 and 7 December 2026)
 
 On 6 December 2026 a test-only contract,
 [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), opened r11 to any wallet, and one
@@ -11,8 +11,13 @@ r10 ran the gate and the first work with a 1-hour auction ([flows-r10.md](flows-
 Later the same day four more 6529 Stream works, an artist's Independent Stream contracts, two
 edition sales and seven edition bids followed
 ([More works and live sales](#more-works-and-live-sales-6-december-2026-after-the-smoke)).
-Seven titled works with on-chain SVG art came last
+Seven titled works with on-chain SVG art followed
 ([Titled works with on-chain SVG art](#titled-works-with-on-chain-svg-art-6-december-2026)).
+Every sale ended on 7 December 2026, and the reference keeper settled all eighteen: fourteen 1/1
+sales and four edition sales
+([The later bids and the settlements](#the-later-bids-and-the-settlements-6-and-7-december-2026)).
+One 1/1 sold, and nothing has been claimed or released since
+([What r11 does not show](#what-r11-does-not-show)).
 
 The gate removes curation on this test instance: while it holds `CURATION_SIGNER` and
 `PLATFORM`, every package anyone submits is approved and anyone creates collections
@@ -32,8 +37,9 @@ Prague prices (`flows.ps1 -Step prague`, which runs `cast run --quick --evm-vers
 [`script/sepolia/Flows.s.sol`](../../script/sepolia/Flows.s.sol) or
 [`script/sepolia/OpenGate.s.sol`](../../script/sepolia/OpenGate.s.sol) planned every transaction
 against the live chain. [`script/sepolia/flows.ps1`](../../script/sepolia/flows.ps1) sent each
-one with `cast send` and kept the state file, [`flows/r11.json`](flows/r11.json). The From
-column names these keys:
+one with `cast send` and kept the state file, [`flows/r11.json`](flows/r11.json). The rows
+marked `keeper.py` and `frontend` are the exceptions: the driver did not send them, and
+`flows.ps1 -Step record` added each from its receipt. The From column names these keys:
 
 - `any` is the keeper key, `0xc355996C5BB53121680Cea79A7290eB816487D50`, which holds no role.
 - `artist` is the throwaway artist key of r5 to r10,
@@ -41,7 +47,11 @@ column names these keys:
 - `bidder1` to `bidder4` are the throwaway bidder keys of r5 to r8:
   `0x87c149588aDd6f7cAe0a851EaE23B8eb44187c95`, `0x01e876C194a523faf9d2edFD0132cdA762e01A33`,
   `0x74246c6CDe014636f8FC10F53dDabf780F05e79a` and `0x66dBd0eaeeAF88cC22b66bC95a927a6179B55289`.
-  They sent only the edition bids of the later flows.
+  They sent the edition bids of the later flows, and bidder 1 sent the one 1/1 bid.
+- `keeper.py` is the keeper key again. It marks a transaction that the reference keeper
+  ([`keeper/keeper.py`](../../keeper/README.md)) decided and sent itself.
+- `frontend` is a throwaway wallet, `0x4B4Ca0901354E01D62E0d1208EEa8E19585B909B`, that placed
+  two edition bids on 7 December 2026.
 
 The network's three calls went through its Safe with two owner signatures each, and the keeper
 key sent them. `flows.ps1` computed each Safe transaction hash locally and compared it with the
@@ -146,8 +156,8 @@ package's and the driver's built-in ones, so their titles are the driver's: "r1 
 
 1. Items 0, 1, 5 and 2 of the package registered above were started with `SaleStarter.start`,
    each with its own move signed by the artist (move nonces 1 to 4). They are tokens 2 to 5 of
-   `Stream6529`, in the English auction's custody, with open records. Each sale runs 24 hours
-   and has no bid.
+   `Stream6529`, in the English auction's custody, with open records. Each sale was set to run
+   24 hours and had no bid when this run ended.
 2. Token 4 is an edition master with no cap. The keeper opened its edition sale in
    `UniformEditionAuction` right after the start. The edition's ID in `StreamEditions6529` is 4.
    The sale closes 15 minutes after the 1/1 ends.
@@ -164,7 +174,7 @@ package's and the driver's built-in ones, so their titles are the driver's: "r1 
 
 The edition sale of token 4 has ID
 `38499332198125733739327074249856048606097902620433959925450763229215167591505` in
-`UniformEditionAuction` and closes at 12:32:24 UTC on 7 December 2026 (`closeAt` 1796646744).
+`UniformEditionAuction` and closed at 12:32:24 UTC on 7 December 2026 (`closeAt` 1796646744).
 
 ### Independent Stream: one pair of contracts, two 1/1 sales and one edition sale
 
@@ -216,13 +226,13 @@ templates and listed them with its signed consent. No Safe call was needed.
 
 The edition sale of token 2 has ID
 `4837773330018452709000556445538772939429289548731792521557620850962047861168` in
-`IndependentEditionAuction` and closes at 12:38:36 UTC on 7 December 2026 (`closeAt` 1796647116).
+`IndependentEditionAuction` and closed at 12:38:36 UTC on 7 December 2026 (`closeAt` 1796647116).
 
 ### What these flows left out
 
-No 1/1 sale has a bid. The opening bid of every 1/1 sale on r11 is 0.05 ETH
+No 1/1 sale had a bid when this run ended. The opening bid of every 1/1 sale on r11 is 0.05 ETH
 (`EnglishAuction.minimumBid`), and this run kept its whole spend, gas and bids, under 0.05 ETH.
-The seven edition bids escrow 0.002659 ETH, and the run's gas cost about 0.0031 ETH.
+The seven edition bids escrowed 0.002659 ETH, and the run's gas cost about 0.0031 ETH.
 
 ## Titled works with on-chain SVG art (6 December 2026)
 
@@ -294,7 +304,7 @@ artist names are invented, and the one throwaway artist key signed for every wor
    less than the first.
 2. Each work was started with `SaleStarter.start` and its own move signed by the artist (move
    nonces 5 to 9). They are tokens 6 to 10 of `Stream6529`, in the English auction's custody,
-   with open records. Each sale runs 24 hours and has no bid.
+   with open records. Each sale was set to run 24 hours and had no bid when this run ended.
 3. The keeper called `StreamWorkFacts6529.markOnChainComplete` for each token. From then on
    `tokenURI` gives the SVG itself as the `image`, a `data:image/svg+xml;base64,` URI built
    from the stored file.
@@ -312,7 +322,7 @@ artist names are invented, and the one throwaway artist key signed for every wor
 
 The edition sale of token 7 has ID
 `59440562231668010469212481881403366591550693505685053316675919919385996633985` in
-`UniformEditionAuction` and closes at 13:03:36 UTC on 7 December 2026 (`closeAt` 1796648616).
+`UniformEditionAuction` and closed at 13:03:36 UTC on 7 December 2026 (`closeAt` 1796648616).
 
 ### Independent Stream: two more works, two 1/1 sales and one edition sale
 
@@ -359,7 +369,7 @@ Both works are on the artist's existing 1/1 contract,
 
 The edition sale of token 4 has ID
 `96818666337911633248095619027895660373814506084003931440886404705195265741736` in
-`IndependentEditionAuction` and closes at 13:09:12 UTC on 7 December 2026 (`closeAt`
+`IndependentEditionAuction` and closed at 13:09:12 UTC on 7 December 2026 (`closeAt`
 1796648952).
 
 ### What was checked, and what it cost
@@ -369,20 +379,173 @@ gave the title, the description and the artist name of its works file, no `recor
 an `image` whose decoded bytes equal the committed SVG file, whose SHA-256 is the token's
 `content_hash`.
 
-No 1/1 sale has a bid. The seven edition bids escrow 0.002491 ETH, and the 57 transactions
-used 85,183,211 gas, which cost about 0.0043 ETH.
+No 1/1 sale had a bid when this run ended. The seven edition bids escrowed 0.002491 ETH, and
+the 57 transactions used 85,183,211 gas, which cost about 0.0043 ETH.
 
-## Totals and what did not run
+## The later bids and the settlements (6 and 7 December 2026)
 
-The tables hold 132 transactions, which used 229,019,455 gas on Sepolia. The gate, the first
-work and the uploads took 44 (82,705,507 gas), the later works and sales 31 (61,130,737 gas)
-and the titled works 57 (85,183,211 gas). The 37 deployment
+After the titled works r11 received one 1/1 bid and two more edition bids. Every sale then
+ended on 7 December 2026, and the reference keeper settled each one. No governance changed.
+In the table, a token or an edition with no contract named is on `Stream6529` or
+`StreamEditions6529`.
+
+| Step | Label | From | Block | Sepolia gas | Replay at Prague prices | Transaction |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| Bidder 1 bids 0.05 ETH on token 6, "Tidewater" | `works-bid-6-tidewater` | bidder1 | 12,283,387 | 151,693 | 63,273 | [`0x924a9236…`](https://sepolia.etherscan.io/tx/0x924a923697e5a5c2f2d6c6cb648b191f6753472a69b9df92e1617d419d938bb8) |
+| Token 2 is marked complete on-chain | `keeper-markOnChainComplete-stream-2` | keeper.py | 12,284,514 | 58,996 | 56,296 | [`0xbe45752d…`](https://sepolia.etherscan.io/tx/0xbe45752de4c9a2eaf5cbc5d263f244afc534a75420d6bacb8944b1d4a49f9993) |
+| Token 3 is marked complete on-chain | `keeper-markOnChainComplete-stream-3` | keeper.py | 12,284,515 | 58,996 | 56,296 | [`0x64f311c0…`](https://sepolia.etherscan.io/tx/0x64f311c0789f00d5035abc1e8fd2aa5474929ba0896081b66292d704370d262e) |
+| The frontend wallet bids 1 unit of edition 7 at step 10 (0.000162 ETH) | `frontend-editionBid-7-5` | frontend | 12,286,339 | 171,479 | 69,059 | [`0x4469e0e9…`](https://sepolia.etherscan.io/tx/0x4469e0e9df8349cc9833ce1f885b02dc56fcb3d94fffdcae36c2b88f89eb401a) |
+| The frontend wallet bids 1 more unit of edition 7 at step 10 (0.000162 ETH) | `frontend-editionBid-7-6` | frontend | 12,286,342 | 171,479 | 69,059 | [`0x8182e67c…`](https://sepolia.etherscan.io/tx/0x8182e67c221a67ba7d121f0dd02f889d75d56f3b9ae06a9336b63468e94cca19) |
+| `EnglishAuction.settle` of token 1: no bid, to the museum vault | `keeper-settle-1-unbid` | keeper.py | 12,288,610 | 220,211 | 108,391 | [`0xe1e689da…`](https://sepolia.etherscan.io/tx/0xe1e689da919a1f3cc06e937114c9b24e7d86c2215141fc60c393a90247f07e17) |
+| `EnglishAuction.settle` of token 2: no bid, to the museum vault | `keeper-settle-2-unbid` | keeper.py | 12,288,632 | 122,291 | 91,291 | [`0xee4e0870…`](https://sepolia.etherscan.io/tx/0xee4e08701f789b9f29a1f1852e75d2222ce043f143bf9882c6717c890fde3135) |
+| `EnglishAuction.settle` of token 3: no bid, to the museum vault | `keeper-settle-3-unbid` | keeper.py | 12,288,633 | 122,291 | 91,291 | [`0x34922b4c…`](https://sepolia.etherscan.io/tx/0x34922b4cc0a07566feb048ffdc207fbfe021144a15ffaa91f955e542de8090d9) |
+| `EnglishAuction.settle` of token 4, an edition master: no bid, to the museum vault | `keeper-settle-4-unbid` | keeper.py | 12,288,634 | 122,291 | 91,291 | [`0x31243a26…`](https://sepolia.etherscan.io/tx/0x31243a26e57c9a8536c91bb6d52ad7cad31b9301a49be6e64dd17a16eab5dce9) |
+| `EnglishAuction.settle` of token 5: no bid, to the museum vault | `keeper-settle-5-unbid` | keeper.py | 12,288,635 | 122,291 | 91,291 | [`0x0192225a…`](https://sepolia.etherscan.io/tx/0x0192225a5d57572bedacf8e994986a96a7f8b00c0883dab7baa0405aeef938ab) |
+| `EnglishAuction.settle` of Independent Stream token 1: no bid, the token stays in the auction | `keeper-settle-independent-1-unbid` | keeper.py | 12,288,654 | 81,318 | 78,918 | [`0x0289603c…`](https://sepolia.etherscan.io/tx/0x0289603cc3a13bd09dbc924474135509cea565310793b742f9ddaeac5b25aa49) |
+| `EnglishAuction.settle` of Independent Stream token 2, an edition master: no bid, the token stays in the auction | `keeper-settle-independent-2-unbid` | keeper.py | 12,288,655 | 81,306 | 78,906 | [`0x1af13217…`](https://sepolia.etherscan.io/tx/0x1af1321788650f8c42063763bf9e275027b2ef66fbe844a94056797bda4dd393) |
+| `UniformEditionAuction.settle` of edition 4: 4 copies clear at step 24 (0.000316 ETH each) | `keeper-editionSettle-4` | keeper.py | 12,288,703 | 256,848 | 153,328 | [`0x24532aac…`](https://sepolia.etherscan.io/tx/0x24532aac6e6209995381a6f2ba46f55f5f3aae2ba2e2706e5b7823a642e368d1) |
+| `IndependentEditionAuction.settle` of Independent Stream edition 2: 4 copies clear at step 4 (0.000121 ETH each) | `keeper-editionSettle-independent-2` | keeper.py | 12,288,725 | 299,737 | 195,417 | [`0x210ae716…`](https://sepolia.etherscan.io/tx/0x210ae716a987da2b345075a90d136727e7742134e6f3fbf1057a6b04f91e4685) |
+| `EnglishAuction.settle` of token 6: sold to bidder 1 for 0.05 ETH | `keeper-settle-6-sold` | keeper.py | 12,288,769 | 254,806 | 137,186 | [`0x3d01c3dc…`](https://sepolia.etherscan.io/tx/0x3d01c3dc86fb9a431595758321656230cd07e54d05aed4ffe227d39f092f11d1) |
+| `EnglishAuction.settle` of token 7, an edition master: no bid, to the museum vault | `keeper-settle-7-unbid` | keeper.py | 12,288,770 | 122,291 | 91,291 | [`0xb59202d6…`](https://sepolia.etherscan.io/tx/0xb59202d6402e34a4bbbfae009f866ab0869e9de30a719bb340129d8008912dcb) |
+| `EnglishAuction.settle` of token 8: no bid, to the museum vault | `keeper-settle-8-unbid` | keeper.py | 12,288,772 | 122,291 | 91,291 | [`0xf431b2f7…`](https://sepolia.etherscan.io/tx/0xf431b2f7317a765bf18bd0950a84082fe52635246d6cc699fa9ab8c9c6af0639) |
+| `EnglishAuction.settle` of token 9: no bid, to the museum vault | `keeper-settle-9-unbid` | keeper.py | 12,288,773 | 122,291 | 91,291 | [`0x53c71b3c…`](https://sepolia.etherscan.io/tx/0x53c71b3ce19be6ce47b9bc6ee4da8e5b48f8ed34a29fb9a9f6460f6f29909d4d) |
+| `EnglishAuction.settle` of token 10: no bid, to the museum vault | `keeper-settle-10-unbid` | keeper.py | 12,288,774 | 110,675 | 86,491 | [`0xe078b7e8…`](https://sepolia.etherscan.io/tx/0xe078b7e877db0a85a0ede7d26d29f5d154b3710e465cb3ba9c0bae59a2de3677) |
+| `EnglishAuction.settle` of Independent Stream token 3: no bid, the token stays in the auction | `keeper-settle-independent-3-unbid` | keeper.py | 12,288,792 | 81,318 | 78,918 | [`0x93e9ab20…`](https://sepolia.etherscan.io/tx/0x93e9ab201aa074a9fa12e99e9f8cfa740243be068e6de259e9858f0f9562b67d) |
+| `EnglishAuction.settle` of Independent Stream token 4, an edition master: no bid, the token stays in the auction | `keeper-settle-independent-4-unbid` | keeper.py | 12,288,817 | 81,318 | 78,918 | [`0xf2c93aad…`](https://sepolia.etherscan.io/tx/0xf2c93aad6367a727979b171f717f9ea04d97ba5455ba0288f5acb78ec1a8346c) |
+| `UniformEditionAuction.settle` of edition 7: 8 copies clear at step 10 (0.000162 ETH each) | `keeper-editionSettle-7` | keeper.py | 12,288,842 | 254,037 | 150,517 | [`0x0233eb38…`](https://sepolia.etherscan.io/tx/0x0233eb3818ce9d217b6a88b15d84ca6c74ac1ba88f656ee25ea4a2e8f36cc4b8) |
+| `IndependentEditionAuction.settle` of Independent Stream edition 4: 4 copies clear at step 6 (0.000133 ETH each) | `keeper-editionSettle-independent-4` | keeper.py | 12,288,889 | 299,749 | 195,429 | [`0x9ad86c64…`](https://sepolia.etherscan.io/tx/0x9ad86c6400317c29183a3b280f65335bf80d43f1fd06aba97368918b261026b3) |
+
+1. Bidder 1 bid 0.05 ETH, the opening bid, on token 6 at 16:38:00 UTC on 6 December 2026. The
+   bid came more than 15 minutes before the sale's end, so the end stayed at 12:47:48 UTC on
+   7 December. It is the only 1/1 bid on r11.
+2. At 20:51 UTC on 6 December the keeper marked tokens 2 and 3 of `Stream6529` complete
+   on-chain. `ContentStore.isComplete` answers true for the media file of each. Tokens 1, 4
+   and 5 stay unmarked: their media files are registered and not stored (`isComplete` answers
+   false), and the keeper skips such a file.
+3. The frontend wallet bid for one copy of edition 7 at step 10 twice, at 03:39:00 and
+   03:39:48 UTC on 7 December 2026. They are bids 5 and 6 of that sale, and the wallet's only
+   two transactions. The operator reports that it placed both through the 6529.io test
+   frontend; the chain shows the two calls and their sender. The deployer key sent the wallet
+   0.03 ETH in block 12,286,307
+   ([`0xc163a75e…`](https://sepolia.etherscan.io/tx/0xc163a75e39701a62fccd5bc1ce769227c0cfa80c75f8d74a3fd9c61ccc6cd474)).
+   That transfer calls no contract of r11 and is not in the table.
+4. The keeper ran every 5 minutes with the keeper key. On 7 December it sent the 18
+   settlements between 12:13:48 and 13:14:00 UTC, each within 5 minutes of its sale's end or
+   close. With the two marks they are the keeper key's 20 transactions of nonces 508 to 527.
+
+### The 1/1 sales
+
+At block 12,310,227 (17:07:12 UTC on 10 December 2026) `EnglishAuction.auction` reads state
+`SETTLED` for all fourteen sales.
+
+| Contract | Token | Title | Outcome | `ownerOf` at block 12,310,227 |
+| --- | ---: | --- | --- | --- |
+| `Stream6529` | 1 | r1 flows #3 | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 2 | r1 flows #0 | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 3 | r1 flows #1 | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 4 | r1 flows #5 (edition master) | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 5 | r1 flows #2 | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 6 | Tidewater | Sold to bidder 1 for 0.05 ETH | Bidder 1 |
+| `Stream6529` | 7 | Meridian Drift (edition master) | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 8 | Loom No. 4 | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 9 | Growth Rings | Unsold: no bid | `MuseumVault` |
+| `Stream6529` | 10 | Paper Moons | Unsold: no bid | `MuseumVault` |
+| The artist's Independent Stream contract | 1 | Flows Independent #1 | No bid: the token stays in the sale contract | `EnglishAuction` |
+| The artist's Independent Stream contract | 2 | Flows Independent #2 (edition master) | No bid: the token stays in the sale contract | `EnglishAuction` |
+| The artist's Independent Stream contract | 3 | Sundial | No bid: the token stays in the sale contract | `EnglishAuction` |
+| The artist's Independent Stream contract | 4 | Interference (edition master) | No bid: the token stays in the sale contract | `EnglishAuction` |
+
+1. Token 6 sold for its one bid. `SaleSettled` reports a price of 0.05 ETH, 0.0375 ETH to the
+   seller and a fee of 0.0125 ETH. `Stream6529` logged `PrimarySale` with outcome `SOLD`, and
+   the auction transferred the token to bidder 1,
+   `0x87c149588aDd6f7cAe0a851EaE23B8eb44187c95`.
+2. The nine other 6529 Stream sales had no bid. `Stream6529` logged `PrimarySale` with outcome
+   `UNSOLD` for each, and the auction transferred each token to `MuseumVault`,
+   `0x3bDb2171124F72D1290A3C4D1A4eb391Bc037Eb4`. The vault has forwarded none of them.
+3. The four Independent Stream sales had no bid. `SaleSettled` names no buyer and the auction
+   itself as the recipient, and no token moved. `workOf` reads outcome `NONE` for each token.
+   `EnglishAuction.restart` offers such a work again, and nobody has called it.
+
+### The edition sales
+
+| Edition | Sale contract | Bids | Units bid | Copies cleared | Step | Price per copy | Revenue | To the seller | To the network |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 of `StreamEditions6529` ("r1 flows #5") | `UniformEditionAuction` | 4 | 7 | 4 | 24 | 0.000316 ETH | 0.001264 ETH | 0.000948 ETH | 0.000316 ETH |
+| 7 of `StreamEditions6529` ("Meridian Drift") | `UniformEditionAuction` | 6 | 8 | 8 | 10 | 0.000162 ETH | 0.001296 ETH | 0.000972 ETH | 0.000324 ETH |
+| 2 of the artist's editions contract ("Flows Independent #2") | `IndependentEditionAuction` | 3 | 4 | 4 | 4 | 0.000121 ETH | 0.000484 ETH | 0.0004356 ETH | 0.0000484 ETH |
+| 4 of the artist's editions contract ("Interference") | `IndependentEditionAuction` | 3 | 4 | 4 | 6 | 0.000133 ETH | 0.000532 ETH | 0.0004788 ETH | 0.0000532 ETH |
+
+1. Each settlement cleared the sale (`AuctionCleared`), sealed the edition's supply at the
+   cleared count (`EditionSupplySealed`) and paid the seller and the network. All four sales
+   read status `SETTLED`. No edition had a cap, and no result was rationed.
+2. `bidOutcome` is final for all sixteen bids. Edition 4 of `StreamEditions6529` cleared 4 of
+   the 7 units bid: bidder 4 won 3 copies and bidder 1 won 1. The bids of bidders 2 and 3,
+   below step 24, won nothing. In the three other sales every bid won every unit it asked
+   for. The frontend wallet's two bids won one copy each of edition 7.
+3. **No copy has been claimed.** No sale has a `BidClaimed` log, `editionOf` reads `minted` 0
+   for all four editions, and each bidder's balance is 0. The 20 copies are minted when their
+   bids are claimed.
+4. `UniformEditionAuction` still holds 0.001364 ETH and `IndependentEditionAuction`
+   0.000534 ETH. The two amounts equal the refunds `bidOutcome` reports: the whole escrow of
+   the two bids that won nothing, and the escrow above the clearing price of eight winning
+   bids.
+
+### Where the proceeds are
+
+The sales raised 0.053576 ETH: 0.05 ETH for token 6 and 0.003576 ETH for the 20 edition
+copies. Each settlement paid the seller's share to the artist's seller vault,
+[`0x67e18df86412981Fc5Da48D82F3766AB96Aa5b40`](https://sepolia.etherscan.io/address/0x67e18df86412981Fc5Da48D82F3766AB96Aa5b40),
+and the network's share to `FeeRecipientVault`,
+[`0x5372AE56848aB944DBE0ecc3B70d7519c322D134`](https://sepolia.etherscan.io/address/0x5372AE56848aB944DBE0ecc3B70d7519c322D134).
+The network's share was 25% of each 6529 Stream sale and 10% of each Independent Stream
+edition sale.
+
+At block 12,310,227 the seller vault holds 0.0403344 ETH and the fee vault 0.0132416 ETH, the
+whole of every share paid to them. Both balances were 0 at block 12,288,609, the block before
+the first settlement. The split ledger reads `totalReleased` 0 for the seller vault, and the
+balance of `EnglishAuction` is 0.
+
+## Totals
+
+The tables hold 155 transactions, which used 232,509,458 gas on Sepolia. The 37 deployment
 transactions are counted in the
 [Sepolia README](README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate).
 
-r11 ran no 1/1 bid, settlement, claim, release, restart, VRF work, dispute or finalized record.
+| Part | Transactions | Sepolia gas |
+| --- | ---: | ---: |
+| The gate, the first work and the uploads | 44 | 82,705,507 |
+| The later works and sales | 31 | 61,130,737 |
+| The titled works | 57 | 85,183,211 |
+| The later bids and the settlements | 23 | 3,490,003 |
+
+From block 12,282,074 to block 12,310,227, every log of r11's 35 contracts, the gate, the
+artist's two contracts and the three split vaults belongs to a transaction in these tables.
+Blockscout's index of Sepolia lists no other transaction sent to any of those addresses in
+that range, failed ones included. The two sources show no transaction to r11 from a wallet
+outside this record.
+
+## What r11 does not show
+
+r11's record ends at settlement. One path reached its end: token 6 was minted, sold and
+delivered to its buyer. The proceeds stop in the seller vault and the network fee vault, and
+no payee has been paid from either. At block 12,310,227 r11 has run none of these:
+
+- a release from a split vault, or a forward from the network fee vault or the museum vault;
+- an edition claim: no copy is minted, and the refunds are still in the two edition auctions;
+- a second bid on a 1/1, so no outbid bidder, no credit and no anti-snipe extension;
+- a restart of an unsold Independent Stream work;
+- a dispute: no pause, no bid withdrawal and no cancel;
+- a finalized record: `factsOf` reads `finalized` false for all fourteen works;
+- a VRF request;
+- a royalty payment or a transfer after a sale: both royalty vaults hold nothing, and bidder 1
+  still holds token 6;
+- a step behind a long wait, such as `expireCredit`, `forfeit`, `rescue` or `rebind`;
+- a governance change after the gate's two grants.
+
+The gate still holds `CURATION_SIGNER` and `PLATFORM`. The revocation that closes it
+(`flows.ps1 -Step gateRevoke`) was not sent.
+
 A local fork of Sepolia ran the deployment, the Safe's three calls, the gate and the first
-curated start before the broadcast. The later flows were not rehearsed on a fork. Fourteen
-1/1 sales and four edition sales were left running, and any account can settle each after its
-end.
-The revocation that closes the gate (`flows.ps1 -Step gateRevoke`) was not sent.
+curated start before the broadcast. The later flows were not rehearsed on a fork.
+[r7's flows](flows-r7.md) show an edition claim, a release, a forward, a dispute and a
+finalized record, on the code of `5de6abaa`.

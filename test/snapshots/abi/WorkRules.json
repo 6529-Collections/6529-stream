@@ -195,6 +195,24 @@
     "type": "error"
   },
   {
+    "id": "0xe92b1bb8",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "caller",
+        "type": "address"
+      }
+    ],
+    "name": "NotRecordsModule",
+    "signature": "NotRecordsModule(address,address)",
+    "type": "error"
+  },
+  {
     "id": "0x6557d8cc",
     "inputs": [
       {

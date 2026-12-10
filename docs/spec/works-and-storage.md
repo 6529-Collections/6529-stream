@@ -53,6 +53,12 @@ within the limits `StreamWorkFacts6529` enforces (WS-55).
   finalizes, against the current state hash. Once the first sale has an outcome, anyone can
   record a finalize notice and finalize 14 days later (`FINALIZE_NOTICE`, a compiled constant of
   this module). The artist can still finalize at any time while a notice runs.
+- A `WorkRules` contract records a notice, and finalizes on one, only while it is the token's
+  RECORDS module (WS-56). In any other instance, such as an announced successor or a removed
+  module, the call of anyone but the artist reverts with `NotRecordsModule`. Each instance
+  keeps its own notices, so a successor starts every work without one. A notice stays as
+  recorded: if the network removes a module and later installs the same instance again, the
+  notice counts from its original time.
 - A relicense and a royalty-rate change each need the network's call and every party's
   signature, counted by account, before a deadline and bound to the state hash. CC0 is never
   left. A rate change goes through the TERMS module to the token.
@@ -157,6 +163,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-53 | `chunkData` returns a chunk's verified bytes or reverts. | `test_ChunkData_RevertsForAnUnknownChunk` |
 | WS-54 | Encodings and digest kinds are open IDs. The store records them, and they are part of the file ID. | `testFuzz_RegisterManifest_RecordsAnyEncodingId` |
 | WS-55 | A RECORDS module, however hostile, cannot change media, a finalized record, a locked license or a locked pin, and cannot move a work off CC0. | `test_Hostile_NoSeamPositionReachesACollectorsToken` |
+| WS-56 | `WorkRules` records a finalize notice, and finalizes on one, only while it is the token's RECORDS module; otherwise the call of anyone but the artist reverts with `NotRecordsModule`. A notice stands when its instance is removed and installed again. | `test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`, `test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain` |
 
 ### Notes on the rules
 
@@ -237,5 +244,5 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 | Record or license text file not registered in the store | The store reverts with `ContentFileUnknown` | Register the file's manifest. |
 | A media file has a chunk that is not stored | `markOnChainComplete` reverts with `NotOnChainComplete` | Write the missing chunks, which `missingChunks` lists, then call `markOnChainComplete` again. |
 | A media file has more unattested chunks than `isComplete` can walk within one transaction's gas cap | `markOnChainComplete` exceeds the gas cap and reverts | Call `attestComplete(fileId, maxChunks)` until it returns true, then call `markOnChainComplete` again. |
-| The token has no RECORDS module | `setRecord`, `setLicense`, `finalize`, `repin` and `lock` in `StreamWorkFacts6529` revert with `NotRecordsModule`. Anyone can still open a record and mark it on-chain complete. Stored facts and tokens are unaffected. | The network announces a module with `proposeModule`, and anyone installs it with `activateModule` once the wait that `moduleDelay` set at the announcement has passed. |
+| The token has no RECORDS module | `setRecord`, `setLicense`, `finalize`, `repin` and `lock` in `StreamWorkFacts6529` revert with `NotRecordsModule`. No `WorkRules` records a finalize notice. Anyone can still open a record and mark it on-chain complete. Stored facts and tokens are unaffected. | The network announces a module with `proposeModule`, and anyone installs it with `activateModule` once the wait that `moduleDelay` set at the announcement has passed. |
 | A pinned renderer's code changed | `RendererCodeChanged`; `tokenURI` reverts | The network repins, at the 7-day class, unless the pin is locked. |

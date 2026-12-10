@@ -39,9 +39,9 @@ import { DeployCore } from "./DeployCore.sol";
 ///           minter, so a genesis minter outside the deployment is seen;
 ///         - the effect of every genesis wiring call of the genesis file (a call this library
 ///           does not know how to read back fails the check);
-///         - that the genesis configuration was installed: the network accepted and every role,
-///           holder and selector reads back, or, before acceptance, the configurator gone and
-///           the network pending;
+///         - that the genesis configuration was installed: the network accepted, every role,
+///           holder and selector reads back and no network transfer is pending, or, before
+///           acceptance, the configurator gone and the network pending;
 ///         - (`verifyConfigured`) that the hashes the configurator logged at genesis
 ///           (`GovernanceConfigured`) are the ones the genesis file, the manifest and the wiring
 ///           produce, so genesis installed nothing the file does not name;
@@ -114,6 +114,17 @@ library VerifyCore {
         verify(p, d, cfg, vm.readFile(CORE_GENESIS), networkAccepted);
     }
 
+    /// @notice `verify` that fails on a network transfer pending after acceptance.
+    function verify(
+        DeployCore.Params memory p,
+        DeployCore.Deployment memory d,
+        GovernanceConfig.Config memory cfg,
+        string memory json,
+        bool networkAccepted
+    ) internal view {
+        verify(p, d, cfg, json, networkAccepted, false);
+    }
+
     /// @notice Checks every part of `d` after `DeployCore.deploy` and `install`.
     /// @param p The deployment's parameters.
     /// @param d The deployment.
@@ -121,12 +132,15 @@ library VerifyCore {
     /// @param json The genesis file `install` was built from (its wiring is read back).
     /// @param networkAccepted Whether the network has called `acceptNetwork` (the full
     ///        governance readback needs it; before, the network must be the pending one).
+    /// @param allowPendingNetwork Whether a network transfer pending after acceptance passes
+    ///        (`verifyInstalled`).
     function verify(
         DeployCore.Params memory p,
         DeployCore.Deployment memory d,
         GovernanceConfig.Config memory cfg,
         string memory json,
-        bool networkAccepted
+        bool networkAccepted,
+        bool allowPendingNetwork
     ) internal view {
         if (d.coreFactory.code.length == 0) {
             revert Mismatch("CoreFactory", d.coreFactory);
@@ -140,7 +154,7 @@ library VerifyCore {
         verifyModules(p, d, cfg);
         verifyConfiguration(p, d);
         verifyWiring(d, json);
-        verifyInstalled(d, cfg, networkAccepted);
+        verifyInstalled(d, cfg, networkAccepted, allowPendingNetwork);
     }
 
     /// @notice Checks the permanent contracts: immutable wiring, genesis modules and minters,
@@ -469,17 +483,39 @@ library VerifyCore {
         }
     }
 
-    /// @notice Checks that the governance configuration was installed: with the network
-    ///         accepted, every role, holder and selector of `cfg` reads back
-    ///         (`GovernanceConfigurator.verify`); before, the configurator holds nothing and
-    ///         `cfg.network` is the pending network.
+    /// @notice `verifyInstalled` that fails on a network transfer pending after acceptance.
     function verifyInstalled(
         DeployCore.Deployment memory d,
         GovernanceConfig.Config memory cfg,
         bool networkAccepted
     ) internal view {
+        verifyInstalled(d, cfg, networkAccepted, false);
+    }
+
+    /// @notice Checks that the governance configuration was installed: with the network
+    ///         accepted, every role, holder and selector of `cfg` reads back
+    ///         (`GovernanceConfigurator.verify`) and no network transfer is pending; before, the
+    ///         configurator holds nothing and `cfg.network` is the pending network.
+    /// @dev Between an executed `transferNetwork(next)` and the `acceptNetwork()` of `next`, the
+    ///      manager still answers the outgoing network as `network()`, so the configurator's
+    ///      readback passes while `pendingNetwork()` is `next`. The pending network is therefore
+    ///      read here and must be zero (`Mismatch` names it), unless `allowPendingNetwork`.
+    /// @param d The deployment.
+    /// @param cfg The governance configuration `install` was given.
+    /// @param networkAccepted Whether the network has called `acceptNetwork`.
+    /// @param allowPendingNetwork Whether a network transfer pending after acceptance passes:
+    ///        for an instance whose network started a handover on purpose.
+    function verifyInstalled(
+        DeployCore.Deployment memory d,
+        GovernanceConfig.Config memory cfg,
+        bool networkAccepted,
+        bool allowPendingNetwork
+    ) internal view {
         if (networkAccepted) {
             d.configurator.verify(cfg);
+            if (!allowPendingNetwork) {
+                _eq(d.manager.pendingNetwork(), address(0), "StreamAccessManager.pendingNetwork");
+            }
             return;
         }
         if (GovernanceConfig.hasRecord(d.manager, Roles.ADMIN, address(d.configurator))) {

@@ -53,7 +53,9 @@ interface IWorkRules {
     /// @return The state hash.
     function workStateHash(address token, uint256 tokenId) external view returns (bytes32);
 
-    /// @notice When a finalize notice was recorded, or zero.
+    /// @notice When a finalize notice was recorded in this module, or zero.
+    /// @dev Each module keeps its own notices. A successor module starts every work without
+    ///      one.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @return The time.
@@ -73,6 +75,9 @@ interface IWorkRules {
 
     /// @notice Finalizes a work: the lead artist at any time; anyone else records a notice once
     ///         the first sale ended, and finalizes `FINALIZE_NOTICE` after it.
+    /// @dev The module records a notice, and counts one, only while it is the token's RECORDS
+    ///      module. At any other time the call of anyone but the artist reverts with
+    ///      `IWorkFacts.NotRecordsModule`.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param expectedStateHash The state the artist saw (not checked for a due notice).

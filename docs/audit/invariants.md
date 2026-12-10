@@ -6,7 +6,8 @@ check 6529 Stream's invariants.
 > The contracts have not been audited ([project status](../../README.md#status)).
 
 Some invariants have no stateful campaign on `Stream6529` and `StreamEditions6529`. Unit, fuzz
-or replay tests cover them ([Gaps](#gaps)).
+or replay tests check them on scripted scenarios, and the Tests cell of each such row says so.
+INV-AUC-7 and INV-AUC-13 are stated and have no test ([Gaps](#gaps)).
 
 ## The permanent core
 
@@ -57,33 +58,54 @@ is installed as a hostile RECORDS module, and `setUp` opens the works.
 | INV-CORE-11 | Media never change after open. `recordFileId` never changes after `finalized`. `finalized`, `licenseLocked`, `repinLocked` and `onChainComplete` never go back to false. A CC0 work stays CC0. `renderer` changes only by finalize or `repin`, never past the lock. | `invariant_TheFactsHold` | set record, set license, finalize, repin, lock, mark on-chain complete, swap renderer |
 
 No stateful campaign checks the whole of INV-CORE-7, INV-CORE-14, INV-CORE-15 or INV-CORE-16.
+Replay, fuzz and unit tests and Halmos proofs check them. Each runs the scenarios it scripts,
+where a campaign runs random call sequences. The Halmos proofs (`check_*`) run in the
+test-strength workflow on each push to `main` and daily. No pull-request check runs them
+([testing guide](../testing/README.md#symbolic-proofs-halmos)).
 
-- INV-CORE-7: Stream's state is rebuilt exactly from its logs (log replay). The replay tests in
-  [`test/replay/`](../../test/replay) run scripted scenarios on the deployed stack, where a
-  campaign would run random call sequences.
-- INV-CORE-14: only the network changes `moduleDelay`, `rescueDelay`, `rebindDelay` and
-  `unclaimedPeriod`, and each change emits the old and new values. An action is refused before
-  the period in force has elapsed. A period of zero is allowed. A minter or a module already
-  announced keeps the time it was given when it was announced. Campaigns check the waits
-  while the settings change (INV-CORE-9, INV-LIF-6, INV-LIF-9, INV-LIF-14, INV-LIF-15,
-  INV-AUC-14). Unit and fuzz tests check who can change a setting and
-  the events ([`StreamSettings.t.sol`](../../test/core/StreamSettings.t.sol)).
-- INV-CORE-15: expiry or forfeit never takes money that has waited less than the unclaimed
-  period in force. It never takes money that arrived after a mark or after a credit aged. The rule
-  holds in the ledger, the escrow and both auctions, which share one `AgedCredits` rule.
-  Campaigns check it in the English auction (INV-AUC-14, INV-LIF-9) and for the ledger's marks
-  (INV-ECO-14), whose handler also predicts every escrow expiry. Credit expiry in the edition
-  auction has unit tests only.
-- INV-CORE-16: a module that lies, reverts, burns all its gas or re-enters moves no token,
-  changes no fact and moves no balance, and `ownerOf` and transfers still work. This holds for
-  a module in each of these positions: minter, TERMS, RENDERER, RECORDS, accounts and the
-  Independent Stream gate. Campaigns check part of it. The WorkFacts campaign runs a hostile
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-CORE-7 | The state of each replayed contract is rebuilt exactly from its logs alone. | replay: `test_Stream_EveryEventReplaysToTheSameState`, `test_Directory_EveryEventReplaysToTheSameState`, `test_Editions_EveryEventReplaysToTheSameState`, `test_WorkFacts_EveryEventReplaysToTheSameState`, `test_SplitLedger_EveryEventReplaysToTheSameState`, `test_RevenueEscrow_EveryEventReplaysToTheSameState`, `test_ContentStore_EveryEventReplaysToTheSameState`, `test_StatementLog_EveryEventReplaysToTheSameState`, `test_Independent_EveryEventReplaysToTheSameState` |
+| INV-CORE-14 | Only the network changes `moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`, and each change emits old and new values. An action is refused before the period in force has elapsed. Zero is allowed. An announced minter or module keeps its time. | fuzz and unit: `testFuzz_ModuleDelay_OnlyTheNetworkEventCarriesOldAndNew`, `testFuzz_ModuleDelay_APendingModuleKeepsItsTime`, `testFuzz_ProposeModule_RefusedBeforeThePeriod`, `testFuzz_AddMinter_RefusedBeforeThePeriodInForce`, `test_ModuleDelay_ZeroInstallsAtOnce`, `testFuzz_SetRescueDelay_OnlyTheNetworkEventCarriesOldAndNew`, `testFuzz_Rescue_PeriodInForceAndCaller`, `test_SetRescueDelay_ZeroAllowsARescueAtTheRemoval`, `test_RebindDelay_FourteenDaysAtLaunchOnlyTheNetworkSetsItZeroAllowed`, `testFuzz_Rebind_RefusedBeforeThePeriodInForce`, `test_Rebind_ZeroPeriodAllowsItAtTheRemoval`, `testFuzz_SetUnclaimedPeriod_OnlyTheNetworkEventCarriesOldAndNew`, `test_SetUnclaimedPeriod_ZeroAndAtOnce`; Halmos proofs: `check_module_activeOnlyAfterTheDelayAtProposal`, `check_minter_activeOnlyAfterTheDelayWhenAdded` |
+| INV-CORE-15 | Expiry or forfeit never takes money that has waited less than the unclaimed period in force. It never takes money that arrived after a mark or after a credit aged. | fuzz and unit: `testFuzz_AForfeitWaitsForThePeriodInForce`, `testFuzz_AChangeAppliesToARunningMark`, `testFuzz_ACreditWaitsForThePeriodInForce`, `testFuzz_AChangeAppliesToACreditAlreadyWaiting`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `testFuzz_NeverTakesMoneyYoungerThanThePeriod`, `testFuzz_ThePeriodInForceIsReadWhenExpiryIsAttempted`, `test_ExpireCredit_OnlyMoneyThatHasItselfWaitedExpires`, `testFuzz_ExpireCredit_RefusedBeforeThePeriodInForce` |
+| INV-CORE-16 | A hostile contract in a module position moves no token a collector holds and changes none of its facts, its outcome or its locked rate. The collector can still transfer it. A hostile renderer changes `tokenURI` only. | unit: `test_Hostile_AsActiveMinter`, `test_Hostile_AsPendingMinter`, `test_Hostile_AsRemovedMinter`, `test_Hostile_AsTerms`, `test_Hostile_AsRenderer`, `test_Hostile_AsRecords`, `test_Hostile_EverywhereAtOnce`, `test_Hostile_ARecordsModuleCannotBreakAnyGuarantee`, `test_HostileAccounts_TouchesNoToken`, `test_LyingGate_MintsJunkButReachesNoHeldToken`, `test_RevertingGate_StopsMintingOnly`, `test_GasBurningGate_RevertsTheMintAndNothingElse` |
+
+- INV-CORE-7: the replay tests in [`test/replay/`](../../test/replay) run scripted scenarios on
+  the deployed stack. They replay `Stream6529`, `StreamDirectory6529`, `StreamEditions6529`,
+  `StreamWorkFacts6529`, `SplitLedger`, `RevenueEscrow`, `ContentStore`, `StatementLog` and an
+  Independent Stream pair with the Independent Stream module. Logs carry no balances and no
+  chunk bytes, so the replay rebuilds neither. The accounts module and the delivery contract
+  are not replayed.
+- INV-CORE-14: campaigns check the waits while the settings change (INV-CORE-9, INV-LIF-6,
+  INV-LIF-9, INV-LIF-14, INV-LIF-15, INV-AUC-14). The tests of who changes a setting and of the
+  events are in [`StreamSettings.t.sol`](../../test/core/StreamSettings.t.sol) for
+  `moduleDelay`, `Stream.t.sol` for `rescueDelay`, `Editions.t.sol` for `rebindDelay` and
+  `Directory.t.sol` for `unclaimedPeriod`.
+- INV-CORE-15: the rule holds in the ledger, the escrow and both auctions. The two auctions
+  apply it through one library, `AgedCredits`. The ledger and the escrow each have their own
+  code for it. Campaigns check it in the English auction (INV-AUC-14, INV-LIF-9) and for the
+  ledger's marks (INV-ECO-14), whose handler also predicts every escrow expiry. Credit expiry
+  in the edition auction has unit and fuzz tests only.
+- INV-CORE-16: the positions are minter (active, pending and removed), TERMS, RENDERER,
+  RECORDS, the accounts module and the Independent Stream gate. The hostile renderer lies,
+  reverts or burns all its gas. The tests also show what a position can still do, which is
+  what [the seam](../glossary.md#seam) gives it. A hostile
+  TERMS module sets the royalty receiver and locks the rate. An active hostile minter mints
+  new tokens into its own custody. A hostile RENDERER module decides the `tokenURI` of a work
+  that is not finalized. A lying Independent Stream gate lets a contract of its choice mint
+  new tokens. On an Independent Stream token, a lying accounts module reaches the functions
+  the token gives its artist. The directory forwards the payout address a lying accounts
+  module answers (`test_PayoutAddress_ALyingModuleIsForwarded`).
+- INV-CORE-16, re-entry: in the tests named here the party that re-enters is a receiver
+  contract (`test_Hostile_ReceiverReentersOnDelivery`,
+  `test_ReenteringReceiver_CannotBurnOrRecord`). None of them re-enters from a module
+  position.
+- INV-CORE-16, campaigns: campaigns check part of it. The WorkFacts campaign runs a hostile
   RECORDS module (INV-CORE-11). The Independent Stream campaign runs a gate that lies. In both
-  Stream campaigns each of the three stand-in minters tries to burn, re-record and move a token
-  a collector or the museum holds, and the TERMS stand-in tries to move it (INV-CORE-4). Unit tests run a hostile module in each
-  position (`test/core/*Hostile*.t.sol`, `WorkRulesHostile.t.sol`, `IndependentHostile.t.sol`).
-  In [the lifecycle campaign](#the-deployed-stack) the hostile party is a bidder and recipient,
-  so that campaign adds nothing here.
+  Stream campaigns each of the three stand-in minters tries to burn, re-record and move a
+  token a collector or the museum holds, and the TERMS stand-in tries to move it (INV-CORE-4).
+  In [the lifecycle campaign](#the-deployed-stack) the hostile party is a bidder and
+  recipient, so that campaign adds nothing here.
 
 ## The deployed stack
 
@@ -177,7 +199,10 @@ The comment on `testFuzz_Settlement_EqualsTheLibraryClearing` repeats the `deep`
   states and refusals the invariants are about. The test files of the Editions, WorkFacts and
   English auction campaigns hold no such test.
 - Every row's Test cell must name a function that exists under `test/`.
-  [`tools/check_rules.py`](../../tools/check_rules.py) checks that in CI.
+  [`tools/check_rules.py`](../../tools/check_rules.py) checks that in CI. A list item that
+  begins with an invariant's ID states that invariant. The checker fails on one stated with no
+  table row, unless [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) lists it as
+  uncovered.
 - `forge test --match-contract Invariant` runs the campaigns. The nightly job runs them under
   the `deep` profile with `FOUNDRY_PROFILE=deep forge test --match-test "^invariant"`
   ([testing guide](../testing/README.md)).
@@ -201,53 +226,121 @@ once. The test then checks every invariant on the state those calls left.
 ## Work records modules
 
 The lifecycle campaign runs the RECORDS module `WorkRules`, the mint policy and the delivery
-contract on the deployed stack (INV-LIF-4 to INV-LIF-6). No stateful campaign checks the
-invariants in this group as stated.
+contract on the deployed stack (INV-LIF-4 to INV-LIF-6). No stateful campaign checks an
+invariant in this group as stated, except INV-STR-16. Unit, fuzz and integration tests and
+Halmos proofs check the others on scripted scenarios. Each table names them, with the campaign
+rows that check part of a statement. The list under a table says what no test checks.
 
 ### Work powers
 
-Unit and fuzz tests in `test/records/WorkRules*.t.sol` check these.
+The unit and fuzz tests are in `test/records/WorkRules*.t.sol`.
 
-- INV-STR-12: A work's renounced mask only gains bits: it equals the OR of every applied renunciation and keeps every bit it held at the previous check.
-- INV-STR-13: No renounced power's function succeeds again, every call the rules allow succeeds, and the rate and license are the ones last applied.
-- INV-STR-14: A work's royalty rate stays at most 100,000 and never moves once its royalty power is renounced.
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-STR-12 | A work's renounced mask only gains bits. It reads the rate lock in the token and the license and pin locks in `StreamWorkFacts6529`. A renunciation sets the lock of each power it names. | unit: `test_Renounce_TheRoyaltyAndLicensePowersNeedTheNetwork`, `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Renounce_OnlyBitsAlreadyRenouncedIsANoOp`, `test_Renounce_SurvivesEveryReplacementOfTheModule`; campaign rows INV-CORE-6 and INV-CORE-11, for the three locks |
+| INV-STR-13 | Every call of a renounced power's function reverts, a call that would change nothing included. An allowed rate change or relicense applies the value it names. | unit: `test_Renounce_EveryCallOfARenouncedPowerRevertsANoOpIncluded`, `test_SetRoyaltyRate_WithEveryConsentUpOrDown`, `test_Relicense_WithEveryConsentAndTheNetwork` |
+| INV-STR-14 | A work's royalty rate stays at most 100,000 and never moves once its royalty power is renounced. | fuzz and unit: `testFuzz_SetRoyaltyRate_AnyRateUpToTheCeiling`, `test_Renounce_TheEditionFollowsTheMastersLockedRate`; Halmos proof: `check_royalty_rateRules`; campaign row INV-CORE-6, for the locked rate |
+
+- INV-STR-12: every test that reads the mask reads it after one renunciation, which names one
+  power, two or all three. None reads it after two renunciations of the same work, so no test
+  compares the mask with the OR of several calls.
+- INV-STR-13: the tests run the allowed calls as examples. They keep no model of which calls
+  must succeed.
 
 ### The mint policy
 
-No stateful campaign runs a mint policy that answers arbitrarily. With the real package
-registry as the policy, INV-LIF-4 checks one live work per content hash, and INV-CUR-4 the
-registry's content record.
+No stateful campaign runs a mint policy that answers arbitrarily. The campaigns of INV-STR-16
+run the real package registry as the policy.
 
-- INV-STR-15: Whatever the mint policy answers, no existing token's views change, and each stays held by the adapter that minted it ([AUC-38](../spec/stream-and-auctions.md#rules-and-invariants)).
-- INV-STR-16: No content hash has two live tokens ([AUC-44](../spec/stream-and-auctions.md#rules-and-invariants)). A content hash mints again only after its token is burned and the network releases the content, then only by the artist the release names, and never as the barred item. The registry's content record (`consumedItemOf`) names the item of the last token minted with each content hash, and reads zero from that content's release until the next mint.
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-STR-15 | Whatever the mint policy answers, no existing token's `workOf` changes, and a work on sale stays in the custody of the sale contract that minted it ([AUC-38](../spec/stream-and-auctions.md#rules-and-invariants)). | unit: `test_MintPolicy_DecidesNewMintsOnlyAndIsNeverCalledForAnExistingToken`; integration: `test_ModuleSwap_TheMintPolicyComesOnlyFromTheNewRegistry` |
+| INV-STR-16 | No content hash has two live tokens ([AUC-44](../spec/stream-and-auctions.md#rules-and-invariants)). A content hash mints again only after its token is burned and the network releases the content, then only by the artist the release names, and never as the barred item. | campaign rows INV-CORE-1, INV-LIF-4, INV-CUR-3 and INV-CUR-4; unit: `test_Mint_OnlyAMinterAndOneLiveTokenPerContent`, `test_releasedContent_mintsOnlyForTheBeneficiary`, `test_releasedContent_neverByTheBarredItem`, `test_release_isUsedUpByTheNextMint` |
 
-### Work records under replaced delivery contracts and stores
+- INV-STR-15: the unit test tries two policies against two existing tokens. One answers with
+  the content of an existing token and with new content. The other fails every call.
+- INV-STR-16: the registry's content record (`consumedItemOf`) names the item of the last
+  token minted with each content hash, and reads zero from that content's release until the
+  next mint. INV-CUR-4 checks the record against the campaign's model.
 
-No stateful campaign replaces a delivery contract or a store. INV-CORE-11, INV-LIF-5 and
-INV-LIF-6 check that a work's facts and pinned renderer hold while the RENDERER module is
-swapped. No campaign compares `tokenURI` output.
+### What each event fixes in a work
 
-- INV-STR-17: A complete, finalized work's `tokenURI` never changes.
-- INV-STR-18: A complete work's facts (record, media, license, rate, powers, pin, completeness and each file's store) never change.
+Three kinds of event fix parts of a work: on-chain completeness, finalization and each lock.
+[Works and storage](../spec/works-and-storage.md#facts-what-never-changes) states the rules. No
+one event fixes all of a work, so neither row says that a work's facts or its `tokenURI` stop
+changing as a whole.
+
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-STR-17 | After finalize the pinned renderer draws the work, whatever RENDERER module the token then has. Only `repin` changes the pinned renderer, and nothing does after the pin lock. `tokenURI` reverts while that renderer's code differs from the pinned hash. | integration: `test_Record_PinnedRendererRepinBeforeLockThenFixed`; unit: `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Uri_AndTokenURIRevertWhenThePinnedRendererCodeChanged`; campaign rows INV-CORE-11 and INV-LIF-6, for `rendererOf` |
+| INV-STR-18 | Each fact is fixed by its own event: the media at open, the descriptive record at finalize, and the license, the pinned renderer and the royalty rate each at its lock. `onChainComplete`, `finalized` and each lock never clear. | unit: `test_SetRecord_UntilFinalizeThenNever`, `test_SetLicense_NeverOnceLocked`, `test_Repin_OnlyAfterFinalizeAndNeverOnceLocked`, `test_Lock_IsOneWayAndReportsBothLocks`, `test_MarkOnChainComplete_OnlyWhenEveryFileIsStored`; Halmos proofs: `check_media_fixedAfterOpen`, `check_record_fixedAfterFinalize`, `check_locks_oneWay`; campaign rows INV-CORE-6, INV-CORE-11 and INV-LIF-5 |
+
+What each event fixes, and what it leaves open:
+
+- On-chain completeness. Anyone marks a work on-chain complete once the content store reports
+  every media file complete, and the flag never clears. The stored bytes never change
+  (INV-CNT-1 to INV-CNT-4). The mark fixes nothing else: the record, the license, the pinned
+  renderer and the rate change as they did before it.
+- Finalization. It fixes the descriptive record, and it pins the token's RENDERER module with
+  its code hash. A finalized work can still be relicensed until its license lock
+  (`test_Record_AFinalizedWorkNeedsAnOnChainLicenseText`). It can still be repinned until its
+  pin lock, and its rate can still change until its rate lock. [Roles](roles.md) names the
+  role and the delay of each of those calls.
+- Each lock. The license lock fixes the license ID and text. The pin lock fixes the pinned
+  renderer, and only a finalized work takes it. The rate lock fixes the royalty rate. A CC0
+  license is never left, locked or not (`check_cc0_neverLeft`).
+- No event fixes the store a media file names (`WorkRules.setFileStore`). A wallet of the lead
+  artist's account or the storage operator sets it on any open record.
+  `test_Refresh_EveryVisibleChangeEmitsThroughTheToken` sets it on a finalized, on-chain
+  complete work. No event fixes the royalty receiver, which the TERMS module sets.
+- The `tokenURI` of a finalized, on-chain complete work can still change. A relicense changes
+  its license fields and a repin changes its renderer, each until its lock. A dispute outcome
+  statement adds an attribute (`test_Dispute_ShownWhenTheLogHasAnOutcome`). A base64
+  attestation in the content store lets the renderer inline a file stored as base64 text
+  (`test_Content_AttestCompleteMarkOnChainAttestBase64ThenInline`). For a file the renderer
+  does not inline, the URL is the delivery contract's preferred locator, which a new locator,
+  a preference or a dead mark changes (`test_Content_LocatorModeThroughWorkDelivery`).
+
+No test checks these:
+
+- No campaign compares `tokenURI` output. `test_Record_PinnedRendererRepinBeforeLockThenFixed`
+  compares it across one swap of the RENDERER module.
+- No test compares `tokenURI` before and after a relicense.
+- No Forge campaign checks that a locked license other than CC0 stays as it was locked.
+  `check_locks_oneWay` proves it for one call, and the unit tests show that a relicense of a
+  locked license reverts.
+- No test changes the royalty rate of a finalized work.
+- No stateful campaign replaces a delivery contract or a store.
 
 ### Delivery contracts
 
 INV-LIF-5 checks that locators only append, within the quotas, on one delivery contract. No
 stateful campaign marks a locator dead, reads the preferred locator or installs a successor.
+Every test of these rows runs one `WorkDelivery`. None runs the rules on a second delivery
+contract that `setDelivery` installed.
 
-- INV-WD-1: In every real delivery contract ever installed, each file's locators are exactly those appended, in order, at most 16. The artist added at most 8 and only before finalize. The platform added at most 8 before finalize. After finalize the platform's count and the artist's count together are at most 16, so the platform can use the slots the artist left. The counts, the artist mask and the dead mask agree with the locators appended and marked, and a dead mark never clears ([WS-19, WS-20](../spec/works-and-storage.md#rules-and-invariants)).
-- INV-WD-2: Every real delivery contract ever installed resolves each file's preferred locator in the order of WS-21: the file's preferred index when that locator is live, the collection's preferred kind, the token's preferred kind, the first live locator, the on-chain copy of an on-chain complete work, else none. A dead locator is never served ([WS-21, WS-22](../spec/works-and-storage.md#rules-and-invariants)).
-- INV-WD-3: `WorkRules.delivery()` names the delivery contract, and `setDelivery` replaces it,
-  compare-and-set. A delivery contract names no predecessor, and `preferredLocator` is a view
-  of `WorkDelivery` itself. A hostile delivery contract changes no fact, and the renderer
-  treats a badly formed answer as no locator ([WS-39, WS-40](../spec/works-and-storage.md#rules-and-invariants)).
-  `test_HostileDeliveryAgainstAFinalizedWork` in `RendererCore.t.sol` checks that a finalized
-  work still renders, without the locator, when its delivery contract lies or reverts.
-- INV-WD-4: The delivery contract refuses a call for a work whose record is not open
-  (`RecordNotOpen`), a file that is not one of the work's media (`FileNotInWork`), strangers,
-  the artist after finalize, duplicate and malformed URIs, a full quota, a dead or missing
-  index and an unknown collection. `WorkRules.setDelivery` refuses a stale compare-and-set
-  value and a caller without its role.
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-WD-1 | A file's locators are those appended, in order, at most 16. Before finalize the artist and the platform each add at most 8. After it only the platform adds. A dead locator's URI stays taken ([WS-19, WS-20](../spec/works-and-storage.md#rules-and-invariants)). | unit: `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways`, `test_AddLocator_SeparateQuotasThenThePlatformTakesTheRestAfterFinalize`, `test_AddLocator_ThePlatformHasHalfBeforeFinalizeAndTheRestAfter`, `test_MarkLocatorDead_AllDeadServesTheOnChainCopyAndTheUriStaysTaken`; campaign row INV-LIF-5 |
+| INV-WD-2 | A file's preferred locator resolves in the order of [WS-21](../spec/works-and-storage.md#rules-and-invariants): the file's preferred index, the collection's preferred kind, the token's preferred kind, the first live locator, the on-chain copy of an on-chain complete work. Dead locators are never served. | fuzz: `testFuzz_PreferredLocator_MatchesTheModel`; unit: `test_PreferredLocator_TheMostSpecificLiveChoiceWins`, `test_PreferredLocator_OnChainOnlyOnceRecordedComplete`, `test_PreferredLocator_TheImplicitOnChainCopyNeverAsksTheStore` |
+| INV-WD-3 | `WorkRules.delivery()` names the delivery contract. `setDelivery` replaces it, and refuses a stale compare-and-set value and a caller without its role. A hostile delivery contract changes no fact, and the renderer treats a badly formed answer as no locator. | unit: `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_SetDelivery_AHostileDeliveryChangesNoFact`, `test_HostileDeliveryAgainstAFinalizedWork`, `test_Delivery_EveryBadAnswerIsNoLocator` |
+| INV-WD-4 | The delivery contract refuses a work with no open record, a file outside the work's media, a stranger, the artist after finalize, a duplicate or malformed URI, a full quota, a dead or missing index and an unknown collection. | unit: `test_AddLocator_Refusals`, `test_AddLocator_RefusesNearMisses`, `test_AddLocator_BothQuotasShareOneDuplicateSet`, `test_Setters_TheStorageOperatorOnlyAndTheyRefresh`, `test_SetFilePreference_RefusesEveryIndexPastTheList`; integration: `test_Locator_ArtistCannotAddAfterFinalize` |
+
+- INV-WD-1: after finalize the platform can fill a file up to 16 locators, the slots the
+  artist left included.
+- INV-WD-1: as first written, it also said that the counts, the artist mask and the dead mask
+  agree with the locators appended and marked, and that a dead mark never clears. No test
+  reads the masks against a model. `WorkDelivery` has no function that clears a dead mark.
+- INV-WD-2 follows [WS-21 and WS-22](../spec/works-and-storage.md#rules-and-invariants).
+  When no locator and no on-chain copy can be served, the file has no preferred locator.
+- INV-WD-3 follows [WS-39 and WS-40](../spec/works-and-storage.md#rules-and-invariants).
+- INV-WD-3: as first written, it also said that a delivery contract names no predecessor and
+  that `preferredLocator` is a view of `WorkDelivery` itself. Both describe the shape of the
+  code, and no test checks them. `test_HostileDeliveryAgainstAFinalizedWork` in
+  `RendererCore.t.sol` checks that a finalized work still renders, without the locator, when
+  its delivery contract lies or reverts.
+- INV-WD-4: the refusal for an unopened record is `RecordNotOpen`, and the refusal for a file
+  outside the work's media is `FileNotInWork`.
 
 ## The governed vault
 
@@ -384,41 +477,78 @@ arrived.
 | INV-AUC-1 | The auction's ETH balance equals the standing bids of its sales that are neither settled nor cancelled, plus the credits of the handler's three accounts. | `invariant_BalanceIsStandingBidsPlusCredits` | all |
 | INV-AUC-14 | `expireCredit` never sends the network money that has waited less than the unclaimed period in force when the expiry is attempted, whatever credits arrived meanwhile. The handler sets the period anywhere from 0 to 200 days. | `invariant_NeverTakesMoneyYoungerThanThePeriod` | `expire`, `setPeriod`, `bid`, `cancel`, `withdraw`, `warp` |
 
-No stateful campaign checks INV-AUC-2 to INV-AUC-13 as stated. On
-[the deployed stack](#the-deployed-stack), the lifecycle and states campaigns check a sale's
-custody and single outcome (INV-AUC-3, through INV-LIF-1, INV-LIF-3, INV-LIF-11 and
-INV-LIF-12). They check that the museum holds exactly the works settled without a bid
-(INV-LIF-10), and their handlers check that a second dispute pause is refused. Only unit and
-integration tests, in `test/sales/auction/` and `test/integration/`, check the money's path to
-the seller and the network, the minimum bid, and Independent Stream sales on a hostile token.
-The same holds for INV-AUC-6: that settling every sale and claiming every delivery and credit
-leaves the auction no funds.
+No stateful campaign checks INV-AUC-2 to INV-AUC-13 as stated. Unit, fuzz and integration
+tests in `test/sales/auction/` and `test/integration/` check ten of them on scripted sales, and
+the table names those tests. INV-AUC-7 and INV-AUC-13 have no test and follow the table.
 
-- INV-AUC-2: Every unit deposited as a bid is held by the auction, paid to the seller or network wallet, credited to one of them in the escrow, or claimed.
-- INV-AUC-3: Each sale has at most one outcome and exact custody. A sale that `cancel` closed has its token burned and no bidder. A sale that `settle` closed as CANCELLED after a rescue has no bidder, and a work found in custody goes to the museum. A settled sale holds its token while delivery is pending, or when it is an Independent Stream sale that ended unsold, whose work stays in custody for `restart`. An open sale holds its token unless the network rescued the work.
-- INV-AUC-4: Each sale keeps its token and token ID, even after a withdrawal, and a live sale names its high bid's recipient. With no bidder, `minimumBid` is `max(openingBid, the withdrawn bid kept as reserve, 1)`. With a bidder, it is the bid plus `max(ceil(bid × increment share / 100,000), increment floor)`.
-- INV-AUC-5: Every sale, ended or not, keeps in storage the seller written at its start, whatever governance changed. It keeps the fee share written at its start or, for a work offered again, at its latest `restart`. The opening bid, increment share, increment floor and anti-snipe window are not stored per sale and are read when a bid is placed ([AUC-15](../spec/stream-and-auctions.md#rules-and-invariants)).
-- INV-AUC-6: Once every sale has ended, settling every sale and claiming every delivery and credit leaves no funds, with every deposit accounted for. It leaves no token except the unsold Independent Stream works, which stay in custody for `restart`.
-- INV-AUC-7: Once a token that blocked settlement stops blocking it, every sale ends settled or cancelled. The auction is left with no funds, and with no token except the unsold Independent Stream works.
-- INV-AUC-8: A bid extends the end to at least `now` plus the anti-snipe window in force at that bid. Settlement delivers the token, or leaves it pending, to the high bid's recipient. With no bid, a 6529 Stream work goes to the museum and an Independent Stream work stays in custody for `restart`. An active sale that has used its dispute pause refuses another (`PauseExhausted`), and `restart` clears that for the work's next sale. A withdrawal leaves the sale paused, and the network's `resume` succeeds at any moment of the pause.
-- INV-AUC-9: An unended sale refuses `settle`. Settlement of a sold sale after the end delivers the work or leaves a pending delivery.
-- INV-AUC-10: With hostile tokens, the auction's balance equals every account's credit plus the live high bids. Every deposited bid is held, claimed, or paid to the seller, the network or the escrow for them.
-- INV-AUC-11: On every sold sale the network receives exactly the fee, which is the price less
-  the seller's part, `floor(price × (100,000 − fee share) / 100,000)`. The fee is paid to the
-  recipient current at settlement. The network receives nothing on a sale whose settlement was
-  refused, whose work the network rescued, or that had no bid. The fee share is the one the
-  sale stored at its start: the mint policy's answer for a 6529 Stream work, the Independent
-  Stream module's share for an Independent Stream work. A work offered again takes the
-  module's share at its latest `restart`.
-- INV-AUC-12: Once every sale's end and its refusal delay have passed, every sale still open
-  can be closed.
-  `settleOrRefund` closes each Independent Stream sale, whatever its token does, and `settle`
-  closes each sale of the 6529 Stream token. Every sale then closes, SETTLED or after a rescue CANCELLED, with no standing
-  bid, and INV-AUC-10, INV-AUC-11 and INV-AUC-13 still hold.
+On [the deployed stack](#the-deployed-stack), the lifecycle and states campaigns check the
+custody and single outcome of a 6529 Stream sale (INV-LIF-1, INV-LIF-3, INV-LIF-11 and
+INV-LIF-12). They check that the museum holds exactly the works settled without a bid
+(INV-LIF-10). The lifecycle campaign's handler checks that a second dispute pause is refused.
+No campaign checks the money's path to the seller and the network, the minimum bid, or an
+Independent Stream sale on a hostile token.
+
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-AUC-2 | A bid's money is held by the auction, claimed as a credit, or paid at settlement to the seller and the network's fee recipient. A payee that refuses its payment is credited in the escrow. | unit: `test_Settle_SoldPaysTheSellerAndTheNetworkAndDelivers`, `test_Settle_ASellerThatRefusesIsPaidThroughTheEscrow`, `test_HostileFeeRecipient_IsPaidThroughTheEscrow`, `test_Dispute_BalanceCoversBidsAndCreditsAndCustodyIsExactAtEveryStep`; campaign rows INV-AUC-1 and INV-LIF-8, for the money the auction holds |
+| INV-AUC-3 | A sale has at most one outcome. `cancel` burns the token, and a rescued sale closes CANCELLED. Each credits the bid back. A sold work is delivered or stays pending. An unsold Independent Stream work stays in custody. | unit: `test_Cancel_BurnsAndCreditsAfterARecordedOutcome`, `test_Settle_ARescuedWorkClosesWithRefunds`, `test_Settle_ARescuedWorkSentBackClosesWithRefunds`, `test_Settle_ARecipientThatRefusesLeavesAPendingDelivery`, `test_Independent_AnUnsoldWorkStaysInCustodyWithNoOutcome`; campaign rows INV-LIF-1, INV-LIF-3, INV-LIF-11 and INV-LIF-12, for 6529 Stream sales |
+| INV-AUC-4 | A sale keeps its token and token ID, and a live sale names its high bid's recipient. With no bidder, `minimumBid` is `max(openingBid, the withdrawn bid kept as reserve, 1)`. With a bidder, it is the bid plus `max(ceil(bid × increment share / 100,000), increment floor)`. | unit and fuzz: `test_Start_MintsIntoCustodyAndOpensTheSale`, `test_StartWithBid_ForARecipient`, `test_Bid_ARebidForOneselfClearsTheRecipient`, `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding`, `test_Bid_ZeroIsNeverABid`, `test_WithdrawBid_OnlyTheHighBidderWhilePaused`, `testFuzz_Bid_IncrementRule` |
+| INV-AUC-5 | A sale keeps the fee share written at its start or, for a work offered again, at its latest `restart`. The opening bid, increment share, increment floor and anti-snipe window are read when a bid is placed ([AUC-15](../spec/stream-and-auctions.md#rules-and-invariants)). | unit and fuzz: `test_Settle_ARunningSaleSettlesAfterTheShareIsLoweredToZero`, `test_Independent_TheFeeShareIsTheModulesKeptFromTheStart`, `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`, `test_Restart_TakesTheLoweredShare`, `test_Bid_ARunningSaleFollowsTheSettingsInForceWhenTheBidIsPlaced`, `test_Bid_FirstBidReachesTheOpeningBidReadWhenBidding` |
+| INV-AUC-6 | In a scripted run that settles or cancels every sale and claims every credit, the auction is left with no ETH and no work, and what was paid in equals what the bidders and payees then hold. | unit: `test_Dispute_BalanceCoversBidsAndCreditsAndCustodyIsExactAtEveryStep`; integration: `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted` |
+| INV-AUC-8 | A bid in the last anti-snipe window moves the end to `now` plus the window then in force. A sale takes one dispute pause. A withdrawal leaves it paused, and `resume` succeeds at any moment of the live pause. | unit: `test_Bid_InTheLastWindowExtendsTheEnd`, `test_Bid_ARunningSaleFollowsTheSettingsInForceWhenTheBidIsPlaced`, `test_Pause_OncePerSale`, `test_WithdrawBid_OnlyTheHighBidderWhilePaused`, `test_Resume_LandsInTheFirstAndTheLastSecondOfTheLivePause` |
+| INV-AUC-9 | An unended sale refuses `settle`. Settlement after the end delivers a sold work or leaves its delivery pending, and sends an unbid 6529 Stream work to the museum. | unit: `test_Settle_RefusedBeforeTheEndAndOnce`, `test_Settle_SoldPaysTheSellerAndTheNetworkAndDelivers`, `test_Settle_ARecipientThatRefusesLeavesAPendingDelivery`, `test_Settle_UnsoldStreamWorkGoesToTheMuseum`; campaign row INV-LIF-10, for the museum |
+| INV-AUC-10 | A hostile token cannot overwrite a sale by repeating a token ID, and cannot change a 6529 Stream sale. Its mint cannot re-enter the auction, which still holds the standing bid afterwards. | unit: `test_HostileToken_AMintThatLandsElsewhereIsRefused`, `test_HostileToken_ARepeatedIdCannotOverwriteASale`, `test_HostileToken_CannotReenterFromItsMint`, `test_HostileToken_CannotTouchAStreamSale` |
+| INV-AUC-11 | On a sold sale the network receives the price less the seller's part, `floor(price × (100,000 − fee share) / 100,000)`. The fee goes to the recipient current at settlement. A sale that does not sell pays the network nothing. | fuzz and unit: `testFuzz_Settle_TheSellersPartRoundsDown`, `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`, `test_Settle_TheFeeGoesToTheRecipientNamedAtSettlement`, `test_Settle_TheNetworkReceivesNothingWhenTheSaleDoesNotSell`, `test_Independent_TheFeeShareIsTheModulesKeptFromTheStart`, `test_Restart_TakesTheLoweredShare` |
+| INV-AUC-12 | Once an Independent Stream sale's end and the refusal delay have passed, `settleOrRefund` closes it. It settles when the token cooperates, and credits the bid back when the token refuses. It refuses a 6529 Stream sale. | unit: `test_SettleOrRefund_OnlyIndependentAndOnlyAfterTheDelay`, `test_SettleOrRefund_SettlesWhenTheTokenCooperates`, `test_SettleOrRefund_ClosesWithARefundWhenTheTokenRefuses`, `test_SettleOrRefund_OpensAtTheEndPlusTheCompiledRefusalDelay`; integration: `test_CuratedSale_AStreamSaleCannotBeRefused` |
+
+What the tests of these rows do not check:
+
+- INV-AUC-3: when a rescued sale closes and its work is in the auction's custody again, the
+  work goes to the museum (`test_Settle_ARescuedWorkSentBackClosesWithRefunds`). An unsold
+  Independent Stream work waits in custody for `restart`. No campaign checks the custody or
+  outcome of an Independent Stream sale.
+- INV-AUC-4: the tests assert a sale's token and token ID at its start. None asserts them
+  again after a withdrawal.
+- INV-AUC-5: as first written, it also said that a sale keeps the seller written at its start
+  whatever governance changed. The tests read the seller at the start and after a `restart`.
+  None changes the seller the policy names while a sale runs.
+- INV-AUC-6: as first written, it ran over every sale of a campaign, Independent Stream sales
+  included. No campaign ends its run by settling every sale and claiming every credit, and no
+  test under `test/` has an `afterInvariant` hook. The unit test runs two 6529 Stream sales
+  whose seller and fee recipient are plain addresses. The integration test runs one
+  Independent Stream pair's 1/1 and edition sales on the deployed stack. It follows the
+  proceeds through the seller's split vault and the fee vault to the artist, the collaborator
+  and the network's destination.
+- INV-AUC-8: a second pause of a sale reverts with `PauseExhausted`. No test checks that
+  `restart` clears a used dispute pause for the work's next sale.
+- INV-AUC-10: as first written, it stated the balance identity of INV-AUC-1 for sales on
+  hostile tokens. One unit test reads the balance, after a hostile token's mint tried to
+  re-enter. The campaign's Independent Stream token is a stand-in that cooperates.
+- INV-AUC-11: the fee share is the one the sale stored (INV-AUC-5). The sales that do not
+  sell in the tests are one with no bid, one whose token contract was delisted while it ran
+  and one whose work the network rescued. No test reads the fee recipient's balance after
+  `settleOrRefund` closes a sale as refused. The unit test of that close checks that the whole
+  bid is credited back.
+- INV-AUC-12: as first written, `settleOrRefund` closes a sale whatever its token does. The
+  tests script two token behaviors: it cooperates, or it refuses to record the sale. After a
+  refusal the work stays in the auction's custody. Only `settle` closes a 6529 Stream sale.
+  As first written, it also said that every sale still open can then be closed. No test closes
+  every open sale of a sequence.
+
+INV-AUC-7 and INV-AUC-13 are stated, and no test checks either.
+[`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) lists both as uncovered.
+
+- INV-AUC-7: Once a token that blocked settlement stops blocking it, every sale ends settled or
+  cancelled. The auction is left with no funds, and with no token except the unsold
+  Independent Stream works. The nearest test,
+  `test_SettleOrRefund_ClosesWithARefundWhenTheTokenRefuses`, closes one refused sale and
+  offers the work again once the token cooperates. It does not run that sale to its end.
 - INV-AUC-13: When the token's `ownerOf` for a sale's work is one of the bidding accounts, that
   sale is SETTLED and the owner is its winning bidder. That bidder therefore paid, and
   INV-AUC-11 covers the network's fee on that sale. The rule does not cover a work the winner
-  had delivered to another address, through a bid's recipient or `claimDelivery`.
+  had delivered to another address, through a bid's recipient or `claimDelivery`. No test
+  reads `ownerOf` against every sale. For 6529 Stream sales on the deployed stack, INV-LIF-1
+  checks that a work leaves the auction's custody only when its sale is settled.
 
 ## Edition sales
 
@@ -604,22 +734,33 @@ profile. Every action checks its own outcome at once.
 ## Independent Stream sales
 
 [The core campaigns](#the-permanent-core) run an Independent Stream pair's tokens. The English
-auction campaign starts Independent Stream sales on a stand-in token, so INV-AUC-1 checks the
-ETH balance that INV-FSA-1 states. No stateful campaign checks INV-FSA-2 to INV-FSA-5.
-Integration tests cover a pair's sales on the deployed stack
+auction campaign starts Independent Stream sales on a stand-in token that cooperates, so
+INV-AUC-1 checks the ETH balance that INV-FSA-1 states. No stateful campaign checks INV-FSA-2
+to INV-FSA-5. Unit and fuzz tests check them on scripted sales. Integration tests cover a
+pair's sales on the deployed stack
 ([`IndependentPair.t.sol`](../../test/integration/IndependentPair.t.sol),
 [`IndependentEditionSale.t.sol`](../../test/integration/IndependentEditionSale.t.sol)).
 
-- INV-FSA-1: The auction's ETH balance equals every bidder's claimable credit plus the high bid of every unsettled sale.
-- INV-FSA-2: The network fee recipient receives exactly its locked share on every sold Independent
-  Stream sale, and nothing otherwise.
-- INV-FSA-3: A person holds an Independent Stream work only if its sale is SOLD, and then it is the
-  bidder who paid.
-- INV-FSA-4: Independent Stream never touches 6529 Stream (its supply and the curated token's owner)
-  or a curated artist's identity.
-- INV-FSA-5: Every sale ends. `settleOrRefund` closes a sale still open after the refusal
-  delay, and the auction then owes only credits. `test_SettleOrRefund_*` in
-  `EnglishAuctionIndependent.t.sol` are the unit tests of that call.
+| ID | Invariant | Tests |
+| --- | --- | --- |
+| INV-FSA-1 | The auction's ETH balance equals every bidder's claimable credit plus the high bid of every unsettled sale. | campaign: `invariant_BalanceIsStandingBidsPlusCredits`, the function of INV-AUC-1 |
+| INV-FSA-2 | On a sold Independent Stream sale the network's fee recipient receives exactly the share the sale stored at its start. It receives nothing from a sale with no bid, a delisted sale or a rescued work. | fuzz: `testFuzz_Settle_TheNetworkReceivesExactlyTheShareStoredInTheSale`; unit: `test_Independent_SoldPaysTheIndependentFeeRecipient`, `test_Settle_TheNetworkReceivesNothingWhenTheSaleDoesNotSell` |
+| INV-FSA-3 | An unsold Independent Stream work stays in the sale contract. No wallet of the artist's account moves it, claims it, records an outcome for it, burns it or rescues it. It leaves only by being sold, to the winning bidder. | unit: `test_Unsold_TheArtistCannotTakeTheWorkOutOfTheSaleContract`, `test_Independent_AnUnsoldWorkStaysInCustodyWithNoOutcome`, `test_Independent_SoldPaysTheIndependentFeeRecipient` |
+| INV-FSA-4 | A hostile token that starts a sale in the same auction leaves a 6529 Stream sale as it was. The curated work stays in custody, its bidder stands, and the sale settles to that bidder. | unit: `test_HostileToken_CannotTouchAStreamSale` |
+| INV-FSA-5 | `settleOrRefund` closes an Independent Stream sale still open after its end plus the refusal delay. It settles when the token cooperates. When the token refuses, it credits the bid back and closes the sale. | unit: `test_SettleOrRefund_OnlyIndependentAndOnlyAfterTheDelay`, `test_SettleOrRefund_SettlesWhenTheTokenCooperates`, `test_SettleOrRefund_ClosesWithARefundWhenTheTokenRefuses`, `test_SettleOrRefund_OpensAtTheEndPlusTheCompiledRefusalDelay` |
+
+What the tests of these rows do not check:
+
+- INV-FSA-1: no campaign runs a pair's own tokens in the English auction.
+- INV-FSA-2: the delisted sale is one whose token contract was delisted while the sale ran.
+  No test reads the fee recipient's balance after `settleOrRefund` closes a sale as refused.
+- INV-FSA-3: as first written, a person holds an Independent Stream work only if its sale is
+  SOLD, and then it is the bidder who paid. No test reads every holder against the sales.
+- INV-FSA-4: as first written, Independent Stream never touches 6529 Stream's supply, the
+  curated token's owner or a curated artist's identity. The unit test reads one curated sale's
+  custody and bidder. No test reads the supply or an identity.
+- INV-FSA-5: as first written, every sale ends and the auction then owes only credits. No test
+  runs every sale of a sequence to its end.
 
 ## The second fuzzer's harnesses under Forge
 
@@ -782,32 +923,63 @@ The tests do not cover these items in full. Where a campaign or a test covers pa
 the item names it. The [testing guide](../testing/README.md) reports coverage, mutation testing
 and the Halmos proofs.
 
-- Invariants with no stateful campaign of their own, each marked so under its area:
+- Invariants with no stateful campaign of their own. Each has a table row that names the
+  unit, fuzz, replay or integration tests and Halmos proofs that check it on scripted
+  scenarios, and a list under the table says what those tests leave out:
   - the core's log replay, settings and hostile modules (INV-CORE-7, INV-CORE-14 to
     INV-CORE-16). Campaigns cover INV-CORE-14 and INV-CORE-15 in part;
-  - the work powers, an arbitrary mint policy, and replaced delivery contracts and stores
-    (INV-STR-12 to INV-STR-18, INV-WD-1 to INV-WD-4);
-  - the English auction's invariants INV-AUC-2 to INV-AUC-13, except its balance, the age of
+  - the work powers, an arbitrary mint policy, what each event fixes in a work, and delivery
+    contracts (INV-STR-12 to INV-STR-15, INV-STR-17, INV-STR-18, INV-WD-1 to INV-WD-4);
+  - the English auction's invariants INV-AUC-2 to INV-AUC-12, except its balance, the age of
     its credits and what the deployed-stack campaigns check;
   - Independent Stream sales (INV-FSA-2 to INV-FSA-5).
+- Invariants with no test. INV-AUC-7 and INV-AUC-13 are stated under
+  [English auction](#english-auction), and no campaign or test checks either.
 - Edition sales outside the curated stack. The edition campaign runs the curated pair. An
   Independent Stream pair's edition auction, a sale whose 1/1 is offered again and the expiry
   of an edition credit have unit and integration tests only.
-- Money past the auctions. No campaign on the deployed stack follows a settlement's proceeds
-  through the split vaults and the escrow. The economics campaign (INV-ECO-1 to INV-ECO-14)
-  runs the ledger, vaults and escrow with a payment harness in place of the sales.
+- Money past the auctions. No campaign follows a settlement's proceeds from an auction through
+  the split vaults, the escrow and the governed vaults to the payees. The English auction
+  campaign's seller and fee recipient are plain addresses, and it checks only the auction's
+  balance and the age of its credits (INV-AUC-1, INV-AUC-14). The lifecycle campaign counts a
+  settled bid as paid out and does not read who received it (INV-LIF-8). The edition campaign's
+  `settle` action checks that the network's fee vault received exactly the fee of each edition
+  settlement, and reads nothing of the seller's part. The economics campaign (INV-ECO-1 to
+  INV-ECO-14) runs the ledger, vaults and escrow with a payment harness in place of the sales.
+  Integration tests follow the proceeds of single scripted sales to the payees:
+  `test_CuratedSale_StartBidAntiSnipeSettleAndRelease`,
+  `test_IndependentEditionSale_BidsClearCopiesAreClaimedAndEveryWeiIsAccounted` and
+  `test_Escrow_ARefusedSellerPayoutIsEscrowedThenFlushedAndReleased`.
 - Hostile modules. The Stream, Editions and WorkFacts campaigns run the real permanent
-  contracts with stand-in modules. The deployed-stack campaigns run the genesis modules with a
-  stand-in second minter and renderer. Neither group runs a hostile module.
+  contracts with stand-in modules. The notes on INV-CORE-16 list the hostile calls those
+  stand-ins make. The deployed-stack campaigns run the genesis modules with a stand-in second
+  minter and renderer, and none of those is hostile.
 - Execution-delay changes of a curation signer, which leave the signer inactive with its
   epoch unchanged. Only unit tests cover them.
 - `DependencyRegistry` and `Renderer`, which have fuzz and unit tests only (PROP-RND-1). The
   content store has its campaign (INV-CNT-1 to INV-CNT-4).
-- `ConsolidationAdapter` against a real delegation contract. Every test runs it over a mock.
+- `ConsolidationAdapter` against the chain's own delegation contract. Every test that
+  `forge test` and the pull-request checks run uses a mock of it. The fork suite
+  [`DelegationFork.t.sol`](../../test/fork/DelegationFork.t.sol) reads the 6529 delegation
+  contract of a forked chain through the deployed `ConsolidationAdapter` and `Accounts`. It
+  checks the contract's code hash, which registrations count as a consolidation, and that a
+  revocation ends one. It checks the bound on the read, that the mock answers as the contract
+  does, and that a consolidated wallet acts for an artist's account. The mainnet suite needs
+  `FORK_MAINNET_RPC` and the Sepolia suite needs `FORK_SEPOLIA_RPC`. A suite whose variable is
+  not set is skipped.
 - Deployment and readback (`DeployCore`, `VerifyCore`). The integration base
   (`CoreIntegrationBase.sol`) deploys with `DeployCore` and reads the deployment back with
-  `VerifyCore` before any test runs. The only tests of `DeployCore` and `VerifyCore`
-  themselves are unit tests, in `test/deploy/`.
+  `VerifyCore` before any test runs, and `test/deploy/` holds the unit tests of both. None of
+  those runs the deploy script against a chain's own accounts. The fork suite
+  [`DeploySimulationFork.t.sol`](../../test/fork/DeploySimulationFork.t.sol) runs
+  `script/DeployCore.s.sol` on a Sepolia fork with the public inputs of Sepolia r5. The run
+  covers the guards, `deploy`, `install` and the read-back. The test then accepts the network
+  by a prank of r5's Safe and reads the governance configuration back. It needs
+  `FORK_SEPOLIA_RPC` and is skipped without it.
+- Fork suites in pull requests. Every suite in [`test/fork/`](../../test/fork/README.md)
+  skips in `setUp` unless its RPC variable is set. The pull-request checks set none, so a
+  pull request that passes them has run no fork test. The nightly workflow's fork job sets the
+  variables.
 - Worst-case gas of a transaction on a chain. The tests of
   [PROP-GAS-7](#gas-state-growth-and-the-transaction-cap) measure in forge, and three of the
   files add a fixed surcharge for cold accounts in place of a cold transaction. No test bounds

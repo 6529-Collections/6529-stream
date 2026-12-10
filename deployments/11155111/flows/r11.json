@@ -1195,6 +1195,213 @@
                     "gasUsed":  313244,
                     "status":  "0x1",
                     "prague":  128404
+                },
+                {
+                    "label":  "works-bid-6-tidewater",
+                    "from":  "bidder1",
+                    "hash":  "0x924a923697e5a5c2f2d6c6cb648b191f6753472a69b9df92e1617d419d938bb8",
+                    "block":  12283387,
+                    "gasUsed":  151693,
+                    "status":  "0x1",
+                    "prague":  63273
+                },
+                {
+                    "label":  "keeper-markOnChainComplete-stream-2",
+                    "from":  "keeper.py",
+                    "hash":  "0xbe45752de4c9a2eaf5cbc5d263f244afc534a75420d6bacb8944b1d4a49f9993",
+                    "block":  12284514,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  56296
+                },
+                {
+                    "label":  "keeper-markOnChainComplete-stream-3",
+                    "from":  "keeper.py",
+                    "hash":  "0x64f311c0789f00d5035abc1e8fd2aa5474929ba0896081b66292d704370d262e",
+                    "block":  12284515,
+                    "gasUsed":  58996,
+                    "status":  "0x1",
+                    "prague":  56296
+                },
+                {
+                    "label":  "frontend-editionBid-7-5",
+                    "from":  "frontend",
+                    "hash":  "0x4469e0e9df8349cc9833ce1f885b02dc56fcb3d94fffdcae36c2b88f89eb401a",
+                    "block":  12286339,
+                    "gasUsed":  171479,
+                    "status":  "0x1",
+                    "prague":  69059
+                },
+                {
+                    "label":  "frontend-editionBid-7-6",
+                    "from":  "frontend",
+                    "hash":  "0x8182e67c221a67ba7d121f0dd02f889d75d56f3b9ae06a9336b63468e94cca19",
+                    "block":  12286342,
+                    "gasUsed":  171479,
+                    "status":  "0x1",
+                    "prague":  69059
+                },
+                {
+                    "label":  "keeper-settle-1-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0xe1e689da919a1f3cc06e937114c9b24e7d86c2215141fc60c393a90247f07e17",
+                    "block":  12288610,
+                    "gasUsed":  220211,
+                    "status":  "0x1",
+                    "prague":  108391
+                },
+                {
+                    "label":  "keeper-settle-2-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0xee4e08701f789b9f29a1f1852e75d2222ce043f143bf9882c6717c890fde3135",
+                    "block":  12288632,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-3-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x34922b4cc0a07566feb048ffdc207fbfe021144a15ffaa91f955e542de8090d9",
+                    "block":  12288633,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-4-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x31243a26e57c9a8536c91bb6d52ad7cad31b9301a49be6e64dd17a16eab5dce9",
+                    "block":  12288634,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-5-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x0192225a5d57572bedacf8e994986a96a7f8b00c0883dab7baa0405aeef938ab",
+                    "block":  12288635,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-independent-1-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x0289603cc3a13bd09dbc924474135509cea565310793b742f9ddaeac5b25aa49",
+                    "block":  12288654,
+                    "gasUsed":  81318,
+                    "status":  "0x1",
+                    "prague":  78918
+                },
+                {
+                    "label":  "keeper-settle-independent-2-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x1af1321788650f8c42063763bf9e275027b2ef66fbe844a94056797bda4dd393",
+                    "block":  12288655,
+                    "gasUsed":  81306,
+                    "status":  "0x1",
+                    "prague":  78906
+                },
+                {
+                    "label":  "keeper-editionSettle-4",
+                    "from":  "keeper.py",
+                    "hash":  "0x24532aac6e6209995381a6f2ba46f55f5f3aae2ba2e2706e5b7823a642e368d1",
+                    "block":  12288703,
+                    "gasUsed":  256848,
+                    "status":  "0x1",
+                    "prague":  153328
+                },
+                {
+                    "label":  "keeper-editionSettle-independent-2",
+                    "from":  "keeper.py",
+                    "hash":  "0x210ae716a987da2b345075a90d136727e7742134e6f3fbf1057a6b04f91e4685",
+                    "block":  12288725,
+                    "gasUsed":  299737,
+                    "status":  "0x1",
+                    "prague":  195417
+                },
+                {
+                    "label":  "keeper-settle-6-sold",
+                    "from":  "keeper.py",
+                    "hash":  "0x3d01c3dc86fb9a431595758321656230cd07e54d05aed4ffe227d39f092f11d1",
+                    "block":  12288769,
+                    "gasUsed":  254806,
+                    "status":  "0x1",
+                    "prague":  137186
+                },
+                {
+                    "label":  "keeper-settle-7-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0xb59202d6402e34a4bbbfae009f866ab0869e9de30a719bb340129d8008912dcb",
+                    "block":  12288770,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-8-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0xf431b2f7317a765bf18bd0950a84082fe52635246d6cc699fa9ab8c9c6af0639",
+                    "block":  12288772,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-9-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x53c71b3ce19be6ce47b9bc6ee4da8e5b48f8ed34a29fb9a9f6460f6f29909d4d",
+                    "block":  12288773,
+                    "gasUsed":  122291,
+                    "status":  "0x1",
+                    "prague":  91291
+                },
+                {
+                    "label":  "keeper-settle-10-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0xe078b7e877db0a85a0ede7d26d29f5d154b3710e465cb3ba9c0bae59a2de3677",
+                    "block":  12288774,
+                    "gasUsed":  110675,
+                    "status":  "0x1",
+                    "prague":  86491
+                },
+                {
+                    "label":  "keeper-settle-independent-3-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0x93e9ab201aa074a9fa12e99e9f8cfa740243be068e6de259e9858f0f9562b67d",
+                    "block":  12288792,
+                    "gasUsed":  81318,
+                    "status":  "0x1",
+                    "prague":  78918
+                },
+                {
+                    "label":  "keeper-settle-independent-4-unbid",
+                    "from":  "keeper.py",
+                    "hash":  "0xf2c93aad6367a727979b171f717f9ea04d97ba5455ba0288f5acb78ec1a8346c",
+                    "block":  12288817,
+                    "gasUsed":  81318,
+                    "status":  "0x1",
+                    "prague":  78918
+                },
+                {
+                    "label":  "keeper-editionSettle-7",
+                    "from":  "keeper.py",
+                    "hash":  "0x0233eb3818ce9d217b6a88b15d84ca6c74ac1ba88f656ee25ea4a2e8f36cc4b8",
+                    "block":  12288842,
+                    "gasUsed":  254037,
+                    "status":  "0x1",
+                    "prague":  150517
+                },
+                {
+                    "label":  "keeper-editionSettle-independent-4",
+                    "from":  "keeper.py",
+                    "hash":  "0x9ad86c6400317c29183a3b280f65335bf80d43f1fd06aba97368918b261026b3",
+                    "block":  12288889,
+                    "gasUsed":  299749,
+                    "status":  "0x1",
+                    "prague":  195429
                 }
             ],
     "notes":  {

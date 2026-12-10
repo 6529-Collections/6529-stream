@@ -2,6 +2,165 @@
 
 ## Unreleased
 
+- **Docs: four leftovers of the same independent review.** The
+  [overview](docs/overview.md) and [ADR 0010](docs/adr/0010-plain-permanent-core.md) now say
+  that a transfer depends on no other contract of the protocol, and name the one outside
+  call: the standard acceptance check of a receiver with code. ADR 0010 no longer counts the
+  hooks of the token base. [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md) names
+  r7 as the instance built from `5de6abaa`; r6 was built from `2aac8579`. The
+  [test guide](test/README.md) describes the rule check's uncovered case.
+
+- **README: what 6529 Stream is and how it is used.** The opening of the
+  [README](README.md) now calls 6529 Stream the network's protocol for 1/1s (ERC-721) and 1/x
+  editions (ERC-1155), and names the other 6529 NFT contracts beside it: The Memes, 6529
+  Gradient and NextGen. A new section, "How it is used", sets out the three ways to use the
+  code: 6529 Stream with its Editions and 6529 Independent Stream, both inside the network,
+  and a self-deployed copy outside it. For each it gives the approval rule, the primary-sale
+  shares, the royalty at launch and whether its tokens earn TDH. It states the TDH rule that
+  makes a Main Stage submission eligible for 6529 Stream and how much TDH the tokens earn. A
+  second new section, "Why it exists", gives the purpose. A third, "What the contracts do", sets
+  the contracts beside a typical ERC-721 or ERC-1155 contract in one table. The [overview](docs/overview.md) takes the same first sentence. No contract and no
+  script changes.
+- **A features page.** [Features](docs/features.md) lists what the contracts do, area by
+  area: the token contracts, approval and consent, artist accounts, the two auctions, money,
+  the work's record, storage, metadata, randomness, statements, museum records, governance and
+  Independent Stream. It ends with the limits to know first. Each section links to the specification page
+  that owns its rules. The [documentation index](docs/README.md) lists the page.
+- **Keeper: three due steps it left unsent.** An independent review of `main` at `2884fd44`
+  found three cases in which the reference keeper ([keeper/README.md](keeper/README.md)) skipped
+  a step the contracts would have taken. No contract changes.
+  - `start`: after a sale was cancelled for a dispute and the network released the content, the
+    keeper skipped the start request of the new item. It took a token for live when `workOf`
+    answered, and `Stream6529.workOf` keeps answering after a burn. It now asks `ownerOf`. The
+    `vaults` step asks it too and no longer deploys a vault for a burned work.
+  - `open`: the keeper stopped trying to open an edition sale once the 1/1 had settled.
+    `UniformEditionAuction.open` takes the open until the edition sale's close, 15 minutes
+    (`CLOSE_OFFSET`) after the 1/1's end, and the keeper now tries until then. It skips a
+    cancelled 1/1 and a sale past its close.
+  - `expire`: the keeper listed the escrow's wallets from `Credited` logs alone.
+    `RevenueEscrow.recover` moves a credit to a replacement wallet and logs `Recovered` with no
+    `Credited` for it, so a replacement that never took a deposit was never checked. The keeper
+    now reads both logs.
+  - Tests: unit tests for each rule, in which the mocked `workOf` answers for a burned token as
+    the contract does, and anvil tests that run each case against the deployed stack. The
+    fixture registers a second package, whose item has the original's content, for the start
+    after a burn.
+- **Sepolia r11: every sale ended and settled on 7 December 2026.** The r11 record now holds
+  155 transactions
+  ([flows](deployments/11155111/flows-r11.md#the-later-bids-and-the-settlements-6-and-7-december-2026),
+  [state file](deployments/11155111/flows/r11.json)). The 23 new rows are one 1/1 bid, two
+  edition bids from a throwaway wallet, two marks that a work's media is complete on-chain,
+  and the reference keeper's eighteen settlements. Token 6 of `Stream6529` sold for 0.05 ETH,
+  its one bid. The nine other 6529 Stream tokens had no bid and went to `MuseumVault`. The
+  four Independent Stream tokens had no bid and stay in `EnglishAuction`. The four edition
+  sales cleared 20 copies for 0.003576 ETH. The record ends at settlement: nothing has been
+  released from a vault, no edition bid has been claimed, and r11 has run no restart, dispute,
+  VRF request or finalized record
+  ([what r11 does not show](deployments/11155111/flows-r11.md#what-r11-does-not-show)). The
+  [Sepolia README](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate)
+  gives r11's state at block 12,310,227. No contract and no script changed.
+- **Docs: corrections from an independent review of `main` at `2884fd44`.** The review found
+  places where a document said something the code does not do. No contract and no test logic
+  changes.
+  - [Network handover](docs/operations/network-handover.md): one curation signer alone can
+    approve a package. The page said that two signers together can. It now tells the incoming
+    network to review each signer by itself and how to disable one, and says that a registered
+    root starts no sale until every party has accepted it and the lead artist has signed the
+    move.
+  - [Invariants](docs/audit/invariants.md): 32 invariants were stated in list items with no
+    table row, so the rule checker did not check that they name a test. 30 of them now have a
+    row that names the unit, fuzz, replay or integration tests and Halmos proofs that check
+    them, with a list of what those tests leave out. Where the tests check less than the
+    statement said, the row states what is tested and the list keeps the rest. INV-AUC-7 and
+    INV-AUC-13 are marked as stated with no test.
+  - INV-STR-17 and INV-STR-18 are restated around the three kinds of event that fix parts of a
+    work: on-chain completeness, finalization and each lock. The page lists what each event
+    fixes, and what can still change the `tokenURI` of a finalized, on-chain complete work.
+  - INV-AUC-6 claims only the scripted runs that settle every sale and claim every credit.
+    Gaps says that no campaign follows a settlement's proceeds from an auction through the
+    split vaults, the escrow and the governed vaults to the payees, and names the integration
+    tests that follow single sales.
+  - Gaps says what the fork suites `DelegationFork.t.sol` and `DeploySimulationFork.t.sol`
+    cover, which RPC variables they need, and that they are skipped without them. No
+    pull-request check runs a fork test.
+  - [`tools/check_rules.py`](tools/check_rules.py) now fails on an invariant that a list item
+    states with no table row, unless
+    [`tools/rules-uncovered.txt`](tools/rules-uncovered.txt) lists it as uncovered. A list
+    item states an invariant when it begins with the invariant's ID, in any emphasis. The
+    list has two such entries, and the checker fails on an entry for an invariant that has a
+    row. `tools/test_check_rules.py` has eight new tests. The
+    [testing guide](docs/testing/README.md) describes the check, and its log replay row names
+    all the contracts the replay suites rebuild.
+  - [Audit guide](docs/audit/README.md) and [Scope](docs/audit/scope.md): both list the
+    permanent contracts as the [glossary](docs/glossary.md#permanent-contract) does. The audit
+    guide now names the two governed vaults and each Independent Stream token pair. Scope
+    lists `GovernedVault` in the permanent core, where it was among the modules. No size or
+    nSLOC figure changed.
+  - [Architecture](docs/architecture.md) and the audit guide: a transfer depends on no module
+    and on no other contract of the protocol. The pages said that a transfer calls nothing
+    outside the token. `safeTransferFrom` and every ERC-1155 transfer call the standard
+    acceptance check of a receiver that has code.
+  - The audit guide: Sepolia r6 was built from `main` at `2aac8579`, as its deployment record
+    says. The page said `5de6abaa`, which is the source of r7 and the commit that added r6's
+    record.
+- **Fixes from an independent review of `main` at `2884fd44`: finalize notices, royalty
+  changes without the Independent Stream module, the escrow flush and the read-back.**
+  **Deployed bytecode changes.** The executable code of `WorkRules`, `StreamTerms` and
+  `RevenueEscrow` changes, so Sepolia r11 no longer matches `main`. r11 stays as deployed.
+  The review is not an audit.
+  - `WorkRules.finalize` (module) records a finalize notice, and finalizes on one, only while
+    the contract is the token's RECORDS module. In any other `WorkRules` contract, such as an
+    announced successor or a removed module, the call of anyone but the artist reverts with
+    `IWorkFacts.NotRecordsModule`. Before, such a contract also recorded a notice. A notice
+    stays as recorded when its contract is removed and installed again (WS-56).
+  - `StreamTerms` (module) has a new error, `IndependentStreamModuleMissing(token)`.
+    `setRoyaltyRate` reverts with it when the edition of an Independent Stream token cannot be
+    read because the directory's `INDEPENDENT_STREAM` slot is empty. Before, the call changed
+    the master's rate and left the edition's rate as it was. For an Independent Stream token
+    `lowerFeeShare` reverts with the same error in that state, where it reverted without one.
+    A pair the network set with `setEditions` needs no listing for a rate change. The view
+    `editionsOf` answers as before (ECO-48).
+  - `RevenueEscrow.flush` (permanent contract) moves an ERC-20 with
+    `TokenTransfer.transferExactAllowingNoReturn` in place of `transferExact`. The flush counts
+    a `transfer` that returns `true` or nothing, and still requires both balances to move by
+    exactly the credit. Before, a credit in a token whose `transfer` returns no value could
+    not be flushed. The owner approved this change on 10 December 2026. It is the only change
+    to the executable code of a permanent contract here. `TokenTransfer.transferExact` now has
+    no caller (ECO-23, ECO-27, LIM-SAL-7).
+  - The read-back (`script/VerifyCore.sol`, `VerifyCore.s.sol`) fails when the manager's
+    `pendingNetwork()` is not zero after the network accepted. That is the state between an
+    executed `transferNetwork` and the next network's `acceptNetwork`, in which the
+    governance configuration still reads back. With `ALLOW_GOVERNANCE_CHANGES=1` the script
+    prints the pending address and goes on. The script has a new function, `checkState`.
+    No contract under `src/governance` changes.
+  - Adoption after a `rebind`: the code is unchanged. The specification, the NatSpec of
+    `IUniformEditionAuction` and the comment on `UniformEditionAuction.closeEdition` now say
+    when `adopt` proceeds and when it reverts. It proceeds for a master whose token records an
+    outcome, a rescue included. It reverts with `NoOneOfOneAuction` for a master with no
+    recorded outcome whose 1/1 sale was cancelled, as after an upheld dispute (EA-23).
+  - `ClaimRouter`: the note on `MAX_CLAIMS` gives the gas a full continue-mode batch of 8 needs
+    when item 0 is reached, `(MAX_CONTINUE_CLAIMS + 1) * MIN_ITEM_GAS` (1.8M). It said
+    `(MAX_CLAIMS + 1) * MIN_ITEM_GAS` (10.2M). No executable code changes.
+  - Bytecode. Runtime sizes: `WorkRules` 15,758 to 15,928 bytes, `StreamTerms` 7,037 to 7,212
+    and `RevenueEscrow` 7,819 to 7,723. Eleven other deployed contracts keep their executable
+    code and change only in the metadata hash at the end of their bytecode, because a comment
+    changed in a file they compile: `SplitLedger`, `GovernedVault`, `ClaimRouter`,
+    `EconomicsResolver`, `Accounts`, `Renderer`, `EnglishAuction`, `UniformEditionAuction`,
+    `UniformEditionAuctionLens`, `IndependentEditionAuction` and
+    `IndependentEditionAuctionLens`. No storage layout changes. The ABIs of `WorkRules` and
+    `StreamTerms` gain the errors named above, and the snapshots, the exported ABIs and the
+    sizes in the [audit scope](docs/audit/scope.md) are regenerated.
+  - Tests added: `test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`,
+    `test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain`,
+    `test_IndependentPair_ARateChangeRevertsWhileThePairingCannotBeRead`,
+    `test_IndependentPair_APairTheNetworkSetIsFollowedWithTheSlotEmpty`,
+    `test_IndependentPair_LowerFeeShareRevertsWhileTheListingCannotBeRead`,
+    `test_NoReturn_FlushPaysTheExactCredit`,
+    `test_NoReturn_FlushThatIsNotExactRevertsAndKeepsCredit`,
+    `test_ANetworkTransferPendingAfterAcceptanceFailsTheReadbackUnlessAllowed`,
+    `test_Adopt_AfterARescue_RunsOnItsOwn` and
+    `test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition`.
+    `test_NoReturn_FlushRevertsAndKeepsCredit` is replaced by the two flush tests.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),

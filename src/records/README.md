@@ -60,7 +60,7 @@ count them.
 | Caller | Calls | What it does |
 | --- | --- | --- |
 | Any wallet of the lead artist's account | `setRecord`, `finalize` | Replaces the descriptive record until finalize, and finalizes at any time. |
-| Anyone, once the first sale has an outcome | `finalize` | The first call records a notice. A call from 14 days after it (`FINALIZE_NOTICE`) finalizes. |
+| Anyone, once the first sale has an outcome | `finalize` | The first call records a notice. A call from 14 days after it (`FINALIZE_NOTICE`) finalizes. Both need this contract to be the token's RECORDS module (`WS-56`). |
 | The `FUNDS_SETTER` role, 3 days | `relicense`, `setRoyaltyRate` | Needs the EIP-712 consent of every party as well. |
 | The `SUCCESSOR_SETTER` role, 7 days | `repinRenderer`, `setDelivery`, `addStore` | Repins a finalized work's renderer; replaces the delivery contract; adds a store. |
 | Anyone, relaying the lead artist's signature | `renounce` | Gives up powers for good. A royalty or license power also needs the `PARAMETER_SETTER` role, 24 hours. |

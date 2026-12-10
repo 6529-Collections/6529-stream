@@ -33,7 +33,7 @@ floors, are in [Testing](../docs/testing/README.md).
   (`AUC-3`, `WS-17`, ...) cites the tests that pin it. `tools/check_rules.py` fails when a rule
   cites no test that exists, unless `tools/rules-uncovered.txt` lists the rule. It also fails
   when an invariant in [`docs/audit/invariants.md`](../docs/audit/invariants.md) does not name
-  its function.
+  its function, or is stated in a list with no table row and is not listed as uncovered.
 - For a flow across contracts: [`test/integration/`](integration/README.md) lists the flows
   on the deployed stack, with the delegation contract and the VRF coordinator mocked.
   [`test/fork/`](fork/README.md) runs flows against those two contracts and Safe wallets on a

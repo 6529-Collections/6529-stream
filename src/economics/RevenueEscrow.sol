@@ -132,7 +132,7 @@ contract RevenueEscrow is IRevenueEscrow, AccessManaged, ReentrancyGuardTransien
                 revert ETHTransferFailed(wallet, amount);
             }
         } else {
-            TokenTransfer.transferExact(asset, wallet, amount);
+            TokenTransfer.transferExactAllowingNoReturn(asset, wallet, amount);
         }
     }
 

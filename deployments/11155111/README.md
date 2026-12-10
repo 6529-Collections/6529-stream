@@ -172,19 +172,42 @@ owners impersonated. The broadcast then went through `script/sepolia/deploy.ps1 
 Tenderly's public gateway in one run, without a stop or a resume. The addresses, the gate's
 included, and the three Safe transaction hashes are the ones the fork run produced.
 
-[flows-r11.md](flows-r11.md) lists the 44 transactions that ran on r11 after the deployment.
-They are the Safe's acceptance, the gate, its two grants, the uploads of a ten-item package,
-and one curated work taken through the gate to a started sale. The work used the throwaway
-artist key of r5 to r10. It needed four steps: a collection created through the gate, the
-package registered with the gate's approval and no curation signer, the artist's acceptance,
-and the start through `SaleStarter`.
+[flows-r11.md](flows-r11.md) lists the 155 transactions that ran on r11 after the deployment:
 
-The gate was left open: the revocation was not sent. At block 12,282,180 the sale of token 1, a
-6529 Stream work, was active with no bid. At that block its scheduled end was 12:09:36 UTC on
-7 December 2026, 24 hours after its start. A bid in the last 15 minutes moves the end, so read
-the sale's current end before settling; any account can settle it once it has ended. r11 ran no bid, settlement,
-edition sale, Independent Stream sale, VRF work, dispute or finalized record. No module is
-announced and no operation is pending.
+- the Safe's acceptance, the gate and its two grants;
+- the uploads, and two packages registered with the gate's approval and no curation signer;
+- ten 6529 Stream works and four works on an artist's own Independent Stream contract, each
+  taken to a started 1/1 sale, with four edition sales beside them;
+- one 1/1 bid and sixteen edition bids;
+- the reference keeper's eighteen settlements.
+
+Every work used the throwaway artist key of r5 to r10.
+
+**r11's sales have ended and settled.** The fourteen 1/1 sales ended between 12:09:36 and
+12:54:12 UTC on 7 December 2026, and the four edition sales closed by 13:09:12 UTC. The
+reference keeper settled all eighteen in blocks 12,288,610 to 12,288,889. At block 12,310,227
+(17:07:12 UTC on 10 December 2026) the contracts read:
+
+| Sales | Outcome |
+| --- | --- |
+| Token 6 of `Stream6529`, "Tidewater" | Sold to a throwaway bidder key for 0.05 ETH, the one 1/1 bid. The bidder holds the token |
+| Tokens 1 to 5 and 7 to 10 of `Stream6529` | No bid. Each is recorded as unsold and sits in `MuseumVault` |
+| Tokens 1 to 4 of the artist's Independent Stream contract | No bid. Each stays in `EnglishAuction`, with no outcome recorded |
+| Editions 4 and 7 of `StreamEditions6529` | 4 copies cleared at 0.000316 ETH each and 8 copies at 0.000162 ETH each |
+| Editions 2 and 4 of the artist's editions contract | 4 copies cleared at 0.000121 ETH each and 4 copies at 0.000133 ETH each |
+
+The sales raised 0.053576 ETH. The artist's seller vault holds 0.0403344 ETH of it and
+`FeeRecipientVault` holds 0.0132416 ETH.
+
+**r11 does not show a full path from a mint to a beneficiary.** Its record ends at settlement.
+No payee has released a share from a split vault, and the fee vault and the museum vault have
+forwarded nothing. No edition bid has been claimed, so none of the 20 cleared copies is
+minted. r11 has also run no restart of an unsold Independent Stream work, no dispute, no VRF
+request and no finalized record
+([what r11 does not show](flows-r11.md#what-r11-does-not-show)).
+
+The gate is still open: the revocation was not sent. No module is announced and no operation
+is pending.
 
 ### Contracts (r11)
 
