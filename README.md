@@ -52,25 +52,30 @@ repository computes TDH.
 In every case the token code is the same, and nobody can move, freeze or burn a token a
 collector holds.
 
-## What is new here
+## What the contracts do
 
-Many NFT contracts depend on an owner key, an upgradeable proxy or a metadata server that their
-deployer controls. These contracts are built so that what a collector and an artist rely on is
-kept by code that nobody can change, the network included. They are not audited yet
-([status](#status)). Each row says what the code is built to do and where to check it.
+A typical ERC-721 or ERC-1155 contract records who owns a token and points at a metadata URL.
+It leaves the rest to an owner key, a server and a marketplace: the sale, the split of the
+money, the files, the license and who the artist is. These contracts do that work on-chain.
 
-| | What the contracts do | Where to check |
+| | A typical ERC-721 or ERC-1155 contract | 6529 Stream |
 | --- | --- | --- |
-| Permanent, with no proxy | The contracts that hold tokens, records and money are deployed once and have no upgrade path. Rules that can change live in replaceable modules, and the permanent code limits what a module can do | [ADR 0010](docs/adr/0010-plain-permanent-core.md), [architecture](docs/architecture.md) |
-| The token is the collector's | Once a collector holds a token, nobody can move, freeze or burn it: not the network, and not a module. A transfer depends on no module | [`src/core/`](src/core/README.md) |
-| Nobody is named without consent | Every party named in a work signs before the work can mint | [Curation](docs/spec/curation.md) |
-| Minted into its sale | A work is minted straight into its auction, so its first sale and that sale's split cannot be skipped. Anyone can start an approved sale and anyone can settle it: no operator key keeps sales moving | [Stream and auctions](docs/spec/stream-and-auctions.md) |
-| Shares that cannot be redirected | Proceeds and royalties go to a split vault whose payee list never changes. A release pays each payee its share, and a payment that its recipient refuses waits in an escrow for its owner | [Economics and payouts](docs/spec/economics-and-payouts.md) |
-| Editions at one price | An edition sells beside its 1/1 in a uniform-price auction. Every winner pays the same clearing price, and the supply is sealed at the count sold | [Editions and sales](docs/spec/editions-and-sales.md) |
-| Files that last | Files are addressed by hash and stored on Arweave and IPFS, and anyone can put them on-chain. `tokenURI` is built on-chain from the work's recorded facts | [Works and storage](docs/spec/works-and-storage.md), [rendering](docs/spec/rendering-and-tokenuri.md) |
-| A record that becomes final | Finalizing freezes the description and pins the renderer that draws it. A CC0 license can never be taken back | [Works and storage](docs/spec/works-and-storage.md) |
-| The same code for an artist's own contracts | An Independent Stream pair is a full copy of the shared token code, with no proxy, deployed by a contract nobody owns. The network can delist it and can never touch a token a collector holds | [Independent Stream](docs/spec/independent-stream.md) |
-| Open about its limits | The roles and their delays, the known limitations and the list of what is not tested are published. The current Sepolia instance is read back against its configuration and verified on Sourcify | [Auditor pack](docs/audit/README.md), [known limitations](docs/audit/known-limitations.md), [what is not tested](docs/testing/README.md#what-is-not-tested) |
+| Minting | The owner or a signer mints | A 6529 Stream work mints only with the network's approval, every named party's signature and the lead artist's signed move. It is minted straight into its auction |
+| First sale | A fixed-price mint, or a marketplace's auction that an operator runs | An English auction that anyone can start and settle. No payee and no recipient can block settlement |
+| Editions | A preset supply at a preset price | A uniform-price auction beside the 1/1. The bids set the price and the number of copies, and the supply is sealed at the count sold |
+| Proceeds | Sent to the owner, or to a splitter the owner controls | A split vault whose payees and shares nobody can change, run by a ledger with no owner |
+| Royalties | One receiver, which the owner can change at any time | ERC-2981 answered from the token's own storage. The receiver is a split vault, so each payment divides on-chain. A rate change needs every party's signature |
+| Metadata | A base URI for a server or an IPFS folder, which the owner can change | `tokenURI` is built on-chain from a validated record. The media list is fixed at mint, and the record freezes when the work is finalized |
+| Media | Wherever the owner hosts it | Files are named by hash. Their off-chain locations are Arweave or IPFS addresses, not server URLs. Anyone can pay to put a work fully on-chain after mint |
+| License | A line on a website | A field of the work that names its text by file hash. The text must be fully on-chain before the work is finalized. A CC0 work can never leave CC0 |
+| The artist | One address | An account with a fixed ID. Its consolidated wallets act for it, and a lost key has a recovery path |
+| When something fails | A refusing contract can block a sale, and a missing server blanks a token | A refused payment becomes a credit and a refused delivery waits for a claim. A call that runs short of gas reverts and is not taken for a refusal |
+| A held token | Sometimes a pause or an operator filter | Transfers call no module. Once a token's first sale has an outcome, no role can move, freeze or burn it |
+| Upgrades | A proxy that an admin can upgrade, or fixed code that cannot adapt | Token code with no proxy. Rules that change sit in module slots. A new module is announced on-chain and waits before anyone installs it |
+| Admin | One owner key that does everything at once | One network address. Each of its powers has a delay class: none, 24 hours, 3 days or 7 days. A successor takes over only by accepting |
+
+[Features](docs/features.md) lists everything the contracts do, area by area, and ends with the
+limits to know first. The code is not audited yet ([status](#status)).
 
 ## How it works
 
