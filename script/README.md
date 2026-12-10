@@ -242,6 +242,11 @@ creation once the contracts before it existed, `IndependentStreamRegistry`'s inc
      nothing else of the deployment mints. It checks the four settings at their launch values,
      every module's manager and wiring, the effect of every genesis wiring call and the
      governance configuration.
+   - It requires the manager's `pendingNetwork()` to be zero. After an executed
+     `transferNetwork(next)` the manager still answers the outgoing network as `network()`
+     until `next` calls `acceptNetwork()`, and the governance configuration still reads back.
+     The read-back fails in that interval with
+     `Mismatch("StreamAccessManager.pendingNetwork", next)`.
    - It reads back the configuration the constructors stored and
      compares it with this run's parameters: the English auction's duration, extension window,
      increment share and refusal gas; both edition auctions' configuration and payout gas; and
@@ -283,7 +288,9 @@ creation once the contracts before it existed, `IndependentStreamRegistry`'s inc
 
    For an instance whose network changed holders or mappings on purpose,
    `ALLOW_GOVERNANCE_CHANGES=1` prints each difference found in the manager's logs and goes on.
-   The genesis hashes must still match.
+   With the same setting a pending network transfer is printed, as
+   `governance differs: a network transfer is pending, to: <next>`, and no longer fails the
+   run. The genesis hashes must still match.
 
    What the logs show is as complete as the endpoint's answer. The genesis comparison fails on
    a missing log: an endpoint that has dropped old logs answers an empty list, and the read-back
@@ -447,4 +454,4 @@ does six things:
 | `DELEGATION_CONTRACT` | A mock is deployed | Unused: the official Sepolia deployment |
 | `DEPLOYMENT` | (`VerifyCore.s.sol`) the record to read back | Same |
 | `LOG_BLOCK_RANGE` | (`VerifyCore.s.sol`) blocks per `eth_getLogs` request, 5,000 | Same; lower it for an endpoint with a smaller limit |
-| `ALLOW_GOVERNANCE_CHANGES` | (`VerifyCore.s.sol`) unset: a difference between the manager's logs and the genesis file fails | `1` prints each difference and goes on, for an instance changed on purpose |
+| `ALLOW_GOVERNANCE_CHANGES` | (`VerifyCore.s.sol`) unset: a difference between the manager's logs and the genesis file fails, and so does a pending network transfer | `1` prints each difference and goes on, for an instance changed on purpose |

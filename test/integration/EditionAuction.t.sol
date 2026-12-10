@@ -2,6 +2,8 @@
 pragma solidity ^0.8.24;
 
 import { IAccessManaged } from "@openzeppelin/contracts/access/manager/IAccessManaged.sol";
+import { Roles } from "src/governance/Roles.sol";
+import { Outcome } from "src/interfaces/core/CoreTypes.sol";
 import { IEditions } from "src/interfaces/core/IEditions.sol";
 import { IModules } from "src/interfaces/core/IModules.sol";
 import { IEnglishAuction } from "src/interfaces/IEnglishAuction.sol";
@@ -440,7 +442,9 @@ contract EditionAuctionIntegrationTest is EditionAuctionStack {
 ///         at launch, read when the rebind is attempted) after the first one's removal; the old
 ///         sale then voids with full refunds, and the new adapter adopts the edition and sells
 ///         it. Refused before the delay, by anyone but the network, and for an edition with
-///         a seal.
+///         a seal. A moved edition whose master the network rescued is adopted and sold on its
+///         own; one whose master's sale was cancelled after a dispute is refused, and the
+///         network closes it.
 contract EditionAuctionRebindTest is EditionAuctionStack {
     address internal artist;
     address internal collector = makeAddr("rebindCollector");
@@ -551,6 +555,112 @@ contract EditionAuctionRebindTest is EditionAuctionStack {
         assertEq(won, 3);
         assertEq(editions.balanceOf(buyer, tokenId), 3, "minted by the new adapter");
         assertEq(editions.editionOf(tokenId).maxSupply, 3, "sealed by the new adapter");
+    }
+
+    /// @dev A master the network rescued has a recorded outcome, so its moved edition is
+    ///      adopted like a sold master's: the adopted sale runs on its own for a day and settles
+    ///      without the 1/1, although the rescued 1/1 sale reads as cancelled. The first sale
+    ///      contract is removed before the 1/1 closes, so the old edition sale voids without
+    ///      sealing the edition.
+    function test_Adopt_AfterARescue_RunsOnItsOwn() public {
+        (, Work memory w, uint256 oneSaleId, uint256 tokenId, uint256 saleId) =
+            _startMaster(artist, 0);
+        _editionBid(saleId, fan, 40, 2);
+        uint256 removedAt = _removeGenesisAdapter();
+
+        // The network rescues the master, and anyone closes its 1/1 sale.
+        _asNetwork(address(stream), abi.encodeCall(stream.removeMinter, (address(auction))));
+        vm.warp(block.timestamp + stream.rescueDelay());
+        _asNetwork(address(stream), abi.encodeCall(stream.rescue, (tokenId, stranger)));
+        assertEq(uint8(stream.workOf(tokenId).outcome), uint8(Outcome.RESCUED));
+        vm.expectEmit(address(auction));
+        emit IEnglishAuction.RescuedSaleClosed(oneSaleId);
+        auction.settle(oneSaleId);
+        assertEq(
+            uint8(auction.auction(oneSaleId).state), uint8(IEnglishAuction.AuctionState.CANCELLED)
+        );
+
+        // The edition moves, and its old sale voids with a full refund and no seal.
+        if (block.timestamp < removedAt + editions.rebindDelay()) {
+            vm.warp(removedAt + editions.rebindDelay());
+        }
+        _rebindAsNetwork(tokenId);
+        assertTrue(editionAuction.settle(saleId, new uint256[](0)));
+        assertEq(uint8(ea.auction(saleId).status), uint8(IUniformEditionAuction.AuctionStatus.VOID));
+        assertFalse(editions.editionOf(tokenId).supplySealed);
+        vm.prank(fan);
+        (uint256 won, uint256 refund) = editionAuction.claimBid(saleId, 1, fan);
+        assertEq(won, 0);
+        assertEq(refund, 2 * ea.stepPrice(saleId, 40));
+
+        // The adoption proceeds: the master has an outcome, so the sale runs on its own.
+        vm.expectEmit(address(second));
+        emit IUniformEditionAuction.EditionAdopted(
+            sv.saleIdOf(address(editions), tokenId), address(editions), tokenId, true
+        );
+        vm.prank(network);
+        uint256 adopted = second.adopt(address(editions), tokenId, _openData(w));
+        assertEq(
+            sv.endTimes(adopted).closeAt, block.timestamp + 1 days + 15 minutes, "a day on its own"
+        );
+        address buyer = makeAddr("rescuedMasterBuyer");
+        uint256 price = 3 * sv.stepPrice(adopted, 50);
+        vm.deal(buyer, price);
+        vm.prank(buyer);
+        second.bid{ value: price }(adopted, 50, 3);
+        _settleEditionsOn(second, adopted);
+        assertEq(sv.settlement(adopted).count, 3);
+        vm.prank(buyer);
+        (won,) = second.claimBid(adopted, 1, buyer);
+        assertEq(won, 3);
+        assertEq(editions.balanceOf(buyer, tokenId), 3, "minted by the new adapter");
+        assertEq(editions.editionOf(tokenId).maxSupply, 3, "sealed at the count sold");
+    }
+
+    /// @dev A master whose sale the network cancelled after an upheld dispute is burned with no
+    ///      recorded outcome. `adopt` refuses its moved edition, and the network closes the
+    ///      edition with a seal at zero.
+    function test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition() public {
+        (, Work memory w, uint256 oneSaleId, uint256 tokenId, uint256 saleId) =
+            _startMaster(artist, 0);
+        _editionBid(saleId, fan, 40, 2);
+        uint256 removedAt = _removeGenesisAdapter();
+        _cancelOneOfOne(oneSaleId, tokenId);
+        assertEq(uint8(stream.workOf(tokenId).outcome), uint8(Outcome.NONE));
+        assertEq(
+            uint8(auction.auction(oneSaleId).state), uint8(IEnglishAuction.AuctionState.CANCELLED)
+        );
+
+        vm.warp(removedAt + editions.rebindDelay());
+        _rebindAsNetwork(tokenId);
+        assertTrue(editionAuction.settle(saleId, new uint256[](0)));
+        assertEq(uint8(ea.auction(saleId).status), uint8(IUniformEditionAuction.AuctionStatus.VOID));
+        assertFalse(editions.editionOf(tokenId).supplySealed);
+
+        vm.prank(network);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IUniformEditionAuction.NoOneOfOneAuction.selector, address(stream), tokenId
+            )
+        );
+        second.adopt(address(editions), tokenId, _openData(w));
+
+        bytes4[] memory selectors = new bytes4[](1);
+        selectors[0] = second.closeEdition.selector;
+        _asNetwork(
+            address(manager),
+            abi.encodeCall(
+                manager.setTargetFunctionRole, (address(second), selectors, Roles.NETWORK)
+            )
+        );
+        vm.expectEmit(address(second));
+        emit IUniformEditionAuction.EditionClosed(
+            sv.saleIdOf(address(editions), tokenId), address(editions), tokenId
+        );
+        vm.prank(network);
+        second.closeEdition(address(editions), tokenId);
+        assertTrue(editions.editionOf(tokenId).supplySealed);
+        assertEq(editions.editionOf(tokenId).maxSupply, 0, "sealed at zero");
     }
 
     /// @dev `rebindDelay` is read when the rebind is attempted: lowered after the removal, it

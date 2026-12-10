@@ -33,7 +33,10 @@ import { IIndependentStreamRegistry } from "../interfaces/IIndependentStreamRegi
 ///      token's partner is the one the Independent Stream module lists
 ///      (`IIndependentStreamRegistry.entry(token).partner`), read when it is needed, so a
 ///      master's rate change reaches its edition and the share of an Independent Stream edition
-///      can be lowered.
+///      can be lowered. While the directory's INDEPENDENT_STREAM slot is empty that listing
+///      cannot be read. A call that changes the royalty of a token whose partner or share would
+///      come from it then reverts with `IndependentStreamModuleMissing`, and neither the master
+///      nor its edition changes. The view {editionsOf} answers zero in that case.
 contract StreamTerms is AccessManaged, ITerms {
     /// @notice The network paired an editions contract with a token contract.
     /// @param token The ERC-721 token contract.
@@ -46,6 +49,11 @@ contract StreamTerms is AccessManaged, ITerms {
     error InvalidEditions(address token, address editions);
     /// @notice The work or edition does not exist.
     error UnknownWork(address token, uint256 tokenId);
+    /// @notice The directory's INDEPENDENT_STREAM slot is empty, so the Independent Stream
+    ///         module's listing of the token (its partner, its fee share) cannot be read and the
+    ///         token's royalty is not changed.
+    /// @param token The token contract whose listing was needed.
+    error IndependentStreamModuleMissing(address token);
 
     /// @notice The split factory that deploys royalty vaults.
     address public immutable splitFactory;
@@ -82,12 +90,16 @@ contract StreamTerms is AccessManaged, ITerms {
     // ------------------------------------------------------------------ the RECORDS module
 
     /// @inheritdoc ITerms
-    /// @dev The receiver stays as it is. The edition, if one exists, takes the same rate.
+    /// @dev The receiver stays as it is. The edition, if one exists, takes the same rate. For a
+    ///      token other than 6529 Stream that the network paired with no editions contract
+    ///      here, the edition is found through the Independent Stream module: while the
+    ///      INDEPENDENT_STREAM slot is empty the call reverts with
+    ///      `IndependentStreamModuleMissing` and neither rate changes.
     function setRoyaltyRate(address token, uint256 tokenId, uint24 rate) external {
         _onlyRecords(token);
+        address editions = _editionsToFollow(token);
         Work memory w = IStream(token).workOf(tokenId);
         IStream(token).setRoyalty(tokenId, w.royaltyReceiver, rate);
-        address editions = editionsOf(token);
         if (editions == address(0)) return;
         Edition memory e = IEditions(editions).editionOf(tokenId);
         if (e.minter != address(0)) {
@@ -108,7 +120,10 @@ contract StreamTerms is AccessManaged, ITerms {
     ///      edition moves with it when the edition's receiver is the work's old receiver; an
     ///      edition with its own receiver is lowered by naming the editions contract as
     ///      `token`. The rate never changes here. A work whose fee recipient is not the split
-    ///      ledger's network fee vault is not lowered by this module.
+    ///      ledger's network fee vault is not lowered by this module. For a token other than
+    ///      6529 Stream and its paired editions, the call reverts with
+    ///      `IndependentStreamModuleMissing` while the INDEPENDENT_STREAM slot is empty: the
+    ///      module's share for the token and the token's partner cannot be read.
     function lowerFeeShare(
         address token,
         uint256 tokenId,
@@ -124,8 +139,7 @@ contract StreamTerms is AccessManaged, ITerms {
         // The party whose share goes down is the network's fee vault, which permanent code names.
         if (feeRecipient != ISplitFactory(splitFactory).network()) revert InvalidFeeShare();
         if (master != stream) {
-            address gate = IModuleSlots(directory).moduleOf(Slots.INDEPENDENT_STREAM);
-            if (newShare > IIndependentStreamGate(gate).feeShareOf(master)) {
+            if (newShare > IIndependentStreamGate(_gate(master)).feeShareOf(master)) {
                 revert InvalidFeeShare();
             }
         }
@@ -213,6 +227,22 @@ contract StreamTerms is AccessManaged, ITerms {
         _editionsOf[token] = editions;
         _tokenOfEditions[editions] = token;
         emit EditionsSet(token, editions);
+    }
+
+    /// @dev {editionsOf} for a call that changes a master's royalty, which its edition follows.
+    ///      Where {editionsOf} would answer zero only because the INDEPENDENT_STREAM slot is
+    ///      empty, the pairing cannot be read and this reverts, so the call changes neither
+    ///      rate.
+    function _editionsToFollow(address token) private view returns (address) {
+        if (_editionsOf[token] == address(0) && token != stream) _gate(token);
+        return editionsOf(token);
+    }
+
+    /// @dev The Independent Stream module. Reverts with `IndependentStreamModuleMissing` while
+    ///      the INDEPENDENT_STREAM slot is empty.
+    function _gate(address token) private view returns (address gate) {
+        gate = IModuleSlots(directory).moduleOf(Slots.INDEPENDENT_STREAM);
+        if (gate == address(0)) revert IndependentStreamModuleMissing(token);
     }
 
     /// @dev The Independent Stream module's entry for `token` (empty while it is unlisted or the

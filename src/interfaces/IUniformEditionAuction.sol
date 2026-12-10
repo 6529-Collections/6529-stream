@@ -511,13 +511,17 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         economics as `open` does, and deploys the seller's split vault; the edition's
     ///         royalty receiver and rate stay as they are (the TERMS module's). If the master's
     ///         sale is still running, the sale follows the 1/1 as an opened one does; once the
-    ///         master's sale has an outcome (`IStream.workOf(id).outcome` is not NONE), the sale
+    ///         master's token records an outcome (`IStream.workOf(id).outcome` is not NONE:
+    ///         sold, unsold or rescued), the sale
     ///         runs on its own: it closes `ADOPTED_RUN` plus 15 minutes after the adoption, with
     ///         the usual soft close, and settles without reading the 1/1. Emits
     ///         `EditionAdopted`, `AuctionOpened` and `ISaleAdapter.SaleStarted`. Reverts as
     ///         `open` does, and with `InvalidSaleTerms` for an edition this adapter does not
     ///         mint, that has copies or a seal, or whose maximum is below the item's cap (or,
     ///         for an uncapped item, below `type(uint40).max`), which the sale could never seal.
+    ///         `NoOneOfOneAuction` refuses the adoption only while the master has no recorded
+    ///         outcome: when its 1/1 sale was cancelled, as after an upheld dispute, or the
+    ///         English auction gives no usable answer for it.
     /// @param token A served edition contract.
     /// @param id The edition ID.
     /// @param data As for `open`.
@@ -525,8 +529,9 @@ interface IUniformEditionAuction is ISaleAdapter {
     function adopt(address token, uint256 id, bytes calldata data) external returns (uint256 saleId);
 
     /// @notice Closes an edition the network moved to this adapter that has no sale here and
-    ///         will not be sold, such as one whose master's sale was cancelled (`adopt` refuses
-    ///         it): seals it at the copies it already has (`IEditions.seal`; zero for an edition
+    ///         will not be sold, such as one whose master has no recorded outcome and whose 1/1
+    ///         sale was cancelled (`adopt` refuses it with `NoOneOfOneAuction`): seals it at the
+    ///         copies it already has (`IEditions.seal`; zero for an edition
     ///         with none), so it gets no further copies for good. The network only. Reverts with
     ///         `AuctionExists` if a sale of it was opened here, and as `IEditions.seal` does for
     ///         an edition this adapter does not mint, or that has a seal.

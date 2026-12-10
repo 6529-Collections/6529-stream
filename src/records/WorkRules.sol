@@ -176,6 +176,13 @@ contract WorkRules is AccessManaged, EIP712, IWorkRules, IWorkPowers, IDeliveryH
     ///      call records a notice and returns; from `FINALIZE_NOTICE` after it, a call
     ///      finalizes the record as it then stands, without checking `expectedStateHash`, so no
     ///      change to the record can make it fail.
+    ///      This contract records a notice, and counts one, only while it is the token's RECORDS
+    ///      module (`IModuleSlots(token).moduleOf(Slots.RECORDS)`, which an Independent Stream
+    ///      token answers from the directory's `INDEPENDENT_RECORDS` slot). At any other time the
+    ///      call of anyone but the artist reverts with `IWorkFacts.NotRecordsModule`, so the
+    ///      notice period of a work cannot start in a module that is announced, removed or not yet
+    ///      installed. A notice stays as recorded: if the network removes this module and later
+    ///      installs it again, the notice counts from its original time.
     function finalize(address token, uint256 tokenId, bytes32 expectedStateHash) external {
         Facts memory f = _open(token, tokenId);
         if (f.finalized) revert IWorkFacts.WorkIsFinalized(token, tokenId);
@@ -184,6 +191,9 @@ contract WorkRules is AccessManaged, EIP712, IWorkRules, IWorkPowers, IDeliveryH
             _checkState(token, tokenId, expectedStateHash);
         } else {
             if (w.outcome == Outcome.NONE) revert NotWorkArtist(token, tokenId, msg.sender);
+            if (IModuleSlots(token).moduleOf(Slots.RECORDS) != address(this)) {
+                revert IWorkFacts.NotRecordsModule(token, address(this));
+            }
             uint256 notice = finalizeNoticeAt[token][tokenId];
             if (notice == 0) {
                 finalizeNoticeAt[token][tokenId] = uint48(block.timestamp);

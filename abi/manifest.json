@@ -914,12 +914,12 @@
     },
     {
       "abi": "StreamTerms.json",
-      "errors": 7,
+      "errors": 8,
       "events": 3,
       "functions": 12,
       "kind": "contract",
       "name": "StreamTerms",
-      "sha256": "6c13a50dd8131cb3071ff41f1274bfd99ad1eae20d1b3f7f37ee804c4c60049b",
+      "sha256": "1dbe6e1d9ae1678f64417e5d4d4f2f0546dd81f3be07e12ac50b63c5a7e08056",
       "solc": "0.8.37+commit.f401782d",
       "source": "src/terms/StreamTerms.sol"
     },
@@ -983,12 +983,12 @@
     },
     {
       "abi": "WorkRules.json",
-      "errors": 22,
+      "errors": 23,
       "events": 9,
       "functions": 33,
       "kind": "contract",
       "name": "WorkRules",
-      "sha256": "f037e0579cef5411c3735092bddb8ad07c7adcc3cb2a47eb72183c186912e8f1",
+      "sha256": "72afdc45386b2ffc3639a1a346ec2d3ddd7d2a5258969ad07b9db9c20b9ae844",
       "solc": "0.8.37+commit.f401782d",
       "source": "src/records/WorkRules.sol"
     }

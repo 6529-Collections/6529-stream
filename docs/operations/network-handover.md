@@ -58,6 +58,9 @@ read them from the contract. You read them from its logs.
 1. The outgoing network schedules `transferNetwork(next)` on the manager and executes it after
    7 days. It is still the network until the new address accepts. Before or during this wait it
    may revoke the holders that are not to stay, and remove a brake (7 days).
+   From the execution until `next` accepts, the manager's `pendingNetwork()` is `next`. The
+   full [read-back](../../script/README.md#4-after-the-broadcast) fails on it unless
+   `ALLOW_GOVERNANCE_CHANGES=1` is set.
 2. `next` calls `acceptNetwork()` itself. Nothing changes before this call. The call shows that
    `next` can make a call on that day (`LIM-GV-26`).
 

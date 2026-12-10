@@ -61,6 +61,76 @@ contract StreamTermsFixesTest is IndependentStreamFixture {
         assertEq(fEditions.editionOf(id).royaltyRate, 7_000);
     }
 
+    /// @dev While the directory's INDEPENDENT_STREAM slot is empty the partner of an Independent
+    ///      Stream token cannot be read. A rate change then reverts, and neither the master nor
+    ///      its edition moves. With the module back in the slot both take the new rate. The view
+    ///      keeps its answer for an empty slot: zero.
+    function test_IndependentPair_ARateChangeRevertsWhileThePairingCannotBeRead() public {
+        uint256 id = _fedMint(1);
+        editionSale.createEdition(address(fEditions), id, 0, address(0xFEE), RATE);
+        uint24 masterRate = fStream.workOf(id).royaltyRate;
+        assertEq(fEditions.editionOf(id).royaltyRate, RATE);
+
+        indDirectory.removeModule(Slots.INDEPENDENT_STREAM);
+        assertEq(indDirectory.moduleOf(Slots.INDEPENDENT_STREAM), address(0));
+        assertEq(streamTerms.editionsOf(address(fStream)), address(0), "the view answers zero");
+        vm.prank(address(records));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                StreamTerms.IndependentStreamModuleMissing.selector, address(fStream)
+            )
+        );
+        streamTerms.setRoyaltyRate(address(fStream), id, 7_000);
+        assertEq(fStream.workOf(id).royaltyRate, masterRate, "the master keeps its rate");
+        assertEq(fEditions.editionOf(id).royaltyRate, RATE, "the edition keeps its rate");
+
+        indDirectory.proposeModule(Slots.INDEPENDENT_STREAM, address(registry));
+        indDirectory.activateModule(Slots.INDEPENDENT_STREAM);
+        vm.prank(address(records));
+        streamTerms.setRoyaltyRate(address(fStream), id, 7_000);
+        assertEq(fStream.workOf(id).royaltyRate, 7_000);
+        assertEq(fEditions.editionOf(id).royaltyRate, 7_000);
+    }
+
+    /// @dev A pair the network set in this module is read from it, so its rate change needs no
+    ///      Independent Stream module: with the slot empty, master and edition still move
+    ///      together.
+    function test_IndependentPair_APairTheNetworkSetIsFollowedWithTheSlotEmpty() public {
+        uint256 id = _fedMint(1);
+        editionSale.createEdition(address(fEditions), id, 0, address(0xFEE), RATE);
+        streamTerms.setEditions(address(fStream), address(fEditions));
+        indDirectory.removeModule(Slots.INDEPENDENT_STREAM);
+        vm.prank(address(records));
+        streamTerms.setRoyaltyRate(address(fStream), id, 7_000);
+        assertEq(fStream.workOf(id).royaltyRate, 7_000);
+        assertEq(fEditions.editionOf(id).royaltyRate, 7_000);
+    }
+
+    /// @dev `lowerFeeShare` reads the module's share for an Independent Stream token, and finds
+    ///      the token's edition, through the same slot: while it is empty the call reverts with
+    ///      the same error, for the token and for its editions contract, and no receiver moves.
+    function test_IndependentPair_LowerFeeShareRevertsWhileTheListingCannotBeRead() public {
+        uint256 id = _fedMint(1);
+        editionSale.createEdition(address(fEditions), id, 0, address(0xFEE), RATE);
+        address receiver = fStream.workOf(id).royaltyReceiver;
+        indDirectory.removeModule(Slots.INDEPENDENT_STREAM);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                StreamTerms.IndependentStreamModuleMissing.selector, address(fStream)
+            )
+        );
+        streamTerms.lowerFeeShare(address(fStream), id, artist, address(sink), SHARE, 0);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                StreamTerms.IndependentStreamModuleMissing.selector, address(fEditions)
+            )
+        );
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 0);
+        assertEq(fStream.workOf(id).royaltyReceiver, receiver);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, address(0xFEE));
+    }
+
     /// @dev A partner counts only if the editions contract names the token as its `stream()`:
     ///      an Independent Stream module that lists 6529 Stream Editions as another token's
     ///      partner gives that token's RECORDS module no reach into 6529 Stream Editions.

@@ -77,6 +77,11 @@ A payer pays a vault directly. If the vault refuses the ETH, the payer deposits 
 as a credit under that vault. The payer reverts unless it can forward the vault its full gas
 allowance, so a caller cannot force the escrow route by supplying too little gas.
 
+An ERC-20 deposit counts only a `transferFrom` that returns `true`. A flush counts a `transfer`
+that returns `true` or nothing, because a credit leaves the escrow by no other call. Both require
+the two balances to move by exactly the amount (ECO-23). A flush that does not move exactly the
+credit reverts, and the credit is kept.
+
 ### Releases
 
 Anyone can release a fixed payee's share with `release`, which pays only that payee's own
@@ -96,6 +101,14 @@ the new share is at most the Independent Stream module's `feeShareOf`. The modul
 receiver on the token: the seller at a zero share, otherwise the new vault, which it deploys
 first. It sets the same receiver on the token's edition when the edition's stored receiver is the
 work's old receiver.
+
+For an Independent Stream token, `StreamTerms` reads the token's share from the module in the
+directory's `INDEPENDENT_STREAM` slot. It reads the token's edition there too, unless the network
+paired the token with `setEditions`. While that slot is empty, a call that needs either reading
+reverts with `IndependentStreamModuleMissing`: `lowerFeeShare` for every Independent Stream
+token, and `setRoyaltyRate` for one the network did not pair. Neither the master nor its edition
+changes (ECO-48). The view `editionsOf` answers zero for an unpaired token while the slot is
+empty.
 
 ## Unclaimed money
 
@@ -172,11 +185,11 @@ then reverts whole, and the caller splits it.
 | ECO-20 | A signed release works once per nonce, only in the vault, chain and ledger it names, up to and including its deadline. | `test_ReplayAndRevokedNoncesRevert`, `test_ExpiredAuthorizationReverts` |
 | ECO-21 | Replay protection is keyed on the nonce; one revocation covers every vault. | `test_ReplayIsKeyedOnTheNonceNotTheSignatureBytes`, `test_OneRevocationCoversEveryWallet` |
 | ECO-22 | A signed release that reverts leaves its nonce unused. | `test_FailedPaymentRollsBackNonce` |
-| ECO-23 | Every ERC-20 move in the ledger and escrow changes both balances by exactly the amount. | `test_FeeOnTransfer_EscrowDepositReverts`, `test_NoReturn_ReleasePaysEachPayeeInFull` |
+| ECO-23 | Every ERC-20 move in the ledger and escrow changes both balances by exactly the amount. A release and a flush count a `transfer` that returns `true` or nothing; an escrow deposit counts only a `transferFrom` that returns `true`. | `test_FeeOnTransfer_EscrowDepositReverts`, `test_NoReturn_ReleasePaysEachPayeeInFull`, `test_NoReturn_FlushPaysTheExactCredit`, `test_NoReturn_FlushThatIsNotExactRevertsAndKeepsCredit`, `test_NoReturn_EscrowDepositReverts` |
 | ECO-24 | When a vault's balance of an ERC-20 plus everything released from it falls below the recorded value (`recordedObserved`), releases of that asset from that vault revert with `ObservedDecreased`, and the vault keeps its balance. | `test_ShrinkingBalanceFailsClosedUntilRecovered` |
 | ECO-25 | Withdrawals never read the allowlist. | `test_NeverAdmittedAssetsStayWithdrawable` |
 | ECO-26 | A payment reaches the vault or a credit under it, never anywhere else. | `test_PayETHGoesStraightToTheWallet`, `test_PayETHFallsBackToEscrowWhenRefused`, `test_CallerCannotStarveETHPaymentIntoEscrow` |
-| ECO-27 | The escrow's balance of each asset covers `totalOwed`, and a flush pays only the credited account. A negative rebase leaves the last flush of that token short; ECO-40 gives the sweep's limits. | `invariant_EscrowIsSolventAndMatchesTheModel`, `check_flush_paysOnlyTheCreditedWallet` |
+| ECO-27 | The escrow's balance of each asset covers `totalOwed`. A flush pays only the credited account, the whole credit or nothing. A negative rebase leaves the last flush of that token short; ECO-40 gives the sweep's limits. | `invariant_EscrowIsSolventAndMatchesTheModel`, `check_flush_paysOnlyTheCreditedWallet`, `test_NoReturn_FlushPaysTheExactCredit`, `test_ReturnsFalse_FlushRevertsAndKeepsCredit`, `test_FeeOnTransfer_FlushRevertsAndKeepsCredit` |
 | ECO-28 | `recover` moves a vault's credit only to an equivalent vault, a network account's credit anywhere but zero, the escrow or itself, and any other account's credit only to the replacement that account consented to, once per consent. | `test_RecoverMovesCreditsToAnEquivalentReplacement`, `test_TheNetworkCannotMoveAnotherAccountsCredit` |
 | ECO-29 | The claim router keeps no funds and cannot redirect a release. | `invariant_IntermediariesHoldNothing` |
 | ECO-30 | Batches are bounded: 50 plain claims or 20 signed, and 8 of either with `continueOnFailure`. | `test_BatchesUpToMaxClaimsAndRejectsMore` |
@@ -197,6 +210,7 @@ then reverts whole, and the caller splits it.
 | ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, within two periods of the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
 | ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
 | ECO-47 | The escrow's `locked()` is true exactly while it is inside a guarded call. | `test_Locked_IsTrueOnlyWhileACallHoldsTheGuard` |
+| ECO-48 | While the directory's `INDEPENDENT_STREAM` slot is empty, `StreamTerms` reverts with `IndependentStreamModuleMissing` on `lowerFeeShare` for an Independent Stream token, and on `setRoyaltyRate` for one the network did not pair with `setEditions`. Neither the master's royalty nor its edition's changes. | `test_IndependentPair_ARateChangeRevertsWhileThePairingCannotBeRead`, `test_IndependentPair_APairTheNetworkSetIsFollowedWithTheSlotEmpty`, `test_IndependentPair_LowerFeeShareRevertsWhileTheListingCannotBeRead`, `test_IndependentPair_AMastersRateChangeReachesItsEdition` |
 
 ## Events
 

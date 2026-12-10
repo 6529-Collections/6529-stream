@@ -216,7 +216,10 @@ interface IRevenueEscrow is IERC165 {
     function depositERC20(address wallet, address asset, uint256 amount) external;
 
     /// @notice Pays everything owed to `wallet` in `asset` to `wallet`. Anyone may call.
-    /// @dev Reverts with {NothingOwed} when there is no credit, with {ETHTransferFailed} when
+    /// @dev An ERC-20 move counts a `transfer` that returns `true` or nothing, and requires both
+    ///      balances to move by exactly the credit. A token whose `transferFrom` returned
+    ///      `true` at the deposit is therefore paid out even if its `transfer` returns no value.
+    ///      Reverts with {NothingOwed} when there is no credit, with {ETHTransferFailed} when
     ///      the wallet refuses ETH, with `TokenTransfer.TokenCallFailed`, `TokenBalanceMismatch`
     ///      or `TokenReadFailed` when the ERC-20 move is not exact, and with OpenZeppelin's
     ///      `ReentrancyGuardReentrantCall` inside another guarded call; the credit is kept.

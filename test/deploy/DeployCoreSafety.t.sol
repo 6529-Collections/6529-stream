@@ -787,6 +787,47 @@ contract DeployCoreSafetyTest is Test {
         assertEq(differences[1].account, laterSigner);
     }
 
+    /// @dev Between an executed `transferNetwork(next)` and the `acceptNetwork()` of `next`, the
+    ///      manager still answers the outgoing network as `network()`, so the configurator's own
+    ///      readback passes. The readback of state reads `pendingNetwork()` too: it fails and
+    ///      names the pending network, or, told the changes are deliberate, passes and reports
+    ///      it. A transfer that is scheduled and not yet executed leaves nothing pending.
+    function test_ANetworkTransferPendingAfterAcceptanceFailsTheReadbackUnlessAllowed() public {
+        DeployCore.Params memory p = _params("pending handover");
+        (DeployCore.Deployment memory d, GovernanceConfig.Config memory cfg) = _deploy(p);
+        string memory json = vm.readFile(GENESIS);
+        address next = makeAddr("next network");
+        bytes memory transfer = abi.encodeCall(StreamAccessManager.transferNetwork, (next));
+        VerifyHarness script = new VerifyHarness();
+
+        vm.prank(network);
+        d.manager.schedule(address(d.manager), transfer, 0);
+        assertEq(d.manager.pendingNetwork(), address(0), "scheduled only");
+        this.verifyExternal(p, d, cfg);
+        assertEq(script.checkState(p, d, cfg, json, true), address(0));
+
+        vm.warp(block.timestamp + 7 days);
+        vm.prank(network);
+        d.manager.execute(address(d.manager), transfer);
+        assertEq(d.manager.network(), network, "the outgoing network still answers");
+        assertEq(d.manager.pendingNetwork(), next);
+        d.configurator.verify(cfg);
+
+        bytes memory pending = abi.encodeWithSelector(
+            VerifyCore.Mismatch.selector, "StreamAccessManager.pendingNetwork", next
+        );
+        vm.expectRevert(pending);
+        this.verifyExternal(p, d, cfg);
+        vm.expectRevert(pending);
+        this.verifyInstalledExternal(d, cfg, true);
+        vm.expectRevert(pending);
+        script.checkState(p, d, cfg, json, true);
+
+        script.setEnv("ALLOW_GOVERNANCE_CHANGES", "1");
+        assertEq(script.checkState(p, d, cfg, json, true), next, "reported, not a failure");
+        this.verifyInstalledAllowingExternal(d, cfg);
+    }
+
     /// @dev A genesis that made one more wiring call than the genesis file names (one more sale
     ///      contract admitted to the Independent Stream module): each expected call reads back,
     ///      so the readback of state passes; the wiring hash the configurator logged is not the
@@ -1208,6 +1249,14 @@ contract DeployCoreSafetyTest is Test {
         bool accepted
     ) external view {
         VerifyCore.verifyInstalled(d, cfg, accepted);
+    }
+
+    /// @dev The readback of an accepted installation that lets a pending network transfer pass.
+    function verifyInstalledAllowingExternal(
+        DeployCore.Deployment memory d,
+        GovernanceConfig.Config memory cfg
+    ) external view {
+        VerifyCore.verifyInstalled(d, cfg, true, true);
     }
 
     function checkCodeExternal(
