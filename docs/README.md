@@ -9,6 +9,7 @@ the others link to. If you are new to the system, start with the
 | You want to | Read |
 | --- | --- |
 | Know what the system is and what is permanent | [Overview](overview.md) |
+| See everything the contracts do, area by area | [Features](features.md) |
 | See the contracts and how they call each other | [Architecture](architecture.md) |
 | Look up a rule | The [specification](spec/README.md), by rule ID |
 | Look up a term | The [glossary](glossary.md) |
