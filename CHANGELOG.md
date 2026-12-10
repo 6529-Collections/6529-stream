@@ -37,6 +37,20 @@
     the contract does, and anvil tests that run each case against the deployed stack. The
     fixture registers a second package, whose item has the original's content, for the start
     after a burn.
+- **Sepolia r11: every sale ended and settled on 7 December 2026.** The r11 record now holds
+  155 transactions
+  ([flows](deployments/11155111/flows-r11.md#the-later-bids-and-the-settlements-6-and-7-december-2026),
+  [state file](deployments/11155111/flows/r11.json)). The 23 new rows are one 1/1 bid, two
+  edition bids from a throwaway wallet, two marks that a work's media is complete on-chain,
+  and the reference keeper's eighteen settlements. Token 6 of `Stream6529` sold for 0.05 ETH,
+  its one bid. The nine other 6529 Stream tokens had no bid and went to `MuseumVault`. The
+  four Independent Stream tokens had no bid and stay in `EnglishAuction`. The four edition
+  sales cleared 20 copies for 0.003576 ETH. The record ends at settlement: nothing has been
+  released from a vault, no edition bid has been claimed, and r11 has run no restart, dispute,
+  VRF request or finalized record
+  ([what r11 does not show](deployments/11155111/flows-r11.md#what-r11-does-not-show)). The
+  [Sepolia README](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate)
+  gives r11's state at block 12,310,227. No contract and no script changed.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
