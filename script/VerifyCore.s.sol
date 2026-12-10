@@ -86,9 +86,10 @@ contract VerifyCoreScript is ScriptIO {
         GovernanceConfig.Config memory cfg = DeployCore.config(d, json);
         networkAccepted = d.manager.network() == cfg.network;
         if (!local && !networkAccepted) revert NetworkNotAccepted(d.manager.pendingNetwork());
-        checkState(p, d, cfg, json, networkAccepted);
+        address pending = checkState(p, d, cfg, json, networkAccepted);
         console2.log("every contract has code and reads back:", DeployCore.order(p).length);
         console2.log("network accepted and the governance configuration matches:", networkAccepted);
+        console2.log("network transfer pending, to (zero: none):", pending);
         console2.log(
             "Stream moduleDelay, rescueDelay (s):", d.stream.moduleDelay(), d.stream.rescueDelay()
         );

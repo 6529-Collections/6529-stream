@@ -290,7 +290,8 @@ creation once the contracts before it existed, `IndependentStreamRegistry`'s inc
    `ALLOW_GOVERNANCE_CHANGES=1` prints each difference found in the manager's logs and goes on.
    With the same setting a pending network transfer is printed, as
    `governance differs: a network transfer is pending, to: <next>`, and no longer fails the
-   run. The genesis hashes must still match.
+   run. The summary line `network transfer pending, to (zero: none):` repeats the address. The
+   genesis hashes must still match.
 
    What the logs show is as complete as the endpoint's answer. The genesis comparison fails on
    a missing log: an endpoint that has dropped old logs answers an empty list, and the read-back

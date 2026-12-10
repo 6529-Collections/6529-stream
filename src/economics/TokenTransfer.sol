@@ -52,6 +52,9 @@ library TokenTransfer {
     }
 
     /// @notice Transfers exactly `amount` of `asset` from this contract to `to`, or reverts.
+    /// @dev No contract calls this function: `RevenueEscrow.flush` uses
+    ///      {transferExactAllowingNoReturn}. It is kept as the strict form, for a path that must
+    ///      refuse a token whose `transfer` returns nothing.
     function transferExact(address asset, address to, uint256 amount) internal {
         _moveExact(
             asset,
