@@ -6,14 +6,14 @@ events, and sends it ordinary transactions. If the system is new to you, read th
 
 > Pre-audit. See the [project status](../../README.md#status).
 
-6529 Stream is not deployed on mainnet, and an audit can still change the interfaces. Six
-Sepolia instances, r6 to r11, run the design the integrator pages describe. Build against r11,
+6529 Stream is not deployed on mainnet, and an audit can still change the interfaces. Seven
+Sepolia instances, r6 to r12, run the design the integrator pages describe. Build against r12,
 the current instance. A test-only gate, `SepoliaOpenGate`, lets any wallet register a package
-and create a collection there, with no curation step. r11 uses every launch default, so its 1/1
-auction runs 24 hours. r10 is open in the same way, and its 1/1 auction runs 1 hour. r9 is open
-too, under the protocol's earlier name, "6529 Works". r8 runs the curated path as it is
-governed, r7 shows the behavior before r8's module fixes, and r6 is kept for a module swap
-([Addresses](addresses.md)).
+and create a collection there, with no curation step. r12 uses every launch default, so its 1/1
+auction runs 24 hours. r11 is open in the same way, with the same defaults. r10 is open too,
+and its 1/1 auction runs 1 hour. r9 is open under the protocol's earlier name, "6529 Works".
+r8 runs the curated path as it is governed, r7 shows the behavior before r8's module fixes,
+and r6 is kept for a module swap ([Addresses](addresses.md)).
 
 ## The pages
 

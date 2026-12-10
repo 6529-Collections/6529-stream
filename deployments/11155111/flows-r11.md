@@ -2,11 +2,12 @@
 
 On 6 December 2026 a test-only contract,
 [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), opened r11 to any wallet, and one
-curated work went through it to a started sale. r11 is the current Sepolia instance of the plain
-permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). It runs `main` at
+curated work went through it to a started sale. r11 is an instance of the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). It was the current Sepolia instance
+until r12 was deployed on 10 December 2026 ([flows-r12.md](flows-r12.md)). It runs `main` at
 `aa6fa59b` with every launch default, so its 1/1 English auction runs 24 hours. Its addresses
 are in [`core-1796556948.json`](core-1796556948.json) and its deployment is recorded in the
-[Sepolia README](README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate).
+[Sepolia README](README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate).
 r10 ran the gate and the first work with a 1-hour auction ([flows-r10.md](flows-r10.md)).
 Later the same day four more 6529 Stream works, an artist's Independent Stream contracts, two
 edition sales and seven edition bids followed
@@ -509,7 +510,7 @@ balance of `EnglishAuction` is 0.
 
 The tables hold 155 transactions, which used 232,509,458 gas on Sepolia. The 37 deployment
 transactions are counted in the
-[Sepolia README](README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate).
+[Sepolia README](README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate).
 
 | Part | Transactions | Sepolia gas |
 | --- | ---: | ---: |

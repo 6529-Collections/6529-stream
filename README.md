@@ -32,7 +32,7 @@ rate below are the settings at launch.
 | --- | --- | --- | --- |
 | Where | Inside the network | Inside the network | Outside the network |
 | Contracts | The two shared contracts | An artist's own pair, deployed from the network's approved code and listed in the network's directory | A separate copy of the whole system, which anyone can deploy under the Apache 2.0 license |
-| Approval | The network approves each work: a Main Stage submission that meets the TDH rule below. Every party named in the work signs | None to join: any artist deploys and lists a pair. The artist approves each work, and each collaborator consents. The network can delist a contract or an artist, which stops new works only | None |
+| Approval | The network approves each work: a Main Stage submission that meets the TDH rule below. Every party named in the work signs | None to join: any artist deploys and lists a pair. The artist approves each work, and each collaborator consents. The network can delist a contract or an artist, which stops new work and ends running sales and nothing else | None |
 | Primary sale | 75% to the work's payees, 25% to the network | 90% to the work's payees, 10% to the network. The share is fixed at listing and only ever lowered | Set by whoever deploys it. Nothing goes to the 6529 network |
 | Royalty | 6.529%, split 75/25 | Set by the artist for each work, split 90/10 | Set by whoever deploys it |
 | Earns TDH | Yes, as set out below | No | No |
@@ -103,7 +103,7 @@ period is the network's own setting, 7 days at launch.
 | Maturity | **Pre-audit.** AI agents have reviewed the code and no external auditor has. Do not use this code to hold value. |
 | Release | [`v1.0.0-rc.3`](docs/releases/v1.0.0-rc.3.md), 23 November 2026. Its contracts and its deploy and verify scripts are the code deployed as Sepolia instance r8 (`961bc956`). |
 | Mainnet | Not deployed. |
-| Testnet | Six [Sepolia instances](#sepolia-instances) of the [plain permanent core](docs/adr/0010-plain-permanent-core.md), with throwaway signers. The current one, r11, is open to any wallet. |
+| Testnet | Seven [Sepolia instances](#sepolia-instances) of the [plain permanent core](docs/adr/0010-plain-permanent-core.md), with throwaway signers. The current one, r12, is open to any wallet. |
 | Tests | The [validation record](docs/testing/validation-2026-11-28-freeze-candidate.md) reports one run of every test layer. [What is not tested](docs/testing/README.md#what-is-not-tested) lists the gaps. |
 | Known limits | [Known limitations](docs/audit/known-limitations.md) |
 
@@ -139,7 +139,8 @@ Each instance is a separate deployment of the whole system, from `main` at the c
 
 | Instance | Deployed | Commit | What it is |
 | --- | --- | --- | --- |
-| [r11](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) | 2026-12-06 | `aa6fa59b` | The current instance, with an open gate. It uses every launch default, so a 1/1 auction runs 24 hours |
+| [r12](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) | 2026-12-10 | `75eb6977` | The current instance, with an open gate. It uses every launch default, so a 1/1 auction runs 24 hours |
+| [r11](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate) | 2026-12-06 | `aa6fa59b` | The same design at an earlier commit, with an open gate and the same launch defaults |
 | [r10](deployments/11155111/README.md#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `c6d49658` | The first instance under the name 6529 Stream, with an open gate. Its 1/1 auction runs 1 hour |
 | [r9](deployments/11155111/README.md#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | 2026-11-28 | `355a7a71` | Deployed earlier that day under the earlier name, with an open gate |
 | [r8](deployments/11155111/README.md#sepolia-r8-23-november-2026-earlier-instance) | 2026-11-23 | `961bc956` | The code of `v1.0.0-rc.3`, with that commit's module fixes. Its governance is as the genesis configuration installed it |
@@ -147,9 +148,9 @@ Each instance is a separate deployment of the whole system, from `main` at the c
 | [r6](deployments/11155111/README.md#sepolia-r6-23-november-2026-module-swap-test-instance) | 2026-11-23 | `2aac8579` | Kept for a module-swap test, with a renderer announced for the `RENDERER` slot of `Stream6529` |
 
 The [open gate](script/sepolia/open-gate.md) is a test-only contract that removes the curation
-step, so any wallet can use r11, r10 and r9. The gate refuses every chain but Sepolia and a local
-development chain, and must never be deployed on mainnet. The five Sepolia deployments before
-r6 ran the code from before the plain permanent core.
+step, so any wallet can use r12, r11, r10 and r9. The gate refuses every chain but Sepolia and
+a local development chain, and must never be deployed on mainnet. The five Sepolia deployments
+before r6 ran the code from before the plain permanent core.
 
 ## Documentation
 

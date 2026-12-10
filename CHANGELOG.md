@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- **Sepolia r12, the current instance: r11 repeated on the newer code, with an open gate.**
+  r12 was deployed on 10 December 2026 from `main` at `75eb6977` (blocks 12,310,651 to
+  12,310,687, the Safe, holders, settings and launch defaults of r11), read back by
+  `VerifyCore`, and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r12.md)). Every address is new. Its contracts carry the
+  three code changes of the review fixes below, in `WorkRules`, `StreamTerms` and
+  `RevenueEscrow`. The network then granted `CURATION_SIGNER` and `PLATFORM` to
+  `SepoliaOpenGate` at `0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`, the test-only contract
+  that lets any wallet try the curated path. **The gate removes curation on this test
+  instance**; it must never be deployed on mainnet. Fourteen titled works with on-chain SVG
+  drawings are in 24-hour 1/1 sales, with four edition sales beside them: ten 6529 Stream works
+  and four on an artist's Independent Stream contracts. r11 stays as deployed and is listed as
+  an earlier instance. No contract changed. Three testnet tools changed:
+  - a works file can name the artist's Independent Stream contracts (`contracts`), which
+    `Flows.s.sol` reads for the two deploy steps;
+  - `flows.ps1 -Step sync` takes `-Label`, so its labels stay unique across token contracts;
+  - `make_art.py` draws fourteen more SVG files.
+
+  The [runbook](script/README.md) now says that a broadcast needs the deployer key to itself.
+- **README: what delisting does.** The "How it is used" table said that delisting a contract or
+  an artist stops new works only. It now agrees with the [features page](docs/features.md):
+  delisting stops new work and ends running sales, and leaves ownership, transfers, records,
+  royalties and sealed editions unaffected.
 - **Tests: the strict token transfer is pinned again.** `RevenueEscrow.flush` now pays with
   the form of `TokenTransfer` that also takes an empty return, so no contract calls
   `transferExact`, and the file fell under its coverage floor on `main`.
@@ -66,7 +90,7 @@
   released from a vault, no edition bid has been claimed, and r11 has run no restart, dispute,
   VRF request or finalized record
   ([what r11 does not show](deployments/11155111/flows-r11.md#what-r11-does-not-show)). The
-  [Sepolia README](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate)
+  [Sepolia README](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate)
   gives r11's state at block 12,310,227. No contract and no script changed.
 - **Docs: corrections from an independent review of `main` at `2884fd44`.** The review found
   places where a document said something the code does not do. No contract and no test logic
@@ -174,7 +198,7 @@
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
   read back by `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r11-6-december-2026-current-instance-with-an-open-gate),
+  ([record](deployments/11155111/README.md#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate),
   [flows](deployments/11155111/flows-r11.md)). Every address is new. r11's `deploy.env` sets
   no `AUCTION_DURATION`, so its 1/1 English auction runs the launch default of 24 hours. r10
   ran a 1-hour auction. The network then granted `CURATION_SIGNER` and `PLATFORM` to

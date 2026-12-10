@@ -1,0 +1,84 @@
+{
+  "works": [
+    {
+      "title": "Harbor Lights",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Eleven lamps on the far shore and one moon, each written again on the water in shorter and shorter lines.",
+      "media": "script/sepolia/works/art/harbor-lights.svg",
+      "edition": false
+    },
+    {
+      "title": "Seed Head",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "Seven hundred and sixty seeds, each a golden angle on from the last. Nobody draws the spirals. They appear.",
+      "media": "script/sepolia/works/art/seed-head.svg",
+      "edition": true
+    },
+    {
+      "title": "Quilt for a Cold House",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Sixteen patches of half-square triangles, mirrored left to right and top to bottom into sixty-four. The seams are left showing.",
+      "media": "script/sepolia/works/art/quilt.svg",
+      "edition": false
+    },
+    {
+      "title": "Ridgeline",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "Thirty ridges drawn from the back to the front. Each line hides whatever stands behind it.",
+      "media": "script/sepolia/works/art/ridgeline.svg",
+      "edition": false
+    },
+    {
+      "title": "Primer",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "Thirty-six cells, each with one ground and one figure: a disc, a half, a quarter or a leaf. A first alphabet of shapes.",
+      "media": "script/sepolia/works/art/primer.svg",
+      "edition": true
+    },
+    {
+      "title": "Murmuration",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Starlings over the reed beds at dusk. About twelve hundred dots, thick where the flock turns and thin where it trails.",
+      "media": "script/sepolia/works/art/murmuration.svg",
+      "edition": false
+    },
+    {
+      "title": "Plaid for Thursday",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "One run of bands, mirrored, then woven across itself at a right angle. Where two colors cross they make a third.",
+      "media": "script/sepolia/works/art/plaid.svg",
+      "edition": false
+    },
+    {
+      "title": "Seigaiha, Evening",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "The old pattern of overlapping waves, row over row. A few of the scales catch the last of the light.",
+      "media": "script/sepolia/works/art/seigaiha.svg",
+      "edition": false
+    },
+    {
+      "title": "Tumbling Blocks",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "Three rhombuses make a cube, and the cubes stack without a gap. A few of the lids are painted orange.",
+      "media": "script/sepolia/works/art/tumbling-blocks.svg",
+      "edition": false
+    },
+    {
+      "title": "Night Shift",
+      "artist": "Teo Arkwright",
+      "year": 2026,
+      "description": "Three buildings after dark. Somebody is still up behind four windows in ten.",
+      "media": "script/sepolia/works/art/night-shift.svg",
+      "edition": false
+    }
+  ]
+}

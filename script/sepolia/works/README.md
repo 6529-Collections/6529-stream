@@ -35,6 +35,27 @@ drawings are made by the script in this folder.
 - `edition` is `true` for an edition master, whose edition has no cap, and `false` for an
   original.
 
+A file for an artist's Independent Stream contracts can also name the two contracts. The
+`contracts` member is optional, and so is each of its four members:
+
+```json
+{
+  "contracts": {
+    "name": "Odile Ferran",
+    "symbol": "FERRAN",
+    "editionsName": "Odile Ferran Editions",
+    "editionsSymbol": "FERRANED"
+  },
+  "works": []
+}
+```
+
+`independentDeploy` gives the 1/1 contract `name` and `symbol`, and `independentEditionsDeploy`
+gives the editions contract `editionsName` and `editionsSymbol`. Each is printable ASCII with
+no double quote and no backslash. A member the file leaves out keeps the driver's built-in
+text: "Flows Independent" (`FLOWSIND`) and "Flows Independent Editions" (`FLOWSINDED`). Pass
+`-Works` to both deploy steps, or the contracts get the built-in names.
+
 ## Using it
 
 Pass `-Works <file>` to every step that acts on the file's works:
@@ -61,6 +82,8 @@ For an artist's Independent Stream contract, `-Work` is the index of a work of t
 
 ```powershell
 $w = 'script/sepolia/works/r11-independent.json'
+./flows.ps1 ... -Step independentDeploy -Works $w   # when the file names the contracts
+./flows.ps1 ... -Step independentEditionsDeploy -Token <token> -Works $w
 ./flows.ps1 ... -Step independentContent -Works $w -Work 1
 ./flows.ps1 ... -Step independentList -Token <token> -Works $w -Work 1
 ./flows.ps1 ... -Step independentStartNoBid -Token <token> -Works $w -Work 1
@@ -82,12 +105,16 @@ path. `forge` reads no file for it, so its file permissions in `foundry.toml` st
 | --- | --- |
 | [`r11-stream.json`](r11-stream.json) | Five 6529 Stream works on Sepolia r11 |
 | [`r11-independent.json`](r11-independent.json) | Two works on the artist's Independent Stream contract on r11 |
+| [`r12-stream.json`](r12-stream.json) | Ten 6529 Stream works on Sepolia r12, two of them edition masters |
+| [`r12-independent.json`](r12-independent.json) | Four works on the artist's Independent Stream contract on r12, two of them edition masters. It names the two contracts |
 | [`make_art.py`](make_art.py) | Draws the SVG files in [`art/`](art) |
 
-The run that minted them is recorded in
+The run that minted the r11 works is recorded in
 [`flows-r11.md`](../../../deployments/11155111/flows-r11.md#titled-works-with-on-chain-svg-art-6-december-2026).
+The run that minted the r12 works is recorded in
+[`flows-r12.md`](../../../deployments/11155111/flows-r12.md).
 The works are on chain as the committed bytes: editing a file here changes what a new run
-mints, not what r11 holds.
+mints, not what r11 or r12 holds.
 
 ## The drawings
 
@@ -95,6 +122,6 @@ mints, not what r11 holds.
 python script/sepolia/works/make_art.py
 ```
 
-writes the seven files in `art/`. Each drawing has a fixed seed, so the script always writes
-the same bytes. Each file is one line of ASCII on a 1000 by 1000 canvas with its own
-background and no text.
+writes the twenty-one files in `art/`: seven for the r11 works files and fourteen for the r12
+ones. Each drawing has a fixed seed, so the script always writes the same bytes. Each file is
+one line of ASCII on a 1000 by 1000 canvas with its own background and no text.

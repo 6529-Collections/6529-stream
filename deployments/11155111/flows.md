@@ -45,7 +45,7 @@ contract design that preceded the plain permanent core
 ## r5: `main` at `ca02473` (22 November 2026)
 
 On 22 November 2026 the flows ran on r5, deployed from `main` at `ca02473`
-([README](README.md#sepolia-r5-22-november-2026-current)). r11 has since replaced r5 as the
+([README](README.md#sepolia-r5-22-november-2026-current)). r12 has since replaced r5 as the
 current instance. r5 is the first instance with federation
 ([#105](https://github.com/6529-Collections/6529-works/pull/105)) and with the changes of the
 [second permanence pass](../../docs/adr/0009-second-permanence-pass.md), which

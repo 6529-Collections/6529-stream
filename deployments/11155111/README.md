@@ -1,29 +1,31 @@
 # Sepolia (chain 11155111)
 
-6529 Stream has been deployed on Sepolia eleven times, as r1 to r11, between 11 October and
-6 December 2026. Each deployment is a testnet rehearsal with throwaway signers. The code has
+6529 Stream has been deployed on Sepolia twelve times, as r1 to r12, between 11 October and
+10 December 2026. Each deployment is a testnet rehearsal with throwaway signers. The code has
 not been audited, and nothing here is a mainnet deployment.
 
-r6 to r11 are instances of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), and all six are live. They share
+r6 to r12 are instances of the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), and all seven are live. They share
 one network Safe, one set of holders and one VRF subscription, and each has its own addresses.
 [`script/DeployCore.s.sol`](../../script/DeployCore.s.sol) wrote their records, and
 [`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol) reads them back.
 
 | Instance | What it is for | Read-back | Flows |
 | --- | --- | --- | --- |
-| [r11](#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) | The current instance, deployed on 6 December 2026 from `main` at `aa6fa59b`. It uses every launch default, so its 1/1 auction runs 24 hours, and [the open gate](../../script/sepolia/open-gate.md) opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r11.md](flows-r11.md) |
+| [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) | The current instance, deployed on 10 December 2026 from `main` at `75eb6977`. It uses every launch default, so its 1/1 auction runs 24 hours, and [the open gate](../../script/sepolia/open-gate.md) opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r12.md](flows-r12.md) |
+| [r11](#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate) | The earlier open instance, deployed on 6 December 2026 from `main` at `aa6fa59b`. It uses every launch default too, and its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r11.md](flows-r11.md) |
 | [r10](#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) | The earlier open instance, deployed on 28 November 2026 from `main` at `c6d49658`. It is the first under the name 6529 Stream, its 1/1 auction runs 1 hour, and its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r10.md](flows-r10.md) |
 | [r9](#sepolia-r9-28-november-2026-earlier-instance-with-an-open-gate) | The earlier open instance, deployed on 28 November 2026 from `main` at `355a7a71`, under the earlier name (6529 Works). Its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r9.md](flows-r9.md) |
 | [r8](#sepolia-r8-23-november-2026-earlier-instance) | The earlier instance, deployed on 23 November 2026 from `main` at `961bc956`, with that commit's module fixes. Its governance is as genesis installed it | Passes at the chain's head | [flows-r8.md](flows-r8.md) |
 | [r7](#sepolia-r7-23-november-2026-clean-reference-instance) | The reference instance, deployed on 23 November 2026 at `5de6abaa`, without those module fixes. Its governance is as genesis installed it, with no module announced and nothing pending | Passes at the chain's head, run from `5de6abaa` | [flows-r7.md](flows-r7.md) |
 | [r6](#sepolia-r6-23-november-2026-module-swap-test-instance) | The first deployment of the plain core, on 23 November 2026, kept for a module-swap test. A renderer is announced for `Stream6529`'s `RENDERER` slot and can be activated from 30 November 2026, 06:18:12 UTC | Passes at a block before the announcement ([how](#reading-r6-back-later)); stops at the head while the proposal is pending or once it is activated | [flows-r6.md](flows-r6.md) |
 
-Use r11 for a test page. Its open gate lets any wallet run the curated path with no curation
-step. The gate is a test convenience and must never be deployed on mainnet. r11 runs a
-24-hour 1/1 auction, the launch default. r10 is the same design at an earlier commit, with
-its own open gate and a 1-hour 1/1 auction. r9 is the same design under the protocol's
-earlier name, with its own open gate, and the current scripts do not work with it.
+Use r12 for a test page. Its open gate lets any wallet run the curated path with no curation
+step. The gate is a test convenience and must never be deployed on mainnet. r12 runs a
+24-hour 1/1 auction, the launch default. r11 is the same design at an earlier commit, with
+its own open gate and the same defaults. r10 is earlier still, with its own open gate and a
+1-hour 1/1 auction. r9 is the same design under the protocol's earlier name, with its own
+open gate, and the current scripts do not work with it.
 
 r8 is the same design at an earlier commit, `961bc956`, with its governance as genesis
 installed it. It is curated: only its curation signers approve packages. It carries these
@@ -77,8 +79,8 @@ configurator's `worksManager()`. r10, deployed that day from the renamed code, i
 instance under the new name.
 
 The scripts and the keeper in this repository use the names the code has had since 28 November
-2026. They work with r10 and r11 and with none of r1 to r9. The local walkthrough uses the same
-names, but it deploys to a local chain and reads no Sepolia instance.
+2026. They work with r10, r11 and r12 and with none of r1 to r9. The local walkthrough uses the
+same names, but it deploys to a local chain and reads no Sepolia instance.
 
 The edition token was renamed once before. r1 to r3 deployed it as 6529 Editions, with the
 fixed-price and Dutch sale adapters. r4 is the first deployment under the name 6529 Stream
@@ -87,10 +89,186 @@ Editions, which the
 sets. r4 has the uniform edition auction and none of those adapters, which that decision
 deleted.
 
-## sepolia-r11: 6 December 2026 (current instance, with an open gate)
+## sepolia-r12: 10 December 2026 (current instance, with an open gate)
 
-r11 is the current Sepolia instance of the plain permanent core
+r12 is the current Sepolia instance of the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main` at `75eb6977`.
+It repeats r11 on the newer code, which carries the changes merged between `aa6fa59b` and
+`75eb6977`. Three of them change executable code, in `WorkRules`, `StreamTerms` and
+`RevenueEscrow` ([changelog](../../CHANGELOG.md)). r12 has r11's network Safe, holders,
+settings and VRF subscription, and its keys are throwaway testnet keys. Each of its 35
+contracts has a different address from r11's. It is a testnet rehearsal of code that has not
+been audited.
+
+**r12 uses every launch default.** Its `deploy.env` sets no `AUCTION_DURATION`, so the 1/1
+English auction runs 24 hours, as r11's does.
+
+**r12 is not curated.** After the read-back the network granted `CURATION_SIGNER` and `PLATFORM`
+to [`SepoliaOpenGate`](../../script/sepolia/SepoliaOpenGate.sol), a test-only contract at
+[`0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`](https://sepolia.etherscan.io/address/0x247c07467B9bcEC064b7cC9E0836381DC96DCE02).
+Any wallet can now register a package and create a collection without a curation step, as
+[The open gate](../../script/sepolia/open-gate.md) describes. The gate refuses every chain but
+Sepolia (11155111) and a local development chain (31337), and it must never be deployed on
+mainnet. It is not one of the 35 contracts of the deployment, and no contract under `src/` names
+it.
+
+| Field | Value |
+| --- | --- |
+| Status | Deployed and configured in blocks 12,310,651 to 12,310,687: 37 transactions, on 10 December 2026 between 18:39:00 and 18:47:00 UTC. |
+| Deployer | `0x26A3f4505145b5E6164260cc868e50ddd9863697` |
+| Acceptance | The network Safe called `acceptNetwork` with two owner signatures (Safe nonce 19) in block 12,310,692, [`0x2275cb33…`](https://sepolia.etherscan.io/tx/0x2275cb336255e80f4aecdcbcefde5f67bfff1a918a9d40fd42c122311f65c751). |
+| Read-back | `script/VerifyCore.s.sol` passed against the chain's head on 10 December 2026, after the acceptance in block 12,310,692. After the gate's grants it passes with `ALLOW_GOVERNANCE_CHANGES=1` (at the head after block 12,310,704). The record says `"confirmed": true`. |
+| Source | `main` at `75eb6977`, solc 0.8.37, `prague`. The broadcast ran from the branch commit `39c86b1a`, which adds r12's inputs and works files. That commit changes nothing under `src/` and neither the deploy script nor the read-back script |
+| Source verification | [Sourcify](https://sourcify.dev): all 35 contracts, `exact_match` for both the runtime and the creation code (`script/sepolia/sourcify.ps1`). The gate is verified there too (`exact_match`). Etherscan verification was not submitted (it needs an API key). |
+| Record | [`core-1796927916.json`](core-1796927916.json): the `<name>: <address>` entries `script/DeployCore.s.sol` wrote, completed by `script/sepolia/make_record.py` |
+| Genesis | [`config/sepolia-r12/genesis.json`](../../config/sepolia-r12/genesis.json), SHA-256 `a1dbe843f8f6be775e08d13052827b22b935e7fc9e9854750a10db3f0bf958a9`: the committed policy with r11's holders (`script/sepolia/make_genesis.py r12 config/sepolia-r12/accounts.json`); `tools/check_genesis.py --config` passes on it. It does not name the gate |
+| Epoch-0 manifest | [`config/sepolia-r12/manifest-epoch0.json`](../../config/sepolia-r12/manifest-epoch0.json), SHA-256 `d19937150201b224f9b704a4bf5948d1d4e1acb9cb9a07edb290f767301d294b`, the one entry of the governance chain in `StatementLog`. Its URI names the file on `main` |
+| Inputs | [`config/sepolia-r12/deploy.env`](../../config/sepolia-r12/deploy.env), run by [`script/sepolia/deploy.ps1`](../../script/sepolia/deploy.ps1) |
+| Namespace | `keccak256("6529-stream/sepolia/r12")` = `0xac7a225b862ee2093739311e07f7194770767e89f46b7590ad23285bdc4e2c3c` |
+| Network | [`0x54a769fe591c3F47CF83d30b69e576497CE34454`](https://sepolia.etherscan.io/address/0x54a769fe591c3F47CF83d30b69e576497CE34454): the Safe of r5 to r11 (Safe 1.4.1, threshold 2 of 3 plain-key owners, no module, no guard). It is also the network fee recipient and the marketplace owner of `Stream6529` and `StreamEditions6529` |
+| Museum | [`0xB37A2a265044Ca0cB07839950D208D62B3944D25`](https://sepolia.etherscan.io/address/0xB37A2a265044Ca0cB07839950D208D62B3944D25): r5's dedicated testnet EOA, no role. |
+| Cost | 37 transactions, 721,540,505 gas used on Sepolia, which reprices state creation (the Glamsterdam fork), 0.0074 Sepolia ETH at a 0.01 gwei priority fee. The largest was `IndependentEditionAuction`'s creation, [`0x0f408c63…`](https://sepolia.etherscan.io/tx/0x0f408c6392cb7ad51142342cbf6115ae8c8ba968d57e9b20a824f196d94612c9): 37,906,096 gas used. |
+
+The read-back ran after the Safe's acceptance and before the gate's grants.
+`script/VerifyCore.s.sol` found:
+
+- 33 contracts with the governance configuration;
+- the four settings (`moduleDelay`, `rescueDelay`, `rebindDelay` and `unclaimedPeriod`) at
+  their launch values;
+- the stored configuration equal to r12's parameters, the 24-hour English auction included;
+- no network transfer pending on the manager;
+- no minter ever added but the two genesis minters;
+- the governance chain holding exactly the expected epoch-0 manifest;
+- no difference between the manager's logs and the genesis file;
+- the runtime code of all 35 contracts equal to that of a fresh deployment of the build on a
+  fork at block 12,310,649.
+
+The grants are governance changes, so after them `script/VerifyCore.s.sol` passes at the head
+only with `ALLOW_GOVERNANCE_CHANGES=1`. With it set, the script passed and printed exactly two
+differences: the gate holds `CURATION_SIGNER` and `PLATFORM`. Without it the script stops.
+
+The network Safe serves r5 to r12. A call it makes names one instance's contracts and does not
+touch the others'.
+
+r12 has the holders of r6 to r11: the same pausers, curation signers, storage operator, platform
+and curator keys and Safe owners. The genesis file and the manifest give their full addresses.
+No parameter deviates from the launch defaults.
+
+The keeper key created the gate through the canonical CREATE2 factory in block 12,310,702
+([`0x0eaacc70…`](https://sepolia.etherscan.io/tx/0x0eaacc7007efdf82eb57b01104c7ed0ce50bfd9aa58a0c76685fab47aa122bdd)).
+The network Safe then granted it `CURATION_SIGNER` (Safe nonce 20, block 12,310,703,
+[`0xc144af89…`](https://sepolia.etherscan.io/tx/0xc144af899d2dbc57f607769943f05f32d2bd00b5048aaf822fea450364bb0a51))
+and `PLATFORM` (Safe nonce 21, block 12,310,704,
+[`0xe2f08b9d…`](https://sepolia.etherscan.io/tx/0xe2f08b9d71ca445616f0400dc888fcf9c32f7ae69d340a522199930e8d2ba63e)).
+Each grant had two owner signatures and no delay. The curation signers and the platform key of
+the genesis file keep their roles. To close the gate the Safe revokes the two roles
+(`flows.ps1 -Step gateRevoke`).
+
+r12 reuses the VRF subscription of r5 to r11. The deployer added r12's entropy module as a
+consumer in block 12,310,701
+([`0xd0a5728d…`](https://sepolia.etherscan.io/tx/0xd0a5728ddebe02463c30355c6173d4a960e3924e44216bab9e909c66ad4f8f95)).
+The earlier modules stay consumers, nothing was removed and nothing was funded. r12 made no VRF
+request: none of its works asks for a seed.
+
+Before the broadcast, a local anvil fork of Sepolia ran the whole plan with the flow driver.
+It ran the deployment, the Safe's acceptance, `VerifyCore`, the gate and its grants. It then
+ran the fourteen works, their sales and bids, and the keeper's settlements a day later. A
+signer wrapper refused every endpoint but the local one. The addresses on Sepolia are the ones
+the fork run produced, the gate's and the artist's two contracts included.
+
+The first broadcast attempt, at 18:27 UTC, sent nothing. The deployer key also serves another
+testnet project, whose transactions moved the deployer's nonce, and forge stopped before its
+first transaction. Once the key was quiet the run was started afresh, through
+`script/sepolia/deploy.ps1 -Broadcast` and Tenderly's public gateway. It ran in one go, without
+a stop or a resume.
+
+[flows-r12.md](flows-r12.md) lists the 125 transactions that ran on r12 after the deployment:
+
+- the Safe's acceptance, the gate and its two grants;
+- the uploads, and one package of ten works registered with the gate's approval and no curation
+  signer;
+- ten 6529 Stream works and four works on an artist's own Independent Stream contracts, each
+  taken to a started 1/1 sale, with four edition sales beside them;
+- four 1/1 bids, one of them outbid, and thirteen edition bids.
+
+Every work used the throwaway artist key of r5 to r11. Each has a title, a description and a
+drawing stored on-chain as SVG ([the works files](../../script/sepolia/works/README.md)).
+
+**r12's sales are running.** The fourteen 1/1 sales end between 19:00:36 and 19:11:24 UTC on
+11 December 2026, and a bid in a sale's last 15 minutes moves its end. Each edition sale
+closes 15 minutes after its 1/1 sale ends. After the bids, on 10 December 2026, the sales
+stood as follows:
+
+| Sales | State |
+| --- | --- |
+| Token 1 of `Stream6529`, "Harbor Lights" | Two bids. A second throwaway bidder key leads with 0.0525 ETH, and the first bidder has claimed its refunded 0.05 ETH |
+| Token 6 of `Stream6529`, "Murmuration" | One bid of 0.05 ETH |
+| Tokens 2 to 5 and 7 to 10 of `Stream6529` | No bid; the minimum bid is 0.05 ETH |
+| Token 1 of the artist's Independent Stream contract, "Guilloche No. 2" | One bid of 0.05 ETH |
+| Tokens 2 to 4 of the artist's Independent Stream contract | No bid; the minimum bid is 0.05 ETH |
+| Editions 2 and 5 of `StreamEditions6529`, "Seed Head" and "Primer" | Four bids and three bids |
+| Editions 2 and 4 of the artist's editions contract, "Small Constellations" and "Nine Rooms" | Three bids each |
+
+**r12 does not yet show a settlement.** Its record ends with the bids. The operator runs the
+reference keeper ([keeper/README.md](../../keeper/README.md)) against r12 every five minutes,
+and it settles each sale once that sale has ended. No sale has paid anyone yet. r12 has also
+run no restart, no dispute, no VRF request and no finalized record
+([what r12 does not show](flows-r12.md#what-r12-does-not-show)).
+
+The gate is open. No module is announced and no operation is pending.
+
+### Contracts (r12)
+
+The deployer created `CoreFactory`, and the configurator's constructor created
+`StreamAccessManager`. `CoreFactory` created each of the other 33 contracts in its own
+transaction. `SepoliaOpenGate`
+([`0x247c07467B9bcEC064b7cC9E0836381DC96DCE02`](https://sepolia.etherscan.io/address/0x247c07467B9bcEC064b7cC9E0836381DC96DCE02), block 12,310,702) is not part of the deployment.
+
+| Contract | Address | Block | Source |
+| --- | --- | ---: | --- |
+| CoreFactory | [`0x00AFa72F195c20443987FCE6b41B08C8767938f4`](https://sepolia.etherscan.io/address/0x00AFa72F195c20443987FCE6b41B08C8767938f4) | 12,310,651 | [Sourcify](https://repo.sourcify.dev/11155111/0x00AFa72F195c20443987FCE6b41B08C8767938f4) |
+| StreamAccessManager | [`0xCdf5C7FEa9721F2A7214C43Dd1459955A00ef1Fd`](https://sepolia.etherscan.io/address/0xCdf5C7FEa9721F2A7214C43Dd1459955A00ef1Fd) | 12,310,652 | [Sourcify](https://repo.sourcify.dev/11155111/0xCdf5C7FEa9721F2A7214C43Dd1459955A00ef1Fd) |
+| GovernanceConfigurator | [`0x2b106c21Ec805AE284E1441208027Bc177163A42`](https://sepolia.etherscan.io/address/0x2b106c21Ec805AE284E1441208027Bc177163A42) | 12,310,652 | [Sourcify](https://repo.sourcify.dev/11155111/0x2b106c21Ec805AE284E1441208027Bc177163A42) |
+| ContentStore | [`0xe6Ab1Afe8D1409b17C27F0dD307EA426b7F22155`](https://sepolia.etherscan.io/address/0xe6Ab1Afe8D1409b17C27F0dD307EA426b7F22155) | 12,310,653 | [Sourcify](https://repo.sourcify.dev/11155111/0xe6Ab1Afe8D1409b17C27F0dD307EA426b7F22155) |
+| StreamWorkFacts6529 | [`0x1C21962c9a8a64FCfEF282C112ef8b5f87050b43`](https://sepolia.etherscan.io/address/0x1C21962c9a8a64FCfEF282C112ef8b5f87050b43) | 12,310,656 | [Sourcify](https://repo.sourcify.dev/11155111/0x1C21962c9a8a64FCfEF282C112ef8b5f87050b43) |
+| StreamDirectory6529 | [`0x4806Fe084f56439653900276A086C04C4865DbDE`](https://sepolia.etherscan.io/address/0x4806Fe084f56439653900276A086C04C4865DbDE) | 12,310,657 | [Sourcify](https://repo.sourcify.dev/11155111/0x4806Fe084f56439653900276A086C04C4865DbDE) |
+| FeeRecipientVault | [`0x384dc6a59971003782F6692D9013cF1dB9260da9`](https://sepolia.etherscan.io/address/0x384dc6a59971003782F6692D9013cF1dB9260da9) | 12,310,658 | [Sourcify](https://repo.sourcify.dev/11155111/0x384dc6a59971003782F6692D9013cF1dB9260da9) |
+| MuseumVault | [`0x1C7Db1daE40b1644700bfC53b1fad0FD463b64Ff`](https://sepolia.etherscan.io/address/0x1C7Db1daE40b1644700bfC53b1fad0FD463b64Ff) | 12,310,659 | [Sourcify](https://repo.sourcify.dev/11155111/0x1C7Db1daE40b1644700bfC53b1fad0FD463b64Ff) |
+| SplitFactory | [`0x4A1070257De348A40DA48B2d64e8DC092553cB40`](https://sepolia.etherscan.io/address/0x4A1070257De348A40DA48B2d64e8DC092553cB40) | 12,310,660 | [Sourcify](https://repo.sourcify.dev/11155111/0x4A1070257De348A40DA48B2d64e8DC092553cB40) |
+| ClaimRouter | [`0xCdE3826b94ab89b9f1C143F8Bbf2ebeEd1B0b8fD`](https://sepolia.etherscan.io/address/0xCdE3826b94ab89b9f1C143F8Bbf2ebeEd1B0b8fD) | 12,310,661 | [Sourcify](https://repo.sourcify.dev/11155111/0xCdE3826b94ab89b9f1C143F8Bbf2ebeEd1B0b8fD) |
+| RevenueEscrow | [`0xc3f7251d35B3F652902E4AD9C7b1094e2Bc2DA2A`](https://sepolia.etherscan.io/address/0xc3f7251d35B3F652902E4AD9C7b1094e2Bc2DA2A) | 12,310,662 | [Sourcify](https://repo.sourcify.dev/11155111/0xc3f7251d35B3F652902E4AD9C7b1094e2Bc2DA2A) |
+| Stream6529 | [`0xe9B7c6c35cd89020328Ce0e2E1054717d1F5d551`](https://sepolia.etherscan.io/address/0xe9B7c6c35cd89020328Ce0e2E1054717d1F5d551) | 12,310,663 | [Sourcify](https://repo.sourcify.dev/11155111/0xe9B7c6c35cd89020328Ce0e2E1054717d1F5d551) |
+| StreamEditions6529 | [`0x7767B0b5AfD9C6870e28279dfE730dc5A94ce556`](https://sepolia.etherscan.io/address/0x7767B0b5AfD9C6870e28279dfE730dc5A94ce556) | 12,310,664 | [Sourcify](https://repo.sourcify.dev/11155111/0x7767B0b5AfD9C6870e28279dfE730dc5A94ce556) |
+| ConsolidationAdapter | [`0x3C50601186AAD65D332bc539F9f4AFA9fD3bCc1C`](https://sepolia.etherscan.io/address/0x3C50601186AAD65D332bc539F9f4AFA9fD3bCc1C) | 12,310,665 | [Sourcify](https://repo.sourcify.dev/11155111/0x3C50601186AAD65D332bc539F9f4AFA9fD3bCc1C) |
+| Accounts | [`0xD78b9437e8D9f7Ae30897fae60d27e99aDd6dE2D`](https://sepolia.etherscan.io/address/0xD78b9437e8D9f7Ae30897fae60d27e99aDd6dE2D) | 12,310,666 | [Sourcify](https://repo.sourcify.dev/11155111/0xD78b9437e8D9f7Ae30897fae60d27e99aDd6dE2D) |
+| AssetAllowlist | [`0x31BB6d691B2004a082c5dB5BC143A657c8ACf359`](https://sepolia.etherscan.io/address/0x31BB6d691B2004a082c5dB5BC143A657c8ACf359) | 12,310,667 | [Sourcify](https://repo.sourcify.dev/11155111/0x31BB6d691B2004a082c5dB5BC143A657c8ACf359) |
+| EconomicsResolver | [`0x52B6C196cFDdc968a62973FC2dF5F83a5E4D822e`](https://sepolia.etherscan.io/address/0x52B6C196cFDdc968a62973FC2dF5F83a5E4D822e) | 12,310,668 | [Sourcify](https://repo.sourcify.dev/11155111/0x52B6C196cFDdc968a62973FC2dF5F83a5E4D822e) |
+| CurationVerifier | [`0xC78C3522f9b9c6054a684dB3994fAe6D5c9C711F`](https://sepolia.etherscan.io/address/0xC78C3522f9b9c6054a684dB3994fAe6D5c9C711F) | 12,310,669 | [Sourcify](https://repo.sourcify.dev/11155111/0xC78C3522f9b9c6054a684dB3994fAe6D5c9C711F) |
+| PackageRegistry | [`0xAFFA225b5F75fB6aE7CEa06BFe866fc70430B1B5`](https://sepolia.etherscan.io/address/0xAFFA225b5F75fB6aE7CEa06BFe866fc70430B1B5) | 12,310,670 | [Sourcify](https://repo.sourcify.dev/11155111/0xAFFA225b5F75fB6aE7CEa06BFe866fc70430B1B5) |
+| EntropyModule | [`0xc46d04daf13826720d99D549A86b43c4Eb22aB3b`](https://sepolia.etherscan.io/address/0xc46d04daf13826720d99D549A86b43c4Eb22aB3b) | 12,310,671 | [Sourcify](https://repo.sourcify.dev/11155111/0xc46d04daf13826720d99D549A86b43c4Eb22aB3b) |
+| StatementLog | [`0x5eEF42E349A252E2e423f63bC109ada12643fd76`](https://sepolia.etherscan.io/address/0x5eEF42E349A252E2e423f63bC109ada12643fd76) | 12,310,672 | [Sourcify](https://repo.sourcify.dev/11155111/0x5eEF42E349A252E2e423f63bC109ada12643fd76) |
+| DependencyRegistry | [`0x237740fd6269e08CE8A3dE7f0AA45Cd7b562a6FF`](https://sepolia.etherscan.io/address/0x237740fd6269e08CE8A3dE7f0AA45Cd7b562a6FF) | 12,310,673 | [Sourcify](https://repo.sourcify.dev/11155111/0x237740fd6269e08CE8A3dE7f0AA45Cd7b562a6FF) |
+| Renderer | [`0x050d8a1D300Df941690dEf40e86fc620Cf806f7E`](https://sepolia.etherscan.io/address/0x050d8a1D300Df941690dEf40e86fc620Cf806f7E) | 12,310,674 | [Sourcify](https://repo.sourcify.dev/11155111/0x050d8a1D300Df941690dEf40e86fc620Cf806f7E) |
+| WorkRules | [`0x39cE1882A1663B9f5351BBeDb4bF13BF252053Ad`](https://sepolia.etherscan.io/address/0x39cE1882A1663B9f5351BBeDb4bF13BF252053Ad) | 12,310,675 | [Sourcify](https://repo.sourcify.dev/11155111/0x39cE1882A1663B9f5351BBeDb4bF13BF252053Ad) |
+| WorkDelivery | [`0x804E147FB8Bdc2Ad284A53B67057C7Dec2A5F91F`](https://sepolia.etherscan.io/address/0x804E147FB8Bdc2Ad284A53B67057C7Dec2A5F91F) | 12,310,676 | [Sourcify](https://repo.sourcify.dev/11155111/0x804E147FB8Bdc2Ad284A53B67057C7Dec2A5F91F) |
+| StreamTerms | [`0xB568f78EDe72Be91736E234450b0A3d0686329B4`](https://sepolia.etherscan.io/address/0xB568f78EDe72Be91736E234450b0A3d0686329B4) | 12,310,677 | [Sourcify](https://repo.sourcify.dev/11155111/0xB568f78EDe72Be91736E234450b0A3d0686329B4) |
+| EnglishAuction | [`0x502BAD250caC71BB533d3B2E93fA828ab5A1fd22`](https://sepolia.etherscan.io/address/0x502BAD250caC71BB533d3B2E93fA828ab5A1fd22) | 12,310,678 | [Sourcify](https://repo.sourcify.dev/11155111/0x502BAD250caC71BB533d3B2E93fA828ab5A1fd22) |
+| UniformEditionAuctionLens | [`0xf6859b0810c5EdA539D04dAE24fFeEe50F8b814d`](https://sepolia.etherscan.io/address/0xf6859b0810c5EdA539D04dAE24fFeEe50F8b814d) | 12,310,679 | [Sourcify](https://repo.sourcify.dev/11155111/0xf6859b0810c5EdA539D04dAE24fFeEe50F8b814d) |
+| UniformEditionAuction | [`0x1123Ea45846A79b4638295E0a6EDc28aCe96A192`](https://sepolia.etherscan.io/address/0x1123Ea45846A79b4638295E0a6EDc28aCe96A192) | 12,310,680 | [Sourcify](https://repo.sourcify.dev/11155111/0x1123Ea45846A79b4638295E0a6EDc28aCe96A192) |
+| IndependentStreamRegistry | [`0x990D1a7097b3C9975365A9239a7A1390B318365E`](https://sepolia.etherscan.io/address/0x990D1a7097b3C9975365A9239a7A1390B318365E) | 12,310,681 | [Sourcify](https://repo.sourcify.dev/11155111/0x990D1a7097b3C9975365A9239a7A1390B318365E) |
+| IndependentStream721Deployer | [`0x0Dc65C29FEF85046eD0156dfC923De79CC11fB88`](https://sepolia.etherscan.io/address/0x0Dc65C29FEF85046eD0156dfC923De79CC11fB88) | 12,310,682 | [Sourcify](https://repo.sourcify.dev/11155111/0x0Dc65C29FEF85046eD0156dfC923De79CC11fB88) |
+| IndependentStreamEditionsDeployer | [`0x99B2eBAE58A0F37feA8B4989a1c3Ad717e9EE09B`](https://sepolia.etherscan.io/address/0x99B2eBAE58A0F37feA8B4989a1c3Ad717e9EE09B) | 12,310,683 | [Sourcify](https://repo.sourcify.dev/11155111/0x99B2eBAE58A0F37feA8B4989a1c3Ad717e9EE09B) |
+| IndependentEditionAuctionLens | [`0x738a56CeD2DbBD3Ae5A67715c62B07Ce23421A73`](https://sepolia.etherscan.io/address/0x738a56CeD2DbBD3Ae5A67715c62B07Ce23421A73) | 12,310,684 | [Sourcify](https://repo.sourcify.dev/11155111/0x738a56CeD2DbBD3Ae5A67715c62B07Ce23421A73) |
+| IndependentEditionAuction | [`0x0048cDEd894AB9f6D4aa1aC46dB7d330b8221651`](https://sepolia.etherscan.io/address/0x0048cDEd894AB9f6D4aa1aC46dB7d330b8221651) | 12,310,685 | [Sourcify](https://repo.sourcify.dev/11155111/0x0048cDEd894AB9f6D4aa1aC46dB7d330b8221651) |
+| SaleStarter | [`0x54d8aB502C52b179382DDEbD8096B2D41D2Bc59d`](https://sepolia.etherscan.io/address/0x54d8aB502C52b179382DDEbD8096B2D41D2Bc59d) | 12,310,686 | [Sourcify](https://repo.sourcify.dev/11155111/0x54d8aB502C52b179382DDEbD8096B2D41D2Bc59d) |
+
+## sepolia-r11: 6 December 2026 (earlier instance, with an open gate)
+
+> [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) is the current instance. r11 is kept as deployed, with its gate open.
+
+r11 is an instance of the plain permanent core
 ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main` at `aa6fa59b`.
+It was the current Sepolia instance until r12 was deployed on 10 December 2026.
 It repeats r10 on the newer code, which carries the changes merged between `c6d49658` and
 `aa6fa59b`. It has r10's network Safe, holders, settings and VRF subscription, and its keys are
 throwaway testnet keys. Each of its 35 contracts has a different address from r10's. It is a
@@ -143,7 +321,7 @@ The grants are governance changes, so after them `script/VerifyCore.s.sol` passe
 only with `ALLOW_GOVERNANCE_CHANGES=1`. With it set, the script passed at block 12,282,135 and
 printed exactly two differences: the gate holds `CURATION_SIGNER` and `PLATFORM`.
 
-The network Safe serves r5 to r11. A call it makes names one instance's contracts and does not
+The network Safe serves r5 to r12. A call it makes names one instance's contracts and does not
 touch the others'.
 
 r11 has the holders of r6 to r10: the same pausers, curation signers, storage operator, platform
@@ -256,7 +434,7 @@ transaction. `SepoliaOpenGate`
 
 ## sepolia-r10: 28 November 2026 (earlier instance, with an open gate)
 
-> [r11](#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) is the current instance. r10 is kept as deployed, with its gate open.
+> [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) is the current instance. r10 is kept as deployed, with its gate open.
 
 r10 is an instance of the plain permanent core
 ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main` at `c6d49658`.
@@ -402,7 +580,7 @@ transaction. `SepoliaOpenGate`
 
 ## sepolia-r9: 28 November 2026 (earlier instance, with an open gate)
 
-> [r11](#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) is the current instance. r9 is kept as deployed, with its gate open.
+> [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) is the current instance. r9 is kept as deployed, with its gate open.
 
 r9 is an instance of the plain permanent core
 ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main` at `355a7a71`.
@@ -549,7 +727,7 @@ transaction. `SepoliaOpenGate`
 
 ## sepolia-r8: 23 November 2026 (earlier instance)
 
-> [r11](#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) is the current instance. r8 is kept as deployed.
+> [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) is the current instance. r8 is kept as deployed.
 
 r8 was the current Sepolia instance until 28 November 2026. It is an instance of the plain
 permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), deployed from `main`
@@ -697,7 +875,7 @@ transaction.
 > r7 runs the modules as they were at `5de6abaa`, before the module fixes of `961bc956`.
 > Its `auctionClock` returns three values, and its edition sales follow a 1/1 that is offered
 > again.
-> [r11](#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) is the current
+> [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) is the current
 > instance. r7 is kept unchanged as the reference for the earlier behavior.
 
 r7 is a second deployment of the plain permanent core
@@ -831,7 +1009,7 @@ transaction.
 
 > r6 is kept as deployed, with its renderer proposal pending, so that the 7-day module swap can
 > be run on it from 30 November 2026.
-> [r11](#sepolia-r11-6-december-2026-current-instance-with-an-open-gate) is the instance to
+> [r12](#sepolia-r12-10-december-2026-current-instance-with-an-open-gate) is the instance to
 > use for everything else.
 
 r6 is the first rehearsal of the plain permanent core
@@ -1044,12 +1222,12 @@ holders:
 As on r4, one parameter deviates from the mainnet defaults: the 1/1 English auction runs 1 hour
 (`AUCTION_DURATION=3600`).
 
-r5 has a new VRF subscription. It served only r5 until r6 was deployed, and r6 to r11 reuse it:
+r5 has a new VRF subscription. It served only r5 until r6 was deployed, and r6 to r12 reuse it:
 - Subscription ID: `89333215533523544286942655033330382207138972885355549119019072655576170365979`, on the VRF v2.5 coordinator `0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B`.
 - Owner: the operator, who is the deployer `0x26A3f4505145b5E6164260cc868e50ddd9863697`.
 - Funding: 0.02 Sepolia ETH at creation, topped up with 0.3 ETH ([`0xddbc5dd2…`](https://sepolia.etherscan.io/tx/0xddbc5dd24cad0e3ccd4fc59a6ba807017a17bcc156349cf6d7a016850c657a49)), native payment. The first request stayed pending on 0.02 ETH and was fulfilled two blocks after the top-up.
 - Consumers: at r5's deployment, r5's entropy module only, added before the broadcast to its
-  predicted address. r6 to r11 each added their own entropy module later, and none was removed.
+  predicted address. r6 to r12 each added their own entropy module later, and none was removed.
 - Why a new one: the operator's older subscription, from the September prototype, has two old
   consumers and a pending request, so the coordinator refuses to remove them
   (`PendingRequestExists`). Verify requires the module to be its subscription's only consumer.
