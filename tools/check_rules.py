@@ -27,10 +27,13 @@ function, a handler action that asserts the property ("handler check"), or an `a
 hook ("after-campaign"). Every other identifier in backticks in that cell must occur in a test
 file, and a qualifying contract (`AuctionInvariantBase.afterInvariant`) must be defined there.
 
-Stated invariants. An invariant stated in a list item of docs/audit/invariants.md
-(`- INV-AUC-7: ...`) that has no table row names no test. It must be listed in
-tools/rules-uncovered.txt as `uncovered`, and is then reported as known uncovered. A list item
-for an invariant that has a table row only adds detail to the row and is not checked.
+Stated invariants. A list item of docs/audit/invariants.md that begins with an invariant ID
+states that invariant, whatever emphasis or punctuation surrounds the ID (`- INV-AUC-7: ...`,
+`* **INV-AUC-7** ...`, `1. INV-AUC-7 (...) ...`). A stated invariant that has no table row
+names no test. It must be listed in tools/rules-uncovered.txt as `uncovered`, and is then
+reported as known uncovered. A list item for an invariant that has a table row only adds
+detail to the row and is not checked. An ID named inside a sentence or a table cell is a
+reference, not a statement, and is not checked here.
 
 Known uncovered rules. A rule with no test today is listed in tools/rules-uncovered.txt, one
 per line: the rule ID, a category (`removed` for a row the spec keeps only to say the rule was
@@ -64,7 +67,8 @@ REMOVED_MARKS = ("(Removed", "Retired")
 RULE_ROW = re.compile(r"^\|\s*([A-Z]{2,4}-\d+[a-z]?)\s*\|(.*)\|\s*$")
 INV_ROW = re.compile(r"^\|\s*(INV-[A-Z]{2,4}-\d+)\s*\|(.*)\|\s*$")
 PROP_ROW = re.compile(r"^\|\s*(PROP-[A-Z]{2,4}-\d+)\s*\|(.*)\|\s*$")
-INV_STATED = re.compile(r"^\s*[-*]\s+(INV-[A-Z]{2,4}-\d+):")
+# A list item that begins with an invariant ID, in any emphasis and before any punctuation.
+INV_STATED = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+[*_`]*(INV-[A-Z]{2,4}-\d+)(?![A-Za-z0-9])")
 CATALOGUE_ID = re.compile(r"\b((?:INV|PROP)-[A-Z]{2,4}-\d+)\b")
 TICKED = re.compile(r"`([^`\n]+)`")
 TEST_PREFIXES = ("test_", "testFuzz_", "invariant_", "check_", "property_")
@@ -135,7 +139,7 @@ def parse_rows(text: str, page: str, pattern: re.Pattern) -> list[Row]:
 
 
 def parse_stated(text: str) -> list[tuple[str, int]]:
-    """Invariants stated in a list item (`- INV-AUC-7: ...`), each with its line number."""
+    """Invariants a list item begins with (`- INV-AUC-7: ...`), each with its line number."""
     stated = []
     for n, line in enumerate(text.splitlines(), 1):
         m = INV_STATED.match(line)

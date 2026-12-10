@@ -28,10 +28,12 @@
     pull-request check runs a fork test.
   - [`tools/check_rules.py`](tools/check_rules.py) now fails on an invariant that a list item
     states with no table row, unless
-    [`tools/rules-uncovered.txt`](tools/rules-uncovered.txt) lists it as uncovered. The list
-    has two such entries, and it fails on an entry for an invariant that has a row.
-    `tools/test_check_rules.py` has six new tests, and the
-    [testing guide](docs/testing/README.md) describes the check.
+    [`tools/rules-uncovered.txt`](tools/rules-uncovered.txt) lists it as uncovered. A list
+    item states an invariant when it begins with the invariant's ID, in any emphasis. The
+    list has two such entries, and the checker fails on an entry for an invariant that has a
+    row. `tools/test_check_rules.py` has eight new tests. The
+    [testing guide](docs/testing/README.md) describes the check, and its log replay row names
+    all the contracts the replay suites rebuild.
   - [Audit guide](docs/audit/README.md) and [Scope](docs/audit/scope.md): both list the
     permanent contracts as the [glossary](docs/glossary.md#permanent-contract) does. The audit
     guide now names the two governed vaults and each Independent Stream token pair. Scope

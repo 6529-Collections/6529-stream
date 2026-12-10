@@ -159,6 +159,23 @@ class CheckRulesTest(unittest.TestCase):
         self.repo.write("docs/audit/invariants.md", INVARIANTS + STATED)
         self.assertOneProblem("INV-WG-4: stated with no table row")
 
+    def test_AStatedInvariantIsCaughtInAnyEmphasisOrPunctuation(self) -> None:
+        for item in (
+            "- **INV-WG-4**: Every move is logged.",
+            "* INV-WG-4 - every move is logged.",
+            "+ `INV-WG-4` (moves): every move is logged.",
+            "1. _INV-WG-4_ Every move is logged.",
+            "  - INV-WG-4, logs: every move is logged.",
+        ):
+            with self.subTest(item=item):
+                self.repo.write("docs/audit/invariants.md", INVARIANTS + "\n" + item + "\n")
+                self.assertOneProblem("INV-WG-4: stated with no table row")
+
+    def test_AnInvariantNamedInsideASentenceIsNotStated(self) -> None:
+        text = "\nINV-WG-4 was removed.\n\n- The campaign of INV-WG-4 is gone.\n"
+        self.repo.write("docs/audit/invariants.md", INVARIANTS + text)
+        self.assertEqual(self.repo.problems(), [])
+
     def test_AStatedInvariantListedAsUncoveredIsReported(self) -> None:
         self.repo.write("docs/audit/invariants.md", INVARIANTS + STATED)
         self.repo.write("tools/rules-uncovered.txt", ALLOWLIST + "INV-WG-4 uncovered no test yet\n")
