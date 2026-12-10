@@ -56,7 +56,7 @@ keeper's fixture skips unless `KEEPER_FIXTURE_DIR` is set. `forge test --match-p
 | Log replay | [`test/replay/`](../../test/replay) | `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529` and the Independent Stream tokens rebuilt from their logs alone | `forge test --match-path "test/replay/*"` |
 | Fork | [`test/fork/`](../../test/fork/README.md) | The stack against Safe wallets, the 6529 delegation contract and the VRF coordinator on a fork, with an RPC URL | [fork tests](../../test/fork/README.md) |
 | ABI and storage snapshots | [`test/snapshots/`](../../test/snapshots), [`tools/check_snapshots.py`](../../tools/check_snapshots.py) | Every `src/` contract's ABI and storage layout against the committed snapshot | `python tools/check_snapshots.py` |
-| Rule traceability | [`tools/check_rules.py`](../../tools/check_rules.py), [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) | Every spec rule names a test that exists or is listed in `tools/rules-uncovered.txt`, and every invariant names its function | `python tools/check_rules.py --uncovered` |
+| Rule traceability | [`tools/check_rules.py`](../../tools/check_rules.py), [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) | Every spec rule names a test that exists or is listed in `tools/rules-uncovered.txt`. Every invariant with a table row names a test function. An invariant stated with no row fails unless the list has it as uncovered | `python tools/check_rules.py --uncovered` |
 | Coverage | `forge coverage`, [`tools/check_coverage.py`](../../tools/check_coverage.py) | What no test reaches, against a floor per contract | [Coverage](#coverage) |
 | Mutation | [`tools/mutation.py`](../../tools/mutation.py) | Which changes to the code no test notices, against a floor per file | [Mutation testing](#mutation-testing) |
 | Live | [`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol), [`deployments/11155111/`](../../deployments/11155111) | A deployment read back from the chain | the [runbook](../../script/README.md#4-after-the-broadcast) |
@@ -247,7 +247,9 @@ again:
   module are not replayed.
 - [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) lists the rules that name no
   test: 30 declaration rules, which are conventions kept off-chain, and 55 rules that were
-  removed. `python tools/check_rules.py --uncovered` prints the counts.
+  removed. It also lists two invariants that no test checks, INV-AUC-7 and INV-AUC-13
+  ([Gaps](../audit/invariants.md#gaps)). `python tools/check_rules.py --uncovered` prints the
+  counts.
 - The current contracts run on Sepolia only, in the six deployments r6 to r11
   ([records](../../deployments/11155111/README.md)). Each deployment's flows page ends with
   what it did not run. There is no mainnet deployment.

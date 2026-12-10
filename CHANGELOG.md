@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+- **Docs: corrections from an independent review of `main` at `2884fd44`.** The review found
+  places where a document said something the code does not do. No contract and no test logic
+  changes.
+  - [Network handover](docs/operations/network-handover.md): one curation signer alone can
+    approve a package. The page said that two signers together can. It now tells the incoming
+    network to review each signer by itself and how to disable one, and says that a registered
+    root starts no sale until every party has accepted it and the lead artist has signed the
+    move.
+  - [Invariants](docs/audit/invariants.md): 32 invariants were stated in list items with no
+    table row, so the rule checker did not check that they name a test. 30 of them now have a
+    row that names the unit, fuzz, replay or integration tests and Halmos proofs that check
+    them, with a list of what those tests leave out. Where the tests check less than the
+    statement said, the row states what is tested and the list keeps the rest. INV-AUC-7 and
+    INV-AUC-13 are marked as stated with no test.
+  - INV-STR-17 and INV-STR-18 are restated around the three kinds of event that fix parts of a
+    work: on-chain completeness, finalization and each lock. The page lists what each event
+    fixes, and what can still change the `tokenURI` of a finalized, on-chain complete work.
+  - INV-AUC-6 claims only the scripted runs that settle every sale and claim every credit.
+    Gaps says that no campaign follows a settlement's proceeds from an auction through the
+    split vaults, the escrow and the governed vaults to the payees, and names the integration
+    tests that follow single sales.
+  - Gaps says what the fork suites `DelegationFork.t.sol` and `DeploySimulationFork.t.sol`
+    cover, which RPC variables they need, and that they are skipped without them. No
+    pull-request check runs a fork test.
+  - [`tools/check_rules.py`](tools/check_rules.py) now fails on an invariant that a list item
+    states with no table row, unless
+    [`tools/rules-uncovered.txt`](tools/rules-uncovered.txt) lists it as uncovered. The list
+    has two such entries, and it fails on an entry for an invariant that has a row.
+    `tools/test_check_rules.py` has six new tests, and the
+    [testing guide](docs/testing/README.md) describes the check.
+  - [Audit guide](docs/audit/README.md) and [Scope](docs/audit/scope.md): both list the
+    permanent contracts as the [glossary](docs/glossary.md#permanent-contract) does. The audit
+    guide now names the two governed vaults and each Independent Stream token pair. Scope
+    lists `GovernedVault` in the permanent core, where it was among the modules. No size or
+    nSLOC figure changed.
+  - [Architecture](docs/architecture.md) and the audit guide: a transfer depends on no module
+    and on no other contract of the protocol. The pages said that a transfer calls nothing
+    outside the token. `safeTransferFrom` and every ERC-1155 transfer call the standard
+    acceptance check of a receiver that has code.
+  - The audit guide: Sepolia r6 was built from `main` at `2aac8579`, as its deployment record
+    says. The page said `5de6abaa`, which is the source of r7 and the commit that added r6's
+    record.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
