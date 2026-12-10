@@ -29,17 +29,22 @@ import { DelegationManagementMock } from "test/mocks/identity/DelegationManageme
 ///         network accepted, one curation signer granted, collection 1 created, and one curated
 ///         package of two works by one artist (an edition master and an original), registered
 ///         and accepted, with the artist's signed start requests. Nothing is started: the keeper
-///         starts both. keeper/test_keeper.py runs it with a directory to write to; in a plain
-///         `forge test` run, with no directory set, it skips:
+///         starts both. A second package, registered and accepted the same way, holds one more
+///         item with the original's media and a record of its own; once the original is
+///         started, the mint policy takes this item's start only after the original's token is
+///         burned and the network releases the content. keeper/test_keeper.py runs the fixture
+///         with a directory to write to; in a plain `forge test` run, with no directory set, it
+///         skips:
 ///
 ///             KEEPER_FIXTURE_DIR=<dir> forge test --match-path keeper/test/KeeperFixture.t.sol
 ///
 ///         It writes the chain state to `<dir>/state.json` (`vm.dumpState`, which the test loads
 ///         into anvil) and logs, one `KEEPER_FIXTURE <name> <json>` line each, the contract
 ///         addresses (`deployment`, in the deployment record's shape), one start request per
-///         work (`start0`, `start1`) and the second work's media chunk (`chunk1`), which the
-///         fixture leaves unwritten so the test can show the keeper waiting for it. Each work's
-///         descriptive record is a stored JSON file, so a finalize can pin it.
+///         work (`start0`, `start1`), the start request of the second package's item
+///         (`remint1`) and the second work's media chunk (`chunk1`), which the fixture leaves
+///         unwritten so the test can show the keeper waiting for it. Each work's descriptive
+///         record is a stored JSON file, so a finalize can pin it.
 /// @dev Nothing is broadcast. The network is anvil's account 8, so a test can act as the network
 ///      with the node's own key; the artist and the curation signer are deterministic test keys,
 ///      none logged.
@@ -94,9 +99,35 @@ contract KeeperFixture is Test {
                 )
             );
         }
+        _logRemint(artist, media[1]);
         console2.log(string.concat('KEEPER_FIXTURE chunk1 {"data":"', vm.toString(data[1]), '"}'));
         console2.log(string.concat("KEEPER_FIXTURE deployment ", _record()));
         vm.dumpState(string.concat(dir, "/state.json"));
+    }
+
+    /// @dev Logs `remint1`, the start request of an item with the original's media (`media`), so
+    ///      its content hash, and a descriptive record of its own, so another item hash. The
+    ///      item is alone in a second package, whose root is its leaf and whose proof is empty.
+    ///      The mint policy refuses the start while the original's token holds the content, and
+    ///      after a burn until the network releases the content to the artist
+    ///      (`releaseContent`).
+    function _logRemint(address artist, MediaFile[] memory media) internal {
+        PackageItem memory item = _item(artist, media, false);
+        item.recordFileId = _recordFile(keccak256("keeper work 1, minted again"));
+        bytes32 root = _leaf(item);
+        _register(root, artist);
+        bytes32[] memory proof = new bytes32[](0);
+        console2.log(
+            string.concat(
+                'KEEPER_FIXTURE remint1 {"mintData":"',
+                vm.toString(_mintData(root, item, proof, 2)),
+                '","media":"',
+                vm.toString(abi.encode(media)),
+                '","proof":"',
+                vm.toString(abi.encode(proof)),
+                '"}'
+            )
+        );
     }
 
     function _deploy() internal {

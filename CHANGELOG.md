@@ -18,6 +18,25 @@
   the work's record, storage, metadata, randomness, statements, museum records, governance and
   Independent Stream. It ends with the limits to know first. Each section links to the specification page
   that owns its rules. The [documentation index](docs/README.md) lists the page.
+- **Keeper: three due steps it left unsent.** An independent review of `main` at `2884fd44`
+  found three cases in which the reference keeper ([keeper/README.md](keeper/README.md)) skipped
+  a step the contracts would have taken. No contract changes.
+  - `start`: after a sale was cancelled for a dispute and the network released the content, the
+    keeper skipped the start request of the new item. It took a token for live when `workOf`
+    answered, and `Stream6529.workOf` keeps answering after a burn. It now asks `ownerOf`. The
+    `vaults` step asks it too and no longer deploys a vault for a burned work.
+  - `open`: the keeper stopped trying to open an edition sale once the 1/1 had settled.
+    `UniformEditionAuction.open` takes the open until the edition sale's close, 15 minutes
+    (`CLOSE_OFFSET`) after the 1/1's end, and the keeper now tries until then. It skips a
+    cancelled 1/1 and a sale past its close.
+  - `expire`: the keeper listed the escrow's wallets from `Credited` logs alone.
+    `RevenueEscrow.recover` moves a credit to a replacement wallet and logs `Recovered` with no
+    `Credited` for it, so a replacement that never took a deposit was never checked. The keeper
+    now reads both logs.
+  - Tests: unit tests for each rule, in which the mocked `workOf` answers for a burned token as
+    the contract does, and anvil tests that run each case against the deployed stack. The
+    fixture registers a second package, whose item has the original's content, for the start
+    after a burn.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),
