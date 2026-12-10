@@ -89,6 +89,10 @@
     (`r11-stream-saleStarter-0`), so the labels of two files, or of a file and the built-in works,
     stay apart. One state file holds one package per file name: an edited works file needs a new
     name before it is packaged.
+    A works file can also name the artist's Independent Stream contracts: its optional
+    `contracts` member gives `name` and `symbol` to independentDeploy, and `editionsName` and
+    `editionsSymbol` to independentEditionsDeploy. Without it they are "Flows Independent"
+    (FLOWSIND) and "Flows Independent Editions" (FLOWSINDED).
 #>
 param(
     [Parameter(Mandatory)] [string] $SignerModule,
@@ -180,12 +184,28 @@ $Contracts = Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Record) | Convert
 # -Works: each work of the file goes to Flows.s.sol as one JSON object (FLOWS_WORK_<i>), with its
 # media path replaced by that file's text, so forge needs no access to more files.
 Remove-Item Env:FLOWS_WORKS, Env:FLOWS_WORK_* -ErrorAction SilentlyContinue
+# The names and symbols a works file gives the artist's Independent Stream contracts
+# (its `contracts` member), as Flows.s.sol reads them: FLOWS_INDEPENDENT_<suffix>.
+$ContractTexts = [ordered]@{ name = 'NAME'; symbol = 'SYMBOL'; editionsName = 'EDITIONS_NAME'; editionsSymbol = 'EDITIONS_SYMBOL' }
+foreach ($suffix in $ContractTexts.Values) { Remove-Item "Env:FLOWS_INDEPENDENT_$suffix" -ErrorAction SilentlyContinue }
 # The works file's name: it goes before the label of every transaction a -Works run plans, and
 # names the state note that keeps the package's root.
 $WorksName = if ($Works) { [IO.Path]::GetFileNameWithoutExtension($Works) } else { '' }
 if ($Works) {
-    $list = @((Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Works) | ConvertFrom-Json).works)
+    $file = Get-Content -Raw -Encoding UTF8 (Join-Path $Repo $Works) | ConvertFrom-Json
+    $list = @($file.works)
     if ($list.Count -eq 0) { throw "-Works: $Works has no works" }
+    # Optional: what independentDeploy and independentEditionsDeploy name the artist's two
+    # contracts. A member the file leaves out keeps the built-in text.
+    if ($file.PSObject.Properties['contracts']) {
+        foreach ($p in $file.contracts.PSObject.Properties) {
+            if (-not $ContractTexts.Contains($p.Name)) { throw "-Works: $Works has an unknown member contracts.$($p.Name)" }
+            if ("$($p.Value)" -notmatch '^[ -~]+$' -or "$($p.Value)".IndexOfAny([char[]]'"\') -ge 0) {
+                throw "-Works: contracts.$($p.Name) must be printable ASCII with no double quote or backslash"
+            }
+            Set-Item "Env:FLOWS_INDEPENDENT_$($ContractTexts[$p.Name])" "$($p.Value)"
+        }
+    }
     if ($Work -ge $list.Count -or $Index -ge $list.Count) {
         throw "-Works: $Works has $($list.Count) works, so -Work and -Index go from 0 to $($list.Count - 1)"
     }
@@ -623,7 +643,9 @@ switch ($Step) {
         # Not `$work`: PowerShell names are case-insensitive and -Work is a typed parameter.
         $workToken = if ($Token) { $Token } else { $Contracts.Stream6529 }
         $data = (Invoke-Cli 'cast' @('calldata', 'markOnChainComplete(address,uint256)', $workToken, "$TokenId")).Trim()
-        Send-Planned "markOnChainComplete-$TokenId" 'any' $Contracts.StreamWorkFacts6529 '0' $data | Out-Null
+        # -Label renames the transaction: token IDs repeat across token contracts.
+        $syncLabel = if ($Label) { $Label } else { "markOnChainComplete-$TokenId" }
+        Send-Planned $syncLabel 'any' $Contracts.StreamWorkFacts6529 '0' $data | Out-Null
     }
     'finalize' {
         Send-Items (Invoke-Plan 'finalizeTx(uint256)' @("$TokenId"))

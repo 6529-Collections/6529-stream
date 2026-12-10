@@ -247,12 +247,30 @@ contract Flows is Script {
         returns (string memory text)
     {
         text = vm.parseJsonString(json, key);
+        _requirePlain(text);
+    }
+
+    /// @dev Reverts unless `text` can go between JSON quotes as it is.
+    function _requirePlain(string memory text) internal pure {
         bytes memory b = bytes(text);
         for (uint256 k; k < b.length; ++k) {
             require(
                 b[k] >= 0x20 && b[k] != '"' && b[k] != "\\", "works file: text needs a JSON escape"
             );
         }
+    }
+
+    /// @dev A name or a symbol of the artist's Independent Stream contracts: the works file's
+    ///      (`flows.ps1` passes the file's `contracts` member as `FLOWS_INDEPENDENT_<key>`), or
+    ///      `builtIn` when the file gives none or no works file is used.
+    function _independentText(string memory key, string memory builtIn)
+        internal
+        view
+        returns (string memory text)
+    {
+        text = vm.envOr(string.concat("FLOWS_INDEPENDENT_", key), builtIn);
+        require(bytes(text).length != 0, "works file: an empty contract name or symbol");
+        _requirePlain(text);
     }
 
     /// @dev Work `i` of the works file: its media, stored whole as one `Identity` file, and its
@@ -1485,8 +1503,8 @@ contract Flows is Script {
         address artist = _artist();
         address deployer = vm.parseJsonAddress(json, ".IndependentStream721Deployer");
         bytes memory config = abi.encode(
-            "Flows Independent",
-            "FLOWSIND",
+            _independentText("NAME", "Flows Independent"),
+            _independentText("SYMBOL", "FLOWSIND"),
             vm.parseJsonAddress(json, ".StreamWorkFacts6529"),
             vm.parseJsonAddress(json, ".StreamDirectory6529"),
             uint256(uint160(artist)),
@@ -1561,8 +1579,8 @@ contract Flows is Script {
         address artist = _artist();
         address deployer = vm.parseJsonAddress(json, ".IndependentStreamEditionsDeployer");
         bytes memory config = abi.encode(
-            "Flows Independent Editions",
-            "FLOWSINDED",
+            _independentText("EDITIONS_NAME", "Flows Independent Editions"),
+            _independentText("EDITIONS_SYMBOL", "FLOWSINDED"),
             master,
             vm.parseJsonAddress(json, ".StreamDirectory6529"),
             uint256(uint160(artist)),
