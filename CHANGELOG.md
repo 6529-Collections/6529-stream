@@ -15,8 +15,8 @@
   script changes.
 - **A features page.** [Features](docs/features.md) lists what the contracts do, area by
   area: the token contracts, approval and consent, artist accounts, the two auctions, money,
-  the work's record, storage, metadata, randomness, statements, governance and Independent
-  Stream. It ends with the limits to know first. Each section links to the specification page
+  the work's record, storage, metadata, randomness, statements, museum records, governance and
+  Independent Stream. It ends with the limits to know first. Each section links to the specification page
   that owns its rules. The [documentation index](docs/README.md) lists the page.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks

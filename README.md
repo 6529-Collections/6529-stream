@@ -68,6 +68,7 @@ money, the files, the license and who the artist is. These contracts do that wor
 | Metadata | A base URI for a server or an IPFS folder, which the owner can change | `tokenURI` is built on-chain from a validated record. The media list is fixed at mint, and the record freezes when the work is finalized |
 | Media | Wherever the owner hosts it | Files are named by hash. Their off-chain locations are Arweave or IPFS addresses, not server URLs. Anyone can pay to put a work fully on-chain after mint |
 | License | A line on a website | A field of the work that names its text by file hash. The text must be fully on-chain before the work is finalized. A CC0 work can never leave CC0 |
+| Museum record | A name, an image and a few traits | The record has a museum label's fields. A statement log takes exhibitions, conservation notes, fixity checks and accession records. Schemas cover a catalogue raisonné, citations, custody of a physical twin and a conservation floor |
 | The artist | One address | An account with a fixed ID. Its consolidated wallets act for it, and a lost key has a recovery path |
 | When something fails | A refusing contract can block a sale, and a missing server blanks a token | A refused payment becomes a credit and a refused delivery waits for a claim. A call that runs short of gas reverts and is not taken for a refusal |
 | A held token | Sometimes a pause or an operator filter | Transfers call no module. Once a token's first sale has an outcome, no role can move, freeze or burn it |

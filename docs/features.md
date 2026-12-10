@@ -423,6 +423,56 @@ Rules and tests: [disputes and statements](spec/disputes-and-statements.md).
 - **What it cannot do.** After a sale, no dispute, role or module can move, freeze or burn the
   token. The outcome shows in the metadata.
 
+## Museum records
+
+Rules and schemas: [declarations and conventions](spec/declarations-and-conventions.md) and
+[`schemas/`](spec/schemas/). Reference tools:
+[`tools/conventions/`](../tools/conventions/README.md).
+
+In the contracts:
+
+- **A museum label in the record.** A work's record has the fields of a museum label: name,
+  description, artists, year, medium and dimensions. The renderer validates them and writes
+  artists, year, medium and dimensions as traits.
+- **Statement kinds for a museum file.** The statement log names kinds for an artist statement,
+  an interview, an exhibition, a conservation note, a storage copy, a fixity check and an
+  accession. Each entry carries the document's hash, its schema's hash, a locator and the
+  writer's role.
+- **New kinds need no deployment.** A kind is a label hash, and the log accepts any.
+- **Declarations travel with the work.** A work can carry one declarations file in its media
+  list. The item hash commits to it at approval, and nothing changes it afterwards.
+- **Pinned libraries for generative works.** A registry maps a library's name and version to a
+  file in the content store. The file must be complete on-chain, and a version is never
+  rewritten or removed.
+
+As conventions, each with a JSON Schema. Readers and the curation signer apply them, and no
+contract enforces one:
+
+- **A conservation floor.** The declarations state a work's preservation facts. Each file
+  names at least two storage copies with distinct providers. The other facts are the format,
+  the hash of the license text, display instructions and, for a generative work, its runtime
+  and dependencies. When a wave's policy asks for it, the signer's tooling checks them before
+  approval and publishes the result.
+- **Catalogue raisonné.** The artist records a catalogue entry for a work: catalogue number,
+  title, date, medium, dimensions, series, exhibitions and literature. The artist's profile
+  names the whole catalogue by hash.
+- **Citations.** An artist cites another work, on any chain, with a relation such as "derives
+  from", "samples" or "same series".
+- **Custody of a physical twin.** A named custodian signs an attestation that the object is
+  held, released to a successor, missing or destroyed.
+- **Control proof for a venue.** A venue checks by challenge and response that a person
+  controls the wallet that holds a work. A hot wallet proves a cold holder through
+  consolidation, and nothing is written on-chain.
+- **A fact sheet for each work.** A generator builds it from reads at one block. It states what
+  is recorded about the work and who can change what.
+- **Display changes for a 1/1.** The artist proposes new display content, and the owner accepts
+  it or restores the approved content. The token's media, content hash and `tokenURI` do not
+  change.
+- **No museum ontology on-chain.** The contracts store no vocabulary and no semantic graph.
+  Formats such as CIDOC CRM, Linked Art, LIDO, PREMIS and IIIF are for an off-chain exporter to
+  derive from the events, the records and the statement log. This repository has no such
+  exporter.
+
 ## Governance
 
 Rules and tests: [governance](spec/governance.md). Roles and delays: the generated
@@ -572,6 +622,8 @@ The full list is in [known limitations](audit/known-limitations.md).
   license or royalty change and the lower-only fee rule are there. So are the identity and
   payout answers, the rules on who edits, finalizes and repins a record, the location rules and
   the metadata. The permanent contracts enforce only the list under "What no role can do".
+- **The museum conventions are off-chain.** No contract enforces a schema or a convention rule.
+  The chain holds the hashes, and readers apply the rules.
 - **An edition's royalty rate has no lock.** The lock exists on the 1/1 only.
 - **Royalties are advisory.** ERC-2981 informs a marketplace and does not make it pay.
 - **Media is off-chain until someone uploads it.** The contracts record a file's declared
