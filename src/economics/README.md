@@ -158,10 +158,11 @@ Integrators start at
 - `_payNetwork` finds the fee vault in the payee list by binary search. It runs only after the
   main release succeeded. A release succeeds only for a deployed wallet, whose list is
   canonical, so the search is valid.
-- Only a wallet release, the escrow sweep and a governed vault's forward accept an ERC-20 that
-  returns nothing from `transfer` (`ECO-23`). The escrow's deposit uses `pullExact`, which
-  counts only a `transferFrom` that returns `true`. Its flush uses `transferExact`, which
-  counts only a `transfer` that returns `true`.
+- A wallet release, the escrow's flush and sweep, and a governed vault's forward accept an
+  ERC-20 that returns nothing from `transfer` (`ECO-23`). The last three use
+  `transferExactAllowingNoReturn`, and each still requires both balances to move by exactly
+  the amount. The escrow's deposit uses `pullExact`, which counts only a `transferFrom` that
+  returns `true`. `TokenTransfer.transferExact` has no caller.
 - The vault copies a callee's whole return data, and the ledger copies one word of it (the
   NatSpec of `SplitVault`). `test_Golden_InitCodeHashAndRuntime` pins the vault's bytes.
 - Rerun [`GasCap.t.sol`](../../test/economics/GasCap.t.sol) after you change a batch bound, a

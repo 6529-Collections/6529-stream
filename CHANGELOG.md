@@ -95,6 +95,64 @@
   - The audit guide: Sepolia r6 was built from `main` at `2aac8579`, as its deployment record
     says. The page said `5de6abaa`, which is the source of r7 and the commit that added r6's
     record.
+- **Fixes from an independent review of `main` at `2884fd44`: finalize notices, royalty
+  changes without the Independent Stream module, the escrow flush and the read-back.**
+  **Deployed bytecode changes.** The executable code of `WorkRules`, `StreamTerms` and
+  `RevenueEscrow` changes, so Sepolia r11 no longer matches `main`. r11 stays as deployed.
+  The review is not an audit.
+  - `WorkRules.finalize` (module) records a finalize notice, and finalizes on one, only while
+    the contract is the token's RECORDS module. In any other `WorkRules` contract, such as an
+    announced successor or a removed module, the call of anyone but the artist reverts with
+    `IWorkFacts.NotRecordsModule`. Before, such a contract also recorded a notice. A notice
+    stays as recorded when its contract is removed and installed again (WS-56).
+  - `StreamTerms` (module) has a new error, `IndependentStreamModuleMissing(token)`.
+    `setRoyaltyRate` reverts with it when the edition of an Independent Stream token cannot be
+    read because the directory's `INDEPENDENT_STREAM` slot is empty. Before, the call changed
+    the master's rate and left the edition's rate as it was. For an Independent Stream token
+    `lowerFeeShare` reverts with the same error in that state, where it reverted without one.
+    A pair the network set with `setEditions` needs no listing for a rate change. The view
+    `editionsOf` answers as before (ECO-48).
+  - `RevenueEscrow.flush` (permanent contract) moves an ERC-20 with
+    `TokenTransfer.transferExactAllowingNoReturn` in place of `transferExact`. The flush counts
+    a `transfer` that returns `true` or nothing, and still requires both balances to move by
+    exactly the credit. Before, a credit in a token whose `transfer` returns no value could
+    not be flushed. The owner approved this change on 10 December 2026. It is the only change
+    to the executable code of a permanent contract here. `TokenTransfer.transferExact` now has
+    no caller (ECO-23, ECO-27, LIM-SAL-7).
+  - The read-back (`script/VerifyCore.sol`, `VerifyCore.s.sol`) fails when the manager's
+    `pendingNetwork()` is not zero after the network accepted. That is the state between an
+    executed `transferNetwork` and the next network's `acceptNetwork`, in which the
+    governance configuration still reads back. With `ALLOW_GOVERNANCE_CHANGES=1` the script
+    prints the pending address and goes on. The script has a new function, `checkState`.
+    No contract under `src/governance` changes.
+  - Adoption after a `rebind`: the code is unchanged. The specification, the NatSpec of
+    `IUniformEditionAuction` and the comment on `UniformEditionAuction.closeEdition` now say
+    when `adopt` proceeds and when it reverts. It proceeds for a master whose token records an
+    outcome, a rescue included. It reverts with `NoOneOfOneAuction` for a master with no
+    recorded outcome whose 1/1 sale was cancelled, as after an upheld dispute (EA-23).
+  - `ClaimRouter`: the note on `MAX_CLAIMS` gives the gas a full continue-mode batch of 8 needs
+    when item 0 is reached, `(MAX_CONTINUE_CLAIMS + 1) * MIN_ITEM_GAS` (1.8M). It said
+    `(MAX_CLAIMS + 1) * MIN_ITEM_GAS` (10.2M). No executable code changes.
+  - Bytecode. Runtime sizes: `WorkRules` 15,758 to 15,928 bytes, `StreamTerms` 7,037 to 7,212
+    and `RevenueEscrow` 7,819 to 7,723. Eleven other deployed contracts keep their executable
+    code and change only in the metadata hash at the end of their bytecode, because a comment
+    changed in a file they compile: `SplitLedger`, `GovernedVault`, `ClaimRouter`,
+    `EconomicsResolver`, `Accounts`, `Renderer`, `EnglishAuction`, `UniformEditionAuction`,
+    `UniformEditionAuctionLens`, `IndependentEditionAuction` and
+    `IndependentEditionAuctionLens`. No storage layout changes. The ABIs of `WorkRules` and
+    `StreamTerms` gain the errors named above, and the snapshots, the exported ABIs and the
+    sizes in the [audit scope](docs/audit/scope.md) are regenerated.
+  - Tests added: `test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`,
+    `test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain`,
+    `test_IndependentPair_ARateChangeRevertsWhileThePairingCannotBeRead`,
+    `test_IndependentPair_APairTheNetworkSetIsFollowedWithTheSlotEmpty`,
+    `test_IndependentPair_LowerFeeShareRevertsWhileTheListingCannotBeRead`,
+    `test_NoReturn_FlushPaysTheExactCredit`,
+    `test_NoReturn_FlushThatIsNotExactRevertsAndKeepsCredit`,
+    `test_ANetworkTransferPendingAfterAcceptanceFailsTheReadbackUnlessAllowed`,
+    `test_Adopt_AfterARescue_RunsOnItsOwn` and
+    `test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition`.
+    `test_NoReturn_FlushRevertsAndKeepsCredit` is replaced by the two flush tests.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),

@@ -5,6 +5,7 @@ import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { Splits } from "src/economics/Splits.sol";
 import { TokenTransfer } from "src/economics/TokenTransfer.sol";
 import { IClaimRouter } from "src/economics/interfaces/IClaimRouter.sol";
+import { IRevenueEscrow } from "src/economics/interfaces/IRevenueEscrow.sol";
 import { ISplitWallet } from "src/economics/interfaces/ISplitWallet.sol";
 import {
     BlocklistToken,
@@ -23,7 +24,8 @@ import { EconomicsBase } from "./EconomicsBase.sol";
 ///         deposit, wallet release, escrow flush) is run against fee-on-transfer, no-return,
 ///         returns-false, rebasing and USDC-style blocklisting tokens. Each must either revert
 ///         atomically or route to escrow, and leave no residue: no balance, credit or allowance
-///         changes after a revert.
+///         changes after a revert. A wallet release and an escrow flush pay a token whose
+///         `transfer` returns nothing when both balances move by exactly the amount.
 contract HostileTokenMatrixTest is EconomicsBase {
     uint256 internal constant AMOUNT = 1000;
     address internal depositor = makeAddr("depositor");
@@ -311,7 +313,11 @@ contract HostileTokenMatrixTest is EconomicsBase {
         assertEq(ledger.totalReleased(wallet, notAToken), 0);
     }
 
-    function test_NoReturn_FlushRevertsAndKeepsCredit() public {
+    /// @dev A flush is the only way a credit leaves the escrow, so a `transfer` that returns
+    ///      nothing counts once both balances moved by exactly the credit. A token whose
+    ///      `transferFrom` returned `true` at the deposit and whose `transfer` returns no value
+    ///      is paid out in full, and the credit is cleared.
+    function test_NoReturn_FlushPaysTheExactCredit() public {
         NoReturnToken t = new NoReturnToken();
         _fund(t);
         t.setSilent(false);
@@ -319,9 +325,60 @@ contract HostileTokenMatrixTest is EconomicsBase {
         escrow.depositERC20(address(wallet), address(t), AMOUNT);
         t.setSilent(true);
         Snapshot memory before = _snap(address(t));
-        vm.expectRevert(_failed(address(t), IERC20.transfer.selector));
+        assertEq(before.owed, AMOUNT);
+        vm.expectEmit(address(escrow));
+        emit IRevenueEscrow.Flushed(address(wallet), address(t), address(this), AMOUNT);
+        assertEq(escrow.flush(address(wallet), address(t)), AMOUNT);
+        Snapshot memory afterwards = _snap(address(t));
+        assertEq(afterwards.wallet, before.wallet + AMOUNT, "the wallet has the whole credit");
+        assertEq(afterwards.escrow, before.escrow - AMOUNT, "the escrow paid exactly the credit");
+        assertEq(afterwards.owed, 0, "the credit is cleared");
+        assertEq(afterwards.totalOwed, before.totalOwed - AMOUNT);
+        vm.expectRevert(
+            abi.encodeWithSelector(IRevenueEscrow.NothingOwed.selector, address(wallet), address(t))
+        );
         escrow.flush(address(wallet), address(t));
-        _assertNoResidue(address(t), before);
+    }
+
+    /// @dev Accepting an empty return in a flush accepts nothing else. A no-return token that
+    ///      moves nothing or charges a fee fails the exact-delta check, and a return that is
+    ///      neither empty nor one word holding `true` fails the call check. Each time the flush
+    ///      reverts and the credit is kept. `test_ReturnsFalse_FlushRevertsAndKeepsCredit` covers
+    ///      a `false`.
+    function test_NoReturn_FlushThatIsNotExactRevertsAndKeepsCredit() public {
+        SilentNoOpToken n = new SilentNoOpToken();
+        _fund(n);
+        vm.prank(depositor);
+        escrow.depositERC20(address(wallet), address(n), AMOUNT);
+        _expectFlushKeepsCredit(address(n), _mismatch(address(n)));
+
+        SilentFeeToken f = new SilentFeeToken();
+        _fund(f);
+        f.setFee(0);
+        vm.prank(depositor);
+        escrow.depositERC20(address(wallet), address(f), AMOUNT);
+        f.setFee(100);
+        _expectFlushKeepsCredit(address(f), _mismatch(address(f)));
+
+        uint8[3] memory modes = [1, 2, 5];
+        for (uint256 i; i < modes.length; ++i) {
+            OddReturnToken o = new OddReturnToken();
+            _fund(o);
+            vm.prank(depositor);
+            escrow.depositERC20(address(wallet), address(o), AMOUNT);
+            o.setMode(modes[i]);
+            _expectFlushKeepsCredit(address(o), _failed(address(o), IERC20.transfer.selector));
+        }
+    }
+
+    /// @dev The flush of the wallet's credit in `t` reverts with `reason`, and the credit of
+    ///      `AMOUNT`, the balances and the totals stay as they were.
+    function _expectFlushKeepsCredit(address t, bytes memory reason) internal {
+        Snapshot memory before = _snap(t);
+        assertEq(before.owed, AMOUNT);
+        vm.expectRevert(reason);
+        escrow.flush(address(wallet), t);
+        _assertNoResidue(t, before);
     }
 
     // ---------------------------------------------------------------- returns false

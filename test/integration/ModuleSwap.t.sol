@@ -19,6 +19,7 @@ import { Outcome, Slots } from "src/interfaces/core/CoreTypes.sol";
 import { IMintPolicy } from "src/interfaces/core/IMintPolicy.sol";
 import { IModules, IModuleSlots } from "src/interfaces/core/IModules.sol";
 import { IWorkFacts } from "src/interfaces/core/IWorkFacts.sol";
+import { IWorkRules } from "src/interfaces/core/IWorkRules.sol";
 import { IndependentIntegrationBase } from "./IndependentIntegrationBase.sol";
 
 /// @notice Replacing modules mid-life on the real deployed stack: WorkRules, StreamTerms,
@@ -154,6 +155,101 @@ contract ModuleSwapTest is IndependentIntegrationBase {
             abi.encodeWithSelector(IWorkFacts.WorkIsFinalized.selector, address(stream), a1)
         );
         next.finalize(address(stream), a1, bytes32(0));
+    }
+
+    /// @dev A finalize notice is recorded, and counted, only by the instance that is the token's
+    ///      RECORDS module. A successor that is announced and not yet installed records none, for
+    ///      a 6529 Stream work or an Independent Stream one. After the swap the old instance
+    ///      counts the notice it holds no longer, and the 14 days of the new instance start at
+    ///      the notice recorded there.
+    function test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules() public {
+        WorkRules old = rules;
+        WorkRules next = WorkRules(
+            _deployArtifact(
+                "WorkRules.sol:WorkRules",
+                abi.encode(address(manager), address(facts), address(directory), address(delivery))
+            )
+        );
+        address anyone = makeAddr("noticeCaller");
+        // A sold Independent Stream work with an open record, beside `a2` on 6529 Stream.
+        (Work memory fw, uint256 indSale, uint256 f3) =
+            _fedApproveAndStart(address(fStream), indArtist);
+        _ethBid(indSale, collector, 1 ether);
+        _settleAtEnd(indSale);
+        facts.open(address(fStream), f3, fw.item, fw.media);
+        assertEq(uint8(stream.workOf(a2).outcome), uint8(Outcome.SOLD));
+        assertEq(uint8(fStream.workOf(f3).outcome), uint8(Outcome.SOLD));
+
+        // Announced, not installed: the successor records no notice.
+        _asNetwork(
+            address(stream),
+            abi.encodeCall(IModuleSlots.proposeModule, (Slots.RECORDS, address(next)))
+        );
+        _asNetwork(
+            address(directory),
+            abi.encodeCall(IModuleSlots.proposeModule, (Slots.INDEPENDENT_RECORDS, address(next)))
+        );
+        _expectNotActive(next, address(stream), a2, anyone);
+        _expectNotActive(next, address(fStream), f3, anyone);
+
+        // The module in the slot records one.
+        vm.prank(anyone);
+        old.finalize(address(stream), a2, bytes32(0));
+        uint256 oldNotice = block.timestamp;
+        assertEq(old.finalizeNoticeAt(address(stream), a2), oldNotice);
+
+        vm.warp(block.timestamp + stream.moduleDelay());
+        stream.activateModule(Slots.RECORDS);
+        vm.warp(block.timestamp + directory.moduleDelay());
+        directory.activateModule(Slots.INDEPENDENT_RECORDS);
+        assertEq(fStream.moduleOf(Slots.RECORDS), address(next));
+
+        // The old instance is out of the slot: its notice, now due, finalizes nothing, and it
+        // records no new one.
+        uint256 due = oldNotice + old.FINALIZE_NOTICE();
+        if (block.timestamp < due) vm.warp(due);
+        vm.prank(anyone);
+        vm.expectRevert(
+            abi.encodeWithSelector(IWorkFacts.NotRecordsModule.selector, address(stream), old)
+        );
+        old.finalize(address(stream), a2, bytes32(0));
+        assertFalse(facts.factsOf(address(stream), a2).finalized);
+        _expectNotActive(old, address(fStream), f3, anyone);
+
+        // The new instance starts without a notice: its 14 days run from its own.
+        _noticeThenFinalize(next, address(stream), a2, anyone);
+        _noticeThenFinalize(next, address(fStream), f3, anyone);
+    }
+
+    /// @dev A notice stays as recorded. The network removes the RECORDS module and installs the
+    ///      same instance again: while it is out of the slot it records and counts no notice,
+    ///      and once it is back the notice counts from its original time.
+    function test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain() public {
+        address anyone = makeAddr("noticeCaller");
+        // Out of the slot with no notice yet: none is recorded.
+        _asNetwork(address(stream), abi.encodeCall(IModuleSlots.removeModule, (Slots.RECORDS)));
+        _expectNotActive(rules, address(stream), a2, anyone);
+        _install(address(stream), Slots.RECORDS, address(rules));
+
+        vm.prank(anyone);
+        rules.finalize(address(stream), a2, bytes32(0));
+        uint256 noticeAt = block.timestamp;
+
+        _asNetwork(address(stream), abi.encodeCall(IModuleSlots.removeModule, (Slots.RECORDS)));
+        assertEq(stream.moduleOf(Slots.RECORDS), address(0));
+        vm.warp(noticeAt + rules.FINALIZE_NOTICE());
+        vm.prank(anyone);
+        vm.expectRevert(
+            abi.encodeWithSelector(IWorkFacts.NotRecordsModule.selector, address(stream), rules)
+        );
+        rules.finalize(address(stream), a2, bytes32(0));
+        assertFalse(facts.factsOf(address(stream), a2).finalized);
+
+        _install(address(stream), Slots.RECORDS, address(rules));
+        assertEq(rules.finalizeNoticeAt(address(stream), a2), noticeAt, "the notice stands");
+        vm.prank(anyone);
+        rules.finalize(address(stream), a2, bytes32(0));
+        assertTrue(facts.factsOf(address(stream), a2).finalized);
     }
 
     function test_ModuleSwap_ANewAccountsModuleKeepsEveryAccountAndFreeze() public {
@@ -444,6 +540,48 @@ contract ModuleSwapTest is IndependentIntegrationBase {
             assertEq(nowState[i].pinned, before[i].pinned, "pinned renderer");
         }
         assertEq(keccak256(abi.encode(nowOwed)), keccak256(abi.encode(owed)), "owed money");
+    }
+
+    // ------------------------------------------------------------------ finalize notices
+
+    /// @dev `module` is not the RECORDS module of `token`: `caller`, who is not the artist, is
+    ///      refused, and `module` holds no notice for the work.
+    function _expectNotActive(WorkRules module, address token, uint256 id, address caller)
+        internal
+    {
+        vm.prank(caller);
+        vm.expectRevert(
+            abi.encodeWithSelector(IWorkFacts.NotRecordsModule.selector, token, address(module))
+        );
+        module.finalize(token, id, bytes32(0));
+        assertEq(module.finalizeNoticeAt(token, id), 0, "no notice outside the slot");
+    }
+
+    /// @dev `module` is the RECORDS module of `token` and holds no notice for the work: `caller`
+    ///      records one, is refused one second before the 14 days are over, and finalizes at
+    ///      14 days.
+    function _noticeThenFinalize(WorkRules module, address token, uint256 id, address caller)
+        internal
+    {
+        assertEq(module.finalizeNoticeAt(token, id), 0, "no notice carried over");
+        uint256 noticeAt = block.timestamp;
+        uint256 dueAt = noticeAt + module.FINALIZE_NOTICE();
+        vm.expectEmit(address(module));
+        emit IWorkRules.FinalizeNoticeRecorded(token, id, dueAt);
+        vm.prank(caller);
+        module.finalize(token, id, bytes32(0));
+        assertEq(module.finalizeNoticeAt(token, id), noticeAt);
+        assertFalse(facts.factsOf(token, id).finalized);
+        vm.warp(dueAt - 1);
+        vm.prank(caller);
+        vm.expectRevert(
+            abi.encodeWithSelector(IWorkRules.FinalizeNotDue.selector, token, id, dueAt)
+        );
+        module.finalize(token, id, bytes32(0));
+        vm.warp(dueAt);
+        vm.prank(caller);
+        module.finalize(token, id, bytes32(0));
+        assertTrue(facts.factsOf(token, id).finalized);
     }
 
     // ------------------------------------------------------------------ replacements

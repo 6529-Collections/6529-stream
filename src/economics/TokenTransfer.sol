@@ -11,8 +11,8 @@ import { BoundedCall } from "../libraries/BoundedCall.sol";
 ///         and false-returning tokens therefore fail closed instead of corrupting accounting.
 ///         ETH sends share one primitive that copies no return data. One exception accepts a
 ///         token that returns nothing: {transferExactAllowingNoReturn}, which
-///         `GovernedVault.forward` and `RevenueEscrow.sweepExcess` use. The split ledger applies
-///         the same rule to a release in its own code (ECO-23).
+///         `GovernedVault.forward`, `RevenueEscrow.flush` and `RevenueEscrow.sweepExcess` use.
+///         The split ledger applies the same rule to a release in its own code (ECO-23).
 /// @dev Internal functions only, so nothing here is a linked library. Calls copy at most one word
 ///      of return data, so a return-data bomb costs the token, not the caller.
 library TokenTransfer {
@@ -52,6 +52,9 @@ library TokenTransfer {
     }
 
     /// @notice Transfers exactly `amount` of `asset` from this contract to `to`, or reverts.
+    /// @dev No contract calls this function: `RevenueEscrow.flush` uses
+    ///      {transferExactAllowingNoReturn}. It is kept as the strict form, for a path that must
+    ///      refuse a token whose `transfer` returns nothing.
     function transferExact(address asset, address to, uint256 amount) internal {
         _moveExact(
             asset,
@@ -70,8 +73,9 @@ library TokenTransfer {
     ///         than exactly `amount` on both sides still revert. An account without code never
     ///         gets this far: its `balanceOf` read, before the call, fails (`TokenReadFailed`).
     /// @dev For a holder that has no other way out of a token it did not choose, such as the
-    ///      network fee vault, paid in a token a marketplace chose. Never use it on a path that
-    ///      takes a sale currency in.
+    ///      network fee vault, paid in a token a marketplace chose, and for the escrow's flush,
+    ///      the only way a credit leaves the escrow. Never use it on a path that takes a sale
+    ///      currency in.
     function transferExactAllowingNoReturn(address asset, address to, uint256 amount) internal {
         uint256 fromBefore = balanceOf(asset, address(this));
         uint256 toBefore = balanceOf(asset, to);

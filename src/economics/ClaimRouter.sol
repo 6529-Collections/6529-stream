@@ -50,8 +50,12 @@ contract ClaimRouter is IClaimRouter {
 
     /// @inheritdoc IClaimRouter
     /// @dev In Prague gas a worst-case plain item costs about 130,000, so a full atomic batch
-    ///      stays under 7M, and continue mode needs at least `(MAX_CLAIMS + 1) * MIN_ITEM_GAS`
-    ///      (10.2M). Under Glamsterdam a first release also pays for its new slots and, to a
+    ///      stays under 7M. Continue mode takes at most {MAX_CONTINUE_CLAIMS} items. It offers
+    ///      item `i` of `n`, counted from 0, a `1 / (n - i + 1)` share of the gas left when the
+    ///      item is reached, and that share must be at least {MIN_ITEM_GAS}. A full
+    ///      continue-mode batch of 8 therefore needs `(MAX_CONTINUE_CLAIMS + 1) * MIN_ITEM_GAS`
+    ///      (1.8M) left when item 0 is reached. Under Glamsterdam a first release also pays for
+    ///      its new slots and, to a
     ///      fresh payee, a new account (about 89,000 and 184,000 each on Sepolia), so a full batch
     ///      of first releases may not fit one transaction: it then reverts, never pays part of
     ///      the batch silently, and the caller splits it.

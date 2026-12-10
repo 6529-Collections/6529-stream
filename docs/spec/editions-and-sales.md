@@ -164,10 +164,27 @@ having already waited. Both auctions share this rule
 
 After the network's `rebind`, the network can have the new auction `adopt` the edition and open
 its sale (EA-21). The auction must be the edition's minter, and the edition must have no copy
-minted, no seal and a maximum that covers the sale's cap. If the master's sale already has an
-outcome, the adopted sale runs on its own and settles without the 1/1. `adopt` refuses an edition
-whose master's sale was cancelled; the network closes such an edition with `closeEdition`, which
-seals it at the copies it already has.
+minted, no seal and a maximum that covers the sale's cap. Otherwise `adopt` reverts with
+`InvalidSaleTerms`.
+
+What `adopt` does next depends on the outcome the master's token records
+(`IStream.workOf(id).outcome`, EA-23):
+
+- **Sold, unsold or rescued.** The adoption proceeds. The adopted sale runs on its own for one
+  day (`ADOPTED_RUN`), closes 15 minutes later and settles without the 1/1. A rescued master is
+  in this case: its 1/1 sale reads as cancelled once it is closed (EA-22), and `adopt` does not
+  read that sale.
+- **No outcome, and the English auction answers running, paused, ended or settled for the 1/1
+  sale.** The adoption proceeds. The adopted sale follows that 1/1 sale as an opened sale does,
+  and closes 15 minutes after its end. `adopt` reverts with `BiddingClosed` when that close has
+  passed and the 1/1 sale is not paused.
+- **No outcome, and the 1/1 sale was cancelled or the English auction gives no usable answer
+  for it.** `adopt` reverts with `NoOneOfOneAuction`. A sale the network cancels after an upheld
+  dispute is in this case: the master is burned and no outcome is recorded. The network closes
+  such an edition with `closeEdition`, which seals it at the copies it already has.
+
+Adoption is the network's call alone. The network decides whether an edition of a rescued master
+is sold or closed.
 
 ### Auction values
 
@@ -223,8 +240,9 @@ seals it at the copies it already has.
 | EA-18 | `setLimits` is compare-and-set within bounds; payout gas only rises. | `test_SetLimits_CompareAndSetBoundsAndEvent` |
 | EA-19 | From 21 days after its close, anyone can abandon an unpaid sale with nothing to settle against. A sale whose 1/1 answers running, paused, ended or settled is never abandoned, nor an adopted sale that runs on its own. | `test_Abandon_TheFixedWaitThenVoidAndSealAtZero`, `test_Abandon_ACancelledMaster`, `test_Abandon_AMalformedAnswerCountsAsARefusal`, `test_Abandon_ABrokenEnglishAuction`, `test_Abandon_NeverWhileTheOneOfOneAnswersUsably`, `test_Abandon_NeverAPaidSale`, `test_Abandon_AScanInProgressWhoseOneOfOneStoppedAnswering`, `test_Abandon_TheAdapterRefusesALensThatAnswersEarly`, `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne` |
 | EA-20 | No payment reaches an undeployed wallet: `open` deploys the split wallets first. | `test_PayoutGas_IsTheGovernedFigure` |
-| EA-21 | After a `rebind`, the network can have the new auction `adopt` its edition, with no copy minted and no seal, and open its sale. If the master's sale has an outcome, the adopted sale settles without the 1/1. | `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne`, `test_Adopt_TheNetworkOnly`, `test_Adopt_RefusesAnEditionThatIsNotItsOwn`, `test_Rebind_TheNetworkMovesAnUnsoldEditionAndTheNewAdapterSellsIt` |
+| EA-21 | After a `rebind`, the network can have the new auction `adopt` its edition, with no copy minted and no seal, and open its sale. If the master's token records an outcome, the adopted sale settles without the 1/1. | `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne`, `test_Adopt_TheNetworkOnly`, `test_Adopt_RefusesAnEditionThatIsNotItsOwn`, `test_Rebind_TheNetworkMovesAnUnsoldEditionAndTheNewAdapterSellsIt` |
 | EA-22 | A 1/1 sale that closed because the network rescued its work reads as cancelled: an edition sale that followed it and has paid nothing is void (EA-13), and `open` opens no edition sale for that master afterwards. | `test_RescuedSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedSale_WorkWithItsRecipientAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItselfAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_SentBackToTheAuction_TheEditionSaleIsVoid`, `test_RescuedSale_NoEditionSaleOpensAfterTheClose`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_SentBackWithNoBid_TheEditionSaleIsVoid`, `test_Restart_ARescueOfTheRestartedOneOfOneVoidsAnUnpaidEditionSale`, `test_RescuedIndependentSale_ClosedBySettleOrRefund_TheEditionSaleIsVoid` |
+| EA-23 | `adopt` proceeds for a master whose token records an outcome, a rescue included, although the rescued 1/1 sale reads as cancelled. For a master with no recorded outcome whose 1/1 sale was cancelled, `adopt` reverts with `NoOneOfOneAuction`. | `test_Adopt_AfterARescue_RunsOnItsOwn`, `test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition`, `test_CloseEdition_AMovedEditionWhoseMasterWasCancelled` |
 
 ## Events
 

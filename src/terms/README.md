@@ -56,6 +56,14 @@ paired already. The role matrix sets a 7-day delay on the call. An Independent S
 needs no pairing. Unless the network paired it, its partner is the one the Independent Stream
 module lists, and that partner counts only if it names the token as its `stream()`.
 
+That listing is read from the module in the directory's `INDEPENDENT_STREAM` slot. While the
+slot is empty the view `editionsOf` answers zero for a token the network did not pair. A call
+that needs the listing then reverts with `IndependentStreamModuleMissing`, and neither the
+master nor its edition changes (`ECO-48`). `setRoyaltyRate` needs it for a token the network
+did not pair. `lowerFeeShare` needs it for every Independent Stream token, because it reads
+the token's share there. A pair the network set with `setEditions` is read from this module,
+so its rate change needs no listing.
+
 ### Independent Stream tokens
 
 Any token other than 6529 Stream and its editions counts as Independent Stream. A new share
@@ -72,8 +80,9 @@ change a locked rate. If the network removes the module, the last receiver and r
 
 ## Tests
 
-`forge test --match-path "test/terms/*"` runs three test files with 23 tests, 2 of them fuzz
+`forge test --match-path "test/terms/*"` runs three test files with 26 tests, 2 of them fuzz
 tests. They cover rate changes through the RECORDS module only, the fee share that only goes
 down and the deployed receiver. They also cover an edition's share lowered with its master's
-or on its own, and the pairing of an Independent Stream token through its module. No invariant
-suite covers this module.
+or on its own, and the pairing of an Independent Stream token through its module. Three tests
+cover a royalty change while that module's slot is empty. No invariant suite covers this
+module.

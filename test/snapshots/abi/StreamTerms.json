@@ -75,6 +75,19 @@
     "type": "error"
   },
   {
+    "id": "0x61e063f8",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      }
+    ],
+    "name": "IndependentStreamModuleMissing",
+    "signature": "IndependentStreamModuleMissing(address)",
+    "type": "error"
+  },
+  {
     "id": "0xe267d88f",
     "inputs": [
       {

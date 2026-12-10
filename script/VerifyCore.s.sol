@@ -43,9 +43,12 @@ import { VerifyCore } from "./VerifyCore.sol";
 ///      compared with this run's parameters. The RPC must serve the state of `forkBlock` (an
 ///      archive node, or a recent deployment) and `eth_getLogs` from `forkBlock` to the latest
 ///      block, asked `LOG_BLOCK_RANGE` blocks at a time (default 5,000). Off anvil the network must have accepted: the full governance readback
-///      is part of the check. The settings are the network's to change at once: this check is
-///      for the state right after genesis. An instance whose network has since granted or
-///      revoked a key, or remapped a selector, on purpose is read back with
+///      is part of the check. After acceptance a network transfer that the manager has executed
+///      and the next network has not accepted fails the run: the manager's `network()` stays
+///      the same until that acceptance, so `pendingNetwork()` is read too. The settings are the
+///      network's to change at once: this check is for the state right after genesis. An
+///      instance whose network has since granted or revoked a key, remapped a selector or
+///      started a network transfer, on purpose, is read back with
 ///      `ALLOW_GOVERNANCE_CHANGES=1`: each such change is printed and no longer fails the run
 ///      (the comparison of the genesis hashes still does), or at a block before the change
 ///      (`--fork-block-number`). On Sepolia and mainnet the record's delegation contract must be
@@ -83,9 +86,10 @@ contract VerifyCoreScript is ScriptIO {
         GovernanceConfig.Config memory cfg = DeployCore.config(d, json);
         networkAccepted = d.manager.network() == cfg.network;
         if (!local && !networkAccepted) revert NetworkNotAccepted(d.manager.pendingNetwork());
-        VerifyCore.verify(p, d, cfg, json, networkAccepted);
+        address pending = checkState(p, d, cfg, json, networkAccepted);
         console2.log("every contract has code and reads back:", DeployCore.order(p).length);
         console2.log("network accepted and the governance configuration matches:", networkAccepted);
+        console2.log("network transfer pending, to (zero: none):", pending);
         console2.log(
             "Stream moduleDelay, rescueDelay (s):", d.stream.moduleDelay(), d.stream.rescueDelay()
         );
@@ -103,6 +107,30 @@ contract VerifyCoreScript is ScriptIO {
         console2.log("differences between the manager's logs and the configuration:", changes);
         uint256 compared = checkCode(p, d, forkBlock);
         console2.log("runtime code equal to the build's, contracts:", compared);
+    }
+
+    /// @notice Runs every `VerifyCore` readback of the chain's state (`VerifyCore.verify`). With
+    ///         the network accepted, a network transfer that the manager has executed and the
+    ///         next network has not accepted fails it (`VerifyCore.Mismatch`, naming
+    ///         `StreamAccessManager.pendingNetwork` and the pending address), unless
+    ///         `ALLOW_GOVERNANCE_CHANGES` is 1: the pending network is then printed and
+    ///         returned.
+    /// @return pending The network transfer pending after acceptance, or zero.
+    function checkState(
+        DeployCore.Params memory p,
+        DeployCore.Deployment memory d,
+        GovernanceConfig.Config memory cfg,
+        string memory json,
+        bool networkAccepted
+    ) public view returns (address pending) {
+        VerifyCore.verify(
+            p, d, cfg, json, networkAccepted, _envUint("ALLOW_GOVERNANCE_CHANGES", 0) == 1
+        );
+        if (!networkAccepted) return address(0);
+        pending = d.manager.pendingNetwork();
+        if (pending != address(0)) {
+            console2.log("governance differs: a network transfer is pending, to:", pending);
+        }
     }
 
     /// @notice Deploys the same build with the same parameters from the state of `forkBlock`
