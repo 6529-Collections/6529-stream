@@ -8,9 +8,10 @@
   Gradient and NextGen. A new section, "How it is used", sets out the three ways to use the
   code: 6529 Stream with its Editions and 6529 Independent Stream, both inside the network,
   and a self-deployed copy outside it. For each it gives the approval rule, the primary-sale
-  shares and the royalty at launch, and it states the TDH rule that makes a Main Stage
-  submission eligible for 6529 Stream. The [overview](docs/overview.md) takes the same first
-  sentence. No contract and no script changes.
+  shares, the royalty at launch and whether its tokens earn TDH. It states the TDH rule that
+  makes a Main Stage submission eligible for 6529 Stream and how much TDH the tokens earn. A
+  second new section, "Why it exists", gives the purpose. The [overview](docs/overview.md)
+  takes the same first sentence. No contract and no script changes.
 - **Sepolia r11, the current instance: every launch default, with a 24-hour 1/1 auction and
   an open gate.** r11 was deployed on 6 December 2026 from `main` at `aa6fa59b` (blocks
   12,282,036 to 12,282,073, the Safe, holders and settings of r10, the committed policy),

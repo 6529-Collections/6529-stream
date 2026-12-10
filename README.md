@@ -15,6 +15,14 @@ Ethereum, and the family of contracts that runs it. It has four kinds of token c
 Together with The Memes (1/x, ERC-1155), 6529 Gradient (1/1, a completed collection) and
 NextGen (1/1/x, generative), they make up the complete set of 6529 NFT contracts.
 
+## Why it exists
+
+The Memes mint 156 cards a year. That is too few to record everything a network of this size
+needs: artistic, scientific, governance and fundraising work. 6529 Stream opens the network's
+contracts to far more of it. The TDH rule below is a low bar. It is there to keep out what is
+plainly harmful, not to pick winners. It lets a part of the network collect and fund work that
+would not win a Meme card vote.
+
 ## How it is used
 
 Stream is built to be used inside the 6529 network and outside it. The shares and the royalty
@@ -27,12 +35,18 @@ rate below are the settings at launch.
 | Approval | The network approves each work: a Main Stage submission that meets the TDH rule below. Every party named in the work signs | None to join: any artist deploys and lists a pair. The artist approves each work, and each collaborator consents. The network can delist a contract or an artist, which stops new works only | None |
 | Primary sale | 75% to the work's payees, 25% to the network | 90% to the work's payees, 10% to the network. The share is fixed at listing and only ever lowered | Set by whoever deploys it. Nothing goes to the 6529 network |
 | Royalty | 6.529%, split 75/25 | Set by the artist for each work, split 90/10 | Set by whoever deploys it |
+| Earns TDH | Yes, as set out below | No | No |
 
 **The TDH rule.** A Main Stage submission that is not picked as a Meme card can still become
 eligible for 6529 Stream. Its vote must hold at least 10% of the median winning Main Stage
 vote of the last 30 days, for 24 hours, and never less than 3,000,000 TDH. The network can
 change these values by TDH vote. This is a network rule and no contract enforces it: on-chain,
 a curation signer attests each approval ([curation](docs/spec/curation.md)).
+
+**TDH earned.** Each week, 20% of the TDH rate of that week's Meme cards goes to the 6529
+Stream and 6529 Stream Editions tokens minted that week. A token's part is the ETH the network
+received from its sale, divided by the ETH the network received from all of that week's sales.
+This too is a network rule, and no contract in this repository computes TDH.
 
 In every case the token code is the same, and nobody can move, freeze or burn a token a
 collector holds.
