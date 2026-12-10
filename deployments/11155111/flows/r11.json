@@ -1206,7 +1206,7 @@
                     "prague":  63273
                 },
                 {
-                    "label":  "keeper-markOnChainComplete-2",
+                    "label":  "keeper-markOnChainComplete-stream-2",
                     "from":  "keeper.py",
                     "hash":  "0xbe45752de4c9a2eaf5cbc5d263f244afc534a75420d6bacb8944b1d4a49f9993",
                     "block":  12284514,
@@ -1215,7 +1215,7 @@
                     "prague":  56296
                 },
                 {
-                    "label":  "keeper-markOnChainComplete-3",
+                    "label":  "keeper-markOnChainComplete-stream-3",
                     "from":  "keeper.py",
                     "hash":  "0x64f311c0789f00d5035abc1e8fd2aa5474929ba0896081b66292d704370d262e",
                     "block":  12284515,

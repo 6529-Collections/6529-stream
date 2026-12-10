@@ -386,12 +386,14 @@ the 57 transactions used 85,183,211 gas, which cost about 0.0043 ETH.
 
 After the titled works r11 received one 1/1 bid and two more edition bids. Every sale then
 ended on 7 December 2026, and the reference keeper settled each one. No governance changed.
+In the table, a token or an edition with no contract named is on `Stream6529` or
+`StreamEditions6529`.
 
 | Step | Label | From | Block | Sepolia gas | Replay at Prague prices | Transaction |
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | Bidder 1 bids 0.05 ETH on token 6, "Tidewater" | `works-bid-6-tidewater` | bidder1 | 12,283,387 | 151,693 | 63,273 | [`0x924a9236…`](https://sepolia.etherscan.io/tx/0x924a923697e5a5c2f2d6c6cb648b191f6753472a69b9df92e1617d419d938bb8) |
-| Token 2 is marked complete on-chain | `keeper-markOnChainComplete-2` | keeper.py | 12,284,514 | 58,996 | 56,296 | [`0xbe45752d…`](https://sepolia.etherscan.io/tx/0xbe45752de4c9a2eaf5cbc5d263f244afc534a75420d6bacb8944b1d4a49f9993) |
-| Token 3 is marked complete on-chain | `keeper-markOnChainComplete-3` | keeper.py | 12,284,515 | 58,996 | 56,296 | [`0x64f311c0…`](https://sepolia.etherscan.io/tx/0x64f311c0789f00d5035abc1e8fd2aa5474929ba0896081b66292d704370d262e) |
+| Token 2 is marked complete on-chain | `keeper-markOnChainComplete-stream-2` | keeper.py | 12,284,514 | 58,996 | 56,296 | [`0xbe45752d…`](https://sepolia.etherscan.io/tx/0xbe45752de4c9a2eaf5cbc5d263f244afc534a75420d6bacb8944b1d4a49f9993) |
+| Token 3 is marked complete on-chain | `keeper-markOnChainComplete-stream-3` | keeper.py | 12,284,515 | 58,996 | 56,296 | [`0x64f311c0…`](https://sepolia.etherscan.io/tx/0x64f311c0789f00d5035abc1e8fd2aa5474929ba0896081b66292d704370d262e) |
 | The frontend wallet bids 1 unit of edition 7 at step 10 (0.000162 ETH) | `frontend-editionBid-7-5` | frontend | 12,286,339 | 171,479 | 69,059 | [`0x4469e0e9…`](https://sepolia.etherscan.io/tx/0x4469e0e9df8349cc9833ce1f885b02dc56fcb3d94fffdcae36c2b88f89eb401a) |
 | The frontend wallet bids 1 more unit of edition 7 at step 10 (0.000162 ETH) | `frontend-editionBid-7-6` | frontend | 12,286,342 | 171,479 | 69,059 | [`0x8182e67c…`](https://sepolia.etherscan.io/tx/0x8182e67c221a67ba7d121f0dd02f889d75d56f3b9ae06a9336b63468e94cca19) |
 | `EnglishAuction.settle` of token 1: no bid, to the museum vault | `keeper-settle-1-unbid` | keeper.py | 12,288,610 | 220,211 | 108,391 | [`0xe1e689da…`](https://sepolia.etherscan.io/tx/0xe1e689da919a1f3cc06e937114c9b24e7d86c2215141fc60c393a90247f07e17) |
