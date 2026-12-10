@@ -2,15 +2,42 @@
 
 [![CI](https://github.com/6529-Collections/6529-stream/actions/workflows/ci.yml/badge.svg)](https://github.com/6529-Collections/6529-stream/actions/workflows/ci.yml)
 
-6529 Stream is the 6529 network's art protocol on Ethereum and the family of contracts that
-runs it. It has four kinds of token contract:
+6529 Stream is the 6529 network's protocol for 1/1s (ERC-721) and 1/x editions (ERC-1155) on
+Ethereum, and the family of contracts that runs it. It has four kinds of token contract:
 
 | Contract | Standard | What it holds |
 | --- | --- | --- |
-| 6529 Stream | One shared ERC-721 | Curated 1/1 artworks |
+| 6529 Stream | One shared ERC-721 | Curated 1/1s |
 | 6529 Stream Editions | One shared ERC-1155 | Editions, each anchored by a Stream work, its master |
 | 6529 Independent Stream | An artist's own ERC-721 | That artist's 1/1s |
 | 6529 Independent Stream Editions | An artist's own ERC-1155 | That artist's editions |
+
+Together with The Memes (1/x, ERC-1155), 6529 Gradient (1/1, a completed collection) and
+NextGen (1/1/x, generative), they make up the complete set of 6529 NFT contracts.
+
+## How it is used
+
+Stream is built to be used inside the 6529 network and outside it. The shares and the royalty
+rate below are the settings at launch.
+
+| | 6529 Stream and Editions | 6529 Independent Stream | Self-deployed |
+| --- | --- | --- | --- |
+| Where | Inside the network | Inside the network | Outside the network |
+| Contracts | The two shared contracts | An artist's own pair, deployed from the network's approved code and listed in the network's directory | A separate copy of the whole system, which anyone can deploy under the Apache 2.0 license |
+| Approval | The network approves each work: a Main Stage submission that meets the TDH rule below. Every party named in the work signs | None to join: any artist deploys and lists a pair. The artist approves each work, and each collaborator consents. The network can delist a contract or an artist, which stops new works only | None |
+| Primary sale | 75% to the work's payees, 25% to the network | 90% to the work's payees, 10% to the network. The share is fixed at listing and only ever lowered | Set by whoever deploys it. Nothing goes to the 6529 network |
+| Royalty | 6.529%, split 75/25 | Set by the artist for each work, split 90/10 | Set by whoever deploys it |
+
+**The TDH rule.** A Main Stage submission that is not picked as a Meme card can still become
+eligible for 6529 Stream. Its vote must hold at least 10% of the median winning Main Stage
+vote of the last 30 days, for 24 hours, and never less than 3,000,000 TDH. The network can
+change these values by TDH vote. This is a network rule and no contract enforces it: on-chain,
+a curation signer attests each approval ([curation](docs/spec/curation.md)).
+
+In every case the token code is the same, and nobody can move, freeze or burn a token a
+collector holds.
+
+## How it works
 
 An artist's own pair is built from the same code as the shared pair. Sales are in ETH. A 1/1
 sells in an English auction and an edition in a uniform-price auction. Anyone may start an
@@ -126,6 +153,6 @@ policy and the scope.
 ## License
 
 The code is licensed under the Apache License, Version 2.0 ([LICENSE](LICENSE),
-[NOTICE](NOTICE)). The libraries under `lib/` keep their own licenses. Artworks minted on
+[NOTICE](NOTICE)). The libraries under `lib/` keep their own licenses. Works minted on
 6529 Stream and 6529 Stream Editions default to CC0, as the decision record on the v1 scope
 sets out under [works, content and storage](docs/adr/0001-v1-scope.md#8-works-content-and-storage).

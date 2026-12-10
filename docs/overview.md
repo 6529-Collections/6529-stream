@@ -9,10 +9,11 @@ everything else.
 
 ## 1. What it is
 
-6529 Stream is the 6529 network's art protocol on Ethereum, and the name of the family of
-contracts that runs it. It has two shared token contracts:
+6529 Stream is the 6529 network's protocol for 1/1s (ERC-721) and 1/x editions (ERC-1155) on
+Ethereum, and the name of the family of contracts that runs it. It has two shared token
+contracts:
 
-- **The curated 1/1 contract** (`Stream6529`) is one shared ERC-721 for curated 1/1 artworks. A
+- **The curated 1/1 contract** (`Stream6529`) is one shared ERC-721 for curated 1/1s. A
   work gets in only after the network's curation approves it and every party named in it has
   signed. A work "in 6529 Stream", or "a Stream work", is a work in this contract.
 - **6529 Stream Editions** is one shared ERC-1155. Each edition is anchored by a Stream work,
