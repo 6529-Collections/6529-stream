@@ -44,9 +44,10 @@ change these values by TDH vote. This is a network rule and no contract enforces
 a curation signer attests each approval ([curation](docs/spec/curation.md)).
 
 **TDH earned.** Each week, 20% of the TDH rate of that week's Meme cards goes to the 6529
-Stream and 6529 Stream Editions tokens minted that week. A token's part is the ETH the network
-received from its sale, divided by the ETH the network received from all of that week's sales.
-This too is a network rule, and no contract in this repository computes TDH.
+Stream, 6529 Stream Editions and NextGen tokens minted that week, as one pool. A token's part
+is the ETH the network received from its sale, divided by the ETH the network received from
+all of that week's sales in the pool. This too is a network rule, and no contract in this
+repository computes TDH.
 
 In every case the token code is the same, and nobody can move, freeze or burn a token a
 collector holds.
