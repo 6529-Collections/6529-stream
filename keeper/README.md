@@ -101,7 +101,14 @@ item for good, and the keeper matches a request to a work by content hash alone.
 
 The `editions`, `abandon` and `expire` steps run on `UniformEditionAuction` and, when the
 deployment record names it, on `IndependentEditionAuction`, the Independent Stream edition auction.
-The `open` and `adopt` steps cover 6529 Stream only.
+The `settle` step runs on every sale of `EnglishAuction`. The `forfeit`, `mark` and `release`
+steps run on every split vault. So these steps cover Independent Stream works too.
+
+The `start`, `open`, `adopt`, `vaults`, `attest`, `finalize`, `notice` and `rescues` steps cover
+6529 Stream only. The keeper reads works from the `WorkMinted` logs of `Stream6529` and skips
+the record of an Independent Stream token. For an Independent Stream work it does not attest a
+media file, mark the work complete on chain, record the finalize notice or finalize. It prints
+nothing about those steps.
 
 ### What it does not do
 

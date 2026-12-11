@@ -175,23 +175,30 @@ The [reference keeper](../../keeper/README.md) lists every step it takes and whe
    A second `open` reverts with `AuctionExists`, and one after the close reverts with
    `BiddingClosed`.
 2. Bid a quantity on a step of the price ladder, and pay exactly
-   `quantity × stepPrice(saleId, step)` as `msg.value`. `quote` and `lowestWinningStep` say
-   what a new bid would win. `raise` moves a whole bid to a higher step for the difference.
-   Bids cannot be lowered or withdrawn.
-3. Wait for the close. The sale closes 15 minutes after the 1/1's final end, or at the end of
-   a soft-close extension if that is later. `endTimes(saleId)` returns both.
-4. Settle. Anyone can call `settle(saleId, order)` once the sale has closed and the 1/1 is
-   settled or cancelled. Settlement can take several calls, so call until `settle` returns
-   `true`. Pass an empty `order` unless the sale is rationed, which
-   `clearing(saleId).rationed` says. In a rationed sale, pass `settlementOrder(saleId)` on your
-   first call. On each later call, pass what `settlementOrderFor(saleId, settler)` returns for
-   your address.
-5. Claim each bid. `claimBid(saleId, bidId, to)` mints the copies won to `to` and sends the
+   `quantity × stepPrice(saleId, step)` as `msg.value`. `quote(saleId, step, quantity)` says
+   how many copies a new bid would win if the sale closed now.
+   `lowestWinningStep(saleId, quantity)` returns the lowest step at which a new bid of
+   `quantity` copies would win at least one copy. At the cut step such a bid can win fewer
+   than `quantity`. `raise` moves a whole bid to a higher step for the difference. Bids
+   cannot be lowered or withdrawn.
+3. Check the 1/1 before you wait. A cancelled 1/1 voids its edition sale, and
+   `endTimes(saleId).oneOfOneState` reads `CANCELLED` for it. A 1/1 sale that closed because
+   the network rescued its work (`RescuedSaleClosed`) counts as cancelled too. While the
+   edition sale is still `OPEN`, anyone can call `settle(saleId, order)` with an empty `order`
+   at once, whatever the time (EA-11). That call voids the sale and returns `true`. Then go to
+   step 6: every bid is refunded in full. Do not call `settle` on a sale that is already
+   `VOID`, because the call reverts with `InvalidAuctionState`. `auction(saleId).status` gives
+   the status.
+4. Otherwise wait for the close. The sale closes 15 minutes after the 1/1's final end, or at
+   the end of a soft-close extension if that is later. `endTimes(saleId)` returns both.
+5. Settle. Anyone can call `settle(saleId, order)` once the sale has closed and the 1/1 is
+   settled. Settlement can take several calls, so call until `settle` returns `true`. Pass an
+   empty `order` unless the sale is rationed, which `clearing(saleId).rationed` says. In a
+   rationed sale, pass `settlementOrder(saleId)` on your first call. On each later call, pass
+   what `settlementOrderFor(saleId, settler)` returns for your address.
+6. Claim each bid. `claimBid(saleId, bidId, to)` mints the copies won to `to` and sends the
    refund there. Anyone can call `claimBidFor(saleId, bidId)` in the bidder's place: it mints
    the copies to the bidder and credits the refund to the bidder.
-
-A cancelled 1/1 voids its edition sale, and every bid is refunded in full. A 1/1 sale that
-closed because the network rescued its work (`RescuedSaleClosed`) counts as cancelled too.
 
 ## Claiming
 
