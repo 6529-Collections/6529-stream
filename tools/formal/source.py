@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -111,8 +112,21 @@ def digest(trees, group):
     return hashlib.sha256(b"\0".join(pieces)).hexdigest()
 
 
+def read_manifest(path):
+    try:
+        expected = json.loads(path.read_text("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"Cannot read {path}: {error}") from error
+    if not isinstance(expected, dict) or not all(
+        isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)
+        for value in expected.values()
+    ):
+        raise ValueError(f"{path} must map model names to lowercase SHA-256 digests")
+    return expected
+
+
 def verify_sources(trees):
-    expected = json.loads(Path(__file__).with_name("sources.json").read_text("utf-8"))
+    expected = read_manifest(Path(__file__).with_name("sources.json"))
     current = {g: digest(trees, g) for g in MODELS}
     if current != expected:
         changed = sorted(k for k in set(current) | set(expected) if current.get(k) != expected.get(k))

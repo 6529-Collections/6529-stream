@@ -5,6 +5,7 @@ import { Test } from "forge-std/Test.sol";
 import { AccessManager } from "@openzeppelin/contracts/access/manager/AccessManager.sol";
 import { RevenueEscrow } from "src/economics/RevenueEscrow.sol";
 import { SplitLedger } from "src/economics/SplitLedger.sol";
+import { IRevenueEscrow } from "src/economics/interfaces/IRevenueEscrow.sol";
 import { SymResolver, SymSink } from "./LedgerSymbolic.t.sol";
 
 /// @dev Start a step with a single ETH credit. Only the fixture writes storage directly.
@@ -65,7 +66,13 @@ contract CreditSymbolicTest is Test {
         (bool ok, bytes memory data) =
             address(escrow).call(abi.encodeCall(escrow.expire, (WALLET, address(0))));
         assert(ok == (due != 0));
-        if (ok) assert(abi.decode(data, (uint256)) == due);
+        if (ok) {
+            assert(data.length == 32 && abi.decode(data, (uint256)) == due);
+        } else if (total == 0) {
+            assert(data.length == 68 && bytes4(data) == IRevenueEscrow.NothingOwed.selector);
+        } else {
+            assert(data.length == 100 && bytes4(data) == IRevenueEscrow.CreditNotExpired.selector);
+        }
         assert(escrow.owed(WALLET, address(0)) == total - due);
         assert(escrow.owed(network, address(0)) == due);
         assert(escrow.totalOwed(address(0)) == total);
@@ -107,6 +114,12 @@ contract CreditSymbolicTest is Test {
     function test_DepositAtBothPeriods() public {
         check_DepositFromAnyCredit(RevenueEscrow.Credit(1, 2, 3, 5, 6, 7), 10, 0, 4);
         check_DepositFromAnyCredit(RevenueEscrow.Credit(1, 2, 3, 5, 6, 7), 10, type(uint48).max, 4);
+    }
+
+    /// @notice An empty credit and a young credit give different reasons to wait.
+    function test_ExpiryRefusals() public {
+        check_ExpiryFromAnyCredit(RevenueEscrow.Credit(0, 0, 0, 0, 0, 0), 10, 5);
+        check_ExpiryFromAnyCredit(RevenueEscrow.Credit(0, 0, 1, 0, 7, 7), 10, 5);
     }
 
     /// @notice The previous window is due at this second and the open one is still young.

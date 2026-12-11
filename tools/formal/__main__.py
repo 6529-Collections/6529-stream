@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import cvc5
@@ -126,6 +127,13 @@ def main():
         parser.error("choose a new directory for --queries")
     if args.report and (args.report.is_dir() or args.report == args.queries):
         parser.error("--report needs a file separate from the query directory")
+    try:
+        write_results(args)
+    except (OSError, ValueError, subprocess.SubprocessError, z3.Z3Exception, RuntimeError) as error:
+        parser.exit(1, f"Proof run failed: {error}\n")
+
+
+def write_results(args):
     queries = {}
     report = run(queries)
     if args.queries:

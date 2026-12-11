@@ -1,6 +1,7 @@
 """Negative controls for the prover and the links to the contracts."""
 
 import copy
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,9 +9,11 @@ from unittest.mock import patch
 
 import z3
 
-from tools.formal.__main__ import GROUPS, rule_index, run
+from tools.formal.__main__ import GROUPS, main, rule_index, run
 from tools.formal.proof import Proofs
-from tools.formal.source import SPLITS, compile_sources, compiler, declarations, verify_sources
+from tools.formal.source import (
+    SPLITS, compile_sources, compiler, declarations, read_manifest, verify_sources,
+)
 from tools.formal.splits import prove_splits, translate
 
 
@@ -52,6 +55,30 @@ class ProofTests(unittest.TestCase):
             solver = z3.Solver()
             solver.from_string(text)
             self.assertEqual(solver.check(), z3.unsat if "negation" in filename else z3.sat)
+
+
+class InputTests(unittest.TestCase):
+    def test_missing_or_malformed_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sources.json"
+            for contents in (None, b"{", b"\xff", b"null", b"[]", b'{"works":1}', b'{"works":"bad"}'):
+                with self.subTest(contents=contents):
+                    if contents is not None:
+                        path.write_bytes(contents)
+                    with self.assertRaisesRegex(ValueError, "sources.json"):
+                        read_manifest(path)
+
+    def test_cli_reports_failures_without_tracebacks(self):
+        for error in (FileNotFoundError("run forge build"), ValueError("model changed"),
+                      OSError("cannot write report")):
+            with self.subTest(error=error), patch("sys.argv", ["proofs"]), \
+                    patch("tools.formal.__main__.write_results", side_effect=error), \
+                    patch("sys.stderr", new_callable=io.StringIO) as log:
+                with self.assertRaises(SystemExit) as failure:
+                    main()
+                self.assertEqual(failure.exception.code, 1)
+                self.assertIn(str(error), log.getvalue())
+                self.assertNotIn("Traceback", log.getvalue())
 
 
 class CompilerTests(unittest.TestCase):
@@ -116,7 +143,10 @@ class SourceTests(unittest.TestCase):
         index = rule_index()
         self.assertIn("splits", index["PROP-ECO-2"]["groups"])
         self.assertIn("check_BurnAndReuse", index["AUC-5"]["halmos_declared"])
-        self.assertIn("INV-AUC-7", index)
+        # A stated invariant without a table row still appears. No current
+        # proof here covers the two auction statements in the catalogue.
+        for rule in ("INV-AUC-7", "INV-AUC-13"):
+            self.assertEqual(index[rule]["groups"], [])
 
 
 if __name__ == "__main__":
