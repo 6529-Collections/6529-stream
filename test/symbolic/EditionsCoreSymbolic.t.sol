@@ -119,6 +119,47 @@ contract EditionsCoreSymbolicTest is Test {
         assert(editions.balanceOf(HOLDER, ID) == minted);
     }
 
+    /// @dev ED-6, ED-8, INV-CORE-10. Two holders, one seal and arbitrary amounts, including
+    ///      zero. A transfer and a burn may fail. Neither one changes the remaining mint room.
+    function check_BurnKeepsTheMintCount(
+        uint40 cap,
+        uint40 first,
+        uint256 sent,
+        uint256 burned,
+        uint256 last
+    ) public {
+        _create(cap);
+        uint256 limit = cap == 0 ? type(uint40).max : cap;
+        assert(_seal(SALE, uint40(limit)));
+        assert(_mint(SALE, first) == (first <= limit));
+        uint256 count = first <= limit ? first : 0;
+
+        vm.prank(HOLDER);
+        (bool moved,) = address(editions)
+            .call(abi.encodeCall(editions.safeTransferFrom, (HOLDER, NEXT, ID, sent, "")));
+        assert(moved == (sent <= count));
+        uint256 received = moved ? sent : 0;
+        vm.prank(NEXT);
+        (bool ok,) = address(editions).call(abi.encodeCall(editions.burn, (ID, burned)));
+        assert(ok == (burned <= received));
+        uint256 gone = ok ? burned : 0;
+        assert(editions.editionOf(ID).minted == count);
+
+        bool fits = last <= limit - count;
+        assert(_mint(SALE, last) == fits);
+        if (fits) count += last;
+        Edition memory e = editions.editionOf(ID);
+        assert(e.minted == count && e.maxSupply == limit && e.supplySealed);
+        assert(editions.balanceOf(HOLDER, ID) == count - received);
+        assert(editions.balanceOf(NEXT, ID) == received - gone);
+        assert(editions.balanceOf(HOLDER, ID) + editions.balanceOf(NEXT, ID) + gone == count);
+    }
+
+    /// @notice Reach the full cap, burn the whole edition and try one more copy.
+    function test_BurnAtTheCap() public {
+        check_BurnKeepsTheMintCount(0, type(uint40).max, type(uint40).max, type(uint40).max, 1);
+    }
+
     /// @dev The seal succeeds only between the count minted and the maximum, once; afterwards
     ///      the maximum is the seal and never grows.
     function check_SealIsOnceAndBounded(uint40 cap, uint40 minted, uint40 s1, uint40 s2) public {

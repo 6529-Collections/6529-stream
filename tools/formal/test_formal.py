@@ -1,0 +1,92 @@
+"""Negative controls for the prover and the links to the contracts."""
+
+import copy
+import unittest
+from unittest.mock import patch
+
+import z3
+
+from tools.formal.__main__ import GROUPS, rule_index, run
+from tools.formal.proof import Proofs
+from tools.formal.source import SPLITS, compile_sources, declarations, verify_sources
+from tools.formal.splits import prove_splits, translate
+
+
+class ProofTests(unittest.TestCase):
+    def setUp(self):
+        self.x = z3.Int("x")
+        self.proofs = Proofs()
+
+    def test_contradiction_cannot_prove_a_claim(self):
+        with self.assertRaisesRegex(ValueError, "premises expected sat"):
+            self.proofs.prove("empty", [self.x > 0, self.x < 0], self.x == 0)
+        self.assertEqual(self.proofs.passed, [])
+
+    def test_false_claim_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "negation expected unsat"):
+            self.proofs.prove("false", [self.x > 0], self.x < 0)
+
+    def test_timeout_is_not_a_pass(self):
+        with patch("z3.Solver.check", side_effect=[z3.sat, z3.unknown]), \
+                patch("z3.Solver.reason_unknown", return_value="timeout"):
+            with self.assertRaisesRegex(ValueError, "timeout"):
+                self.proofs.prove("slow", [self.x >= 0], self.x + 1 > 0)
+
+    def test_duplicate_is_rejected(self):
+        self.proofs.prove("once", [self.x > 0], self.x > -1)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.proofs.prove("once", [self.x > 0], self.x > -1)
+
+    def test_query_pair_replays(self):
+        self.proofs.prove("increment", [self.x >= 0], self.x + 1 > 0)
+        self.assertEqual(len(self.proofs.queries), 2)
+        for filename, text in self.proofs.queries.items():
+            solver = z3.Solver()
+            solver.from_string(text)
+            self.assertEqual(solver.check(), z3.unsat if "negation" in filename else z3.sat)
+
+
+class SourceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trees = compile_sources()
+
+    def test_changed_model_source_stops_run(self):
+        with patch("tools.formal.source.digest", return_value="changed"):
+            with self.assertRaisesRegex(ValueError, "Review these models"):
+                verify_sources(self.trees)
+
+    def test_missing_group_and_skipped_obligations(self):
+        with patch.dict(GROUPS, clear=True):
+            with self.assertRaisesRegex(ValueError, "No proof groups"):
+                run({})
+            GROUPS["empty"] = (lambda prove, trees: None, 1, "ECO-13", "empty")
+            with self.assertRaisesRegex(ValueError, "ran 0 of 1"):
+                run({})
+
+    def test_only_supported_syntax_can_pass(self):
+        tree = copy.deepcopy(self.trees[SPLITS])
+        function, = declarations(tree, "entitlement")
+        expr = function["body"]["statements"][0]["expression"]
+        expr["operator"] = "**"
+        with self.assertRaisesRegex(ValueError, "Unsupported operator"):
+            translate(tree, *z3.Ints("x s"))
+
+    def test_wrong_arithmetic_fails_even_without_digest(self):
+        tree = copy.deepcopy(self.trees[SPLITS])
+        function, = declarations(tree, "entitlement")
+        expr = function["body"]["statements"][0]["expression"]
+        # Drop the remainder term in a private copy of the syntax tree.
+        function["body"]["statements"][0]["expression"] = expr["leftExpression"]
+        with self.assertRaisesRegex(ValueError, "exact floor negation expected unsat, got sat"):
+            prove_splits(Proofs().prove, {SPLITS: tree})
+
+    def test_related_rules_are_distinct_from_open_rules(self):
+        index = rule_index()
+        self.assertIn("splits", index["PROP-ECO-2"]["groups"])
+        self.assertIn("check_BurnAndReuse", index["AUC-5"]["halmos_declared"])
+        self.assertEqual(index["INV-AUC-7"]["groups"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
