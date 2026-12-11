@@ -6,13 +6,9 @@ import { Splits } from "src/economics/Splits.sol";
 import { ISplitWallet } from "src/economics/interfaces/ISplitWallet.sol";
 
 /// @notice Halmos proof for the split payee rules (docs/testing/README.md, "Symbolic").
-/// @dev The share arithmetic of `Splits.entitlement` (it equals `mulDiv`, no payee exceeds what
-///      was observed, the shares sum to at most it with bounded dust) is NOT proved here: every
-///      formulation tried (full width, `observed` below 2**128, 2**64 and the denominator, and a
-///      multiplication-only specification) times out in yices and z3 after 5 to 15 minutes,
-///      because each needs the solver to reason about a 256-bit division. Those properties are
-///      fuzzed instead, over the full range, in test/economics/SplitMath.t.sol, and held by the
-///      economics invariants (`invariant_DustIsBounded`, `invariant_ReleasedWithinEntitlement`).
+/// @dev The 256-bit division in `Splits.entitlement` timed out here. The proof in
+///      tools/formal/splits.py reads the expression from solc and checks the exact floor,
+///      monotonicity and the dust bound over the full range (PROP-ECO-1 and PROP-ECO-2).
 contract SplitsSymbolicTest is Test {
     uint256 internal constant D = Splits.DENOMINATOR;
 

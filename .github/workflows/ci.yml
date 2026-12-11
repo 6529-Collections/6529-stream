@@ -532,7 +532,7 @@ jobs:
           done
           exit 1
 
-      - name: Install Slither and Z3
+      - name: Install Slither, Z3 and cvc5
         # Every package is pinned and hash-checked; wheels only, so nothing is built.
         run: >-
           python -m pip install --disable-pip-version-check --require-hashes

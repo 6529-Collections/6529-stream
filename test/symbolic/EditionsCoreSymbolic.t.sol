@@ -71,8 +71,8 @@ contract EditionsHarness is EditionsBase {
 ///         "Symbolic"): copies minted never pass the maximum; the seal happens once, between the
 ///         copies minted and the maximum, and a sealed maximum never grows; only the edition's
 ///         own minter mints it, and a removed one only once it has sealed; the rebind
-///         predicate; and royalty arithmetic exact for any price. Each proof is over symbolic
-///         caps, amounts, times and callers.
+///         predicate and royalty amounts at zero and the denominator. The arithmetic
+///         model in tools/formal/royalties.py covers every price and valid rate.
 contract EditionsCoreSymbolicTest is Test {
     uint256 internal constant ID = 7;
     address internal constant SALE = address(0x5A1E);
@@ -236,9 +236,8 @@ contract EditionsCoreSymbolicTest is Test {
 
     /// @dev Royalties come from the edition's stored receiver and rate only: for any rate, a sale
     ///      at the denominator pays exactly the rate and a sale at zero nothing; an edition that
-    ///      does not exist answers nothing. BOUNDED: two prices (a symbolic price through
-    ///      `Math.mulDiv`'s 512-bit path timed out, even below 2^64); the unit suite fuzzes
-    ///      every price against `Math.mulDiv`. The proof is in two parts. The solver spends
+    ///      does not exist answers nothing. This proof covers two prices. A symbolic price
+    ///      through the 512-bit path of `Math.mulDiv` timed out. The solver spends
     ///      most of its time limit on one fact, that the 256-bit division in
     ///      `_dividesBackToTheRate` gives the rate, and finishes in well under a second once it
     ///      has it. So this function takes that fact as given and proves everything else for

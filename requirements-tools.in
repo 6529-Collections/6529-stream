@@ -2,3 +2,5 @@
 slither-analyzer==0.11.6
 # Symbolic tests of the pure libraries (test/symbolic, docs/testing/README.md).
 halmos==0.3.3
+# Cross-check the SMT-LIB queries from tools/formal.
+cvc5==1.5.0

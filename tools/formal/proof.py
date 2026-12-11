@@ -1,5 +1,6 @@
 """Check both sides of each proof obligation, with no assumptions shared between calls."""
 
+import cvc5
 import z3
 
 WORD = 1 << 256
@@ -12,6 +13,25 @@ def uint(x, bits=256):
     return z3.And(0 <= x, x < 1 << bits)
 
 
+def replay(query):
+    """Run the exact SMT-LIB text saved for reviewers in a second solver."""
+    tm = cvc5.TermManager()
+    solver = cvc5.Solver(tm)
+    solver.setOption("tlimit-per", "15000")
+    solver.setOption("arrays-exp", "true")  # Constant arrays for the empty token state.
+    parser = cvc5.InputParser(solver)
+    parser.setStringInput(cvc5.InputLanguage.SMT_LIB_2_6, query, "proof.smt2")
+    answers = []
+    while True:
+        command = parser.nextCommand()
+        if command.isNull():
+            break
+        response = command.invoke(solver, parser.getSymbolManager()).strip()
+        if response:
+            answers.append(response)
+    return answers
+
+
 def check(conditions, expected, label):
     solver = z3.Solver()
     solver.set(timeout=15_000)
@@ -20,7 +40,11 @@ def check(conditions, expected, label):
     if status != expected:
         detail = solver.reason_unknown() if status == z3.unknown else str(status)
         raise ValueError(f"{label} expected {expected}, got {detail}")
-    return solver.to_smt2()
+    query = "(set-logic ALL)\n" + solver.to_smt2()
+    answers = replay(query)
+    if answers != [str(expected)]:
+        raise ValueError(f"{label} expected {expected}, cvc5 returned {answers}")
+    return query
 
 
 class Proofs:

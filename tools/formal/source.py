@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -45,11 +46,28 @@ MODELS = {
 }
 
 
+def compiler(version):
+    home = Path.home()
+    roots = [home / ".svm"]
+    if sys.platform == "win32" and os.getenv("APPDATA"):
+        roots.append(Path(os.environ["APPDATA"]) / "svm")
+    elif sys.platform == "darwin":
+        roots.append(home / "Library/Application Support/svm")
+    else:
+        data = Path(os.environ.get("XDG_DATA_HOME", ""))
+        if data.is_absolute():
+            roots.append(data / "svm")
+        roots.append(home / ".local/share/svm")
+    for root in roots:
+        binary = root / version / f"solc-{version}"
+        if binary.is_file():
+            return binary
+    raise FileNotFoundError(f"Run forge build to install solc {version}. Checked {roots}")
+
+
 def compile_sources():
     profile = tomllib.loads((ROOT / "foundry.toml").read_text("utf-8"))["profile"]["default"]
-    version = profile["solc_version"]
-    svm = Path(os.environ["APPDATA"]) / "svm" if os.name == "nt" else Path.home() / ".svm"
-    solc = svm / version / f"solc-{version}"
+    solc = compiler(profile["solc_version"])
     paths = sorted({path for group in MODELS.values() for path in group})
     request = {
         "language": "Solidity",

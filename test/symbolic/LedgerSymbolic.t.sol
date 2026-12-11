@@ -150,13 +150,9 @@ contract LedgerSymbolicTest is SymHelpers {
     ///         entitle it to; a repeat at the same receipts releases nothing; every wei that
     ///         leaves the wallet is counted in `totalReleased`; the other payee is untouched.
     /// @dev Bounds: 2 fixed payees with any shares summing to 100,000; either payee; two
-    ///      deposits of any 64-bit amount, a release after each. Not proved here: that the
-    ///      formula equals `floor(observed * share / 100,000)`, and that the payees'
-    ///      entitlements sum to at most `observed` with dust below the payee count. Both are
-    ///      256-bit division facts the solver does not decide (see `SplitsSymbolicTest`); with
-    ///      both payees released in one proof the paths (about 1,350, each with division terms)
-    ///      did not finish in 30 minutes. They stay with the fuzz tests and the economics
-    ///      invariants.
+    ///      deposits of any 64-bit amount, a release after each. For the full-width formula
+    ///      and dust bound see tools/formal/splits.py. For release order in the accounting
+    ///      model see tools/formal/accounting.py.
     function check_release_neverExceedsEntitlement(uint64 r1, uint64 r2, uint32 s0, bool second)
         public
     {

@@ -8,9 +8,11 @@ range of prices through a model of the two-word calculation in OpenZeppelin.
 
 ## Run the proofs
 
-Use Python 3.12 and the [repository tool versions](../../requirements-tools.lock). Run from
-the repository root with both submodules present. `forge build` installs the configured
-compiler. The proof runner asks it for fresh typed syntax trees.
+Use Python 3.12 and the [Linux tool lock](../../requirements-tools.lock). On other platforms
+install the [top-level pins](../../requirements-tools.in) with
+`python -m pip install -r requirements-tools.in` instead of the Linux install command.
+Run from the repository root with both submodules present. `forge build` installs the
+configured compiler. The proof runner asks it for fresh typed syntax trees.
 
 ```bash
 forge build
@@ -27,10 +29,14 @@ z3 formal-queries/splits/01-premises-sat.smt2
 z3 formal-queries/splits/01-negation-unsat.smt2
 ```
 
-The first query must answer `sat`. At least one input satisfies the assumptions. The second
-must answer `unsat`. No such input violates the claim. A timeout, an unknown answer, an
-unexpected count or a changed source digest fails the run. Each query gets 15 seconds in
-the runner. The [CI workflow](../../.github/workflows/ci.yml) runs the checks in Static
+Z3 checks each query, then cvc5 checks the exported SMT-LIB text. Both must answer
+`sat` for the premises. At least one input satisfies the assumptions. Both must answer
+`unsat` for the negation under those premises. No such input violates the claim. They
+share one translation of the property, so agreement cannot catch a mistake in the model.
+
+A timeout, an unknown answer, a disagreement, an unexpected count or a changed source
+digest fails the run. Each solver gets 15 seconds per query. The
+[CI workflow](../../.github/workflows/ci.yml) runs the checks in Static
 analysis and saves the report and queries as `formal-proofs` for 30 days.
 
 `formal.json` lists the claims that passed, in query order within each group. Under `rules`,

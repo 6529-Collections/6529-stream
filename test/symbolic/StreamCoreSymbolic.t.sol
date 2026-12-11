@@ -143,10 +143,9 @@ contract StreamCoreSymbolicTest is Test {
     /// @notice The royalty rules: only the TERMS module sets a rate, never above 100,000 and
     ///         never a nonzero rate without a receiver; once
     ///         locked, a rate never changes (the receiver still may); a refused call changes
-    ///         nothing. The amount `royaltyInfo` answers is proved by fuzzing
-    ///         (`testFuzz_RoyaltyInfo_ExactForAnyPrice`, every price and rate against the
-    ///         two-term formula): OpenZeppelin's 512-bit `mulDiv` times the solver out even at
-    ///         64-bit prices or fixed rates.
+    ///         nothing. The unit suite samples prices and rates in
+    ///         `testFuzz_RoyaltyInfo_ExactForAnyPrice`. The arithmetic model in
+    ///         tools/formal/royalties.py covers every price and valid rate.
     /// @dev Bounds: any caller, first rate, second rate, receiver; locked in between or not.
     function check_royalty_rateRules(
         address caller,

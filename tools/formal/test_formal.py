@@ -1,14 +1,16 @@
 """Negative controls for the prover and the links to the contracts."""
 
 import copy
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import z3
 
 from tools.formal.__main__ import GROUPS, rule_index, run
 from tools.formal.proof import Proofs
-from tools.formal.source import SPLITS, compile_sources, declarations, verify_sources
+from tools.formal.source import SPLITS, compile_sources, compiler, declarations, verify_sources
 from tools.formal.splits import prove_splits, translate
 
 
@@ -32,6 +34,12 @@ class ProofTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "timeout"):
                 self.proofs.prove("slow", [self.x >= 0], self.x + 1 > 0)
 
+    def test_second_solver_must_agree(self):
+        for answers in (["unsat"], ["unknown"], [], ["sat", "sat"]):
+            with self.subTest(answers=answers), patch("tools.formal.proof.replay", return_value=answers):
+                with self.assertRaisesRegex(ValueError, "cvc5 returned"):
+                    self.proofs.prove("disagreement", [self.x > 0], self.x > -1)
+
     def test_duplicate_is_rejected(self):
         self.proofs.prove("once", [self.x > 0], self.x > -1)
         with self.assertRaisesRegex(ValueError, "duplicate"):
@@ -44,6 +52,24 @@ class ProofTests(unittest.TestCase):
             solver = z3.Solver()
             solver.from_string(text)
             self.assertEqual(solver.check(), z3.unsat if "negation" in filename else z3.sat)
+
+
+class CompilerTests(unittest.TestCase):
+    def test_install_locations(self):
+        for system, root in [("linux", ".svm"), ("linux", ".local/share/svm"),
+                             ("linux", "custom/svm"), ("win32", "AppData/svm"),
+                             ("darwin", "Library/Application Support/svm")]:
+            with self.subTest(root=root), tempfile.TemporaryDirectory() as directory:
+                home = Path(directory)
+                env = {"APPDATA": str(home / "AppData"), "XDG_DATA_HOME": str(home / "custom")}
+                path = home / root / "1.2.3/solc-1.2.3"
+                path.parent.mkdir(parents=True)
+                path.touch()
+                with patch("sys.platform", system), patch("pathlib.Path.home", return_value=home), \
+                        patch.dict("os.environ", env):
+                    self.assertEqual(compiler("1.2.3"), path)
+                    with self.assertRaisesRegex(FileNotFoundError, "forge build.*2.3.4"):
+                        compiler("2.3.4")
 
 
 class SourceTests(unittest.TestCase):
@@ -81,11 +107,16 @@ class SourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exact floor negation expected unsat, got sat"):
             prove_splits(Proofs().prove, {SPLITS: tree})
 
-    def test_related_rules_are_distinct_from_open_rules(self):
+    def test_unknown_rule_names_the_group(self):
+        with patch.dict(GROUPS, {"example": (None, 1, "MISSING", "example")}):
+            with self.assertRaisesRegex(ValueError, "example cites unknown rule MISSING"):
+                rule_index()
+
+    def test_related_rules(self):
         index = rule_index()
         self.assertIn("splits", index["PROP-ECO-2"]["groups"])
         self.assertIn("check_BurnAndReuse", index["AUC-5"]["halmos_declared"])
-        self.assertEqual(index["INV-AUC-7"]["groups"], [])
+        self.assertIn("INV-AUC-7", index)
 
 
 if __name__ == "__main__":

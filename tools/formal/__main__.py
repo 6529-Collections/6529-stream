@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+import cvc5
 import z3
 
 from tools import check_rules as rules
@@ -81,11 +82,15 @@ def rule_index():
                                 "halmos_declared": []})
     for label, (_, _, related, _) in GROUPS.items():
         for rule in related.split():
+            if rule not in index:
+                raise ValueError(f"Group {label} cites unknown rule {rule}")
             index[rule]["groups"].append(label)
     for name, related in LINKS.items():
         if name not in checks:
             raise ValueError(f"Missing Halmos check {name}")
         for rule in related.split():
+            if rule not in index:
+                raise ValueError(f"Halmos check {name} cites unknown rule {rule}")
             names = index[rule]["halmos_declared"]
             if name not in names:
                 names.append(name)
@@ -108,8 +113,8 @@ def run(queries):
         for filename, query in proofs.queries.items():
             queries[f"{group}/{filename}"] = query
         print(f"{group} passed {count} obligations")
-    return {"z3": z3.get_full_version(), "model_sources": sources, "groups": results,
-            "rules": index}
+    return {"z3": z3.get_full_version(), "cvc5": cvc5.__version__,
+            "model_sources": sources, "groups": results, "rules": index}
 
 
 def main():
@@ -117,6 +122,10 @@ def main():
     parser.add_argument("--report", type=Path, help="Write the proof results and rule index")
     parser.add_argument("--queries", type=Path, help="Write each SMT-LIB query for replay")
     args = parser.parse_args()
+    if args.queries and args.queries.exists():
+        parser.error("choose a new directory for --queries")
+    if args.report and (args.report.is_dir() or args.report == args.queries):
+        parser.error("--report needs a file separate from the query directory")
     queries = {}
     report = run(queries)
     if args.queries:

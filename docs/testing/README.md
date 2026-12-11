@@ -39,7 +39,7 @@ keeper's fixture skips unless `KEEPER_FIXTURE_DIR` is set. `forge test --match-p
 | --- | --- |
 | The local walkthrough: deploy on anvil, accept, read back, one full sale, one Independent Stream work, one module swap | `bash script/local/walkthrough.sh` ([script/local](../../script/local/README.md)) |
 | The reference keeper, with its tests against a local anvil node | `KEEPER_E2E_REQUIRE=1 python -m unittest keeper.test_keeper` ([keeper](../../keeper/README.md)) |
-| The tool self-tests | `python -m unittest discover -s tools -p "test_*.py"` |
+| The tool self-tests | Install the [proof tools](formal.md#run-the-proofs) and run `forge build`, then `python -m unittest discover -s tools -p "test_*.py"` |
 
 ## Layers
 
@@ -52,7 +52,7 @@ keeper's fixture skips unless `KEEPER_FIXTURE_DIR` is set. `forge test --match-p
 | Deploy | [`test/deploy/`](../../test/deploy) | `script/DeployCore.sol`: predicted addresses, genesis modules and minters, the four settings at their launch values, the whole stack installed and read back | `forge test --match-path "test/deploy/*"` |
 | Integration | [`test/integration/`](../../test/integration/README.md) | The whole stack deployed by `script/DeployCore.sol` with the committed genesis | `forge test --match-path "test/integration/*"` |
 | Symbolic | [`test/symbolic/`](../../test/symbolic) | Halmos proofs (`check_*`) of the pure libraries and of state rules of the permanent contracts | [Symbolic proofs](#symbolic-proofs-halmos) |
-| Arithmetic and induction | [`tools/formal/`](../../tools/formal) | Full-width split and royalty arithmetic, credit windows and models of the token and payment rules | [Z3 proofs](formal.md) |
+| Arithmetic and induction | [`tools/formal/`](../../tools/formal) | Full-width split and royalty arithmetic, credit windows and models of the token and payment rules | [Z3 and cvc5 proofs](formal.md) |
 | Second fuzzer | [`test/medusa/`](../../test/medusa), `medusa.json` | Cheatcode-free harnesses with their own model of the rules | [Second fuzzer](#second-fuzzer-medusa) |
 | Log replay | [`test/replay/`](../../test/replay) | `Stream6529`, `StreamDirectory6529`, `StreamEditions6529`, `StreamWorkFacts6529`, `SplitLedger`, `RevenueEscrow`, `ContentStore`, `StatementLog` and an Independent Stream pair, each rebuilt from its logs alone | `forge test --match-path "test/replay/*"` |
 | Fork | [`test/fork/`](../../test/fork/README.md) | The stack against Safe wallets, the 6529 delegation contract and the VRF coordinator on a fork, with an RPC URL | [fork tests](../../test/fork/README.md) |
@@ -77,7 +77,7 @@ Four workflows in [`.github/workflows/`](../../.github/workflows) run the suite.
 
 | Workflow | When | What |
 | --- | --- | --- |
-| CI (`ci.yml`) | every pull request and push to `main`, on demand | Format, build, the checks against the build, the tests in seven parallel parts, the local walkthrough, Slither, Z3 and the documentation checks |
+| CI (`ci.yml`) | every pull request and push to `main`, on demand | Format, build, the checks against the build, the tests in seven parallel parts, the local walkthrough, Slither, Z3, cvc5 and the documentation checks |
 | Test strength (`strength.yml`) | every push to `main`, daily, on demand | Coverage against the floors; one Halmos job per symbolic test contract |
 | Nightly (`nightly.yml`) | daily, on demand | The `deep` profile's invariant campaigns and fuzz tests, the Medusa harnesses for 30 minutes each, and the fork tests |
 | Mutation (`mutation.yml`) | weekly, on demand, and on a push to `main` that changes the workflow or `tools/mutation.py` | Every shard of `tools/mutation.py`, compared with the floors |
@@ -145,7 +145,7 @@ contract.
 
 Some proofs use `vm.assume` to restrict inputs to a stated domain. For example,
 [`CreditSymbolicTest`](../../test/symbolic/CreditSymbolic.t.sol) starts with an ordered credit
-that fits one word. The [Z3 proofs](formal.md) check that the writes in the credit model
+that fits one word. The [credit proofs](formal.md) check that the writes in the credit model
 preserve those conditions. `check_RoyaltyInfoFromStorage` takes one
 256-bit division as given, because the solver needs about 90 seconds of its 120-second limit
 for it ([the royalty proof](validation-2026-11-23.md#the-royalty-proof)).
@@ -241,7 +241,7 @@ again:
 - Every file with mutants has a measured mutation floor, but only the survivors of the
   permanent contracts and of the modules that hold money or authorize mints are all triaged
   ([Mutation scores](mutation-scores.md#not-triaged)).
-- Halmos covers the inputs and call sequences stated in each proof. [Z3](formal.md) checks
+- Halmos covers the inputs and call sequences stated in each proof. [Z3 and cvc5](formal.md) check
   the split formula across payees and release order in an accounting model. Whether every
   contract call implements that model remains open. Neither suite proves ECDSA or ERC-1271.
 - The Medusa harnesses replace the AccessManager with a stub authority that has no role
