@@ -592,7 +592,7 @@ are from the
 
 - **Tests.** 3,403 unit, fuzz and integration tests in 289 suites. Line coverage of `src/` was
   99.89% and branch coverage 99.31%, with a floor for each file.
-- **Invariants and proofs.** 69 stateful invariant tests with models, 77 symbolic proofs and a
+- **Invariants and proofs.** 70 stateful invariant tests with models, 77 symbolic proofs and a
   second fuzzer with its own model.
 - **Real external contracts.** Fork tests run the system against the real Safe, the 6529
   delegation contract and the Chainlink VRF coordinator.
