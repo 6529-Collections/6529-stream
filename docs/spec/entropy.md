@@ -65,6 +65,20 @@ several requests are outstanding, whoever can withhold or order their deliveries
 becomes the seed ([LIM-ENT-1](../audit/known-limitations.md#entropy)). The backoff bounds how many
 requests there are.
 
+### The seed is public before the start
+
+A delivered seed is public before the work is minted, and nothing binds the work's makers to start
+it. On 6529 Stream a start needs every party's acceptance of the package and the lead artist's
+signed move, which the lead artist can revoke before it is used
+([CUR-6, CUR-10, CUR-11](curation.md#rules-and-invariants)). So the makers choose whether a work
+with that seed starts. The seed of that content stays as delivered (ENT-4).
+
+An Independent Stream draw is keyed by the contract and the content hash, and needs no approved
+item. An artist who has read a seed can therefore request another under a different content hash.
+Independent Stream requests are off at launch
+([LIM-ENT-8](../audit/known-limitations.md#entropy)). No test draws twice for one contract under
+two content hashes.
+
 ### Retry delay
 
 `retryDelay` (immutable, 3 to 30 days) is the base of an exponential backoff. The module accepts the

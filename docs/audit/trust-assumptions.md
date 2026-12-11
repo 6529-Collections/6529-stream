@@ -33,8 +33,12 @@ replacement split vault of identical configuration (a "wallet" in the role matri
 replacement the account itself named. To move its own parked credits the network needs no
 consent.
 
-The third exception is the accounts module, which names artists' payout addresses. A hostile one
-can name another address for an artist's share, including a share already in a split vault.
+The third exception is the naming of artists' payout addresses, which the accounts module does.
+A hostile module can name another address for an artist's share, including a share already in a
+split vault. Under the module in force the network reaches the same share with
+`stageReplacement`, which replaces an account's root and its payout address after 24 hours and
+14 days' notice. Any wallet of the account can contest the replacement during the notice, unless
+the account is frozen ([`LIM-ID-27`](known-limitations.md#identity-and-recovery)).
 
 The permanent contracts hold four kinds of waiting period. Each is a setting that the network
 changes at once, zero allowed. `Stream6529`, `StreamEditions6529` and
@@ -68,12 +72,19 @@ names artists' payout addresses ([Modules](#modules)).
 | `rescue` a token a removed sale contract still holds unsold | That token only: one a removed sale contract holds with no sale outcome ever recorded. The English auction records the outcome before a work leaves it, so no work it sold is within reach ([`LIM-SAL-14`](known-limitations.md#sales-and-auctions)) | Once `rescueDelay` has passed since the removal |
 | `rebind` an edition with no seal to another sale contract | That edition only | Once `rebindDelay` has passed since its sale contract's removal |
 | Set the marketplace owner and the contract URI | Marketplace presentation | 3 days for the owner, 24 hours for the contract URI |
-| Set the governed parameters of modules: fees for new works, auction timing within bounds, the museum and the recipients | New sales and new works. `setDestination` on the two governed vaults also moves the fees and museum works they hold | 24 hours, 3 days or 7 days; the [role matrix](roles.md) gives each function's delay |
+| Set the governed parameters of modules: fees for new works, auction timing within bounds, the museum and the recipients | New sales and new works, and each later bid of a running English auction ([`AUC-15`](../spec/stream-and-auctions.md#rules-and-invariants)). `setDestination` on the two governed vaults also moves the fees and museum works they hold | 24 hours, 3 days or 7 days; the [role matrix](roles.md) gives each function's delay |
 | Change an existing work with `relicense`, `setRoyaltyRate`, `repinRenderer` or `lowerFeeShare` | That work. `relicense` and `setRoyaltyRate` also need every party's signed consent. `repinRenderer` is refused once the lead artist renounced the repin power. `lowerFeeShare` only lowers | 3 days, 3 days, 7 days and 24 hours |
 | Freeze an artist account, cancel a replacement, revoke a package, disable a signer, cancel a dispute-paused sale | The account, package, signer or sale named | At once |
 | Stage a replacement of an artist account's root with `stageReplacement` | That account. It needs the new root's acceptance, and any wallet of the account can contest it during the notice unless the account is frozen | 24 hours, then 14 days' notice |
 | Remap any function to another class | Every governed function | 7 days |
 | Hand the network to another address | Everything | 7 days, then the new address accepts |
+
+A running English auction stores its seller, its fee share and its end. It reads every other
+governed value when it uses it
+([`AUC-15`](../spec/stream-and-auctions.md#rules-and-invariants)). So each bid meets the opening
+bid, the increment and the extension window in force when it is placed. An auction resumed after
+a dispute pause runs on the duration and the window in force when it resumes
+([`AUC-27`](../spec/stream-and-auctions.md#rules-and-invariants)).
 
 A work the English auction sent to the museum has a recorded outcome too, so `rescue` does not
 reach it. A work the museum vault holds goes where the network sets with `setDestination`, after
@@ -82,8 +93,9 @@ reach it. A work the museum vault holds goes where the network sets with `setDes
 None of the network's powers reaches a 1/1's locked royalty rate or a sealed edition's maximum.
 None moves, freezes or burns a token a collector holds. None changes who made a minted work,
 the item it was minted from, its media, its finalized record or a CC0 license. Three reach
-money already owed: a change of `unclaimedPeriod`, the announcement of an accounts module, and
-`recover` (3 days) ([The network and its limits](#the-network-and-its-limits)).
+money already owed: a change of `unclaimedPeriod`, the naming of an artist's payout address, and
+`recover` (3 days) ([The network and its limits](#the-network-and-its-limits)). A new accounts
+module names a payout address, and so does `stageReplacement` in the module in force.
 
 A freeze lasts 14 days. While it lasts, no wallet of the account acts, its payouts read zero,
 and nobody can contest a replacement of the account. The network can end a freeze and place
