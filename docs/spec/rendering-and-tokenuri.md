@@ -58,7 +58,10 @@ call, and any read that runs short of gas reverts with `BoundedCallShortfall`.
 
 ### Output format
 
-The output is `data:application/json;utf8,` followed by one compact JSON object. The JSON is
+The output is `data:application/json;utf8,` followed by one JSON object. The renderer writes its
+own members with no white space between them. It copies the inside of the record's `attributes`
+array as the record wrote it, with any spaces, tabs and line breaks between its tokens. So the
+output is compact and on one line only when that text is. The JSON is
 written as text and is not base64-encoded: inline media is already base64 text, and encoding it
 again would cost gas and add a third to its size. The renderer percent-escapes every `%` and `#`
 in the JSON, the two bytes a `data:` URI that is not base64 cannot carry. A `#` in a value is
@@ -265,7 +268,7 @@ The renderer emits nothing. These changes reach `tokenURI` with no ERC-4906 even
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| No RENDERER module, or it fails | `tokenURI` of every unfinalized work reverts | The network announces one, and anyone installs it once `moduleDelay` has passed. Finalize then pins the installed module, and reverts with `NoRenderer` while the slot is empty. |
+| No RENDERER module, or it fails | `tokenURI` of every unfinalized work reverts | On `Stream6529` the network announces one; on an Independent Stream 1/1 contract a wallet of the artist's account does. Anyone installs it after `moduleDelay`. Finalize pins the installed module, and reverts with `NoRenderer` while the slot is empty. |
 | A pinned renderer's code changed | `tokenURI` of that work reverts with `RendererCodeChanged` | The network repins, at the 7-day class, unless the pin is locked. |
 | The record is not open, incomplete or not acceptable | Core-only metadata | Anyone opens it or uploads chunks; the artist sets a new record before finalize. |
 | The primary is not inlineable | Served by locator, with a preview if the work lists a `PREVIEW` image | Upload, attest, or add a locator. |

@@ -29,8 +29,10 @@ Decision record: [ADR 0010](adr/0010-plain-permanent-core.md).
   nothing and stays open for another sale.
 - **Transfers call no module.** Transfers, approvals and `ownerOf` are OpenZeppelin 5.7.0 code,
   and the shared tokens override none of it. There is no pause, blocklist, operator filter or
-  transfer fee. The only outside call is the ERC-721 receiver check that `safeTransferFrom`
-  makes. Transfers work with every module slot empty.
+  transfer fee. The only outside calls are the standard receiver checks on a recipient that is
+  a contract. A 1/1 makes the ERC-721 check in `safeTransferFrom`. An edition makes the
+  ERC-1155 check on every transfer, single or batch. Transfers work with every module slot
+  empty.
 - **No path to a held token.** Only the holder and the operators it approved can move a token a
   collector holds. On the 1/1 contracts `burn` exists only for a sale contract that holds a
   token with no recorded outcome. An edition holder can burn its own copies.
@@ -208,7 +210,8 @@ Rules and tests: [editions and sales](spec/editions-and-sales.md).
 - **A wrong settlement order strands only its sender.** Progress is kept for each settler, and
   the first complete pass settles the sale.
 - **Live views.** The auction answers the clearing as if the sale closed now, a quote for a
-  bid, the lowest winning step and each bid's result.
+  bid and each bid's result. It also answers the lowest step at which a new bid of a given
+  quantity wins at least one copy.
 - **Checked against an independent model.** A Python model and a brute-force reference compute
   the same clearing. Golden vectors and fuzz tests compare them with the contract.
 
@@ -313,6 +316,11 @@ Rules and tests: [works and storage](spec/works-and-storage.md).
 - **Repin.** Under the current rules module, only the network can point a finalized work at
   another renderer, and the call waits 7 days. The permanent contract refuses every repin once
   the artist locks the pin.
+- **On Independent Stream the artist holds the renderer slot.** A wallet of the artist's
+  account announces a renderer for the contract, and anyone installs it after the contract's
+  `moduleDelay`. The artist can also empty the slot at once, and finalizing reverts while it
+  is empty. The artist chooses the renderer that finalizing pins. A pin fixes that renderer's
+  address and code hash, not what its code reads.
 - **Powers an artist can give up.** The lead artist signs away, for good, the power to change
   the royalty rate, the license or the pinned renderer. Giving up the royalty or license power
   also needs the network's call, which waits 24 hours. The pin locks only after finalization.
@@ -402,6 +410,10 @@ Rules and tests: [entropy](spec/entropy.md).
   launch.
 - **One seed per content.** The first delivery is final. A repeat adds a request and leaves the
   earlier ones open, so whoever orders the deliveries chooses among them.
+- **The makers see the seed before the start.** A delivered seed is public before the work is
+  minted. On 6529 Stream the lead artist can still withhold or revoke the signed move, so the
+  makers choose whether a work with that seed starts. On Independent Stream the artist can
+  request another seed under a different content hash.
 - **Anyone repeats a stalled request,** with a growing wait between repeats.
 - **A pinned oracle.** The coordinator is pinned by code hash, checked at every request and
   delivery. The network replaces it after 7 days. Its callback gas limit and confirmation count
@@ -436,8 +448,10 @@ In the contracts:
   artists, year, medium and dimensions as traits.
 - **Statement kinds for a museum file.** The statement log names kinds for an artist statement,
   an interview, an exhibition, a conservation note, a storage copy, a fixity check and an
-  accession. Each entry carries the document's hash, its schema's hash, a locator and the
-  writer's role.
+  accession. Each entry carries the document's hash, the hash of its schema's identifier, a
+  locator and the writer's role. The identifier is the schema's `$id` string, not the schema
+  file ([DCL-1](spec/declarations-and-conventions.md#document-format)). The log checks only
+  that the field is nonzero.
 - **New kinds need no deployment.** A kind is a label hash, and the log accepts any.
 - **Declarations travel with the work.** A work can carry one declarations file in its media
   list. The item hash commits to it at approval, and nothing changes it afterwards.
@@ -534,9 +548,11 @@ Rules and tests: [Independent Stream](spec/independent-stream.md).
   settlement fails. The bid is refunded and the work stays in the auction.
 - **The artist's own controls.** The artist's wallets manage the token's renderer slot, its
   `owner()` and its `contractURI`.
-- **Delisting stops new work and ends running sales.** A running auction takes no more bids and
-  ends unsold. An edition sale that has not cleared is void, with full refunds. Ownership,
-  transfers, records, royalties and sealed editions are unaffected.
+- **Delisting stops new work and ends running sales.** A running auction takes no more bids.
+  Settled while its contract is delisted, it ends unsold and its bid is refunded. If the
+  network relists the contract before anyone settles, the auction sells to its standing bid.
+  An edition sale that has not cleared is void, with full refunds. Ownership, transfers,
+  records, royalties and sealed editions are unaffected.
 - **A replacement registry keeps the listings.** A new registry reads through to the one it
   replaced, and no artist signs again.
 - **A wrong gate cannot reach held tokens.** The token reads the module that admits sale
@@ -558,8 +574,11 @@ Start at the [integrator guide](integrators/README.md).
   event topics are committed, so a change shows in a diff.
 - **Routine steps need no role.** Starting, opening, settling, finalizing after notice,
   uploading, attesting and expiring are open to anyone. The
-  [reference keeper](../keeper/README.md) sends all of these but uploads, and holds no role. A
-  claim pays only its caller, and only an artist's payout address releases that artist's share.
+  [reference keeper](../keeper/README.md) holds no role. For 6529 Stream works it sends all of
+  these but uploads. For Independent Stream works it sends only the settling and expiring
+  steps: it does not start or open a sale, attest a file, record a finalize notice or
+  finalize. A claim pays only its caller, and only an artist's payout address releases that
+  artist's share.
 - **Examples that run.** The Foundry files in [`examples/`](../examples/README.md) compile with
   the suite and run in CI.
 - **A facts file.** [`facts.json`](facts.json) is generated from the sources: addresses,
@@ -601,7 +620,7 @@ are from the
   the governance logs. It also compares each contract's runtime code with a fresh build.
 - **Verified source.** All 35 contracts of the current
   [Sepolia instance](../deployments/11155111/README.md) are an exact match on Sourcify.
-- **Published limits.** The repository lists 144 known limitations by ID, what is not tested
+- **Published limits.** The repository lists 145 known limitations by ID, what is not tested
   and what did not run.
 
 ## Limits to know first
