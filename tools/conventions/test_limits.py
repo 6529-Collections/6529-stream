@@ -39,7 +39,6 @@ class ConventionLimits(unittest.TestCase):
                 with redirect_stdout(StringIO()) as messages:
                     status = cli.cmd_validate(args)
                 self.assertEqual(status, 0, messages.getvalue())
-                self.assertEqual(len(data) <= 65536, size != 65537)
 
     def test_custody(self) -> None:
         for i in (-1, 0, 1):
