@@ -103,8 +103,3 @@ PROP-STR-2 removed retired by ADR 0010
 # Plain-core restructuring (ADR 0010): new rules whose tests land with the core lanes; each
 # entry is removed when the rule names its test at integration.
 GV-22 removed The one-shot bind steps are gone; genesis modules and minters are constructor arguments (ADR 0010)
-
-# Invariants stated in docs/audit/invariants.md with no test of the statement. The page names
-# the nearest tests.
-INV-AUC-7 uncovered no test runs a sale to its end after its token stops blocking settlement
-INV-AUC-13 uncovered no test reads ownerOf against every sale
