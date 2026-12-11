@@ -40,9 +40,11 @@ Rates and shares are out of 100,000, so the 6.529% royalty is exactly 6,529.
 | --- | --- | --- |
 | 6529 Stream | 25,000 (25%) | 6,529 |
 | 6529 Stream Editions | 25,000 (25%) | 6,529 |
-| Independent Stream | 10,000 (10%), recorded per token at listing, only lowered | 6,529 |
+| Independent Stream | 10,000 (10%), recorded per token at listing, only lowered | Set by the artist for each item, from 0 to 100,000 ([IND-11](independent-stream.md#rules-and-invariants)) |
 
-These are values of the replaceable resolver; a change applies to new works only.
+These are values of the replaceable resolver, except an Independent Stream work's royalty rate. A
+change applies to new works only. The resolver also stores a royalty rate for Independent Stream,
+which no Independent Stream contract reads.
 
 ## Flows
 
@@ -53,6 +55,12 @@ credited to that account.
 Each token stores its royalty receiver and rate. The receiver at mint is the vault of
 `Splits.royaltyPayees(seller, feeRecipient, feeShare)` (salt zero), or the seller at a zero share.
 Marketplaces pay the stored receiver directly.
+
+At a nonzero share the royalty vault's two payees are the seller vault and the network fee
+recipient, both fixed payees. A royalty then reaches the item's payees in two releases. Anyone
+can release the seller vault's share of the royalty vault, which pays the seller vault and pushes
+the network its share. The item's payees then release from the seller vault
+(`test_Releases_TheSellersRoyaltyReleasePaysTheNetworkInTheSameCall`).
 
 <a id="payee-lists-wallets-and-the-split-ledger"></a>
 
@@ -91,6 +99,12 @@ signature. The ledger asks `StreamDirectory6529` for that address, and the direc
 accounts module. If the accounts module is missing or fails, the release reverts and the money
 stays in the vault.
 
+A release or forfeit of another payee's share also pushes the network fee vault its due share,
+when the vault lists the fee vault as a fixed payee (ECO-43). A release or forfeit of the fee
+vault's own index pushes nothing more. A forfeit of that index pays the marked level only, and
+money that arrived after the mark stays due to the fee vault. No test forfeits the fee vault's own
+index.
+
 ### Lowering the network's share
 
 Only the network can call `lowerFeeShare` on the `TERMS` module. The call lowers a work's fee
@@ -124,6 +138,11 @@ Anyone can mark a payee's releasable share (`mark`). The mark stores a level: th
 the payee reaches by releasing all of that share. Once the unclaimed period in force has passed
 since the mark, anyone can send the network the part of the marked level that is still unreleased
 (`forfeit`). The ledger never takes money that arrived after the mark.
+
+A mark on the seller vault's share of a royalty vault runs whatever the item's payees release from
+the seller vault. Anyone can release that share into the seller vault, and a release made before
+the forfeit keeps the share from it. If nobody releases it, the forfeit sends the share to the
+network (`test_Releases_AForfeitPaysTheMarkedShareAndTheNetworksOwn`).
 
 ### A credit in the escrow
 
@@ -175,7 +194,7 @@ then reverts whole, and the caller splits it.
 | ECO-10 | `createWallet` is permissionless, writes one word and logs the whole list. | `test_AnyoneCreatesAWalletForAnyCanonicalList` |
 | ECO-11 | Funds sent to a predicted address before deployment are split once the vault exists. | `test_FundsSentBeforeDeploymentAreSplitAfterwards` |
 | ECO-12 | The ledger pins no code hash of its resolver; the resolver must have code at deployment. | `test_CreateWalletIgnoresTheResolversCodeHash` |
-| ECO-13 | A payee's releases never exceed its entitlement; dust stays below the payee count. | `invariant_ReleasedWithinEntitlement`, `invariant_DustIsBounded` |
+| ECO-13 | A payee's releases never exceed its entitlement; dust stays below the payee count. Both bounds are for each token address: they do not cover a token with two addresses over one balance. | `invariant_ReleasedWithinEntitlement`, `invariant_DustIsBounded` |
 | ECO-14 | For each vault and asset, the released total plus the balance is what the ledger counts as received (`observed`), and the payees' releases sum to the total released. The test checks the first against deposits, except for a rebasing token. | `invariant_WalletConservesValue` |
 | ECO-15 | Anyone releases a fixed payee with `release`, only to its own account. A fixed payee that can neither receive ETH nor call blocks only its own share. | `test_AnyoneMayReleaseAFixedPayeeButOnlyToItsAccount`, `test_MutePayeeBlocksOnlyItsOwnShare` |
 | ECO-16 | Only an artist's current payout address releases an artist-resolved payee. | `test_ArtistPayeeIsPullOnly`, `test_ArtistPayeeFollowsResolverAtReleaseTime` |
@@ -205,7 +224,7 @@ then reverts whole, and the caller splits it.
 | ECO-40 | `sweepExcess` moves at most the escrow's balance of the asset it names less `totalOwed` of that asset. The bound is for each token address: it does not cover a token with two addresses over one balance, or one that rebases. | `test_SweepExcess_TakesOnlyWhatNobodyIsOwed`, `invariant_EscrowExcessIsExactlyTheUnowed` |
 | ECO-41 | A governed vault moves what it holds only to its destination, which only the network changes. | `test_AnyoneForwardsETHToTheDestinationOnly`, `invariant_HoldingsLeaveOnlyToTheDestination` |
 | ECO-42 | The ledger's code holds no gas constant. A call that runs out of gas up to eight call frames deep reverts (`BoundedCall`), so the ledger does not count it as a refusal. | `test_GasRule_ThePushToTheNetworkIsNeverSkippedForGas` |
-| ECO-43 | Every release from a vault that lists the network fee vault as a fixed payee also pushes the fee vault its due share. If the fee vault's payment is refused, the release stands and the share stays due. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork` |
+| ECO-43 | A release or forfeit of another payee's share also pushes the network fee vault its due share, when the vault lists that fee vault as a fixed payee. A refused push leaves the release standing and the share due. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork`, `test_AForfeitAlsoPaysTheNetworksOwnShare` |
 | ECO-44 | Anyone can mark a payee's share. Once the unclaimed period in force has passed since the mark, anyone can send the network the part of the marked level still unreleased, never money that arrived later. | `test_AShareClaimedInTimeIsNotForfeited`, `testFuzz_AMarkNeverTakesLaterMoney`, `test_ARunningMarkCannotBeRestarted` |
 | ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, within two periods of the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
 | ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |

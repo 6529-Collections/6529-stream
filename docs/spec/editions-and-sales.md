@@ -85,8 +85,9 @@ never lower or withdraw it. An upheld dispute on the 1/1 voids the sale and refu
 ### The clearing
 
 With `P(k)` the k-th highest unit price, the count sold is the largest `k`, within the creator's
-cap, whose revenue `k × P(k)` is within the margin of the best revenue. The margin is a share out
-of 100,000 (`marginShare`): a count passes when
+cap, whose revenue `k × P(k)` is within the margin of the best revenue. The best revenue is the
+highest revenue of any count up to the cap. The margin is a share out of 100,000
+(`marginShare`): a count passes when
 `revenue × 100,000 >= bestRevenue × (100,000 - marginShare)`. Every winner pays `P(k)`.
 
 ### The cut step
@@ -195,7 +196,7 @@ is sold or closed.
 | Steps on the ladder | 336 (up to 953 ETH) | governed: 64 to 512, with a top step of at least 10 ETH |
 | Abandon delay | 21 days after the close | compiled |
 | Steps per decade | 48 | governed: 24, 48, 96 or 192 |
-| Base price (step 0) | 0.0001 ETH | governed: a power of ten, from 10^12 wei |
+| Base price (step 0) | 0.0001 ETH | governed: a power of ten, from 10^12 to 10^28 wei |
 | Margin | 10,000 of 100,000 | governed: at most 50,000 |
 | Soft-close window | 5 minutes | governed: 1 minute to 1 hour |
 | Backstop (the close plus the maximum extension) | 24 hours after the close | governed: 1 hour to 7 days |
