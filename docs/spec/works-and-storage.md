@@ -140,7 +140,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-24 | A chunk is at most `CHUNK_SIZE` bytes; writing is idempotent. | `test_WriteChunk_AcceptsMaxAndRejectsOneMore`, `test_WriteChunk_IsIdempotent` |
 | WS-25 | The file ID commits to the whole manifest and nothing else; registering again is a no-op. | `test_FileId_CommitsToWholeManifest`, `test_RegisterManifest_IsIdempotent` |
 | WS-26 | A manifest has 1 to 4,096 chunks and a length that fits them. | `test_RegisterManifest_ChunkCountBounds`, `testFuzz_RegisterManifest_LengthFitsIffInRange` |
-| WS-27 | A chunk counts only at the length the layout requires; a broken manifest never completes or reads. | `test_WrongLengthChunkNeverCompletesOrReads` |
+| WS-27 | A chunk counts only at the length the layout requires. A broken manifest never completes, and no read that touches a missing or mis-sized chunk succeeds. A range whose chunks are all sound still reads (INV-CNT-4). | `test_WrongLengthChunkNeverCompletesOrReads` |
 | WS-28 | Reads fail closed: every chunk is checked against its hash, and a read that needs a missing chunk reverts. | `test_ReadsDetectTamperedChunkCode`, `testFuzz_Read_MatchesReference` |
 | WS-29 | Uploads are permissionless and in any order; nothing accepts value. | `test_OutOfOrderUploads_CompleteTheFile`, `test_NothingAcceptsValue` |
 | WS-30 | The declared digest is never recomputed; `sha256Of` returns it. | `test_Sha256Of_IsTheDeclaredDigest` |

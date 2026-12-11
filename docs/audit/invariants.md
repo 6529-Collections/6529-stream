@@ -726,7 +726,7 @@ profile. Every action checks its own outcome at once.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
-| INV-CNT-1 | A chunk's pointer is set by its first write and never changes, and its code is exactly the chunk. | `invariant_contentStore` | `writeChunk` |
+| INV-CNT-1 | A chunk's pointer is set by its first write and never changes, and its code is a STOP byte (`0x00`) followed by exactly the chunk. | `invariant_contentStore` | `writeChunk` |
 | INV-CNT-2 | A file's ID is the hash of its whole manifest, and its declared length, chunk list, encoding, MIME type and SHA-256 never change. | `invariant_contentStore` | `registerManifest`, `registerMalformed` |
 | INV-CNT-3 | A file is complete exactly when every chunk it names is stored with the length the layout rule gives it, and `missingChunks` lists exactly the others, in order. | `invariant_contentStore` | `writeChunk`, `registerManifest` |
 | INV-CNT-4 | A read returns exactly the bytes written over any range whose chunks are all stored with their layout lengths, and a range that touches a missing or mis-sized chunk never reads. | handler check: `readBack` (`violations`, asserted by `invariant_contentStore`) | `readBack` |
