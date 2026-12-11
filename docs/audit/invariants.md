@@ -559,7 +559,9 @@ The edition auction runs on mocks in the unit suites. Its campaign runs on the d
 [`EditionAuctionInvariant.t.sol`](../../test/integration/invariant/EditionAuctionInvariant.t.sol),
 with handler
 [`EditionAuctionHandler`](../../test/integration/invariant/EditionAuctionHandler.sol), runs the
-stack `script/DeployCore.sol` deploys with the committed genesis. No contract in it is a mock.
+stack `script/DeployCore.sol` deploys with the committed genesis. No contract of the protocol in
+it is a mock. The two outside contracts it calls, the delegation registry and the VRF
+coordinator, are mocks.
 It includes `StreamEditions6529`, the uniform-price edition auction and its lens. Each edition
 auction runs beside its master's 1/1 in the English auction. One artist has six masters with creator caps of none,
 none, 4, none, 6 and 2. The other actors are five edition bidders, two 1/1 collectors, a pauser, two

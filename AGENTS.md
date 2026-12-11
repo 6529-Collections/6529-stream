@@ -86,8 +86,11 @@ Size and structure:
 Gas, in Prague gas ([ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md) as amended by
 ADR 0010):
 
-- every start row of the English auction costs at most 370,000 gas and writes at most 8 new
-  storage slots, with or without a bid;
+- a steady-state start of the English auction costs at most 370,000 gas and writes at most 8
+  new storage slots, with or without a bid. A start with a bid of a VRF work also writes the
+  seed, so it costs at most 395,000 gas and writes at most 9. AUC-32 in the
+  [auction specification](docs/spec/stream-and-auctions.md) holds these ceilings and those of
+  the one-time cases;
 - `tokenURI` costs at most 8M gas.
 
 Code:

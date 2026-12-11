@@ -180,5 +180,6 @@ contracts the Independent Stream module allows. Collaborators consent to the ite
 rate. An unsold Independent Stream work waits in the network's sale contract and can be offered
 again there.
 
-**A finished work.** The artist finalizes the record. `StreamWorkFacts6529` then freezes the
+**A finished work.** The artist finalizes the record. Once the first sale has an outcome, anyone
+can record a notice and finalize the record 14 days later. `StreamWorkFacts6529` then freezes the
 description and pins the renderer that draws it. A CC0 license never changes.
