@@ -594,13 +594,14 @@ class WorkGuardTest(unittest.TestCase):
 
 class OpenRuleTest(unittest.TestCase):
     """The keeper opens an edition sale while `UniformEditionAuction.open` takes it: never beside
-    a cancelled 1/1; otherwise until the edition sale's close, `CLOSE_OFFSET` after the 1/1's
-    end, whether the 1/1 is running, ended or settled; and at any time while the 1/1 is paused."""
+    a cancelled 1/1; otherwise until `softWindow` before the edition sale's close (EA-25), which
+    is `CLOSE_OFFSET` after the 1/1's end, whether the 1/1 is running, ended or settled; and at
+    any time while the 1/1 is paused."""
 
     NONE, ACTIVE, PAUSED, ENDED, SETTLED, CANCELLED = range(6)  # IEnglishAuction.AuctionState
-    END, OFFSET = 10_000, 900
+    END, OFFSET, SOFT = 10_000, 900, 300
 
-    def _sends(self, state: int, now: int, offset: int = OFFSET) -> list[str]:
+    def _sends(self, state: int, now: int, offset: int = OFFSET, soft: int = SOFT) -> list[str]:
         stream = "0x" + "57" * 20
         sale = {"topics": ["0x0", hex(1), "0x" + "00" * 12 + stream[2:], hex(1)], "data": "0x"}
         views = {
@@ -608,6 +609,8 @@ class OpenRuleTest(unittest.TestCase):
             # auctionClock: state, endTime, pausedAt, restartedAt
             ("auctionClock", None): k.word(state) + k.word(self.END) + k.word(0) + k.word(0),
             ("CLOSE_OFFSET", None): k.word(offset),
+            # config: basePrice, stepsPerDecade, stepCount, marginShare, softWindow, maxExtension
+            ("config", None): b"".join(k.word(x) for x in (10**14, 48, 336, 10_000, soft, 86_400)),
         }
         keeper = FakeKeeper(views, {"SaleStarted": [sale]})
         keeper.c.update(Stream6529=stream, StreamEditions6529="0x" + "e1" * 20)
@@ -618,13 +621,16 @@ class OpenRuleTest(unittest.TestCase):
         keeper.step_open({1: {"root": k.word(0), "content": k.word(7)}}, items, now)
         return [name for name, _ in keeper.sends]
 
-    def test_OpensAfterTheOneOfOneSettledUntilTheClose(self) -> None:
+    def test_OpensAfterTheOneOfOneSettledUntilTheSoftWindowBeforeTheClose(self) -> None:
         self.assertEqual(self._sends(self.SETTLED, self.END + 1), ["open"])
-        self.assertEqual(self._sends(self.SETTLED, self.END + self.OFFSET - 1), ["open"])
+        last = self.END + self.OFFSET - self.SOFT
+        self.assertEqual(self._sends(self.SETTLED, last), ["open"])
 
-    def test_DoesNotOpenFromTheClose(self) -> None:
+    def test_DoesNotOpenInsideTheLastSoftWindow(self) -> None:
+        last = self.END + self.OFFSET - self.SOFT
         for state in (self.ENDED, self.SETTLED):
-            self.assertEqual(self._sends(state, self.END + self.OFFSET), [], state)
+            for now in (last + 1, self.END + self.OFFSET - 1, self.END + self.OFFSET):
+                self.assertEqual(self._sends(state, now), [], (state, now))
 
     def test_OpensWhileTheOneOfOneRunsOrHasEnded(self) -> None:
         self.assertEqual(self._sends(self.ACTIVE, self.END - 1), ["open"])
@@ -636,8 +642,10 @@ class OpenRuleTest(unittest.TestCase):
     def test_OpensAtAnyTimeWhileTheOneOfOneIsPaused(self) -> None:
         self.assertEqual(self._sends(self.PAUSED, self.END + 10 * self.OFFSET), ["open"])
 
-    def test_TheCloseOffsetIsReadFromTheChain(self) -> None:
-        self.assertEqual(self._sends(self.SETTLED, self.END + 59, offset=60), ["open"])
+    def test_TheCloseOffsetAndTheSoftWindowAreReadFromTheChain(self) -> None:
+        self.assertEqual(self._sends(self.SETTLED, self.END + 30, offset=60, soft=30), ["open"])
+        self.assertEqual(self._sends(self.SETTLED, self.END + 31, offset=60, soft=30), [])
+        self.assertEqual(self._sends(self.SETTLED, self.END + 59, offset=60, soft=1), ["open"])
         self.assertEqual(self._sends(self.SETTLED, self.END + 60, offset=60), [])
 
     def test_TheStateNumbersAreTheContracts(self) -> None:

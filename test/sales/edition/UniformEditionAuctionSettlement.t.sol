@@ -26,10 +26,11 @@ contract UniformEditionAuctionSettlementTest is EditionAuctionBase {
         c.marginShare = uint32(bound(marginShare, 0, 50_000));
         _setConfig(c);
         uint256 saleId = _open(uint32(bound(maxCount, 0, 400)));
+        uint256 most = _most(saleId);
         for (uint256 i; i < bids; ++i) {
             uint256 r = uint256(keccak256(abi.encode(seed, i)));
             uint256 step = spread ? r % 336 : 120 + r % 24;
-            _bid(saleId, makeAddr(vm.toString(i % 7)), step, 1 + (r >> 16) % 40);
+            _bid(saleId, makeAddr(vm.toString(i % 7)), step, 1 + (r >> 16) % most);
             // Every third bid raises an earlier one, leaving departures in a capped sale.
             if (i % 3 == 2) {
                 uint256 bidId = 1 + (r >> 32) % (i + 1);
@@ -72,7 +73,7 @@ contract UniformEditionAuctionSettlementTest is EditionAuctionBase {
     /// @dev `SettlementScanned` gives the words left above the book's lowest word, not above
     ///      step 0: words 37 down to 2, the first call scans 37 to 14 and leaves 12.
     function test_Settlement_ScanEventCountsTheWordsLeftAboveTheLowest() public {
-        uint256 saleId = _open(30);
+        uint256 saleId = _open(40);
         _bid(saleId, makeAddr("low"), 16, 40);
         _bid(saleId, makeAddr("high"), 300, 1);
         _closeOneOfOne(saleId);
@@ -85,7 +86,7 @@ contract UniformEditionAuctionSettlementTest is EditionAuctionBase {
     ///      the sale is SETTLING, refuses bids and claims, shows no stored result, and its
     ///      settlement order is the live clearing's.
     function test_Settlement_ScansAWideBookOverCalls() public {
-        uint256 saleId = _open(30);
+        uint256 saleId = _open(40);
         _bid(saleId, makeAddr("low"), 0, 40);
         _bid(saleId, makeAddr("high"), 300, 1);
         _bid(saleId, makeAddr("mid"), 150, 3);
@@ -293,19 +294,27 @@ contract UniformEditionAuctionSettlementTest is EditionAuctionBase {
         return c.stepCount;
     }
 
+    /// @dev The most units a random bid asks for: 40, or the cap of a sale capped below 40, since
+    ///      a capped sale takes no bid above its cap (EA-24).
+    function _most(uint256 saleId) internal view returns (uint256) {
+        uint256 cap = ua.auction(saleId).maxCount;
+        return cap != 0 && cap < 40 ? cap : 40;
+    }
+
     /// @dev `bids` random bids over `steps` steps, spread or on four steps, with every third
     ///      raising an earlier live bid: departures in a capped sale (bids are firm, R21).
     function _randomBook(uint256 saleId, uint256 seed, uint256 bids, uint256 steps, bool spread)
         internal
     {
         uint256 low = bound(seed >> 200, 0, steps - 8);
+        uint256 most = _most(saleId);
         for (uint256 i; i < bids; ++i) {
             uint256 r = uint256(keccak256(abi.encode(seed, i)));
             _bid(
                 saleId,
                 makeAddr(vm.toString(i % 7)),
                 spread ? r % steps : low + r % 4,
-                1 + (r >> 16) % 40
+                1 + (r >> 16) % most
             );
             uint256 bidId = 1 + (r >> 32) % (i + 1);
             if (!_live(saleId, bidId)) continue;

@@ -480,10 +480,11 @@ class Keeper:
 
     def step_open(self, works: dict, items: dict, now: int) -> None:
         """Open the edition sale of each edition master that has none, while the contract takes
-        the open (`UniformEditionAuction.open`): never for a cancelled 1/1; otherwise until the
-        edition sale's close, `CLOSE_OFFSET` after the 1/1's end, whether the 1/1 is running,
-        ended or settled; and at any time while the 1/1 is paused for a dispute."""
-        close_offset = None  # read on the first sale that needs it
+        the open (`UniformEditionAuction.open`): never for a cancelled 1/1; otherwise until
+        `softWindow` before the edition sale's close (EA-25), which is `CLOSE_OFFSET` after the
+        1/1's end, whether the 1/1 is running, ended or settled; and at any time while the 1/1
+        is paused for a dispute."""
+        close_offset = soft_window = None  # read on the first sale that needs them
         for sale_1, token, token_id in self.sales("EnglishAuction"):
             if token.lower() != self.c["Stream6529"].lower():
                 continue
@@ -504,8 +505,10 @@ class Keeper:
                 if close_offset is None:
                     # The lens's constant, answered through the edition auction's own address.
                     close_offset = w(self.view("UniformEditionAuction", "CLOSE_OFFSET()"), 0)
-                if now >= end + close_offset:
-                    continue  # past the edition sale's close: the open reverts from here on
+                    # config(): basePrice, stepsPerDecade, stepCount, marginShare, softWindow, ...
+                    soft_window = w(self.view("UniformEditionAuction", "config()"), 4)
+                if now + soft_window > end + close_offset:
+                    continue  # too little bidding time left: the open reverts from here on
             req = self.request_for(works[token_id]["content"])
             proof = req["proof"] if req else array([], False)  # a one-item package has no proof
             data = encode(item, works[token_id]["root"], proof)

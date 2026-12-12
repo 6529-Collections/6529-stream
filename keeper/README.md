@@ -25,7 +25,7 @@ period (`StreamDirectory6529.unclaimedPeriod()`, 180 days at launch) and the res
 | --- | --- | --- |
 | `start` | A request in `--starts` whose content has no live token | `SaleStarter.start(auction, stream, mintData, media)`: the sale, the work's vaults and its record in one transaction |
 | `start`, already started | Someone started the same item directly, so `SaleStarter.start` would revert | `SplitFactory.createWallet` for each missing vault and `StreamWorkFacts6529.open(stream, tokenId, item, media)`, all permissionless |
-| `open` | An edition master's 1/1 has started and is not cancelled, its edition sale is not open, and that sale's close has not passed | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
+| `open` | An edition master's 1/1 has started and is not cancelled, its edition sale is not open, and at least `softWindow` is left before that sale's close ([EA-25](../docs/spec/editions-and-sales.md#rules-and-invariants)) | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
 | `settle` | A 1/1 auction has ended | `EnglishAuction.settle(saleId)` |
 | `editions` | An edition sale is past its close (or its 1/1 was cancelled) and not settled | `settle(saleId, settlementOrderFor(saleId, keeper))`, repeated until it returns true; the settlement seals the edition at the count sold |
 | `abandon` | `abandonable(saleId)` is true (21 days after the close, when the 1/1 never completed) | `abandon(saleId)` |

@@ -587,6 +587,15 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         o.refund = o.escrow - o.unitsWon * o.price;
     }
 
+    /// @dev The quantities `bid` refuses whatever the step: zero, one that takes the sale past
+    ///      2^32 - 1 live units, and, in a capped sale, one above the cap.
+    function _checkQuantity(IStorage.SaleWord memory a, uint256 quantity) private pure {
+        if (
+            quantity == 0 || a.liveUnits + quantity > type(uint32).max
+                || (a.maxCount != 0 && quantity > a.maxCount)
+        ) revert IUniformEditionAuction.InvalidQuantity(quantity);
+    }
+
     /// @inheritdoc IUniformEditionAuctionLens
     function quote(uint256 saleId, uint256 step, uint256 quantity)
         external
@@ -596,9 +605,7 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         IStorage.SaleWord memory a = _opened(saleId);
         IUniformEditionAuction.AuctionConfig memory t = _config(a.termsId);
         if (step >= t.stepCount) revert IUniformEditionAuction.InvalidStep(step);
-        if (quantity == 0 || a.liveUnits + quantity > type(uint32).max) {
-            revert IUniformEditionAuction.InvalidQuantity(quantity);
-        }
+        _checkQuantity(a, quantity);
         uint256[] memory live = _book(saleId, a, step);
         UniformClearing.Rules memory rules = _rules(a, t);
         uint256 before = UniformClearing.clear(live, rules).count;
@@ -619,9 +626,7 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
     {
         IStorage.SaleWord memory a = _opened(saleId);
         IUniformEditionAuction.AuctionConfig memory t = _config(a.termsId);
-        if (quantity == 0 || a.liveUnits + quantity > type(uint32).max) {
-            revert IUniformEditionAuction.InvalidQuantity(quantity);
-        }
+        _checkQuantity(a, quantity);
         uint256 hi = t.stepCount;
         uint256[] memory live = _book(saleId, a, hi - 1);
         UniformClearing.Rules memory rules = _rules(a, t);
