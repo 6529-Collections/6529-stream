@@ -146,10 +146,10 @@ def main():
 
 
 def holds(directory, path):
-    """Say whether `path` is `directory` or lies under it. Neither needs to exist."""
+    """Say whether `path` is `directory` or lies under it, links followed. Neither needs to exist."""
     if directory is None:
         return False
-    directory, path = (Path(os.path.normcase(os.path.abspath(item))) for item in (directory, path))
+    directory, path = (Path(os.path.normcase(os.path.realpath(item))) for item in (directory, path))
     return path == directory or directory in path.parents
 
 

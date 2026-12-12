@@ -109,6 +109,27 @@ class InputTests(unittest.TestCase):
                 main()
                 write.assert_called_once()
 
+    def test_cli_follows_links_into_the_query_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            real = Path(directory) / "real"
+            real.mkdir()
+            link = Path(directory) / "link"
+            try:
+                link.symlink_to(real, target_is_directory=True)
+            except OSError:
+                self.skipTest("this system does not allow symbolic links")
+            for queries, report in [(link / "queries", real / "queries" / "splits" / "01.smt2"),
+                                    (real / "queries", link / "queries" / "report.json")]:
+                with self.subTest(queries=queries), \
+                        patch("sys.argv", ["proofs", "--queries", str(queries), "--report", str(report)]), \
+                        patch("tools.formal.__main__.write_results") as write, \
+                        patch("sys.stderr", new_callable=io.StringIO) as log:
+                    with self.assertRaises(SystemExit) as failure:
+                        main()
+                    self.assertEqual(failure.exception.code, 2)
+                    self.assertIn("outside the query directory", log.getvalue())
+                    write.assert_not_called()
+
     def test_cli_reports_failures_without_tracebacks(self):
         for error in (FileNotFoundError("run forge build"), ValueError("model changed"),
                       OSError("cannot write report")):
