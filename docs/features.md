@@ -575,10 +575,9 @@ Start at the [integrator guide](integrators/README.md).
 - **Routine steps need no role.** Starting, opening, settling, finalizing after notice,
   uploading, attesting and expiring are open to anyone. The
   [reference keeper](../keeper/README.md) holds no role. For 6529 Stream works it sends all of
-  these but uploads. For Independent Stream works it sends only the settling and expiring
-  steps: it does not start or open a sale, attest a file, record a finalize notice or
-  finalize. A claim pays only its caller, and only an artist's payout address releases that
-  artist's share.
+  these but uploads. For Independent Stream works it sends the settling, finalizing, attesting
+  and expiring steps, and it does not start or open a sale. A claim pays only its caller, and
+  only an artist's payout address releases that artist's share.
 - **Examples that run.** The Foundry files in [`examples/`](../examples/README.md) compile with
   the suite and run in CI.
 - **A facts file.** [`facts.json`](facts.json) is generated from the sources: addresses,
