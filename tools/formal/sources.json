@@ -76,7 +76,7 @@
   "src/interfaces/core/IStream.sol": "203e96331c4e5088712d74bba7247edfa70064adab459c26686deb8f47298802",
   "src/interfaces/core/IWorkFacts.sol": "afda68b8e9e5e5511439728312f50d097762c96ba3c2f649f16903ae9b53708a",
   "src/interfaces/types/ContentTypes.sol": "f798fc8e3449e55ea4f7bae387f926e195189e3fdeb39786b077c4d18f9b2b7f",
-  "src/interfaces/types/PackageTypes.sol": "a1f2b1a5b2282b6993bb68405c855f323e3246edc8b3c77654b3329baa8c41a8",
+  "src/interfaces/types/PackageTypes.sol": "2b3d5c1ae15fe3a77482fa20583eb81535fbed2d4c0fdeba1f6c9316d32f0ade",
   "src/libraries/BoundedCall.sol": "a35382f00d05ace4d1612f2f0ce97540f8021224f6b577ec5918143c1ddffccc",
   "src/libraries/DelegatedEOA.sol": "3cafed9a8e7697c810125492b5f5e4e81dbc88ba0ecab319d5f221ce0e116609",
   "src/libraries/Dependency.sol": "04cbb601267cdd4659170de91018b432be1d50beb795cdb994e4fc52e89e0f0c",

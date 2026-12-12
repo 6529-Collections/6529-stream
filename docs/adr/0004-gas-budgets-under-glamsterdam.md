@@ -292,6 +292,18 @@ accounts replacement ([Replacing a module](../operations/replacing-modules.md));
 generation adds the same reads again. The suite holds each figure under a regression
 ceiling.
 
+**Amendment note, 12 December 2026 (an approval records the wallet that gave it).**
+`IndependentStreamRegistry` stores the approving wallet with an item's approval and asks
+the accounts module at the mint whether that wallet is still a wallet of the artist's account
+([IND-80](../spec/independent-stream.md#rules-and-invariants)). The Independent Stream rows of
+the earlier table below have no measuring test in the tree and were not re-measured. The
+difference was measured instead, as gas report figures of the same tests
+(`test/independent/IndependentFlow.t.sol` and `test/integration/IndependentOnePair.t.sol`) on
+the source before and after the change: `approveItem` 68,506 to 69,027 at the median (+521)
+and a sale's `start` 492,477 to 495,450 (+2,973). Added to the rows' last figures, `approveItem`
+(59,357), a steady `start` (416,019) and a first `start` (679,109) stay under their ceilings
+of 61,000, 425,000 and 700,000. No ceiling moved.
+
 **Sepolia r8 against the `restart` and edition rows.** r8 (`961bc956`) is the first instance
 with the clock change. Its transactions, replayed on their parent block's state at Prague
 prices, beside the row each is an instance of:

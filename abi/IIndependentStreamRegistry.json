@@ -304,6 +304,12 @@
         "type": "bytes32"
       },
       {
+        "indexed": true,
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
+      },
+      {
         "indexed": false,
         "internalType": "uint24",
         "name": "royaltyRate",
