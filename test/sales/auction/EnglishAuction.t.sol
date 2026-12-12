@@ -5,6 +5,7 @@ import { IAccessManaged } from "@openzeppelin/contracts/access/manager/IAccessMa
 import { IERC721 } from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import { IERC721Receiver } from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
 import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
+import { Vm } from "forge-std/Vm.sol";
 import { IRevenueEscrow } from "src/economics/interfaces/IRevenueEscrow.sol";
 import { Outcome, Slots } from "src/interfaces/core/CoreTypes.sol";
 import { IDirectory } from "src/interfaces/core/IDirectory.sol";
@@ -18,7 +19,7 @@ import { SaleKind } from "src/interfaces/types/SaleTypes.sol";
 import { Dependency } from "src/libraries/Dependency.sol";
 import { EnglishAuction } from "src/sales/EnglishAuction.sol";
 import { AuctionFixture } from "./AuctionFixture.sol";
-import { BidderContract, RefusingWallet } from "./AuctionMocks.sol";
+import { BidderContract, PassingRecipient, RefusingWallet } from "./AuctionMocks.sol";
 
 /// @notice The English auction's start, bidding, settlement, delivery, claims and governance,
 ///         against the real `src/core/Stream6529.sol`.
@@ -516,6 +517,83 @@ contract EnglishAuctionTest is AuctionFixture {
         b.claimDelivery(saleId, carol);
         vm.expectRevert(abi.encodeWithSelector(IEnglishAuction.NoPendingDelivery.selector, saleId));
         b.claimDelivery(saleId, carol);
+    }
+
+    /// @notice A claim delivers only once the work has left the auction's custody, as the
+    ///         delivery at settlement does. A `to` that hands the work back is refused, for the
+    ///         recipient and for the bidder: the work stays in custody, the delivery stays
+    ///         pending and no `DeliveryClaimed` is logged. The bidder then names another address
+    ///         and the three change together (AUC-21, AUC-59).
+    function test_ClaimDelivery_AWorkHandedBackStaysPending() public {
+        PassingRecipient r = new PassingRecipient(IEnglishAuction(address(auction)));
+        uint256 saleId = _start(1);
+        vm.prank(alice);
+        auction.bid{ value: 1 ether }(saleId, address(r));
+        _end(saleId);
+        vm.expectEmit(address(auction));
+        emit IEnglishAuction.DeliveryPending(saleId, address(r));
+        auction.settle(saleId);
+        assertEq(stream.ownerOf(1), address(auction));
+        assertEq(auction.pendingDelivery(saleId), address(r));
+
+        bytes memory refused =
+            abi.encodeWithSelector(IEnglishAuction.InvalidRecipient.selector, address(r));
+        vm.recordLogs();
+        vm.expectRevert(refused);
+        r.claimDelivery(saleId, address(r));
+        vm.prank(alice);
+        vm.expectRevert(refused);
+        auction.claimDelivery(saleId, address(r));
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        for (uint256 i; i < logs.length; ++i) {
+            assertTrue(logs[i].topics[0] != IEnglishAuction.DeliveryClaimed.selector, "no event");
+        }
+        assertEq(stream.ownerOf(1), address(auction), "still in custody");
+        assertEq(auction.pendingDelivery(saleId), address(r), "still pending");
+
+        vm.prank(alice);
+        vm.expectEmit(address(auction));
+        emit IEnglishAuction.DeliveryClaimed(saleId, address(r), bob);
+        auction.claimDelivery(saleId, bob);
+        assertEq(stream.ownerOf(1), bob);
+        assertEq(auction.pendingDelivery(saleId), address(0));
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(IEnglishAuction.NoPendingDelivery.selector, saleId));
+        auction.claimDelivery(saleId, bob);
+    }
+
+    /// @notice A `to` that passes the work on to another holder inside its receiver hook is
+    ///         delivered: the work has left custody, the delivery is no longer pending and
+    ///         `DeliveryClaimed` names the `to` the caller gave (AUC-59).
+    function test_ClaimDelivery_ARecipientThatPassesTheWorkOnIsDelivered() public {
+        PassingRecipient r = new PassingRecipient(IEnglishAuction(address(auction)));
+        uint256 saleId = _start(1);
+        vm.prank(alice);
+        auction.bid{ value: 1 ether }(saleId, address(r));
+        _end(saleId);
+        auction.settle(saleId);
+        assertEq(auction.pendingDelivery(saleId), address(r));
+
+        r.setNext(carol);
+        vm.expectEmit(address(auction));
+        emit IEnglishAuction.DeliveryClaimed(saleId, address(r), address(r));
+        r.claimDelivery(saleId, address(r));
+        assertEq(stream.ownerOf(1), carol);
+        assertEq(auction.pendingDelivery(saleId), address(0));
+    }
+
+    /// @notice The delivery at settlement takes a recipient that passes the work on the same
+    ///         way: nothing is left pending (AUC-21, AUC-59).
+    function test_Settle_ARecipientThatPassesTheWorkOnIsDelivered() public {
+        PassingRecipient r = new PassingRecipient(IEnglishAuction(address(auction)));
+        r.setNext(carol);
+        uint256 saleId = _start(1);
+        vm.prank(alice);
+        auction.bid{ value: 1 ether }(saleId, address(r));
+        _end(saleId);
+        auction.settle(saleId);
+        assertEq(stream.ownerOf(1), carol);
+        assertEq(auction.pendingDelivery(saleId), address(0));
     }
 
     function test_Settle_ARescuedWorkClosesWithRefunds() public {

@@ -134,10 +134,12 @@ settings, read when each bid is placed. At launch they are 0.05 ETH, 5%, 0.001 E
 Anyone settles after the end, with `settle(saleId)`.
 
 - With a bid, the auction pays the seller and the network, and delivers the work to the bid's
-  recipient. If the recipient's wallet refuses the work, it waits as a pending delivery. The
-  winning bidder can call `claimDelivery(saleId, to)` with any `to` at any time. The recipient
-  can claim to itself at any time, and to another address only from 14 days after the
-  auction's end. A payment a wallet refuses goes to the revenue escrow.
+  recipient. If the recipient's wallet refuses the work or hands it back, it waits as a
+  pending delivery. The winning bidder can call `claimDelivery(saleId, to)` with any `to` at
+  any time. The recipient can claim to itself at any time, and to another address only from
+  14 days after the auction's end. A claim delivers once the work has left the auction: a `to`
+  that hands it back reverts with `InvalidRecipient`, and the delivery stays pending. A
+  payment a wallet refuses goes to the revenue escrow.
 - With no bid, a 6529 Stream work goes to the museum. An unsold Independent Stream work stays
   in the auction, and anyone can offer it again with `restart(saleId)` from 15 minutes after
   the sale's end. An earlier call reverts with `RestartTooEarly`.

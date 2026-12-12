@@ -211,7 +211,7 @@ interface IEnglishAuction {
     /// @param saleId The sale.
     /// @param recipient The winning bid's recipient.
     event DeliveryPending(uint256 indexed saleId, address indexed recipient);
-    /// @notice A pending token was claimed.
+    /// @notice A pending token was claimed and left this auction's custody.
     /// @param saleId The sale.
     /// @param recipient The recipient the token was pending for.
     /// @param to Where it was sent.
@@ -349,9 +349,13 @@ interface IEnglishAuction {
     /// @notice Delivers a pending token to `to`. The winning bidder names any `to` at any time;
     ///         the recipient it named claims to itself at any time, and to another address only
     ///         from 14 days after the auction's end.
-    /// @dev Reverts with `NoPendingDelivery` when nothing is pending or the caller is neither
-    ///      the bidder nor the recipient, and `InvalidRecipient` for a `to` the caller may not
-    ///      name.
+    /// @dev The delivery is made once the work has left this auction's custody, the test the
+    ///      delivery at settlement applies. A `to` that passes the work on to another holder in
+    ///      its receiver hook is accepted. Reverts with `NoPendingDelivery` when nothing is
+    ///      pending or the caller is neither the bidder nor the recipient, and `InvalidRecipient`
+    ///      for a `to` the caller may not name or a `to` that leaves the work in this auction's
+    ///      custody (it handed the work back): the delivery then stays pending. Reverts as the
+    ///      token's `safeTransferFrom` does for a `to` that refuses the work.
     /// @param saleId The sale.
     /// @param to Where the token goes: neither zero nor this auction.
     function claimDelivery(uint256 saleId, address to) external;

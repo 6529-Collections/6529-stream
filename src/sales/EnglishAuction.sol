@@ -438,7 +438,11 @@ contract EnglishAuction is
                     && block.timestamp < uint256(s.endTime) + REDIRECT_DELAY)
         ) revert InvalidRecipient(to);
         s.deliveryPending = false;
-        IERC721(s.token).safeTransferFrom(address(this), to, s.tokenId);
+        (address token, uint256 tokenId) = (s.token, s.tokenId);
+        IERC721(token).safeTransferFrom(address(this), to, tokenId);
+        // The test `_deliver` applies at settlement: the work has left custody. A `to` that
+        // hands it back is refused, and the revert keeps the delivery pending.
+        if (IERC721(token).ownerOf(tokenId) == address(this)) revert InvalidRecipient(to);
         emit DeliveryClaimed(saleId, pending, to);
     }
 
