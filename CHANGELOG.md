@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+**For a user of rc.4.** The permanent contracts changed, so the next deployment has new
+addresses.
+
+- `StreamWorkFacts6529.lock` refuses a license whose text is not complete in the content store
+  (`InvalidLicense`), so `WorkRules.renounce` of the relicense power needs a complete text.
+- `proposeModule` and `addMinter` on the permanent contracts refuse an EIP-7702 delegated
+  account (`InvalidModule`). The check is in the new `src/core/Installable.sol`.
+- `createCollection` refuses a name over 128 bytes with the new error
+  `IStream.CollectionNameTooLong`. An Independent Stream token with a longer name does not
+  deploy.
+- `IndependentStream6529.activateModule` reverts with the new error
+  `IIndependentStream.AnnouncerNotArtist` while the wallet that announced the renderer is not a
+  wallet of the artist's account. The new view `pendingModuleAnnouncer(slot)` names that wallet.
+  The interface ID of `IIndependentStream` changed with it.
+
 ## 1.0.0-rc.4 (2026-12-11)
 
 **For a user of rc.3.** Rebuild from this tag: every address is new, and no signature made for

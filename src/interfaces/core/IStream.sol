@@ -97,6 +97,9 @@ interface IStream is IERC4906, IERC2981 {
     error ContentAlreadyMinted(bytes32 contentHash, uint256 tokenId);
     /// @notice The collection does not exist.
     error UnknownCollection(uint256 collectionId);
+    /// @notice The collection's name is longer than `Limits.MAX_COLLECTION_NAME_BYTES` bytes.
+    /// @param length The name's length in bytes.
+    error CollectionNameTooLong(uint256 length);
     /// @notice The caller does not hold this token, is not an account that may finish a sale
     ///         here (`recordPrimarySale`), or the token already has an outcome.
     error NotInPrimarySale(uint256 tokenId);
@@ -178,9 +181,10 @@ interface IStream is IERC4906, IERC2981 {
     /// @notice Creates a collection. The contract's admin only. An Independent Stream token
     ///         refuses it for every caller (`IIndependentStream.OneCollection`): it has the one
     ///         collection created at deployment.
-    /// @dev Reverts with OpenZeppelin's `SafeCastOverflowedUintDowncast` past 2^32 - 1
-    ///      collections.
-    /// @param name The name.
+    /// @dev Reverts with `CollectionNameTooLong` for a name over
+    ///      `Limits.MAX_COLLECTION_NAME_BYTES` bytes, and with OpenZeppelin's
+    ///      `SafeCastOverflowedUintDowncast` past 2^32 - 1 collections.
+    /// @param name The name, at most `Limits.MAX_COLLECTION_NAME_BYTES` bytes. It never changes.
     /// @param metadataHash The hash of the collection's metadata document.
     /// @return collectionId The new collection's ID, from 1.
     function createCollection(string calldata name, bytes32 metadataHash)

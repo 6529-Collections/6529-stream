@@ -15,7 +15,8 @@ import { PackageItem } from "./types/PackageTypes.sol";
 ///      `INDEPENDENT_TERMS` and `INDEPENDENT_RECORDS` (shared by every Independent Stream token);
 ///      `moduleOf(RENDERER)` is this token's own slot, which any wallet of the artist's account
 ///      announces and removes (`proposeModule`, `removeModule`), installed by anyone once the
-///      waiting period `moduleDelay` (the network's setting) has passed. No other slot exists.
+///      waiting period `moduleDelay` (the network's setting) has passed, while the wallet that
+///      announced it is still a wallet of the account. No other slot exists.
 interface IIndependentStream is IModuleSlots, IIndependentStreamMembership {
     /// @notice What a sale contract passes to the Independent Stream module's `authorize` for a new
     ///         work: `abi.encode(IndependentMint)`.
@@ -37,6 +38,17 @@ interface IIndependentStream is IModuleSlots, IIndependentStreamMembership {
     error NotLocalSlot(bytes32 slot);
     /// @notice An Independent Stream token has one collection, created at deployment.
     error OneCollection();
+    /// @notice The wallet that announced the module is not a wallet of the artist's account now:
+    ///         the account is frozen or being replaced, or the wallet has left it. The
+    ///         announcement stays; a wallet of the account cancels it or announces again.
+    /// @param announcer The wallet that announced the module.
+    error AnnouncerNotArtist(address announcer);
+
+    /// @notice The wallet that announced the module pending for `slot`.
+    /// @param slot The slot.
+    /// @return announcer The wallet, or zero when nothing is announced (always zero for a slot
+    ///         other than RENDERER).
+    function pendingModuleAnnouncer(bytes32 slot) external view returns (address announcer);
 
     /// @notice Whether `account` minted at least one token here. Such an account may record
     ///         the outcome of, or burn, a token it still holds with no outcome, whatever the

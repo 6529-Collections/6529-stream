@@ -46,7 +46,8 @@ interface IModuleSlots {
     error ModuleNotReady(bytes32 slot);
     /// @notice The caller is not the module of the slot.
     error NotModule(bytes32 slot, address caller);
-    /// @notice The announced module or minter is the zero address or has no code.
+    /// @notice The announced module or minter has no code (the zero address included) or is an
+    ///         EIP-7702 delegated account.
     error InvalidModule(address module);
 
     /// @notice The wait between announcing a module (or adding a minter) and its first use.
@@ -74,10 +75,12 @@ interface IModuleSlots {
     /// @notice Announces `module` for `slot`. The network only (on an Independent Stream token,
     ///         any wallet of the artist's account). Replaces any earlier announcement for the
     ///         slot and restarts the wait.
-    /// @dev Reverts as the caller check does, with `InvalidModule` for a module without code,
-    ///      and with an arithmetic panic while the current time plus `moduleDelay` passes 2^48.
+    /// @dev Reverts as the caller check does, with `InvalidModule` for a module without code or
+    ///      an EIP-7702 delegated account (the code is read at this call, not again at
+    ///      `activateModule`), and with an arithmetic panic while the current time plus
+    ///      `moduleDelay` passes 2^48.
     /// @param slot The slot.
-    /// @param module The module: nonzero, with code.
+    /// @param module The module: a contract, not an EIP-7702 delegated account.
     function proposeModule(bytes32 slot, address module) external;
 
     /// @notice Withdraws the announcement for `slot`; the installed module stays. The network
@@ -89,6 +92,9 @@ interface IModuleSlots {
 
     /// @notice Installs the module announced for `slot` once its wait has passed. Anyone.
     ///         Reverts with `ModuleNotReady` if nothing is announced or its wait has not passed.
+    ///         An Independent Stream token also reverts with
+    ///         `IIndependentStream.AnnouncerNotArtist` while the wallet that announced the module
+    ///         is not a wallet of the artist's account.
     /// @param slot The slot.
     function activateModule(bytes32 slot) external;
 
@@ -132,10 +138,10 @@ interface IModules is IModuleSlots {
 
     /// @notice Adds a minter, active after `moduleDelay`. The network only. A removed minter may
     ///         be added again, with a new wait.
-    /// @dev Reverts as the caller check does, with `InvalidModule` for a minter without code,
-    ///      with `MinterAlreadyAdded`, and with an arithmetic panic while the current time plus
-    ///      `moduleDelay` passes 2^48.
-    /// @param minter The minter: nonzero, with code.
+    /// @dev Reverts as the caller check does, with `InvalidModule` for a minter without code or
+    ///      an EIP-7702 delegated account, with `MinterAlreadyAdded`, and with an arithmetic
+    ///      panic while the current time plus `moduleDelay` passes 2^48.
+    /// @param minter The minter: a contract, not an EIP-7702 delegated account.
     function addMinter(address minter) external;
 
     /// @notice Removes a minter at once. The network only. A minter that was never active loses

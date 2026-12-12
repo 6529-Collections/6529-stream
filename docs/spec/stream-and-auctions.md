@@ -248,6 +248,7 @@ when the share is zero.
 | AUC-56 | The auction knows a rescue by the outcome the token recorded, wherever the work is. A rescued work in its custody at settlement goes to the museum, and the sale is never offered again. | `test_Settle_AWorkRescuedToTheAuctionItselfClosesWithRefunds`, `test_Settle_ARescuedWorkSentBackClosesWithRefunds`, `test_Settle_ARescuedWorkBackInCustodyWithNoBidGoesToTheMuseum`, `test_RescuedSale_RescuedToTheAuctionItself_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_SentBackToTheAuction_TheBidIsRefundedAndTheWorkGoesToTheMuseum`, `test_RescuedSale_BackInCustodyWithNoBid_ClosesAndTheWorkGoesToTheMuseum`, `test_RescuedSale_ClosesTheSameAfterTheAuctionIsAddedAgain`, `test_Rescued_ToTheAuctionItselfClosesAtOnceAndNeverRestarts`, `test_Rescued_SentBackWithNoBidClosesAndGoesToTheMuseum`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_ClosesAtTheEnd`, `test_RescuedIndependentSale_SentBackWithNoBid_ClosesAndGoesToTheMuseum` |
 | AUC-57 | The English auction mints every work to itself and records the work's outcome before the work leaves it: SOLD before the delivery, UNSOLD before the transfer to the museum. | `test_Rescue_NeverReachesAWorkTheAuctionSold`, `test_Rescue_NeverReachesAWorkTheAuctionSentToTheMuseum`, `test_Rescue_NeverReachesAWorkWaitingForItsDelivery` |
 | AUC-58 | Anyone can send a rescued work that the auction holds to the museum, with `sendRescuedToMuseum(saleId)`. The call checks only that the sale exists and that the work's recorded outcome is RESCUED. | `test_SendRescuedToMuseum_AWorkRescuedIntoTheAuctionAfterItsSaleClosed`, `test_SendRescuedToMuseum_ARescuedWorkSentBackAfterItsSaleClosed`, `test_SendRescuedToMuseum_OnlyARescuedWork`, `test_SendRescuedToMuseum_RefusesAPendingDeliveryAndAnUnsoldWork` |
+| AUC-59 | A collection's name is at most 128 bytes (`Limits.MAX_COLLECTION_NAME_BYTES`): `createCollection` reverts with `CollectionNameTooLong` for a longer one. The name of an Independent Stream token has the same bound, because its one collection carries it. | `test_CreateCollection_ANameAtTheBoundIsStoredAndOneByteMoreIsRefused`, `testFuzz_CreateCollection_RefusesEveryLongerName`, `testFuzz_CreateCollection_AcceptsEveryNameWithinTheBound`, `test_IndependentToken_ItsNameIsBoundedBecauseItsCollectionCarriesIt` |
 
 ### Notes on the rules
 
@@ -309,7 +310,7 @@ A retired ID is not reused.
 | --- | --- | --- |
 | AUC-10 | Retired: content release moved to the mint policy (CUR rules). | |
 | AUC-11 | Retired: Stream takes its modules and minters in its constructor and stores no address of the editions contract. | |
-| AUC-12 | Retired: Stream does not check a collection's name. The renderer treats a name it cannot use as no name (RND-6). | |
+| AUC-12 | Retired: Stream does not check what a collection's name holds, only its length (AUC-59). The renderer treats a name it cannot use as no name (RND-6). | |
 | AUC-19 | Retired: ETH only; no ERC-20 payments. | |
 | AUC-25 | Retired: no currency freeze (ETH only). | |
 | AUC-34 | Retired: the English auction's read functions are part of the auction contract. | |

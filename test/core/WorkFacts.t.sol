@@ -504,8 +504,11 @@ contract WorkFactsTest is RulesFixture {
         facts.open(b, id, item, media);
         vm.expectRevert(IWorkFacts.InvalidLicense.selector);
         records.lock(b, id, true, false);
-        // A text that is only missing chunks may lock: anyone may store them later.
+        // A text that is missing chunks does not lock either: `finalize` would refuse it.
         records.setLicense(b, id, License("MIT", _file("later", "text/plain", false)));
+        vm.expectRevert(IWorkFacts.InvalidLicense.selector);
+        records.lock(b, id, true, false);
+        store.writeChunk("later");
         records.lock(b, id, true, false);
     }
 

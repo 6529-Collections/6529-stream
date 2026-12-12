@@ -57,7 +57,8 @@ holds, or one that is sold ([trust assumptions](../../docs/audit/trust-assumptio
 In the 1/1 token the admin sets the owner and the contract URI, and proposes, cancels and
 removes the renderer (`proposeModule`, `cancelModule`, `removeModule`). Anyone installs a
 proposed renderer with `activateModule` once the `moduleDelay` in force at the proposal has
-passed. A later change to `moduleDelay` does not move the time of a pending proposal.
+passed, while the wallet that proposed it is still a wallet of the artist's account. A later
+change to `moduleDelay` does not move the time of a pending proposal.
 
 The network's functions are `rescue`, `setRescueDelay` and `setModuleDelay` on the 1/1 token,
 and `rebind` and `setRebindDelay` on the editions token. The network maps those five selectors

@@ -41,6 +41,32 @@
     "type": "constructor"
   },
   {
+    "id": "0xd7b5480e",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "announcer",
+        "type": "address"
+      }
+    ],
+    "name": "AnnouncerNotArtist",
+    "signature": "AnnouncerNotArtist(address)",
+    "type": "error"
+  },
+  {
+    "id": "0xd37cf96d",
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "length",
+        "type": "uint256"
+      }
+    ],
+    "name": "CollectionNameTooLong",
+    "signature": "CollectionNameTooLong(uint256)",
+    "type": "error"
+  },
+  {
     "id": "0x81ef8ce0",
     "inputs": [
       {
@@ -1475,6 +1501,27 @@
       }
     ],
     "signature": "pendingModule(bytes32)",
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "id": "0xaf572d35",
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "slot",
+        "type": "bytes32"
+      }
+    ],
+    "name": "pendingModuleAnnouncer",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "announcer",
+        "type": "address"
+      }
+    ],
+    "signature": "pendingModuleAnnouncer(bytes32)",
     "stateMutability": "view",
     "type": "function"
   },

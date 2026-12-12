@@ -430,7 +430,8 @@ contract WorkRulesPortedTest is RulesFixture {
     ///      power cannot be renounced while the identifier is not a valid SPDX identifier, the
     ///      text has more than 16 chunks or is not registered (only a relicense could repair
     ///      it); other powers still renounce. A valid custom identifier with a registered text
-    ///      whose chunks are still missing renounces, and finalizes once they are stored.
+    ///      whose chunks are still missing does not renounce either: it renounces, and then
+    ///      finalizes, once they are stored.
     function test_Renounce_TheLicensePowerOnlyForALicenseFinalizeCouldAccept() public {
         string[3] memory badIds = [string(new bytes(65)), "MIT License", string(hex"4d4954c3a9")];
         for (uint256 i; i < badIds.length; ++i) {
@@ -469,15 +470,18 @@ contract WorkRulesPortedTest is RulesFixture {
         bytes memory terms = "the terms";
         bytes32 later = _file(terms, "text/plain", false);
         (uint256 good,) = _withLicense(202, License("LicenseRef-Terms", later));
+        st = _state(good);
+        bytes memory missingSig =
+            _sign(artistKey, _renounceHash(good, WorkPowers.RELICENSE, st, deadline));
+        vm.expectRevert(IWorkFacts.InvalidLicense.selector);
+        rules.renounce(s, good, WorkPowers.RELICENSE, st, deadline, missingSig);
+        assertFalse(facts.factsOf(s, good).licenseLocked);
+        store.writeChunk(terms);
         _renounceBy(artistKey, good, WorkPowers.RELICENSE);
         assertTrue(facts.factsOf(s, good).licenseLocked);
-        bytes32 state2 = _state(good);
+        st = _state(good);
         vm.prank(artist);
-        vm.expectRevert(IWorkFacts.InvalidLicense.selector);
-        rules.finalize(s, good, state2);
-        store.writeChunk(terms);
-        vm.prank(artist);
-        rules.finalize(s, good, state2);
+        rules.finalize(s, good, st);
         assertTrue(facts.factsOf(s, good).finalized);
     }
 

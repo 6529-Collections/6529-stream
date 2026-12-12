@@ -128,6 +128,11 @@ contest window. The network can end a freeze and place another, or place a new o
 first ends. The network can uphold a contested replacement during a freeze, and the freeze then
 continues for the new root.
 
+A freeze also holds a renderer announced for the account's Independent Stream token. The token
+installs an announcement only while the wallet that made it is a wallet of the account
+([IND-79](independent-stream.md#rules-and-invariants)). A pending replacement holds it the same
+way, and after the replacement the old root's announcement is never installed.
+
 The network resolves a contest with `resolveContested(artistId, uphold, outcomeRef)`. The call
 reverts unless `outcomeRef` is the account's latest recorded dispute outcome
 (`OutcomeNotRecorded`) and differs from the outcome recorded when the contest was made

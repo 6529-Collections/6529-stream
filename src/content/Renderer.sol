@@ -153,10 +153,10 @@ contract Renderer is IRenderer {
     /// @inheritdoc IRenderer
     uint256 public immutable inlineThreshold;
 
-    /// @notice The longest collection name shown, in bytes. A longer name is not read: the work
-    ///         renders without a collection name. The token contract sets no limit on a name;
-    ///         this bound keeps `tokenURI` inside its gas budget whatever the name holds.
-    uint256 internal constant MAX_NAME_BYTES = 128;
+    /// @notice The longest collection name shown, in bytes: the longest the token contracts
+    ///         accept (`Limits.MAX_COLLECTION_NAME_BYTES`). The renderer still caps what it
+    ///         reads, so a token that answers with a longer name renders without one.
+    uint256 internal constant MAX_NAME_BYTES = Limits.MAX_COLLECTION_NAME_BYTES;
 
     /// @dev Return-size caps in bytes: a collection (five head words, the name's length word and
     ///      the name), a locator, a `Work` (eleven words) and a `Facts` (twelve head words, two

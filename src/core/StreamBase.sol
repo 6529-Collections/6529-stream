@@ -18,6 +18,7 @@ import {
 import { IModuleSlots, IModules } from "../interfaces/core/IModules.sol";
 import { IStream } from "../interfaces/core/IStream.sol";
 import { IWorkFacts } from "../interfaces/core/IWorkFacts.sol";
+import { Limits } from "../interfaces/types/Limits.sol";
 
 /// @title StreamBase
 /// @notice The plain permanent ERC-721 of works (ADR 0010): who owns each token, the facts fixed
@@ -312,11 +313,15 @@ abstract contract StreamBase is ERC721, IStream {
     // ------------------------------------------------------------------------------ internal
 
     /// @dev Creates a collection (also used by an Independent Stream token's constructor). IDs run
-    ///      from 1 and fit 32 bits, the width a work stores.
+    ///      from 1 and fit 32 bits, the width a work stores. The name is at most
+    ///      `Limits.MAX_COLLECTION_NAME_BYTES` bytes, so `collectionOf` reads a bounded number of
+    ///      storage words for every collection there will ever be.
     function _createCollection(string memory name_, bytes32 metadataHash)
         internal
         returns (uint256 collectionId)
     {
+        uint256 length = bytes(name_).length;
+        if (length > Limits.MAX_COLLECTION_NAME_BYTES) revert CollectionNameTooLong(length);
         collectionId = SafeCast.toUint32(++collectionCount);
         Collection storage c = _collections[collectionId];
         c.exists = true;

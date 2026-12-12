@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import { console2 } from "forge-std/console2.sol";
 import { Base64 } from "@openzeppelin/contracts/utils/Base64.sol";
 import { IContentStore } from "src/interfaces/IContentStore.sol";
+import { IStream } from "src/interfaces/core/IStream.sol";
 import { FileRole, LocatorKind, MediaFile } from "src/interfaces/types/ContentTypes.sol";
 import { CURRENCY_ETH } from "src/interfaces/types/EconomicsTypes.sol";
 import { Limits } from "src/interfaces/types/Limits.sol";
@@ -32,11 +33,12 @@ import { GasBase } from "./GasBase.sol";
 ///           kind, the served one last, so the scan runs to the end), a dear collection name,
 ///           an ARTIST seed and a dispute statement.
 ///         Each row builds its own work, so each test measures one.
-/// @dev Stream does not check a collection's name (the PLATFORM role chooses it); the renderer
-///      shows a name of at most `Renderer.MAX_NAME_BYTES` (128) bytes of valid UTF-8 and reads
-///      no longer one. The rows use the dearest name it shows (`_dearestName`). The name rows
-///      measure the longest shown name, of bytes JSON escaping lengthens, and names far over
-///      the bound (`test_Budget_LongestShownName_*`, `test_Budget_NameOverTheBound_*`).
+/// @dev Stream checks only the length of a collection's name, at most
+///      `Limits.MAX_COLLECTION_NAME_BYTES` (128) bytes (the PLATFORM role chooses it); the
+///      renderer shows a name of valid UTF-8. The rows use the dearest name it shows
+///      (`_dearestName`). The name rows measure the longest name, of bytes JSON escaping
+///      lengthens, and check that the token refuses a longer one
+///      (`test_Budget_LongestShownName_*`, `test_Budget_NameOverTheBound_IsRefusedByTheToken`).
 contract TokenUriBudgetTest is GasBase {
     uint256 internal constant MAX_ATTRIBUTES = 32;
     uint256 internal constant MAX_ESCAPES = 512;
@@ -450,44 +452,20 @@ contract TokenUriBudgetTest is GasBase {
         assertTrue(_contains(stream.tokenURI(lastTokenId), "\\u2028\\u2028"), "name shown");
     }
 
-    /// @dev A name over the bound is refused by its length alone, so what it holds costs
-    ///      nothing: the work renders without a collection name, inside the budget. (Before the
-    ///      bound, 4,096 control bytes took this work to 15.7M gas.)
-    function _checkOverTheBound(bytes memory name) internal {
-        uint256 used = _namedRow(name);
-        console2.log("tokenURI with a collection name over the bound:", used);
-        string memory uri = stream.tokenURI(lastTokenId);
-        assertFalse(_contains(uri, "\\u0001\\u0001"), "the name is not shown");
-        assertFalse(_contains(uri, '\\"\\"\\"'), "the name is not shown");
-        assertLt(used, TOKEN_URI_BUDGET);
-    }
-
-    function test_Budget_NameOverTheBound_ControlBytes() public {
-        _checkOverTheBound(_fill(hex"01", 4_096));
-    }
-
-    function test_Budget_NameOverTheBound_Quotes() public {
-        _checkOverTheBound(_fill('"', 4_096));
-    }
-
-    function test_Budget_NameOverTheBound_NotUtf8() public {
-        _checkOverTheBound(_fill(hex"ff", 4_096));
-    }
-
-    function test_Budget_NameOverTheBound_ByOneByte() public {
-        _checkOverTheBound(_fill(hex"01", LONGEST_SHOWN_NAME + 1));
-    }
-
-    /// @dev A name longer than the renderer reads is no name: the work still renders, with its
-    ///      record, inside the budget.
-    function test_CollectionName_LongerThanTheRendererReadsIsNoName() public {
-        nextName = _fill("n", LONGEST_SHOWN_NAME + 1);
-        Built memory b = _build(_worstRecord(BEFORE, ZEROS), false, false);
-        string memory uri = stream.tokenURI(b.tokenId);
-        assertFalse(_contains(uri, "nnnn"), "the name is not shown");
-        assertFalse(_contains(uri, "record_status"), "the record is accepted");
-        uint256 used = _cold(address(stream), abi.encodeCall(stream.tokenURI, (b.tokenId)));
-        assertLt(used, TOKEN_URI_BUDGET);
+    /// @dev The token refuses a name over the bound, so the three rows above are the dearest
+    ///      names a collection can have. The renderer still caps what it reads from a token
+    ///      (`RendererHostileTest` and `RendererLimitsTest` cover a longer answer).
+    function test_Budget_NameOverTheBound_IsRefusedByTheToken() public {
+        uint256[2] memory lengths = [LONGEST_SHOWN_NAME + 1, 4_096];
+        for (uint256 i; i < lengths.length; ++i) {
+            string memory name = string(_fill(hex"01", lengths[i]));
+            vm.prank(platform);
+            vm.expectRevert(
+                abi.encodeWithSelector(IStream.CollectionNameTooLong.selector, lengths[i])
+            );
+            stream.createCollection(name, bytes32(0));
+        }
+        assertEq(LONGEST_SHOWN_NAME, Limits.MAX_COLLECTION_NAME_BYTES);
     }
 
     // ------------------------------------------------------------------ the preview
