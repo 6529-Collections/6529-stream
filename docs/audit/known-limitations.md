@@ -1,6 +1,6 @@
 # Known limitations and accepted risks
 
-6529 Stream v1 has 146 open limitations and accepted risks. Each has an ID that is never
+6529 Stream v1 has 147 open limitations and accepted risks. Each has an ID that is never
 reused, and a row that states the limit, what follows from it, what bounds the damage, and the
 record that accepted it. Rows cite the specification's rule IDs. The contracts have not been
 audited ([project status](../../README.md#status)).
@@ -756,6 +756,7 @@ from rendering it.
 | LIM-ENT-7 | Accepted | A module replacement can redraw the seed of content that is not minted yet. A coordinator replacement orphans pending requests, and each pending content is requested again. Seeds already delivered survive a coordinator replacement ([ENT-8][ent]). | After a module replacement, such content can get a different seed from the one first delivered. Minted works keep their seeds: the seed is stored in the token at mint ([ENT-18][ent]). | The network replaces the module or coordinator while no request is pending, or publishes the redraw. | [Entropy](../spec/entropy.md) |
 | LIM-ENT-8 | Accepted | Independent Stream VRF is paid by the requester and is off at launch ([ENT-20 to ENT-22][ent]). The wrapper address is zero at launch, so no request is possible until the network sets one (`setWrapper`, 7 days). [Details][n-ent-8]. | `requestIndependentSeed` refuses a caller that cannot receive the returned overpayment. An Independent Stream VRF work mints only after its seed is delivered. | Read the wrapper's quote before requesting. | `VrfEntropyIndependent.t.sol` |
 | LIM-ENT-9 | Accepted | A wallet of the artist can still buy an Independent Stream seed for a contract on a suspended template ([ENT-20][ent]). `requestIndependentSeed` asks the module's `isActive`, which also passes a suspended template and refuses a revoked one. | The artist pays for a seed that the artist's contract cannot use while the template stays suspended. Nothing of the network's is used. | None. The requester pays and chooses to ask. | `VrfEntropyModule.requestIndependentSeed`; `IndependentStreamRegistry.isActive` |
+| LIM-ENT-10 | Accepted | The entropy module asks the package registry it was deployed with. It does not follow a replacement of the mint policy ([ENT-23][ent]). | A new policy that names the old module gets no seed for a root approved only in the new policy. The old module still requests for a root revoked only in the new policy. | A new mint policy comes with an entropy module deployed for it. `script/CheckReplacement.s.sol` refuses a candidate whose module asks another registry. The network revokes in both policies until the old module is removed from the subscription. | [Replacing a module](../operations/replacing-modules.md#mint-policy-packageregistry) |
 
 ### LIM-ENT-1: how many requests can be outstanding
 

@@ -81,7 +81,10 @@ first:
 
 `ReplacementCheck` passes for a module that names the one it replaces. It fails for a module
 that starts empty, lets a former root act, reads another directory, names another module as
-replaced, or has a restricted function nobody mapped.
+replaced, or has a restricted function nobody mapped. On a deployment with the entropy module,
+it fails for a mint policy that names no entropy module, or one that asks another package
+registry. It passes for a policy with an entropy module deployed for it, and a `VRF` work
+starts under that pair. The coordinator is a mock.
 
 ### Independent Stream sales
 

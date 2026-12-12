@@ -176,7 +176,7 @@ After it takes effect:
 2. Check `payoutAddress` for a sample of artists with money waiting, including every artist
    whose account has moved.
 3. Set the statement log's artist resolver, as
-   [Two settings that follow a replaced module](#two-settings-that-follow-a-replaced-module)
+   [Settings that follow a replaced module](#settings-that-follow-a-replaced-module)
    says.
 4. Tell artists and collaborators which signatures must be made again: account changes,
    listing consents and Independent Stream collaborator consents signed for the old module.
@@ -226,6 +226,30 @@ registry on the same verifier would therefore take any attestation the first too
   the new policy never copies anything from the old one, it asks at each use.
 - **If the old policy stops answering**, every root is refused in the new one. A read that
   runs short of gas reverts.
+- **The entropy module does not follow the policy.** `VrfEntropyModule` gates curated seed
+  requests on the package registry it was deployed with (`packageRegistry()`, fixed in the
+  module, [`ENT-23`](../spec/entropy.md#rules-and-invariants)). A policy deployed with the
+  genesis constructor arguments names no entropy module, and it refuses to start every `VRF`
+  item until it names one. So a new mint policy comes with a new entropy module:
+  1. Deploy a `VrfEntropyModule` with the old module's arguments, and with the new policy and
+     its code hash as the package registry.
+  2. Map its roles, as step 2 of [Every module](#every-module) says.
+  3. The owner of the VRF subscription adds the new module as a consumer.
+  4. Name it in the new policy: `setEntropyModule(address(0), newModule)` (7-day class).
+     Schedule it before the sale contracts switch. The check below passes only once it has
+     executed.
+
+  What the new pair does not take over:
+  - Draws. A seed the old module delivered for content that is not minted yet is not read by
+    the new policy. The content is requested again in the new module and can get another seed
+    ([`LIM-ENT-7`](../audit/known-limitations.md#entropy)).
+  - The old module's gate. The old module keeps taking requests for roots the old policy
+    approves, and the subscription pays for them while the old module is one of its consumers.
+    A revocation made only in the new policy does not stop them. Revoke in both policies until
+    the subscription's owner removes the old module.
+  - The Independent Stream module's pointer. That module names its own entropy module
+    (`IndependentStreamRegistry.setEntropyModule`, 7-day class) and can keep the old one: an
+    Independent Stream request is gated through the directory, not the package registry.
 
 **A policy with no predecessor, on a new verifier.** A policy deployed with `previous` zero
 inherits nothing. Deploy one when the old policy itself is what must be left behind, or when
@@ -247,6 +271,16 @@ them from the events of the old policy and of every policy before it. Each root 
 reports as revoked must be revoked in the candidate. A root left off the list is not checked.
 [`MintPolicySuccessor.t.sol`](../../test/integration/MintPolicySuccessor.t.sol) shows a
 replacement with a predecessor and one without, on the deployed stack.
+
+The script also compares the entropy module, so name the new module in the candidate before
+you run it. It reverts with `EntropyModuleMissing` when the old policy names an entropy module
+and the candidate names none. It reverts with `EntropyModuleAsksAnotherPolicy` when the module
+the candidate names asks another package registry, for example the old module named again.
+The script reads only which registry the module names. It does not read the module's roles,
+coordinator, configuration or subscription.
+[`ReplacementCheck.t.sol`](../../test/integration/ReplacementCheck.t.sol) shows both refusals,
+and a `VRF` work that starts under a new policy and the entropy module deployed for it. Its
+coordinator is a mock, so no test covers the subscription steps.
 
 ## Independent Stream module (`IndependentStreamRegistry`)
 
@@ -303,10 +337,10 @@ only for the editions contract that its master's entry names
 listed for a master through the replaced module opens no sale and is never minted by the
 auction. A later sale contract for editions needs the same check.
 
-## Two settings that follow a replaced module
+## Settings that follow a replaced module
 
-Two contracts keep their own pointer to a module instead of reading it at each use. The network
-updates them as part of the replacement:
+Three contracts keep their own pointer to a module instead of reading it at each use. The
+network updates the first as part of the replacement, and deploys the other two again:
 
 - **`StatementLog.setArtistResolver(expected, next, codeHash)`** (7-day class). The statement
   log asks its artist resolver who is an artist of a work, pins that resolver's code hash and
@@ -318,6 +352,10 @@ updates them as part of the replacement:
   whether a master's item is still approved when an edition sale is opened. A new mint policy
   therefore comes with a new edition auction and lens, added as a minter of
   `StreamEditions6529`. The old auction keeps settling the sales it opened.
+- **The entropy module names the package registry it was deployed with**
+  (`VrfEntropyModule.packageRegistry()`, fixed in the module). It asks that registry whether a
+  root is approved before it requests a seed. A new mint policy therefore comes with a new
+  entropy module, as [Mint policy](#mint-policy-packageregistry) says.
 
 ## Sale contracts (minters)
 
