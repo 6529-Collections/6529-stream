@@ -105,6 +105,11 @@ the module it replaces (`Wiring.previous`), and:
   (`requireSigned`). An unused consent stays valid until its deadline passes, the work's
   state hash changes, or its signer is no longer a wallet of the account. No test signs such
   a consent before a replacement of the accounts module and uses it after.
+  An Independent Stream item approval is not a signature. The Independent Stream module asks the
+  accounts module in force whether the wallet that approved the item is a wallet of the account
+  ([`IND-80`](../spec/independent-stream.md#rules-and-invariants)), so an approval stands when
+  the new module answers yes. No test approves an item before a replacement of the accounts
+  module and mints it after.
 - **The list of refused payout contracts is a constructor argument** (`notPayouts`). Pass
   the old list and add what was deployed since. A new module refuses an inherited payout
   address by address only. It refuses the zero address, itself, the contracts in its own

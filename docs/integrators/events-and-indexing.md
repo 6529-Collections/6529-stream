@@ -254,7 +254,7 @@ The Independent Stream module in the `INDEPENDENT_STREAM` slot of `StreamDirecto
 | `ContentReleased(address indexed token, uint256 indexed tokenId, bytes32 contentHash, uint256 beneficiary)` | `0x3148787f9c7b59535c75e7f202ad401ad0a5747807bcbba3a776fd1eb84f8776` |
 | `EntropyModuleSet(address previous, address next)` | `0xc2b63c3a530182bad21e5faaf67c6b3ffc1a8a10399bf37b73052324ae3a642b` |
 | `FeeShareLowered(address indexed token, uint32 previous, uint32 share)` | `0x5aafd9e830d8c0b0a25ca576ffdffbc69cba6fa6cc47bcd41b655d89829fcc1a` |
-| `ItemApproval(address indexed token, bytes32 indexed itemHash, uint24 royaltyRate, bool approved)` | `0xd01003cf110c0f0cbf6849a3da246681724a621912faa8da2385226cfcee46c2` |
+| `ItemApproval(address indexed token, bytes32 indexed itemHash, address indexed wallet, uint24 royaltyRate, bool approved)` | `0x8166a55a1c10108c31d747384e8a66cc964b378d329c65aa938292ce54252018` |
 | `ItemBarred(bytes32 indexed itemHash)` | `0x9b1016b2ec57e96b6029d244f95758a375ccbb698ae6238c2e395c06e80603e9` |
 | `ItemMinted(address indexed token, bytes32 indexed itemHash, address indexed minter, address seller, address royaltyReceiver)` | `0x1f549374b12afd62ac341bae8a6cb1512e73ed29e5961cf1b9b1693eb5989df2` |
 | `Registered(address indexed token, uint256 indexed artistId, address deployer, Form form, address partner, uint32 feeShare)` | `0xbebc3e520543205ae63d0f95e7a3b740c09e7ebdd4ef1d5d0c6254387c482f46` |
