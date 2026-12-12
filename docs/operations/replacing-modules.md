@@ -92,13 +92,19 @@ the module it replaces (`Wiring.previous`), and:
     new module's address after the copy. Copy the account first, then record the outcome.
   - The copy maps the root and the address the ID is made from. Any other address that was a
     root before the copy is still looked up in the old module.
-- **What it does not inherit.** Nothing signed for the old module verifies in the new one.
-  Used replacement acceptances, the change nonce and every consent are bound to the old
-  module's EIP-712 domain. The consents are those of `requireConsent`: a collaborator's
-  consent to an Independent Stream work, and a consent to a relicense or a renunciation.
-  Consents not yet used are signed again for the new module. A wallet's signature for an
-  account created through the Independent Stream module (`registerIndependent`) is bound to
-  the old module in the same way.
+- **What it does not inherit.** Nothing signed in the old module's EIP-712 domain verifies in
+  the new one. That covers used replacement acceptances, the change nonce and the consents
+  made with `consentDigest`: an artist's consent to an Independent Stream listing and a
+  collaborator's consent to an Independent Stream work. Consents of those two kinds not yet
+  used are signed again for the new module. A wallet's signature for an account created
+  through the Independent Stream module (`registerIndependent`) is bound to the old module in
+  the same way.
+- **What stays valid.** A consent to a relicense, a royalty-rate change or a renunciation is
+  signed in the EIP-712 domain of `WorkRules`, not of the accounts module. `WorkRules` asks
+  the accounts module in force only whether the signer is a wallet of the account
+  (`requireSigned`). An unused consent stays valid until its deadline passes, the work's
+  state hash changes, or its signer is no longer a wallet of the account. No test signs such
+  a consent before a replacement of the accounts module and uses it after.
 - **The list of refused payout contracts is a constructor argument** (`notPayouts`). Pass
   the old list and add what was deployed since. A new module refuses an inherited payout
   address by address only. It refuses the zero address, itself, the contracts in its own
@@ -167,8 +173,10 @@ After it takes effect:
 3. Set the statement log's artist resolver, as
    [Two settings that follow a replaced module](#two-settings-that-follow-a-replaced-module)
    says.
-4. Tell artists and collaborators that consents and changes signed for the old module must
-   be signed again.
+4. Tell artists and collaborators which signatures must be made again: account changes,
+   listing consents and Independent Stream collaborator consents signed for the old module.
+   Consents to a relicense, a royalty-rate change or a renunciation stay valid, as **What
+   stays valid** above says.
 
 A module with other code must do the same by its own means. It must serve every existing
 account under its existing ID, with the same wallets, payout address, pending change and
@@ -344,6 +352,55 @@ ERC-1155).
 - Name a rescue recipient other than the sale contract. A rescued work that is in the English
   auction when its sale is settled is sent to the museum. One that reaches the auction after
   its sale closed is sent there by anyone with `sendRescuedToMuseum(saleId)`.
+
+## Work rules (`RECORDS` and `INDEPENDENT_RECORDS`)
+
+At genesis `WorkRules` fills two slots: `RECORDS` on `Stream6529` and `INDEPENDENT_RECORDS` on
+`StreamDirectory6529`. `StreamWorkFacts6529` keeps every work's facts and locks, so a new
+instance changes none of them
+([`ModuleSwap.t.sol`](../../test/integration/ModuleSwap.t.sol),
+`test_ModuleSwap_RulesComeOnlyFromTheNewModule`).
+
+- **A new instance starts with its own state.** It holds no finalize notice, no added store,
+  no artist's choice of a store for a file and no work version. A notice recorded in the old
+  instance no longer counts, and the 14 days start at the notice recorded in the new one
+  (`test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`). The network adds each store
+  again with `addStore` (7 days), and each file's store is then chosen again with
+  `setFileStore`.
+- **Consents signed for the old instance do not verify.** A consent names the work's state
+  hash, and that hash includes the address of the instance.
+- **Renunciations stay.** They are locks in the permanent contracts
+  (`test_Renounce_SurvivesEveryReplacementOfTheModule`).
+- **A delivery contract names one instance for good.** `WorkDelivery.records` is fixed at
+  deployment. Every write to the delivery contract ends with a call to that instance, which
+  asks the token to emit a metadata event. The token refuses a caller that is no longer its
+  `RECORDS` module (`NotMetadataSource`). So once the instance is replaced for a token that
+  has works, every write to its delivery contract for that token reverts: adding a locator,
+  marking one dead and setting a preference. The delivery contract's reads still answer.
+- **Choose one of two paths before the announcement.** Keep the old delivery contract, and
+  accept that its locators and preferences no longer change. Or deploy a delivery contract
+  that names the new instance, set it with `setDelivery` (7 days), and set every locator and
+  preference again, as [Delivery](#delivery-workrulessetdelivery) says. `setDelivery` accepts
+  only a delivery contract whose `records()` is the instance it is called on.
+
+No test writes to a delivery contract after its `RECORDS` instance was replaced.
+
+## Terms (`TERMS` and `INDEPENDENT_TERMS`)
+
+At genesis `StreamTerms` fills three slots: `TERMS` on `Stream6529`, `TERMS` on
+`StreamEditions6529` and `INDEPENDENT_TERMS` on `StreamDirectory6529`. The tokens keep each
+royalty receiver, rate and lock, so a new instance changes none of them
+(`test_ModuleSwap_TermsComeOnlyFromTheNewModule`, which replaces all three slots).
+
+- **Announce the three slots together, and activate them together.** While `Stream6529` and
+  `StreamEditions6529` name different instances, a change that must reach both tokens reverts
+  with `NotModule`. That covers a royalty-rate change of a master that has an edition. It also
+  covers a `lowerFeeShare` for a work whose edition has the work's royalty receiver. No test
+  covers slots that name different instances.
+- **Set the pairings again.** The constructor pairs `Stream6529` with `StreamEditions6529`.
+  A pairing the network set with `setEditions` (7 days) is state of the old instance, so the
+  network sets it again on the new one. An Independent Stream pair is read from the
+  Independent Stream module and needs no call.
 
 ## Delivery (`WorkRules.setDelivery`)
 

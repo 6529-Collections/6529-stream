@@ -257,8 +257,13 @@ contracts pay the network nothing. The Independent Stream module cannot see thes
 | --- | --- | --- |
 | The Independent Stream module is missing or fails | Independent Stream tokens mint no new work. Ownership and transfers are unaffected. | The network installs a module (after `moduleDelay`). |
 | An Independent Stream token refuses to settle | `settle` reverts | `settleOrRefund` from 2 days after the end. |
-| An account is delisted | Its contracts mint nothing new; running sales end with refunds | The network relists, at the 24-hour class. |
+| An account is delisted | Its contracts mint nothing new. A running sale takes no bids, and one settled during the delisting ends with refunds. A 1/1 sale that nobody settles before a relisting sells to its standing bid (AUC-28) | The network relists, at the 24-hour class. |
 
 While the `INDEPENDENT_STREAM` slot is empty, a running 1/1 sale takes no bids and settles unsold
 with its high bid refunded, and `restart` reverts. An edition sale that has paid nothing is void
 with full refunds, and a clearing that has paid stands.
+
+The English auction asks at each bid and at settlement whether the module serves the contract.
+So the outcome of a 1/1 sale depends on when `settle` is called: during the delisting the sale
+ends unsold with its bid refunded, and after a relisting it sells. No test relists a contract
+between a sale's end and its settlement.

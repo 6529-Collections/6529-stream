@@ -7,7 +7,8 @@ check 6529 Stream's invariants.
 
 Some invariants have no stateful campaign on `Stream6529` and `StreamEditions6529`. Unit, fuzz
 or replay tests check them on scripted scenarios, and the Tests cell of each such row says so.
-INV-AUC-7 and INV-AUC-13 are stated and have no test ([Gaps](#gaps)).
+A bounded campaign checks INV-AUC-7 and INV-AUC-13 on modeled sales, and its notes say what
+it leaves out ([English auction](#english-auction)).
 
 ## The permanent core
 
@@ -197,7 +198,8 @@ The comment on `testFuzz_Settlement_EqualsTheLibraryClearing` repeats the `deep`
   `afterInvariant` hook, checked at the end of every run.
 - A non-vacuity test is a handler self-test: it fails unless the handler's actions reach the
   states and refusals the invariants are about. The test files of the Editions, WorkFacts and
-  English auction campaigns hold no such test.
+  English auction campaigns hold no such test. The scripted test beside the English auction's
+  completion campaign runs five of that campaign's ten actions.
 - Every row's Test cell must name a function that exists under `test/`.
   [`tools/check_rules.py`](../../tools/check_rules.py) checks that in CI. A list item that
   begins with an invariant's ID states that invariant. The checker fails on one stated with no
@@ -477,9 +479,46 @@ arrived.
 | INV-AUC-1 | The auction's ETH balance equals the standing bids of its sales that are neither settled nor cancelled, plus the credits of the handler's three accounts. | `invariant_BalanceIsStandingBidsPlusCredits` | all |
 | INV-AUC-14 | `expireCredit` never sends the network money that has waited less than the unclaimed period in force when the expiry is attempted, whatever credits arrived meanwhile. The handler sets the period anywhere from 0 to 200 days. | `invariant_NeverTakesMoneyYoungerThanThePeriod` | `expire`, `setPeriod`, `bid`, `cancel`, `withdraw`, `warp` |
 
-No stateful campaign checks INV-AUC-2 to INV-AUC-13 as stated. Unit, fuzz and integration
-tests in `test/sales/auction/` and `test/integration/` check ten of them on scripted sales, and
-the table names those tests. INV-AUC-7 and INV-AUC-13 have no test and follow the table.
+A second campaign,
+[`AuctionCompletionInvariant.t.sol`](../../test/sales/auction/invariant/AuctionCompletionInvariant.t.sol),
+with handler `AuctionCompletionHandler` in the same file, runs five sales to their end on the
+same fixture: two 6529 Stream works and three Independent Stream works, with three bidders.
+Its `setUp` makes the token refuse one settlement, checks that `settleOrRefund` credits the
+bid back in full, and restarts that sale. Every run therefore holds a refusal and a restart.
+The handler moves the clock, bids, claims, settles, refuses, restarts, pauses, withdraws,
+resumes and cancels.
+
+| ID | Invariant | Test | Handler actions |
+| --- | --- | --- | --- |
+| INV-AUC-7 | Once a token that blocked settlement stops blocking it, every sale ends settled or cancelled. The auction is left with no funds, and with no token except the unsold Independent Stream works. | after-campaign: `AuctionCompletionInvariantTest.afterInvariant` | all |
+| INV-AUC-13 | When the token's `ownerOf` for a sale's work is one of the bidding accounts, that sale is SETTLED and the owner is its winning bidder. | `invariant_OwnersAndWinners` | all |
+
+The completion campaign is bounded. It checks the two rows on the sales it models and on
+nothing wider:
+
+- INV-AUC-7: the token blocks settlement in one way. The Independent Stream module's stand-in
+  denies that the auction was the token's minter, and the token then refuses to record the
+  sale. No other refusal and no hostile token runs. At the end of each run the hook lets the
+  token cooperate again, resumes paused sales, moves the clock to each end, settles, and
+  claims every credit. It then requires every sale to be SETTLED or CANCELLED with no
+  delivery pending. The auction must hold no ETH, no 6529 Stream work, and only the unsold
+  Independent Stream works.
+- INV-AUC-13: bidders bid for themselves, receive their own purchases and accept ETH. No bid
+  names another recipient, and no delivery stays pending. No work is transferred after its
+  delivery, and no token reaches the auction or a bidder outside a sale. The rule does not
+  cover a work the winner had delivered to another address, through a bid's recipient or
+  `claimDelivery`. After every call the test reads `ownerOf` for all five works. A work that
+  a bidder owns must belong to a SETTLED sale whose bidder and bid are the tracked winner and
+  price, and its token must record SOLD. That bidder therefore paid, and INV-AUC-11 covers
+  the network's fee on that sale. The test also checks that each bidder's balance, credit,
+  standing bids and winning bids add up to what the bidder started with. It reads nothing of
+  what the seller and the fee recipient received. For 6529 Stream sales on the deployed
+  stack, INV-LIF-1 checks that a work leaves the auction's custody only when its sale is
+  settled.
+
+No stateful campaign checks INV-AUC-2 to INV-AUC-6 or INV-AUC-8 to INV-AUC-12 as stated. Unit,
+fuzz and integration tests in `test/sales/auction/` and `test/integration/` check those ten on
+scripted sales, and the table names those tests.
 
 On [the deployed stack](#the-deployed-stack), the lifecycle and states campaigns check the
 custody and single outcome of a 6529 Stream sale (INV-LIF-1, INV-LIF-3, INV-LIF-11 and
@@ -505,25 +544,30 @@ What the tests of these rows do not check:
 
 - INV-AUC-3: when a rescued sale closes and its work is in the auction's custody again, the
   work goes to the museum (`test_Settle_ARescuedWorkSentBackClosesWithRefunds`). An unsold
-  Independent Stream work waits in custody for `restart`. No campaign checks the custody or
-  outcome of an Independent Stream sale.
+  Independent Stream work waits in custody for `restart`. The completion campaign checks the
+  custody of its three Independent Stream works after every call. At the end of each run it
+  checks that the unsold ones record no outcome. Its limits are listed above.
 - INV-AUC-4: the tests assert a sale's token and token ID at its start. None asserts them
   again after a withdrawal.
 - INV-AUC-5: as first written, it also said that a sale keeps the seller written at its start
   whatever governance changed. The tests read the seller at the start and after a `restart`.
   None changes the seller the policy names while a sale runs.
 - INV-AUC-6: as first written, it ran over every sale of a campaign, Independent Stream sales
-  included. No campaign ends its run by settling every sale and claiming every credit, and no
-  test under `test/` has an `afterInvariant` hook. The unit test runs two 6529 Stream sales
-  whose seller and fee recipient are plain addresses. The integration test runs one
+  included. The completion campaign ends each run by settling every sale and claiming every
+  credit, Independent Stream sales included (INV-AUC-7). It checks the auction's balance and
+  custody and each bidder's balance. It reads nothing of what the seller and the fee
+  recipient received. The unit test runs two 6529 Stream sales whose seller and fee recipient
+  are plain addresses. The integration test runs one
   Independent Stream pair's 1/1 and edition sales on the deployed stack. It follows the
   proceeds through the seller's split vault and the fee vault to the artist, the collaborator
   and the network's destination.
-- INV-AUC-8: a second pause of a sale reverts with `PauseExhausted`. No test checks that
-  `restart` clears a used dispute pause for the work's next sale.
+- INV-AUC-8: a second pause of a sale reverts with `PauseExhausted`. No scripted test checks
+  that `restart` clears a used dispute pause for the work's next sale. The completion
+  campaign pauses such a sale again only when a run reaches that sequence.
 - INV-AUC-10: as first written, it stated the balance identity of INV-AUC-1 for sales on
   hostile tokens. One unit test reads the balance, after a hostile token's mint tried to
-  re-enter. The campaign's Independent Stream token is a stand-in that cooperates.
+  re-enter. The Independent Stream token of both campaigns is a stand-in. It cooperates,
+  except that the completion campaign makes it refuse to record a sale.
 - INV-AUC-11: the fee share is the one the sale stored (INV-AUC-5). The sales that do not
   sell in the tests are one with no bid, one whose token contract was delisted while it ran
   and one whose work the network rescued. No test reads the fee recipient's balance after
@@ -532,23 +576,9 @@ What the tests of these rows do not check:
 - INV-AUC-12: as first written, `settleOrRefund` closes a sale whatever its token does. The
   tests script two token behaviors: it cooperates, or it refuses to record the sale. After a
   refusal the work stays in the auction's custody. Only `settle` closes a 6529 Stream sale.
-  As first written, it also said that every sale still open can then be closed. No test closes
-  every open sale of a sequence.
-
-INV-AUC-7 and INV-AUC-13 are stated, and no test checks either.
-[`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) lists both as uncovered.
-
-- INV-AUC-7: Once a token that blocked settlement stops blocking it, every sale ends settled or
-  cancelled. The auction is left with no funds, and with no token except the unsold
-  Independent Stream works. The nearest test,
-  `test_SettleOrRefund_ClosesWithARefundWhenTheTokenRefuses`, closes one refused sale and
-  offers the work again once the token cooperates. It does not run that sale to its end.
-- INV-AUC-13: When the token's `ownerOf` for a sale's work is one of the bidding accounts, that
-  sale is SETTLED and the owner is its winning bidder. That bidder therefore paid, and
-  INV-AUC-11 covers the network's fee on that sale. The rule does not cover a work the winner
-  had delivered to another address, through a bid's recipient or `claimDelivery`. No test
-  reads `ownerOf` against every sale. For 6529 Stream sales on the deployed stack, INV-LIF-1
-  checks that a work leaves the auction's custody only when its sale is settled.
+  As first written, it also said that every sale still open can then be closed. The completion
+  campaign closes every open sale at the end of each run, once its token cooperates again
+  (INV-AUC-7).
 
 ## Edition sales
 
@@ -726,7 +756,7 @@ profile. Every action checks its own outcome at once.
 
 | ID | Invariant | Test | Handler actions |
 | --- | --- | --- | --- |
-| INV-CNT-1 | A chunk's pointer is set by its first write and never changes, and its code is exactly the chunk. | `invariant_contentStore` | `writeChunk` |
+| INV-CNT-1 | A chunk's pointer is set by its first write and never changes, and its code is a STOP byte (`0x00`) followed by exactly the chunk. | `invariant_contentStore` | `writeChunk` |
 | INV-CNT-2 | A file's ID is the hash of its whole manifest, and its declared length, chunk list, encoding, MIME type and SHA-256 never change. | `invariant_contentStore` | `registerManifest`, `registerMalformed` |
 | INV-CNT-3 | A file is complete exactly when every chunk it names is stored with the length the layout rule gives it, and `missingChunks` lists exactly the others, in order. | `invariant_contentStore` | `writeChunk`, `registerManifest` |
 | INV-CNT-4 | A read returns exactly the bytes written over any range whose chunks are all stored with their layout lengths, and a range that touches a missing or mis-sized chunk never reads. | handler check: `readBack` (`violations`, asserted by `invariant_contentStore`) | `readBack` |
@@ -932,19 +962,23 @@ and the Halmos proofs.
     INV-CORE-16). Campaigns cover INV-CORE-14 and INV-CORE-15 in part;
   - the work powers, an arbitrary mint policy, what each event fixes in a work, and delivery
     contracts (INV-STR-12 to INV-STR-15, INV-STR-17, INV-STR-18, INV-WD-1 to INV-WD-4);
-  - the English auction's invariants INV-AUC-2 to INV-AUC-12, except its balance, the age of
-    its credits and what the deployed-stack campaigns check;
+  - the English auction's invariants INV-AUC-2 to INV-AUC-6 and INV-AUC-8 to INV-AUC-12,
+    except its balance, the age of its credits and what the deployed-stack campaigns check;
   - Independent Stream sales (INV-FSA-2 to INV-FSA-5).
-- Invariants with no test. INV-AUC-7 and INV-AUC-13 are stated under
-  [English auction](#english-auction), and no campaign or test checks either.
+- Invariants checked on modeled sales only. A bounded campaign checks INV-AUC-7 and
+  INV-AUC-13 with one way of refusing settlement, bidders that receive their own purchases
+  and no transfer after delivery ([English auction](#english-auction)). No test checks
+  either for every token, every recipient or a later transfer.
 - Edition sales outside the curated stack. The edition campaign runs the curated pair. An
   Independent Stream pair's edition auction, a sale whose 1/1 is offered again and the expiry
   of an edition credit have unit and integration tests only.
 - Money past the auctions. No campaign follows a settlement's proceeds from an auction through
   the split vaults, the escrow and the governed vaults to the payees. The English auction
   campaign's seller and fee recipient are plain addresses, and it checks only the auction's
-  balance and the age of its credits (INV-AUC-1, INV-AUC-14). The lifecycle campaign counts a
-  settled bid as paid out and does not read who received it (INV-LIF-8). The edition campaign's
+  balance and the age of its credits (INV-AUC-1, INV-AUC-14). The completion campaign reads
+  the bidders' balances and credits, and nothing of the seller's or the network's receipts
+  (INV-AUC-7, INV-AUC-13). The lifecycle campaign counts a settled bid as paid out and does not
+  read who received it (INV-LIF-8). The edition campaign's
   `settle` action checks that the network's fee vault received exactly the fee of each edition
   settlement, and reads nothing of the seller's part. The economics campaign (INV-ECO-1 to
   INV-ECO-14) runs the ledger, vaults and escrow with a payment harness in place of the sales.

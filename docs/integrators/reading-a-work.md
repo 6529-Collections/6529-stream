@@ -123,7 +123,8 @@ data:application/json;utf8,{"name":"Study %234","description":"Ink on paper, sca
 ```
 
 - The prefix is always `data:application/json;utf8,`.
-- The body is compact JSON in UTF-8, **not base64**.
+- The body is JSON in UTF-8, **not base64**. The renderer puts no white space between its
+  tokens, except inside the record's `attributes`, which it copies as the record wrote them.
 - Exactly two characters are percent-escaped: `%` as `%25` and `#` as `%23`. A bare `#` would
   end a `data:` URI, and a stray `%` would break it. Nothing else is escaped, so quotes,
   braces, spaces and non-ASCII text appear as they are.
@@ -159,7 +160,9 @@ because no other `%` occurs.
 
 ## What the JSON looks like
 
-The real output is one line, with its members in the order these examples show. The works in
+The real output has its members in the order these examples show, with no white space between
+them. It is one line unless the record's own `attributes` text holds a line break, which the
+renderer copies as the record wrote it. The works in
 the examples are made up. The examples are pretty-printed, and `…` cuts a long value.
 
 ### A work with its record and inline media
@@ -353,8 +356,11 @@ The renderer inlines the primary only when all three of these hold ([RND-17][rnd
   base64 character counts once and a raw byte eight times;
 - the file is stored as attested base64 text or as raw bytes.
 
-The base64 payload of an inlined primary decodes to bytes whose SHA-256 is `content_hash`. A
-script page is the exception, because it wraps the script.
+The base64 payload of an inlined primary decodes to bytes whose SHA-256 is `content_hash`
+when the declared digest is true. No contract recomputes that digest
+([LIM-CNT-3](../audit/known-limitations.md#content-records-and-rendering)), so compute the
+SHA-256 of the decoded bytes and compare it. A script page is the exception, because it wraps
+the script.
 
 The renderer inlines a preview image as soon as the preview file itself is stored and, if it is
 base64 text, attested. The work need not be on-chain complete. The preview's cost-weighted size
@@ -496,7 +502,7 @@ Stream emits `MetadataUpdate` for a work when:
 - it becomes on-chain complete;
 - its record is replaced or finalized;
 - it is relicensed or its renderer is repinned;
-- a file's store is set, a locator is added or a file preference is set.
+- a file's store is set, a locator is added or marked dead, or a file preference is set.
 
 `StreamWorkFacts6529` emits the first two on Stream only. The RECORDS module emits the rest on
 Stream and, when the token has an Editions contract, on Editions with the same ID
@@ -513,7 +519,7 @@ two, the content store does not know which works use the file.
 
 | Change | Signal to watch | Refresh |
 | --- | --- | --- |
-| A record file or a preview image becomes complete in the store | `ContentStore.ManifestRegistered` or `ChunkWritten`, or poll `ContentStore.isComplete(fileId)` | works whose `record_status` is `incomplete` (the file ID is `StreamWorkFacts6529.factsOf(stream, tokenId).recordFileId`), or whose preview was a locator |
+| A record file or a preview image becomes complete in the store | `ContentStore.ManifestRegistered`, `ChunkWritten` or `ChunkLinked`, or poll `ContentStore.isComplete(fileId)` | works whose `record_status` is `incomplete` (the file ID is `StreamWorkFacts6529.factsOf(stream, tokenId).recordFileId`), or whose preview was a locator |
 | A base64 file is attested | `ContentStore.Base64Attested(fileId)` | works listing that file (`StreamWorkFacts6529.factsOf`) |
 | A dispute outcome is recorded | `StatementLog.StatementAppended` with kind `DISPUTE_OUTCOME` | the work in the subject, or every work minted from the item in the subject; and its edition |
 

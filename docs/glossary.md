@@ -281,8 +281,10 @@ older approvals stop counting.
 
 ### evidence hash
 
-The hash a curation signer signs with a package root, committing to the published vote and
-rules.
+The hash a curation signer signs with a package root. It is meant to commit to the published vote
+and rules. The contracts check only that it is nonzero and that the curation verifier approves
+the signature over it and the root ([CUR-3](spec/curation.md#rules-and-invariants)). They do not
+read the vote or the rules.
 
 ### curation evidence
 
