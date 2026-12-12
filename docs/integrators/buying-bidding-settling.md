@@ -111,8 +111,8 @@ is a bit in a per-artist bitmap, so any unused nonce works, in any order. You ca
 
 ## Bidding
 
-- The first bid is at least the opening bid, and at least the reserve a withdrawn bid left.
-  Each later bid adds at least the larger of a share of the high bid and a floor.
+- The first bid is at least the opening bid. Each later bid adds at least the larger of a
+  share of the high bid and a floor.
   `minimumBid(saleId)` returns the smallest bid the auction accepts now, and a lower bid
   reverts with `BidTooLow`.
 - A bid in the last `extensionWindow` seconds moves the end to `extensionWindow` seconds after
@@ -121,8 +121,9 @@ is a bit in a per-artist bitmap, so any unused nonce works, in any order. You ca
   `claim(to)`.
 - The network can pause a live auction once for a dispute, for at most 3 days. During the
   pause the auction refuses bids. The high bid stays unless the high bidder calls
-  `withdrawBid(saleId)`: the auction then credits the bid back, and the amount stays as a
-  reserve the next bid must reach.
+  `withdrawBid(saleId)`: the auction then credits the bid back, and the sale has no bid. The
+  withdrawn amount is no reserve. After the pause the first bid is again at least the opening
+  bid, and the auction does not restore a bid the withdrawn one outbid: its bidder bids again.
 
 The opening bid, the increment share, the increment floor and the window are governed
 settings, read when each bid is placed. At launch they are 0.05 ETH, 5%, 0.001 ETH and

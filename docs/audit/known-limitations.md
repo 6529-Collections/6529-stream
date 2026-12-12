@@ -1,6 +1,6 @@
 # Known limitations and accepted risks
 
-6529 Stream v1 has 145 open limitations and accepted risks. Each has an ID that is never
+6529 Stream v1 has 146 open limitations and accepted risks. Each has an ID that is never
 reused, and a row that states the limit, what follows from it, what bounds the damage, and the
 record that accepted it. Rows cite the specification's rule IDs. The contracts have not been
 audited ([project status](../../README.md#status)).
@@ -401,6 +401,7 @@ that is a wallet of the account. For a replacement it is the address that signed
 | LIM-SAL-20 | Accepted | No contract enforces the keeper's start rule. The network's keeper starts every 1/1 through `SaleStarter`, which starts the sale, deploys the payout vaults and opens the record in one transaction. `EnglishAuction.start` stays permissionless. | A start made directly leaves the vaults and the record to later permissionless calls (LIM-CNT-19, LIM-ECO-7). | Anyone can make those calls later. | `test_SaleStarter_DeploysBothVaultsAndOpensTheRecord` in `EnglishAuctionEndToEnd.t.sol` |
 | LIM-SAL-21 | Accepted | The English auction fixes three addresses at its deployment: the economics resolver, the asset allowlist and the directory. It reads the museum, the fee recipient at settlement and the expired-credit recipient from that resolver ([AUC-48][auc]). | After the network replaces Stream's economics resolver or the allowlist, the English auction still follows the retired ones: their museum, their fee recipient and their opening bid. | When the network replaces either, it keeps the retired contract's settings current or replaces the English auction too. | [ADR 0009][adr9-fixes] |
 | LIM-SAL-22 | Accepted | An unsold Independent Stream work waits in the network's sale contract ([IND-17][ind]). | The artist cannot take it out without a sale. | The work can be offered again there for the same item, from 15 minutes after its sale's end ([AUC-55][auc]). | [ADR 0010](../adr/0010-plain-permanent-core.md) |
+| LIM-SAL-23 | Accepted | A dispute pause lets the high bidder leave a 1/1 auction at no cost ([DSP-15][dsp]). The withdrawn amount is no reserve, and a bid it outbid is not restored ([AUC-16][auc]). | Bidding starts again from the opening bid. A bidder that outbids shortly before a pause and withdraws in it displaces the standing bid, whose bidder is credited and has to bid again. | A sale takes one pause, and only a pauser key pauses ([DSP-13][dsp]). The resumed sale runs at least the governed duration ([DSP-17][dsp]), so a displaced bidder has that long to bid again at its earlier price. | `IEnglishAuction.withdrawBid` contract notes |
 
 ### LIM-SAL-1: the opening bid
 
