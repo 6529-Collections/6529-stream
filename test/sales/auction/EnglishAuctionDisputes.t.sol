@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import { IERC721Errors } from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
+import { Outcome } from "src/interfaces/core/CoreTypes.sol";
 import { IEnglishAuction } from "src/interfaces/IEnglishAuction.sol";
 import { AuctionFixture } from "./AuctionFixture.sol";
 
@@ -77,14 +78,54 @@ contract EnglishAuctionDisputesTest is AuctionFixture {
         auction.withdrawBid(saleId);
         assertEq(auction.claimable(alice), 1 ether);
         assertEq(auction.auction(saleId).bidder, address(0));
-        assertEq(auction.auction(saleId).bid, 1 ether, "the reserve stays");
+        assertEq(auction.auction(saleId).bid, 0, "no reserve");
         auction.resume(saleId);
-        assertEq(auction.minimumBid(saleId), 1 ether);
+        assertEq(auction.minimumBid(saleId), 1);
+        _bid(bob, saleId, 0.5 ether);
+        assertEq(auction.auction(saleId).bidder, bob);
+    }
+
+    /// @notice A withdrawn bid leaves no reserve. A bid of 1 ether stands, a bid of 500 ether
+    ///         outbids it, the sale is paused and the high bidder withdraws. After the resume the
+    ///         first bid has to reach only the opening bid, the outbid bidder returns at its own
+    ///         price, and the work is sold to it (AUC-16, DSP-15).
+    function test_WithdrawBid_LeavesNoReserveForTheResumedSale() public {
+        _setOpeningBid(0.05 ether);
+        uint256 saleId = _start(1);
+        _bid(alice, saleId, 1 ether);
+        _bid(bob, saleId, 500 ether);
+        auction.pause(saleId, REF);
         vm.prank(bob);
-        vm.expectRevert(
-            abi.encodeWithSelector(IEnglishAuction.BidTooLow.selector, 1 ether, 0.5 ether)
-        );
-        auction.bid{ value: 0.5 ether }(saleId, address(0));
+        auction.withdrawBid(saleId);
+        vm.prank(bob);
+        assertEq(auction.claim(bob), 500 ether);
+        IEnglishAuction.Auction memory a = auction.auction(saleId);
+        assertEq(a.bidder, address(0));
+        assertEq(a.bid, 0, "no reserve");
+        assertEq(auction.minimumBid(saleId), 0.05 ether, "the opening bid, while paused");
+
+        auction.resume(saleId);
+        assertEq(auction.minimumBid(saleId), 0.05 ether, "the opening bid, after the resume");
+        _bid(alice, saleId, 1 ether);
+        _end(saleId);
+        auction.settle(saleId);
+        assertEq(stream.ownerOf(1), alice);
+        assertEq(uint256(stream.workOf(1).outcome), uint256(Outcome.SOLD));
+        assertEq(stream.balanceOf(museum), 0);
+    }
+
+    /// @notice The same holds for a pause that runs out with no `resume`: the first bid after it
+    ///         has to reach only the opening bid (AUC-16, DSP-15, DSP-17).
+    function test_WithdrawBid_LeavesNoReserveWhenThePauseRunsOut() public {
+        uint256 saleId = _paused();
+        vm.prank(alice);
+        auction.withdrawBid(saleId);
+        vm.warp(block.timestamp + 3 days + 1);
+        assertEq(uint256(_state(saleId)), uint256(IEnglishAuction.AuctionState.ACTIVE));
+        assertEq(auction.minimumBid(saleId), 1, "no opening bid is set: 1 wei");
+        _bid(bob, saleId, 0.5 ether);
+        assertEq(auction.auction(saleId).bidder, bob);
+        assertEq(auction.auction(saleId).bid, 0.5 ether);
     }
 
     function test_Resume_GivesBackAtLeastTheDuration() public {

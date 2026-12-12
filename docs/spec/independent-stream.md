@@ -43,7 +43,8 @@ it, and a module already announced keeps the time it was given.
 
 ## How an Independent Stream sale flows
 
-1. The artist approves an item in the Independent Stream module and sets its royalty rate. Each
+1. The artist approves an item in the Independent Stream module and sets its royalty rate. The
+   module records the wallet that approved it (IND-80). Each
    collaborator consents to `Core.independentConsent(itemHash, royaltyRate)`, which is
    `keccak256(abi.encode(keccak256("6529STREAM_INDEPENDENT_CONSENT_V1"), itemHash, royaltyRate))`,
    so a collaborator signs the rate their income depends on.
@@ -61,13 +62,13 @@ it, and a module already announced keeps the time it was given.
 | ID | Rule | Tests |
 | --- | --- | --- |
 | IND-1 | The Independent Stream module lists a copy only if the approved deployer recorded it (IND-64); its code is the approved code. | `test_Deploy_ACopyRunsTheApprovedCode`, `test_Register_RefusesATokenTheDeployerDidNotRecord`, `test_Register_RefusesAnUnapprovedDeployer` |
-| IND-3 | Every artist power on the token asks the accounts module, through `StreamDirectory6529`, whether the caller is a wallet of the artist's account now. No wallet passes while the account is frozen or being replaced. | `test_ArtistPowers_AnyWalletOfTheAccountAndNoneWhileFrozen`, `test_ArtistPowers_AWalletNoLongerOfTheAccountIsRefusedAtOnce`, `test_ProposeModule_OnlyAWalletOfTheArtist`, `test_Admin_RefusedForOthersAndForAnEmptyAccountsSlot` |
+| IND-3 | Every artist power on the token asks the accounts module, through `StreamDirectory6529`, whether the caller is a wallet of the artist's account now. No wallet passes while the account is frozen or being replaced. For an item's approver, see IND-80. | `test_ArtistPowers_AnyWalletOfTheAccountAndNoneWhileFrozen`, `test_ArtistPowers_AWalletNoLongerOfTheAccountIsRefusedAtOnce`, `test_ProposeModule_OnlyAWalletOfTheArtist`, `test_Admin_RefusedForOthersAndForAnEmptyAccountsSlot` |
 | IND-4 | The network acts on an Independent Stream token in three ways only: as a caller that the AccessManager of `StreamDirectory6529` admits, through the shared modules the directory names, and through the Independent Stream module. | `test_Network_IsTheDirectorysAuthorityForTheSameSelectorAtOnce`, `test_Network_ACallRelayedThroughTheManagerIsRefused`, `test_ModuleOf_SharedSlotsAreTheDirectorysAndFollowIt`, `test_Flow_ReplacingTheIndependentStreamModuleChangesEveryTokensGateAtOnce` |
 | IND-6 | A token is listed through the Independent Stream module with a consent signed by a wallet of the artist's account (IND-65). | `test_Register_StreamOfANewArtistCreatesItsIdentity`, `test_Register_AConsolidatedWalletOfANewArtistMayConsent`, `test_Register_RefusesAConsentByANonWallet`, `test_IndependentPair_ListedWithTheArtistsConsent` |
 | IND-7 | Minting a new work, and creating or minting an edition with no seal, needs the Independent Stream module's `canMint` for the caller. A sealed edition is minted by its own sale contract whatever the module answers. | `test_Start_ADelistedSuspendedOrRevokedContractMintsNothing`, `test_Mint_RefusedForAContractTheGateDoesNotAdmit`, `test_Authorize_CallerMustBeAnActiveSaleContract` |
 | IND-8 | A listed contract stays listed. `setStatus` sets it ACTIVE or DELISTED and refuses NONE. | `test_NoExit_ADelistedContractStaysListed`, `test_SetStatus_SkipsUnlistedAndRefusesNone` |
 | IND-10 | A work is a `PackageItem` with its media list; `itemHash` is `StreamHashing.itemHash`. | `test_Flow_MintRecordFinalizeAndRender`, `test_Authorize_MediaHashMustCommit`, `test_Authorize_MediaCountBounds` |
-| IND-11 | A wallet of the artist's account approves an item for one mint in the Independent Stream module and sets the work's royalty rate, at most 100,000 out of 100,000. `revokeItem` withdraws the approval before the mint. | `test_ApproveItem_ByAnyWalletLoggedAndBounded`, `test_Authorize_AnItemMintsOnce`, `test_RevokeItem_BeforeMintStopsIt`, `test_Authorize_NeedsAnApproval` |
+| IND-11 | A wallet of the artist's account approves an item for one mint in the Independent Stream module, which records the wallet, and sets the work's royalty rate, at most 100,000 out of 100,000. `revokeItem` withdraws the approval before the mint. | `test_ApproveItem_ByAnyWalletLoggedAndBounded`, `test_Authorize_AnItemMintsOnce`, `test_RevokeItem_BeforeMintStopsIt`, `test_Authorize_NeedsAnApproval` |
 | IND-14 | The Independent Stream module deploys the seller vault before the mint, and the royalty vault unless the contract's fee share is zero. At a zero share the seller vault is the royalty receiver. | `test_Authorize_DeploysTheVaultsAndAnswersExactly`, `test_IndependentPair_ACollaboratedWorkIsMintedAndSold` |
 | IND-17 | An unsold Independent Stream work stays in the sale contract's custody and can be started again there for the same item; the artist cannot take it out without a sale. | `test_Unsold_TheArtistCannotTakeTheWorkOutOfTheSaleContract`, `test_Independent_AnUnsoldWorkStaysInCustodyWithNoOutcome`, `test_Restart_OffersAnUnsoldWorkAgainAndSellsIt`, `test_IndependentPair_AnUnsoldWorkStaysInCustodyAndRestarts` |
 | IND-30 | On a token, a missing or failing Independent Stream module stops minting and new edition seals. Transfers do not call it, and copies of an edition sealed before still mint. | `test_Mint_AnEmptyIndependentStreamSlotStopsMintingOnly`, `test_RevertingGate_StopsMintingOnly`, `test_GasBurningGate_RevertsTheMintAndNothingElse` |
@@ -101,6 +102,7 @@ it, and a module already announced keeps the time it was given.
 | IND-76 | A hostile Independent Stream module can mint junk into an Independent Stream token. It cannot move, burn or re-record a token another account holds or one that is sold. | `test_LyingGate_MintsJunkButReachesNoHeldToken`, `test_LyingGate_EditionsMintJunkButNeverPastASealOrAnothersCopies`, `test_Rescue_ALyingGateCannotMakeACollectorRescuable` |
 | IND-77 | A wallet of the artist's account proposes a module for an Independent Stream token's RENDERER slot, and anyone activates it once the token's own `moduleDelay` has passed. | `test_ProposeModule_TheArtistAnnouncesARendererThatAnyoneInstallsAfterTheWait`, `testFuzz_ModuleDelay_AnActivationBeforeThePeriodIsRefused`, `test_ProposeModule_OnlyAWalletOfTheArtist` |
 | IND-78 | The Independent Stream edition auction opens a sale only for the editions contract that its master's entry names (`entry(master).partner`). The auction sells one editions contract per master, whichever module listed its editions contracts. | `test_OnePair_ASecondEditionsContractListedThroughTheReplacedModuleOpensNoSale`, `test_Open_RefusedUnlessTheMasterNamesThisEditionsContract`, `test_OnePair_TheOrdinaryPairSells`, `test_OnePair_APairListedBeforeAReplacementStillSells`, `test_OnePair_APairListedThroughASuccessorSells`, `test_OnePair_AFirstEditionsContractListedThroughTheReplacedModuleSells`, `test_OnePair_ARetiredModuleTakesNoMoreListings`, `test_OnePair_RetiringKeepsASuspendedAndARevokedVersionAsTheyWere` |
+| IND-80 | An item approval mints only while its approver is a wallet of the artist's account at the mint. An approval by a replaced root or a removed wallet mints nothing, also when the change and the start share one transaction. | `test_Authorize_AnApprovalOfAReplacedRootMintsNothing`, `test_Authorize_AReplacementAndAStartInOneTransactionMintNothing`, `test_Authorize_AnApprovalOfARemovedWalletMintsNothing`, `test_Authorize_AnApprovalOfAWalletStillInTheAccountMints`, `test_Authorize_AnApprovalStandsWhileTheOldRootStaysAWallet` |
 | ID-12 | The Independent Stream module writes a token's listing once, with a consent signed by a wallet of the artist's account (IND-65), and never for a delisted account. Status changes need no signature. | `test_Register_RefusesAListedContract`, `test_Register_RefusesAConsentByANonWallet`, `test_Register_RefusesADelistedAccount`, `test_SetStatus_DelistsAndRelistsWithEvents` |
 | ID-13 | An account delisting covers every contract of the account and blocks new listings; identity and payout are untouched. | `test_SetAccountDelisted_LeavesIdentityPayoutAndStreamAlone`, `test_SetAccountDelisted_DelistsEveryContractOfTheAccount`, `test_Register_RefusesADelistedAccount` |
 | ID-14 | A listing's recorded fee share only lowers. | `testFuzz_LowerFeeShare_NeverRaises`, `test_IndependentPair_TheShareIsOnlyLoweredForNewWorks` |
@@ -170,6 +172,22 @@ IND-78. A second editions contract listed for the same master through a module t
 replaced is served by the successor but opens no sale, and the auction never mints on it. A pair
 listed before a replacement, through the successor, or first through the replaced module sells
 as before.
+
+IND-80. `approveItem` records its caller as the item's approver, and `itemOf` returns it. At the
+mint, `authorize` asks the accounts module whether the approver is a wallet of the artist's
+account (`IAccounts.isWallet`), and reverts with `ItemNotApproved` when it is not. `preview`
+makes the same check. The question is asked in the call that mints, so a replacement executed
+earlier in the same transaction ends the old root's approvals.
+
+- An approval ends when another wallet replaces the account's root and the old root is not
+  consolidated with the new one. It also ends when the approving wallet is no longer
+  consolidated with the root. Any wallet of the account then approves the item again.
+- An approval stands while its approver stays a wallet of the account. That includes a change
+  of root the account makes itself, when the old root stays consolidated with the new one.
+- While the account is frozen or a replacement is pending, `authorize` reverts with
+  `AccountCannotAct` before it reads the approver. The approval is neither used nor ended.
+- A wallet that left the account and is consolidated with its root again has its unused
+  approvals back ([`LIM-IND-12`](../audit/known-limitations.md#independent-stream)).
 
 ### Retired rule IDs
 

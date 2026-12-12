@@ -101,10 +101,13 @@ contract EditionAuctionFixesTest is EditionAuctionBase {
         stream.setOutcome(ID, Outcome.SOLD); // the master's sale ended: it runs on its own
         uint256 saleId = next.adopt(address(editions), ID, _openData(_item(ID, 5)));
         IUniformEditionAuction n = IUniformEditionAuction(address(next));
-        uint256 amount = 6 * n.stepPrice(saleId, 10);
-        vm.deal(alice, amount);
-        vm.prank(alice);
-        next.bid{ value: amount }(saleId, 10, 6);
+        // Six units of demand against a cap of five, in bids within the cap (EA-24).
+        uint256 price = n.stepPrice(saleId, 10);
+        vm.deal(alice, 6 * price);
+        vm.startPrank(alice);
+        next.bid{ value: 5 * price }(saleId, 10, 5);
+        next.bid{ value: price }(saleId, 10, 1);
+        vm.stopPrank();
         vm.warp(n.endTimes(saleId).endTime);
         assertTrue(next.settle(saleId, new uint256[](0)));
         assertEq(editions.editionOf(ID).maxSupply, 5, "sealed at the cap, within the maximum");

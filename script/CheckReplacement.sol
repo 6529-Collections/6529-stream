@@ -15,13 +15,21 @@ interface INamesPrevious {
     function previous() external view returns (address);
 }
 
+/// @notice What the check reads from an entropy module beyond `IEntropyModule`.
+interface INamesPackageRegistry {
+    /// @notice The package registry whose approved packages gate the module's curated seed
+    ///         requests.
+    function packageRegistry() external view returns (address);
+}
+
 /// @title CheckReplacement
 /// @notice What the network checks before it announces a replacement accounts module or mint
 ///         policy ([Replacing a module](../docs/operations/replacing-modules.md)): the candidate
 ///         answers, for every account and every package root on a list, what the module in
 ///         force answers now, and a candidate accounts module is wired to take over: it reads
 ///         the directory, it names the module in force as the one it replaces, and its
-///         restricted functions belong to the same roles. Read-only.
+///         restricted functions belong to the same roles. A candidate mint policy names an
+///         entropy module that gates its seed requests on the candidate. Read-only.
 /// @dev The lists are the operator's, built from the events of the module in force and of
 ///      every module before it (follow `previous()` to the first): a module emits nothing for
 ///      an account it only reads from the one it replaced. Every artist ID
@@ -41,6 +49,14 @@ library CheckReplacement {
     error AddressDiffers(string what, address account);
     /// @notice A root the policy in force reports as revoked is not revoked in the candidate.
     error RootNotRevoked(bytes32 packageRoot);
+    /// @notice The policy in force names an entropy module (`liveModule`) and the candidate
+    ///         names none: under the candidate no work that takes a VRF seed starts.
+    error EntropyModuleMissing(address liveModule);
+    /// @notice The entropy module the candidate names gates its curated seed requests on
+    ///         another package registry (`asked`, zero when the module does not answer
+    ///         `packageRegistry()`). It would refuse a root approved only in the candidate and
+    ///         keep serving a root revoked only there.
+    error EntropyModuleAsksAnotherPolicy(address module, address asked);
     /// @notice `live` is not the accounts module the directory names (`inForce`).
     error NotInForce(address live, address inForce);
     /// @notice The candidate reads another directory: once activated it would refuse every
@@ -156,7 +172,8 @@ library CheckReplacement {
 
     /// @notice Reverts unless every root of `roots` that `live` reports as revoked
     ///         (`packageOf`: revoked, revoked in advance, or its signer's approvals killed) is
-    ///         reported as revoked by `candidate` too.
+    ///         reported as revoked by `candidate` too, and unless the candidate's entropy
+    ///         module asks the candidate (`entropyModule`).
     /// @param live The mint policy in force.
     /// @param candidate The policy that would replace it.
     /// @param roots The package roots to compare.
@@ -173,6 +190,36 @@ library CheckReplacement {
             (status,,) = candidate.packageOf(roots[i]);
             if (status != IPackageRegistry.PackageStatus.REVOKED) revert RootNotRevoked(roots[i]);
         }
+        entropyModule(live, candidate);
+    }
+
+    /// @notice Reverts unless the entropy module `candidate` names gates its curated seed
+    ///         requests on `candidate`, and reverts when `live` names an entropy module and
+    ///         `candidate` names none. Two policies that name no entropy module pass.
+    /// @dev A `VrfEntropyModule` asks the package registry it was deployed with and never
+    ///      another, so a replacement mint policy needs an entropy module deployed for it. The
+    ///      check reads only which registry the module names. It does not read the module's
+    ///      roles, coordinator, configuration or subscription.
+    /// @param live The mint policy in force.
+    /// @param candidate The policy that would replace it.
+    /// @return module The entropy module the candidate names, or zero when neither policy
+    ///         names one.
+    function entropyModule(IPackageRegistry live, IPackageRegistry candidate)
+        internal
+        view
+        returns (address module)
+    {
+        module = candidate.entropyModule();
+        if (module == address(0)) {
+            address liveModule = live.entropyModule();
+            if (liveModule != address(0)) revert EntropyModuleMissing(liveModule);
+            return address(0);
+        }
+        address asked;
+        try INamesPackageRegistry(module).packageRegistry() returns (address named) {
+            asked = named;
+        } catch { }
+        if (asked != address(candidate)) revert EntropyModuleAsksAnotherPolicy(module, asked);
     }
 
     function _sameWallet(

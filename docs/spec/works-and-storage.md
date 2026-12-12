@@ -194,7 +194,9 @@ locator is passed over.
 
 WS-23. `StreamWorkFacts6529` itself emits nothing on the token for `setRecord`, `setLicense`,
 `finalize`, `repin` and `lock`. Today's `WorkRules` sends the refresh after `setRecord`,
-`setLicense`, `finalize` and `repin`, and sends none after `lock`. A successor RECORDS module
+`setLicense`, `finalize` and `repin`, and sends none after `lock`. With each refresh it sends the
+same event through the token's editions contract, when the TERMS module pairs one that names the
+token as its `stream()` ([RND-30](rendering-and-tokenuri.md#rules)). A successor RECORDS module
 that sent none would make those changes with no ERC-4906 event. The calls that emit ERC-4906 through the token are opening a record, marking it on-chain
 complete, setting the record, finalizing, relicensing, repinning, choosing a file's store, and
 every change in the delivery contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a

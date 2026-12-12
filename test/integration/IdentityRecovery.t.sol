@@ -3,9 +3,10 @@ pragma solidity ^0.8.24;
 
 import { ISplitWallet } from "src/economics/interfaces/ISplitWallet.sol";
 import { IArtistRegistry } from "src/interfaces/IArtistRegistry.sol";
+import { IPackageRegistry } from "src/interfaces/IPackageRegistry.sol";
 import { IWorkRules } from "src/interfaces/core/IWorkRules.sol";
 import { ArtistIdentity, PendingChange } from "src/interfaces/types/IdentityTypes.sol";
-import { License } from "src/interfaces/types/PackageTypes.sol";
+import { License, PartyAcceptance } from "src/interfaces/types/PackageTypes.sol";
 import { SignatureVerifier } from "src/libraries/SignatureVerifier.sol";
 import { RecordFlowsBase } from "./RecordFlowsBase.sol";
 
@@ -183,6 +184,73 @@ contract IdentityRecoveryTest is RecordFlowsBase {
         Work[] memory works = _package(root);
         (, uint256 tokenId) = _startAndOpen(root, works, 0);
         assertEq(stream.workOf(tokenId).artistId, artistId, "the same account");
+    }
+
+    /// @dev The artist moves the root to a consolidated wallet.
+    function _moveRootTo(address next) internal {
+        (uint64 deadline, bytes memory proof) = _changeProof(_identity(artistId, next, next), lead);
+        accounts.stageChange(artistId, _identity(artistId, next, next), deadline, proof);
+        vm.warp(block.timestamp + 2 days);
+        accounts.executeChange(artistId);
+        assertEq(accounts.authorityOf(artistId), next);
+    }
+
+    /// @dev A change of root does not void the moves the old root signed before it: the registry
+    ///      asks whether the signing wallet is a wallet of the account when the move is used
+    ///      (ID-2), and the old root is one while it is consolidated with the new root (ID-42).
+    ///      A revoked nonce ends one move (CUR-11); the end of the consolidation ends the rest.
+    function test_Identity_AMoveTheOldRootSignedCountsWhileItStaysConsolidated() public {
+        _consolidate(lead, wallet);
+        Work[] memory works = _package(root);
+        bytes memory first = _mintDataSignedBy(root, works, 0, lead, 0);
+        bytes memory second = _mintDataSignedBy(root, works, 1, lead, 1);
+        bytes memory third = _mintDataSignedBy(root, works, 2, lead, 2);
+        _moveRootTo(wallet);
+        assertTrue(accounts.isWallet(artistId, lead), "consolidated with the new root");
+
+        uint256 saleId = starter.start(auction, address(stream), first, works[0].media);
+        assertEq(stream.workOf(auction.auction(saleId).tokenId).artistId, artistId);
+
+        vm.prank(wallet);
+        registry.revokeMove(artistId, 1);
+        vm.expectRevert(
+            abi.encodeWithSelector(IPackageRegistry.MoveNonceUsed.selector, artistId, 1)
+        );
+        starter.start(auction, address(stream), second, works[1].media);
+
+        vm.prank(wallet);
+        delegation.revokeDelegationAddress(ALL_COLLECTIONS, lead, CONSOLIDATION);
+        assertFalse(accounts.isWallet(artistId, lead));
+        vm.expectRevert(abi.encodeWithSelector(SignatureVerifier.InvalidSignature.selector, lead));
+        starter.start(auction, address(stream), third, works[2].media);
+    }
+
+    /// @dev The same holds for an acceptance the old root signed and nobody submitted: it
+    ///      verifies after the change of root while the old root stays consolidated, and no
+    ///      longer once the consolidation is removed. An acceptance already recorded stays
+    ///      recorded.
+    function test_Identity_AnAcceptanceTheOldRootSignedCountsWhileItStaysConsolidated() public {
+        _consolidate(lead, wallet);
+        bytes32 first = _rootOf(_one(_work(lead, collectionId)));
+        bytes32 second = _rootOf(_one(_work(lead, collectionId)));
+        _approve(first);
+        _approve(second);
+        PartyAcceptance memory a = PartyAcceptance(
+            lead, _profileId(lead), _profileDoc(lead), uint64(block.timestamp + 30 days)
+        );
+        bytes memory forFirst =
+            abi.encodePacked(lead, _sign(lead, registry.acceptanceDigest(first, a)));
+        bytes memory forSecond =
+            abi.encodePacked(lead, _sign(lead, registry.acceptanceDigest(second, a)));
+        _moveRootTo(wallet);
+
+        assertEq(registry.acceptPackage(first, a, forFirst), artistId);
+        vm.prank(wallet);
+        delegation.revokeDelegationAddress(ALL_COLLECTIONS, lead, CONSOLIDATION);
+        vm.expectRevert(abi.encodeWithSelector(SignatureVerifier.InvalidSignature.selector, lead));
+        registry.acceptPackage(second, a, forSecond);
+        assertEq(registry.acceptedAs(first, lead), artistId, "the record stays");
+        assertEq(registry.acceptedAs(second, lead), 0);
     }
 
     // ------------------------------------------------------------------ the network's replacement

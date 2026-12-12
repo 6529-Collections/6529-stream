@@ -14,8 +14,8 @@ import { IEconomicsResolver } from "./IEconomicsResolver.sol";
 ///      IDs are derived: `saleIdOf(token, tokenId)`.
 ///
 ///      Bidding: the first bid must reach the opening bid (`AssetAllowlist.openingBid(ETH)`,
-///      read when the bid is placed), a withdrawn bid's reserve, and 1 wei; later bids must
-///      reach the high bid plus `max(incrementShare of it, rounded up; the ETH increment floor)`.
+///      read when the bid is placed) and 1 wei; later bids must reach the high bid plus
+///      `max(incrementShare of it, rounded up; the ETH increment floor)`.
 ///      A bid in the last `extensionWindow` seconds moves the end to `extensionWindow` seconds
 ///      after it. Outbid bidders are credited (pull, `claim`).
 ///
@@ -37,9 +37,10 @@ import { IEconomicsResolver } from "./IEconomicsResolver.sol";
 ///      custody at that moment (rescued to it, or sent back) goes to the museum.
 ///
 ///      Disputes: the network may pause a live auction once, for at most 3 days (`MAX_PAUSE`);
-///      the high bidder may withdraw while it is paused; the network may cancel it (an upheld
-///      dispute: the bid is credited back and the token burned) or resume it; with no call
-///      within the 3 days it resumes by itself.
+///      the high bidder may withdraw while it is paused, and the withdrawn amount sets no floor
+///      for the bids after the pause; the network may cancel it (an upheld dispute: the bid is
+///      credited back and the token burned) or resume it; with no call within the 3 days it
+///      resumes by itself.
 ///
 ///      Money: the seller receives `floor(price * (100,000 - feeShare) / 100,000)` and the
 ///      network the rest, paid to the 6529 Stream (or Independent Stream) fee recipient the
@@ -83,7 +84,8 @@ interface IEnglishAuction {
     /// @param feeShare The network's share, out of 100,000.
     /// @param bidder The high bidder, or zero.
     /// @param recipient Who receives the token if the high bid wins.
-    /// @param bid The high bid in wei; with no bidder, the reserve a withdrawn bid left, or zero.
+    /// @param bid The high bid in wei; with no bidder, the amount a closed sale credited back, or
+    ///        zero.
     /// @param endTime The end, in Unix seconds (for a pause past `MAX_PAUSE`, the end it resumes
     ///        to).
     /// @param pausedAt When the live dispute pause began, or zero.
@@ -209,7 +211,7 @@ interface IEnglishAuction {
     /// @param saleId The sale.
     /// @param recipient The winning bid's recipient.
     event DeliveryPending(uint256 indexed saleId, address indexed recipient);
-    /// @notice A pending token was claimed.
+    /// @notice A pending token was claimed and left this auction's custody.
     /// @param saleId The sale.
     /// @param recipient The recipient the token was pending for.
     /// @param to Where it was sent.
@@ -327,9 +329,11 @@ interface IEnglishAuction {
     function bid(uint256 saleId, address recipient) external payable;
 
     /// @notice The high bidder withdraws while the auction is paused for a dispute; its bid is
-    ///         credited back and stays as a reserve the next bid must reach.
-    /// @dev Reverts with `UnknownSale`, `InvalidAuctionState` unless the auction is PAUSED, and
-    ///      `NotHighBidder`.
+    ///         credited back and the sale has no bid again.
+    /// @dev The withdrawn amount is no floor: when the sale resumes, the first bid must reach
+    ///      `max(opening bid, 1 wei)` (`minimumBid`), so a bidder the withdrawn bid outbid can bid
+    ///      again at its earlier price. An outbid bid is not restored. Reverts with `UnknownSale`,
+    ///      `InvalidAuctionState` unless the auction is PAUSED, and `NotHighBidder`.
     /// @param saleId The sale.
     function withdrawBid(uint256 saleId) external;
 
@@ -345,9 +349,13 @@ interface IEnglishAuction {
     /// @notice Delivers a pending token to `to`. The winning bidder names any `to` at any time;
     ///         the recipient it named claims to itself at any time, and to another address only
     ///         from 14 days after the auction's end.
-    /// @dev Reverts with `NoPendingDelivery` when nothing is pending or the caller is neither
-    ///      the bidder nor the recipient, and `InvalidRecipient` for a `to` the caller may not
-    ///      name.
+    /// @dev The delivery is made once the work has left this auction's custody, the test the
+    ///      delivery at settlement applies. A `to` that passes the work on to another holder in
+    ///      its receiver hook is accepted. Reverts with `NoPendingDelivery` when nothing is
+    ///      pending or the caller is neither the bidder nor the recipient, and `InvalidRecipient`
+    ///      for a `to` the caller may not name or a `to` that leaves the work in this auction's
+    ///      custody (it handed the work back): the delivery then stays pending. Reverts as the
+    ///      token's `safeTransferFrom` does for a `to` that refuses the work.
     /// @param saleId The sale.
     /// @param to Where the token goes: neither zero nor this auction.
     function claimDelivery(uint256 saleId, address to) external;
@@ -431,13 +439,12 @@ interface IEnglishAuction {
     function policyOf(address token) external view returns (address);
 
     /// @notice An auction. Reverts for an unknown sale.
-    /// @dev `bid` is not cleared when a bid is credited back (`withdrawBid`, `cancel`, a
-    ///      refused settlement closed by `settleOrRefund`, a settlement of a token no longer
-    ///      served, a sale closed after a rescue): `bidder` and `recipient` read zero and `bid`
-    ///      keeps the returned amount. While the sale can still take bids
-    ///      that amount is its reserve, the least the next first bid may be (`minimumBid`); in
-    ///      a closed sale it is only a record. Read `bidder` to learn whether a bid stands. A
-    ///      restart clears it.
+    /// @dev `bid` is not cleared when a closed sale credits its bid back (`cancel`, a refused
+    ///      settlement closed by `settleOrRefund`, a settlement of a token no longer served, a
+    ///      sale closed after a rescue): `bidder` and `recipient` read zero and `bid` keeps the
+    ///      returned amount as a record. It is never a floor for a bid (`minimumBid`), and a
+    ///      restart clears it. `withdrawBid` clears it at once, since its sale goes on. Read
+    ///      `bidder` to learn whether a bid stands.
     /// @param saleId The sale.
     /// @return The auction.
     function auction(uint256 saleId) external view returns (Auction memory);

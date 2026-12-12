@@ -111,19 +111,23 @@ contract IndependentStreamRegistryPolicyTest is IndependentStreamFixture {
         (PackageItem memory item,) = _item(1);
         bytes32 h = StreamHashing.itemHash(item);
         vm.expectEmit(address(registry));
-        emit IIndependentStreamRegistry.ItemApproval(address(fStream), h, 4_000, true);
+        emit IIndependentStreamRegistry.ItemApproval(address(fStream), h, wallet, 4_000, true);
         vm.prank(wallet);
         registry.approveItem(address(fStream), h, 4_000);
         IIndependentStreamRegistry.Item memory it = registry.itemOf(address(fStream), h);
         assertTrue(it.approved);
         assertEq(it.royaltyRate, 4_000);
+        assertEq(it.approver, wallet, "the approving wallet is recorded");
         vm.prank(artist);
         vm.expectRevert(
             abi.encodeWithSelector(IIndependentStreamRegistry.InvalidRoyaltyRate.selector, 100_001)
         );
         registry.approveItem(address(fStream), h, 100_001);
+        vm.expectEmit(address(registry));
+        emit IIndependentStreamRegistry.ItemApproval(address(fStream), h, artist, 100_000, true);
         vm.prank(artist);
         registry.approveItem(address(fStream), h, 100_000);
+        assertEq(registry.itemOf(address(fStream), h).approver, artist, "the latest approver");
     }
 
     function test_ApproveItem_RefusesStrangersEditionsAndUnlisted() public {
@@ -193,10 +197,12 @@ contract IndependentStreamRegistryPolicyTest is IndependentStreamFixture {
         _approve(address(fStream), item, RATE);
         bytes32 h = StreamHashing.itemHash(item);
         vm.expectEmit(address(registry));
-        emit IIndependentStreamRegistry.ItemApproval(address(fStream), h, 0, false);
+        emit IIndependentStreamRegistry.ItemApproval(address(fStream), h, wallet, 0, false);
         vm.prank(wallet);
         registry.revokeItem(address(fStream), h);
-        assertFalse(registry.itemOf(address(fStream), h).approved);
+        IIndependentStreamRegistry.Item memory it = registry.itemOf(address(fStream), h);
+        assertFalse(it.approved);
+        assertEq(it.approver, address(0), "no approver is kept");
         vm.expectRevert(_notApproved(h));
         _start(item, media, new bytes[](0));
     }

@@ -179,7 +179,7 @@ none, the creator is the lead's own address.
 | ID | Rule | Enforced in | Tested by |
 | --- | --- | --- | --- |
 | CUR-1 | Only an item of an `APPROVED` root, placed by a proof of at most 32 nodes, can be authorized. | `PackageRegistry.authorize` | `test_revokePackage_blocksUnconsumedItems`, `test_consume_revertsItemNotInPackage`, `test_consume_proofLengthCap`, `testFuzz_merkle_proofs` |
-| CUR-2 | A root registers at most once; a revoked root, including one revoked in advance, never registers. | `PackageRegistry.registerPackage`, `revokePackage` | `test_registerPackage_onceOnly`, `test_revokePackage_inAdvance`, `test_revokePackage_revertsOnlyWhenRevoked` |
+| CUR-2 | A root registers at most once; a revoked root, including one revoked in advance, never registers. A root stopped by `killSignerApprovals` does not register again either (LIM-GV-38). | `PackageRegistry.registerPackage`, `revokePackage` | `test_registerPackage_onceOnly`, `test_registerPackage_aRootOfAKilledSignerDoesNotRegisterAgain`, `test_revokePackage_inAdvance`, `test_revokePackage_revertsOnlyWhenRevoked` |
 | CUR-3 | Registration needs the current verifier with its pinned code hash, the verifier's approval, and a nonzero evidence hash. Anyone can submit. | `PackageRegistry.registerPackage` | `test_registerPackage_permissionless`, `test_registerPackage_revertsNotApproved`, `test_registerPackage_revertsZeroEvidence`, `test_registerPackage_refusesAVerifierWhoseCodeChanged` |
 | CUR-4 | An approval counts only from a signer that holds `CURATION_SIGNER` with no execution delay, is not disabled, and signed over its current epoch, in this verifier's domain on this chain. | `Eip712CurationVerifier.isApproved`, `isSignerActive`, `signerEpoch` | `test_isApproved_onlyAtTheCurrentEpoch`, `test_isApproved_reEnablingDoesNotReviveOlderApprovals`, `test_isApproved_regrantingDoesNotReviveOlderApprovals`, `test_isApproved_anApprovalSignedWhileDisabledCannotNameTheNextEpoch`, `test_isApproved_signerWithExecutionDelayDoesNotCount`, `test_isApproved_rejectsWrongChain`, `testFuzz_isApproved_onlyActiveSignersCount` |
 | CUR-5 | The verifier accepts only the canonical attestation encoding and never reverts on a malformed one. | `Eip712CurationVerifier._decode` | `test_isApproved_rejectsNonCanonicalEncodings`, `test_isApproved_malformedAttestationsReturnFalse`, `testFuzz_isApproved_neverRevertsOnGarbage` |
@@ -217,7 +217,7 @@ Signatures and topic0 are under
 
 | Failure | Effect | Recovery |
 | --- | --- | --- |
-| A curation signer key is compromised. | It can attest new roots. | `disableSigner` and `killSignerApprovals` together; grant the role to a fresh key. |
+| A curation signer key is compromised. | It can attest new roots. | `disableSigner` and `killSignerApprovals` together; grant the role to a fresh key. Works of a stopped root that are still wanted are approved again as a different root (LIM-GV-38). |
 | A root with a bad item is approved. | Its items can start. | Revoke that root and every other root listing the item; works already started go to the dispute path. |
 | The verifier's code no longer has the pinned hash. | `registerPackage` reverts; registered roots keep working. | `setVerifier` to a reviewed verifier (7 days). |
 | An artist pre-signed acceptances of several roots with different profile fields. | The first relayed sets the new identity's profile. A first acceptance of another root with other fields reverts (`ProfileMismatch`). | The artist re-signs with the recorded profile. |

@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+**For a user of rc.4.** The sale contracts, `IndependentStreamRegistry`, `StreamTerms` and
+`WorkRules` changed, so the next deployment has new addresses for them. An indexer of
+`ItemApproval` needs the new topic.
+
+- English auction: a bid withdrawn during a dispute pause leaves no floor. `auction(saleId).bid`
+  reads 0 after `withdrawBid`, and the first bid after the pause must reach the opening bid
+  (AUC-16, DSP-15, LIM-SAL-23).
+- English auction: `claimDelivery` delivers only once the work has left the auction's custody.
+  A `to` that hands the work back gets `InvalidRecipient`, and the delivery stays pending
+  (AUC-60).
+- Edition auction: a capped sale refuses a bid, a quote and a lowest-step query above its cap
+  with `InvalidQuantity` (EA-24, LIM-EA-24). Three vectors in
+  `test/fixtures/edition-auction/clearing.json` changed; their counts and prices did not.
+- Edition auction: `open` and `adopt` revert with `BiddingClosed` when less than `softWindow`
+  is left before the close, unless the 1/1 is paused (EA-25). The reference keeper stops
+  opening at the same moment.
+- `IndependentStreamRegistry` uses an item approval only while the wallet that made it is a
+  wallet of the artist's account (IND-80). `Item` gains `approver`, and `ItemApproval` gains an
+  indexed `wallet`, so its topic0 changed. After a root replacement or a wallet removal, a
+  wallet of the account approves the item again.
+- `StreamTerms.lowerFeeShare` bounds an Independent Stream edition by the share of its own
+  contract, not that of its 1/1 contract. An editions contract with no listing of its own keeps
+  the bound of its 1/1 contract (ECO-49).
+- `WorkRules` repeats a token's ERC-4906 event only through an editions contract that names the
+  token as its `stream()` (RND-30).
+- A new mint policy needs an entropy module deployed for it, because `VrfEntropyModule` asks
+  the package registry it was deployed with (ENT-23, LIM-ENT-10).
+  `script/CheckReplacement.sol` refuses a candidate policy that names no entropy module, or one
+  whose module asks another registry.
+- Tools: the fact sheet states `work.packageRoot`, the package root `WorkMinted` logged, and
+  the generator requires `reads.WorkMinted.packageRoot`. `fact-sheet` writes RFC 8785 canonical
+  bytes with no trailing newline. `validate` refuses a document over its size bound (65,536
+  bytes; 24,575 for declarations), and `fact-sheet` writes no sheet over it.
+- Keeper: `attest`, `finalize` and `notice` cover works of listed Independent Stream tokens.
+- Docs: a change of root does not void what the old root signed, and the identity
+  specification lists how to dispose of it. LIM-GV-38 records that a root stopped by
+  `killSignerApprovals` does not register again.
+
 ## 1.0.0-rc.4 (2026-12-11)
 
 **For a user of rc.3.** Rebuild from this tag: every address is new, and no signature made for

@@ -36,8 +36,8 @@ interface IAssetAllowlist {
         address indexed asset, uint256 previous, uint256 current, uint64 revision
     );
     /// @notice The opening bid of `asset` changed from `previous` to `current`; its revision is
-    ///         now `revision`. The least first bid of an English auction in it is the largest
-    ///         of the opening bid, the sale's reserve and 1 wei.
+    ///         now `revision`. The least first bid of an English auction in it is the larger
+    ///         of the opening bid and 1 wei.
     /// @param asset The asset whose opening bid changed.
     /// @param previous The opening bid before the change, in the asset's base units.
     /// @param current The opening bid after the change, in the asset's base units.

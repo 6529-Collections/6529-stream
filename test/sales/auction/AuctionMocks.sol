@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.24;
 
+import { IERC721 } from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import { StreamBase } from "src/core/StreamBase.sol";
 import { MintFacts, MintTerms, Slots } from "src/interfaces/core/CoreTypes.sol";
@@ -242,6 +243,34 @@ contract BidderContract {
             }
         }
         if (refuseToken) revert("no token");
+        return this.onERC721Received.selector;
+    }
+}
+
+/// @notice A recipient that accepts a safe transfer and, inside its receiver hook, moves the work
+///         on with a plain transfer: back to the sender while `next` is zero, to `next`
+///         otherwise.
+contract PassingRecipient {
+    IEnglishAuction public immutable auction;
+    address public next;
+
+    constructor(IEnglishAuction auction_) {
+        auction = auction_;
+    }
+
+    function setNext(address next_) external {
+        next = next_;
+    }
+
+    function claimDelivery(uint256 saleId, address to) external {
+        auction.claimDelivery(saleId, to);
+    }
+
+    function onERC721Received(address, address from, uint256 tokenId, bytes calldata)
+        external
+        returns (bytes4)
+    {
+        IERC721(msg.sender).transferFrom(address(this), next == address(0) ? from : next, tokenId);
         return this.onERC721Received.selector;
     }
 }

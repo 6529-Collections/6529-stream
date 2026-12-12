@@ -184,7 +184,7 @@ class BookTest(unittest.TestCase):
 
     def test_a_refused_bid_changes_nothing(self):
         # The sale's live units would pass 2^32 - 1: refused before anything is queued.
-        book = book_of(ref._bids(("A", 5, ref.MAX_QUANTITY - 3)), cap=10)
+        book = book_of(ref._bids(("A", 5, ref.MAX_QUANTITY - 3)), cap=ref.MAX_QUANTITY)
         before = self._state(book)
         with self.assertRaises(ref.InvalidAction):
             book.bid("B", 6, 4)
@@ -213,7 +213,7 @@ class BookTest(unittest.TestCase):
         # Entered units only grow: a raise moves units up but not out of the step's queue, so
         # 11 more units at step 5 are refused (the sale's live units would pass 2^32 - 1 too).
         events = ref._bids(("A", 5, ref.MAX_QUANTITY - 10))
-        capped = book_of(events, cap=10)
+        capped = book_of(events, cap=ref.MAX_QUANTITY)
         capped.raise_bid(1, 6)
         before = self._state(capped)
         with self.assertRaises(ref.InvalidAction):
@@ -222,6 +222,25 @@ class BookTest(unittest.TestCase):
         bid_id = capped.bid("B", 5, 10)  # exactly 2^32 - 1 entered units
         self.assertEqual(capped.bids[bid_id].position, ref.MAX_QUANTITY - 10)
         self.assertEqual(capped.entered[5], ref.MAX_QUANTITY)
+
+    def test_a_capped_sale_refuses_a_quantity_above_the_cap(self):
+        # EA-24: no bid of a capped sale asks for more than the cap; the cap itself is taken,
+        # and a sale with no cap takes any quantity up to 2^32 - 1.
+        capped = book_of(ref._bids(("A", 5, 3)), cap=100)
+        before = self._state(capped)
+        for quantity in (101, ref.MAX_QUANTITY):
+            with self.assertRaises(ref.InvalidAction):
+                capped.bid("B", 5, quantity)
+            with self.assertRaises(ref.InvalidAction):
+                capped.quote(5, quantity)
+            with self.assertRaises(ref.InvalidAction):
+                capped.lowest_winning_step(quantity)
+        self.assertEqual(self._state(capped), before)
+        capped.bid("B", 5, 100)
+        self.assertEqual(capped.total_units(), 103)
+        open_sale = book_of(ref._bids(("A", 5, 3)))
+        open_sale.bid("B", 5, ref.MAX_QUANTITY - 3)
+        self.assertEqual(open_sale.total_units(), ref.MAX_QUANTITY)
 
     def test_settlement_order_sorts_the_cut_step_departures(self):
         book = book_of(ref.fifo_holes_events(), cap=30)

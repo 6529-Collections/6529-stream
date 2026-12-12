@@ -25,20 +25,20 @@ period (`StreamDirectory6529.unclaimedPeriod()`, 180 days at launch) and the res
 | --- | --- | --- |
 | `start` | A request in `--starts` whose content has no live token | `SaleStarter.start(auction, stream, mintData, media)`: the sale, the work's vaults and its record in one transaction |
 | `start`, already started | Someone started the same item directly, so `SaleStarter.start` would revert | `SplitFactory.createWallet` for each missing vault and `StreamWorkFacts6529.open(stream, tokenId, item, media)`, all permissionless |
-| `open` | An edition master's 1/1 has started and is not cancelled, its edition sale is not open, and that sale's close has not passed | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
+| `open` | An edition master's 1/1 has started and is not cancelled, its edition sale is not open, and at least `softWindow` is left before that sale's close ([EA-25](../docs/spec/editions-and-sales.md#rules-and-invariants)) | `UniformEditionAuction.open(editions, tokenId, abi.encode(item, packageRoot, proof))`, which also creates the edition |
 | `settle` | A 1/1 auction has ended | `EnglishAuction.settle(saleId)` |
 | `editions` | An edition sale is past its close (or its 1/1 was cancelled) and not settled | `settle(saleId, settlementOrderFor(saleId, keeper))`, repeated until it returns true; the settlement seals the edition at the count sold |
 | `abandon` | `abandonable(saleId)` is true (21 days after the close, when the 1/1 never completed) | `abandon(saleId)` |
 | `adopt` | The network moved an edition to the edition auction (`EditionRebound`) and it has no sale there | Nothing is sent: `adopt` is the network's action. The keeper prints it |
-| `finalize` | A work's finalize notice has come due (`WorkRules.FINALIZE_NOTICE`, 14 days) | `WorkRules.finalize(stream, tokenId, 0)` |
+| `finalize` | A work's finalize notice has come due (`WorkRules.FINALIZE_NOTICE`, 14 days) | `WorkRules.finalize(token, tokenId, 0)` |
 | `vaults` | A work's seller vault, or its royalty vault, is not deployed | `SplitFactory.createWallet(payees, 0)`, once for each missing vault |
-| `attest` | An opened work is not marked complete on chain | `ContentStore.attestComplete(fileId, 512)` for each media file not yet walked, then `StreamWorkFacts6529.markOnChainComplete(stream, tokenId)`. A file with a missing chunk is skipped until the chunk is written |
+| `attest` | An opened work is not marked complete on chain | `ContentStore.attestComplete(fileId, 512)` for each media file not yet walked, then `StreamWorkFacts6529.markOnChainComplete(token, tokenId)`. A file with a missing chunk is skipped until the chunk is written |
 | `expire` | Money credited in either auction, or in the revenue escrow, has itself waited the unclaimed period | `EnglishAuction.expireCredit(account)`, `UniformEditionAuction.expireCredit(account, 0)`, `RevenueEscrow.expire(wallet, 0)` |
 | `forfeit` | A split-vault mark the payee has not released up to is older than the unclaimed period | `SplitFactory.forfeit(payees, salt, 0, index)` |
 | `rescues` | A removed minter still holds an unsold token, and the rescue period has passed since the removal | Nothing is sent: `Stream6529.rescue(tokenId, to)` is the network's action. The keeper prints it |
 | `release` (opt-in, `--release`) | A fixed payee of a split vault has ETH to release | `ClaimRouter.claim(claims, true)` in batches of at most `MAX_CONTINUE_CLAIMS` (8) |
 | `mark` (opt-in, `--mark`) | A payee other than the network has ETH releasable and no pending mark | `SplitFactory.mark(payees, salt, 0, index)`, which starts the payee's unclaimed period |
-| `notice` (opt-in, `--notice`) | A work's first sale has an outcome and it has no finalize notice | `WorkRules.finalize(stream, tokenId, 0)` from a non-artist, which records the notice |
+| `notice` (opt-in, `--notice`) | A work's first sale has an outcome and it has no finalize notice | `WorkRules.finalize(token, tokenId, 0)` from a non-artist, which records the notice |
 
 A split vault is the contract the code calls a split wallet (`createWallet`).
 
@@ -104,11 +104,19 @@ deployment record names it, on `IndependentEditionAuction`, the Independent Stre
 The `settle` step runs on every sale of `EnglishAuction`. The `forfeit`, `mark` and `release`
 steps run on every split vault. So these steps cover Independent Stream works too.
 
-The `start`, `open`, `adopt`, `vaults`, `attest`, `finalize`, `notice` and `rescues` steps cover
-6529 Stream only. The keeper reads works from the `WorkMinted` logs of `Stream6529` and skips
-the record of an Independent Stream token. For an Independent Stream work it does not attest a
-media file, mark the work complete on chain, record the finalize notice or finalize. It prints
-nothing about those steps.
+The `attest`, `finalize` and `notice` steps cover 6529 Stream works and, when the deployment
+record names `IndependentStreamRegistry`, the opened records of Independent Stream works. The
+keeper reads the 1/1 tokens the registry lists from its `Registered` logs, and their records
+from the `RecordOpened` logs of `StreamWorkFacts6529`. A token the network has delisted stays
+covered, because its works keep their records. The label of such a step names the token's
+address.
+
+`StreamWorkFacts6529` opens a record for any contract that answers `itemHashOf`. The keeper
+acts only on the records of `Stream6529` and of the listed tokens. For the record of any other
+contract it sends nothing and reads no view.
+
+The `start`, `open`, `adopt`, `vaults` and `rescues` steps cover 6529 Stream only. The keeper
+does not start an Independent Stream sale or open its edition sale.
 
 ### What it does not do
 
@@ -180,6 +188,8 @@ The unit tests need no node. They cover:
 - the open rule for each state of the 1/1 and on each side of the edition sale's close;
 - the royalty vault check;
 - the rescue and adopt reports;
+- the attest, finalize and notice steps for a record of a listed Independent Stream token, and
+  for a record of a contract the registry does not list;
 - request and record parsing;
 - the log windows and the request retries;
 - that every function and event signature the keeper writes by hand is in the exported ABIs in
@@ -223,3 +233,5 @@ genesis policy: the test tells the node to send for them (`anvil_impersonateAcco
 Without `anvil`, `forge` or `cast` on the PATH, the anvil tests are skipped. With
 `KEEPER_E2E_REQUIRE=1` they fail instead, which is what CI sets. The fixture compiles with the
 test suite through `test/Integrators.t.sol`. No test runs the keeper against a public network.
+The fixture lists no Independent Stream token, so only the unit tests cover the steps for an
+Independent Stream work, with logs built by hand.

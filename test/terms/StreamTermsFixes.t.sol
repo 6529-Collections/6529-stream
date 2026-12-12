@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.24;
 
+import { Splits } from "src/economics/Splits.sol";
 import { Slots } from "src/interfaces/core/CoreTypes.sol";
+import { ITerms } from "src/interfaces/core/ITerms.sol";
 import { IIndependentStreamRegistry } from "src/interfaces/IIndependentStreamRegistry.sol";
 import { StreamTerms } from "src/terms/StreamTerms.sol";
 import { IndSale, IndependentStreamFixture } from "../independent/IndependentStreamFixture.sol";
@@ -17,6 +19,16 @@ contract LyingGate {
 
     function entry(address token) external view returns (IIndependentStreamRegistry.Entry memory) {
         return _entries[token];
+    }
+
+    /// @dev Lists `token` as active with `feeShare`.
+    function setShare(address token, uint32 feeShare) external {
+        _entries[token].feeShare = feeShare;
+        _entries[token].status = IIndependentStreamRegistry.Status.ACTIVE;
+    }
+
+    function feeShareOf(address token) external view returns (uint32) {
+        return _entries[token].feeShare;
     }
 }
 
@@ -166,5 +178,66 @@ contract StreamTermsFixesTest is IndependentStreamFixture {
         indDirectory.activateModule(Slots.INDEPENDENT_STREAM);
         gate.list(address(fEditions), IIndependentStreamRegistry.Form.PAIR, address(fStream));
         assertEq(streamTerms.tokenOfEditions(address(fEditions)), address(0));
+    }
+
+    /// @dev The royalty vault of (artist, network fee vault) at `share`.
+    function _receiverAt(uint32 share) internal view returns (address) {
+        return ledger.walletFor(Splits.royaltyPayees(artist, address(sink), share), bytes32(0));
+    }
+
+    /// @dev An edition of work `id` whose royalty vault pays the network `SHARE`.
+    function _editionAtShare() internal returns (uint256 id) {
+        id = _fedMint(1);
+        ledger.createWallet(Splits.royaltyPayees(artist, address(sink), SHARE), bytes32(0));
+        editionSale.createEdition(address(fEditions), id, 0, _receiverAt(SHARE), RATE);
+    }
+
+    /// @dev An editions contract has its own listing and its own share. The new share of one of
+    ///      its editions may not exceed that share, whatever the share of its 1/1 contract.
+    function test_LowerFeeShare_AnEditionIsBoundByItsOwnContractsShare() public {
+        uint256 id = _editionAtShare();
+        registry.lowerFeeShare(address(fEditions), 1_000);
+        assertEq(registry.feeShareOf(address(fEditions)), 1_000, "the editions contract's share");
+        assertEq(registry.feeShareOf(address(fStream)), SHARE, "the 1/1 contract's share");
+
+        vm.expectRevert(ITerms.InvalidFeeShare.selector);
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 9_000);
+        vm.expectRevert(ITerms.InvalidFeeShare.selector);
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 1_001);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(SHARE), "unchanged");
+
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 1_000);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(1_000));
+    }
+
+    /// @dev The share of the 1/1 contract does not bound an edition: with the 1/1 contract's
+    ///      share lowered, an edition still takes any share up to its own contract's.
+    function test_LowerFeeShare_AnEditionIsNotBoundByItsMastersShare() public {
+        uint256 id = _editionAtShare();
+        registry.lowerFeeShare(address(fStream), 1_000);
+        assertEq(registry.feeShareOf(address(fEditions)), SHARE, "the editions contract's share");
+
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 5_000);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(5_000));
+    }
+
+    /// @dev An editions contract the module does not list, which the network paired with
+    ///      `setEditions`, has no share of its own: the share of its 1/1 contract bounds it.
+    function test_LowerFeeShare_AnUnlistedEditionsContractIsBoundByItsMastersShare() public {
+        uint256 id = _editionAtShare();
+        LyingGate gate = new LyingGate();
+        indDirectory.proposeModule(Slots.INDEPENDENT_STREAM, address(gate));
+        indDirectory.activateModule(Slots.INDEPENDENT_STREAM);
+        gate.setShare(address(fStream), 6_000);
+        streamTerms.setEditions(address(fStream), address(fEditions));
+        assertEq(streamTerms.tokenOfEditions(address(fEditions)), address(fStream), "paired here");
+        assertEq(gate.feeShareOf(address(fEditions)), 0, "no listing, no share of its own");
+
+        vm.expectRevert(ITerms.InvalidFeeShare.selector);
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 6_001);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(SHARE), "unchanged");
+
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 6_000);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(6_000));
     }
 }

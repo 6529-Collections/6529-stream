@@ -24,6 +24,15 @@ def run(*argv: str) -> tuple[int, str, str]:
     return code, out.getvalue(), err.getvalue()
 
 
+def run_bytes(*argv: str) -> tuple[int, bytes]:
+    """The exit code and the bytes the command writes to standard output."""
+    out = io.BytesIO()
+    with contextlib.redirect_stdout(io.TextIOWrapper(out, encoding="utf-8", newline="")) as wrapper:
+        code = cli.main(list(argv))
+        wrapper.flush()
+    return code, out.getvalue()
+
+
 class CliTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -97,11 +106,42 @@ class CliTest(unittest.TestCase):
         self.assertTrue(any("needs the fetched bytes" in r for r in json.loads(out)["refusals"]))
 
     def test_fact_sheet(self) -> None:
-        code, out, _ = run("fact-sheet", self.write("sheet.json", testdata.example_sheet_inputs()))
+        code, data = run_bytes("fact-sheet", self.write("sheet.json", testdata.example_sheet_inputs()))
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out), testdata.example("fact-sheet.json"))
-        code, out, _ = run("fact-sheet", "--notes", self.write("sheet.json", testdata.example_sheet_inputs()))
-        self.assertEqual(set(json.loads(out)), {"sheet", "notes"})
+        self.assertEqual(json.loads(data), testdata.example("fact-sheet.json"))
+        code, data = run_bytes("fact-sheet", "--notes", self.write("sheet.json", testdata.example_sheet_inputs()))
+        self.assertEqual(set(json.loads(data)), {"sheet", "notes"})
+
+    def test_fact_sheet_prints_the_canonical_bytes(self) -> None:
+        """DCL-1: the sheet the command writes is in RFC 8785 canonical form byte for byte, with
+        no newline after it. Saved as written, it passes `validate fact-sheet FILE --canonical`."""
+        code, data = run_bytes("fact-sheet", self.write("in.json", testdata.example_sheet_inputs()))
+        self.assertEqual(code, 0)
+        self.assertEqual(data, testdata.canonical(testdata.example("fact-sheet.json")))
+        code, out, _ = run("validate", "fact-sheet", self.write("sheet.json", data), "--canonical")
+        self.assertEqual((code, json.loads(out)), (0, {"valid": True, "errors": []}))
+
+    def test_fact_sheet_refuses_a_sheet_over_the_size_bound(self) -> None:
+        """DCL-1: each `roles` row adds an entry to the sheet, and nothing else bounds their
+        number. `fact-sheet` writes no sheet over 65,536 canonical bytes, in either form: it is
+        the document `validate fact-sheet FILE --canonical` would refuse."""
+        inputs = testdata.example_sheet_inputs()
+        inputs["roles"] = inputs["roles"] + [inputs["roles"][0]] * 800
+        path = self.write("big.json", inputs)
+        for form in ((), ("--notes",)):
+            with self.subTest(form=form):
+                code, out, err = run("fact-sheet", *form, path)
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("a fact-sheet document is at most 65536 bytes (DCL-1)", err)
+
+    def test_fact_sheet_notes_is_a_wrapper_and_not_a_sheet(self) -> None:
+        """`--notes` prints `{sheet, notes}` indented for a person to read. The wrapper is not a
+        fact-sheet.v1 document; its `sheet` member is the sheet the plain command writes."""
+        path = self.write("in.json", testdata.example_sheet_inputs())
+        code, data = run_bytes("fact-sheet", "--notes", path)
+        self.assertEqual(code, 0)
+        self.assertIn(b'\n  "sheet"', data)
+        self.assertEqual(testdata.canonical(json.loads(data)["sheet"]), run_bytes("fact-sheet", path)[1])
 
     def test_control_proof_verify(self) -> None:
         ctx = {"venue": "https://gallery.example", "chainId": 11155111, "now": 1794787260,

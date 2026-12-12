@@ -18,6 +18,12 @@
         "offset": 2,
         "slot": 0,
         "type": "uint24"
+      },
+      {
+        "label": "approver",
+        "offset": 5,
+        "slot": 0,
+        "type": "address"
       }
     ],
     "struct IIndependentStreamRegistry.Listing": [

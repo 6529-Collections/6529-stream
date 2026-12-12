@@ -500,6 +500,11 @@
             "internalType": "uint24",
             "name": "royaltyRate",
             "type": "uint24"
+          },
+          {
+            "internalType": "address",
+            "name": "approver",
+            "type": "address"
           }
         ],
         "internalType": "struct IIndependentStreamRegistry.Item",
@@ -1276,6 +1281,12 @@
         "internalType": "bytes32",
         "name": "itemHash",
         "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
       },
       {
         "indexed": false,
