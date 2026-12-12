@@ -523,7 +523,7 @@ contract EnglishAuctionTest is AuctionFixture {
     ///         delivery at settlement does. A `to` that hands the work back is refused, for the
     ///         recipient and for the bidder: the work stays in custody, the delivery stays
     ///         pending and no `DeliveryClaimed` is logged. The bidder then names another address
-    ///         and the three change together (AUC-21, AUC-59).
+    ///         and the three change together (AUC-21, AUC-60).
     function test_ClaimDelivery_AWorkHandedBackStaysPending() public {
         PassingRecipient r = new PassingRecipient(IEnglishAuction(address(auction)));
         uint256 saleId = _start(1);
@@ -564,7 +564,7 @@ contract EnglishAuctionTest is AuctionFixture {
 
     /// @notice A `to` that passes the work on to another holder inside its receiver hook is
     ///         delivered: the work has left custody, the delivery is no longer pending and
-    ///         `DeliveryClaimed` names the `to` the caller gave (AUC-59).
+    ///         `DeliveryClaimed` names the `to` the caller gave (AUC-60).
     function test_ClaimDelivery_ARecipientThatPassesTheWorkOnIsDelivered() public {
         PassingRecipient r = new PassingRecipient(IEnglishAuction(address(auction)));
         uint256 saleId = _start(1);
@@ -583,7 +583,7 @@ contract EnglishAuctionTest is AuctionFixture {
     }
 
     /// @notice The delivery at settlement takes a recipient that passes the work on the same
-    ///         way: nothing is left pending (AUC-21, AUC-59).
+    ///         way: nothing is left pending (AUC-21, AUC-60).
     function test_Settle_ARecipientThatPassesTheWorkOnIsDelivered() public {
         PassingRecipient r = new PassingRecipient(IEnglishAuction(address(auction)));
         r.setNext(carol);
