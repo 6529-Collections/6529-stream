@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -129,8 +130,8 @@ def main():
         parser.error("--record-sources runs no proofs, so it writes no report and no queries")
     if args.queries and args.queries.exists():
         parser.error("choose a new directory for --queries")
-    if args.report and (args.report.is_dir() or args.report == args.queries):
-        parser.error("--report needs a file separate from the query directory")
+    if args.report and (args.report.is_dir() or holds(args.queries, args.report)):
+        parser.error("--report needs a file outside the query directory")
     try:
         if args.record_sources:
             # Written here, so that no shell redirect chooses the encoding.
@@ -142,6 +143,14 @@ def main():
             write_results(args)
     except (OSError, ValueError, subprocess.SubprocessError, z3.Z3Exception, RuntimeError) as error:
         parser.exit(1, f"Proof run failed: {error}\n")
+
+
+def holds(directory, path):
+    """Say whether `path` is `directory` or lies under it. Neither needs to exist."""
+    if directory is None:
+        return False
+    directory, path = (Path(os.path.normcase(os.path.abspath(item))) for item in (directory, path))
+    return path == directory or directory in path.parents
 
 
 def write_results(args):

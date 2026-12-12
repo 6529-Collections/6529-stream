@@ -13,8 +13,8 @@ import z3
 from tools.formal.__main__ import GROUPS, main, rule_index, run
 from tools.formal.proof import Proofs
 from tools.formal.source import (
-    ESCROW, LEDGER, MANIFEST, MATH, ROOT, SPLITS, STREAM, compile_sources, compiler, declarations,
-    fingerprint, frame, read_manifest, verify_sources,
+    ESCROW, LEDGER, MANIFEST, MATH, ROOT, SPLITS, STREAM, compile_sources, compiler,
+    compiler_settings, declarations, fingerprint, frame, read_manifest, verify_sources,
 )
 from tools.formal.splits import prove_splits, translate
 
@@ -69,6 +69,45 @@ class InputTests(unittest.TestCase):
                         path.write_bytes(contents)
                     with self.assertRaisesRegex(ValueError, "sources.json"):
                         read_manifest(path)
+
+    def test_missing_or_malformed_compiler_settings(self):
+        good = ('[profile.default]\nsolc_version = "0.8.37"\nevm_version = "prague"\n'
+                'remappings = ["a/=b/"]\n')
+        self.assertEqual(compiler_settings(good)["solc_version"], "0.8.37")
+        for text, field in [
+            ("", "profile.default"), ("profile = 1\n", "profile.default"),
+            ("[profile]\ndefault = 1\n", "profile.default"),
+            (good.replace('solc_version = "0.8.37"\n', ""), "solc_version"),
+            (good.replace('"0.8.37"', "8"), "solc_version"),
+            (good.replace('evm_version = "prague"\n', ""), "evm_version"),
+            (good.replace('remappings = ["a/=b/"]\n', ""), "remappings"),
+            (good.replace('["a/=b/"]', '"a/=b/"'), "remappings"),
+            (good.replace('["a/=b/"]', "[1]"), "remappings"),
+            ("[profile.default", "not valid TOML"),
+        ]:
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(ValueError, f"foundry.toml.*{field}"):
+                    compiler_settings(text)
+
+    def test_cli_keeps_the_report_out_of_the_query_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            queries = Path(directory) / "queries"
+            for report in (queries, queries / "report.json", queries / "splits" / "01.smt2",
+                           Path(directory) / "QUERIES" / ".." / "queries" / "x.json"):
+                with self.subTest(report=report), \
+                        patch("sys.argv", ["proofs", "--queries", str(queries), "--report", str(report)]), \
+                        patch("tools.formal.__main__.write_results") as write, \
+                        patch("sys.stderr", new_callable=io.StringIO) as log:
+                    with self.assertRaises(SystemExit) as failure:
+                        main()
+                    self.assertEqual(failure.exception.code, 2)
+                    self.assertIn("outside the query directory", log.getvalue())
+                    write.assert_not_called()
+            with patch("sys.argv", ["proofs", "--queries", str(queries),
+                                    "--report", str(Path(directory) / "queries.json")]), \
+                    patch("tools.formal.__main__.write_results") as write:
+                main()
+                write.assert_called_once()
 
     def test_cli_reports_failures_without_tracebacks(self):
         for error in (FileNotFoundError("run forge build"), ValueError("model changed"),

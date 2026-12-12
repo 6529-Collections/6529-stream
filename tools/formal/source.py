@@ -69,8 +69,26 @@ def compiler(version):
     raise FileNotFoundError(f"Run forge build to install solc {version}. Checked {roots}")
 
 
+def compiler_settings(text):
+    """Return the compiler settings that foundry.toml gives the default profile."""
+    try:
+        profile = tomllib.loads(text).get("profile")
+    except tomllib.TOMLDecodeError as error:
+        raise ValueError(f"foundry.toml is not valid TOML: {error}") from error
+    profile = profile.get("default") if isinstance(profile, dict) else None
+    if not isinstance(profile, dict):
+        raise ValueError("foundry.toml needs a [profile.default] table")
+    for field in ("solc_version", "evm_version"):
+        if not isinstance(profile.get(field), str):
+            raise ValueError(f"foundry.toml [profile.default] needs {field} as a string")
+    remappings = profile.get("remappings")
+    if not isinstance(remappings, list) or not all(isinstance(item, str) for item in remappings):
+        raise ValueError("foundry.toml [profile.default] needs remappings as a list of strings")
+    return profile
+
+
 def compile_sources():
-    profile = tomllib.loads((ROOT / "foundry.toml").read_text("utf-8"))["profile"]["default"]
+    profile = compiler_settings((ROOT / "foundry.toml").read_text("utf-8"))
     solc = compiler(profile["solc_version"])
     # Every file under src, so that a contract inheriting from a modeled one
     # is seen wherever it is declared. The answer also holds each imported file.
