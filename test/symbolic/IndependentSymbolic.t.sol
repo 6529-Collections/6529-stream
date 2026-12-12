@@ -228,8 +228,8 @@ contract IndependentSymbolicTest is Test {
 
     /// @notice Only the shared TERMS module (the directory's `INDEPENDENT_TERMS`, here this
     ///         contract) sets a royalty, never above 100,000, and a locked rate never changes. The
-    ///         amount `royaltyInfo` answers is proved by fuzzing (`testFuzz_royaltyInfo`): the
-    ///         solver times out on the 512-bit product.
+    ///         Forge test `testFuzz_royaltyInfo` samples the amount. The arithmetic model
+    ///         in tools/formal/royalties.py covers every price and valid rate.
     function check_royalty_onlyTermsAndALockedRateHolds(
         address caller,
         uint24 first,

@@ -93,13 +93,59 @@ contract StreamCoreSymbolicTest is Test {
         }
     }
 
+    /// @notice AUC-5, AUC-8, AUC-9 and INV-CORE-1. One token starts in custody. Record
+    ///         either outcome or leave it open, then try to burn and mint the same content.
+    ///         Only a burn frees the content. The old record keeps its serial and outcome.
+    function check_BurnAndReuse(bool record, bool sold, uint256 price, bytes32 seed) public {
+        if (record) {
+            (bool written,) = address(sale)
+                .call(abi.encodeCall(MockSale.record, (address(stream), 1, sold, TO, price)));
+            assert(written);
+            (bool again,) = address(sale)
+                .call(abi.encodeCall(MockSale.record, (address(stream), 1, !sold, TO, price)));
+            assert(!again);
+        }
+        (bool burned,) = address(sale).call(abi.encodeCall(MockSale.burn, (address(stream), 1)));
+        assert(burned == !record);
+        assert(stream.totalSupply() == (burned ? 0 : 1));
+        assert(stream.tokenOfContent(CONTENT) == 1);
+
+        MintFacts memory f;
+        f.itemHash = keccak256("item 2");
+        f.contentHash = CONTENT;
+        f.artistId = 1;
+        f.collectionId = 1;
+        f.seed = seed;
+        (bool minted,) =
+            address(sale).call(abi.encodeCall(MockSale.mintTo, (address(stream), TO, f)));
+        assert(minted == burned);
+        uint256 live = burned ? 2 : 1;
+        assert(stream.totalMinted() == live && stream.totalBurned() == live - 1);
+        assert(stream.totalSupply() == 1 && stream.tokenOfContent(CONTENT) == live);
+        assert(stream.ownerOf(live) == (burned ? TO : address(sale)));
+        assert(stream.balanceOf(TO) == live - 1 && stream.balanceOf(address(sale)) == 2 - live);
+        Work memory old = stream.workOf(1);
+        assert(old.itemHash == keccak256("item 1") && old.serial == 1);
+        assert(old.outcome == (record ? (sold ? Outcome.SOLD : Outcome.UNSOLD) : Outcome.NONE));
+        if (minted) {
+            Work memory next = stream.workOf(2);
+            assert(next.serial == 2 && next.seed == seed && next.outcome == Outcome.NONE);
+            (bool stillOwned,) = address(stream).staticcall(abi.encodeCall(stream.ownerOf, (1)));
+            assert(!stillOwned);
+        }
+    }
+
+    /// @notice Reach both the burn and the recorded outcome in the Forge suite.
+    function testFuzz_BurnAndReuse(bool record, bool sold, uint256 price, bytes32 seed) public {
+        check_BurnAndReuse(record, sold, price, seed);
+    }
+
     /// @notice The royalty rules: only the TERMS module sets a rate, never above 100,000 and
     ///         never a nonzero rate without a receiver; once
     ///         locked, a rate never changes (the receiver still may); a refused call changes
-    ///         nothing. The amount `royaltyInfo` answers is proved by fuzzing
-    ///         (`testFuzz_RoyaltyInfo_ExactForAnyPrice`, every price and rate against the
-    ///         two-term formula): OpenZeppelin's 512-bit `mulDiv` times the solver out even at
-    ///         64-bit prices or fixed rates.
+    ///         nothing. The unit suite samples prices and rates in
+    ///         `testFuzz_RoyaltyInfo_ExactForAnyPrice`. The arithmetic model in
+    ///         tools/formal/royalties.py covers every price and valid rate.
     /// @dev Bounds: any caller, first rate, second rate, receiver; locked in between or not.
     function check_royalty_rateRules(
         address caller,

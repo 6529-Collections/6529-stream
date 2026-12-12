@@ -532,7 +532,7 @@ jobs:
           done
           exit 1
 
-      - name: Install Slither
+      - name: Install Slither, Z3 and cvc5
         # Every package is pinned and hash-checked; wheels only, so nothing is built.
         run: >-
           python -m pip install --disable-pip-version-check --require-hashes
@@ -544,3 +544,21 @@ jobs:
       - name: Slither
         # Fails on any High or Medium finding without a row in docs/security/slither-triage.md.
         run: python tools/check_slither.py
+
+      # Slither's Forge build installs the pinned solc. Read fresh syntax trees
+      # from that compiler so a cached artifact cannot stand in for a source edit.
+      - name: Test the proof runner
+        run: python -m unittest tools.formal.test_formal
+
+      - name: Prove arithmetic and state invariants
+        run: python -m tools.formal --report formal.json --queries formal-queries
+
+      - name: Save the rule index and replayable queries
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: formal-proofs
+          path: |
+            formal.json
+            formal-queries/
+          if-no-files-found: error
+          retention-days: 30

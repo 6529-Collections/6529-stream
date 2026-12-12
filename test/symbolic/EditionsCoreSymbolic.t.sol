@@ -71,8 +71,8 @@ contract EditionsHarness is EditionsBase {
 ///         "Symbolic"): copies minted never pass the maximum; the seal happens once, between the
 ///         copies minted and the maximum, and a sealed maximum never grows; only the edition's
 ///         own minter mints it, and a removed one only once it has sealed; the rebind
-///         predicate; and royalty arithmetic exact for any price. Each proof is over symbolic
-///         caps, amounts, times and callers.
+///         predicate and royalty amounts at zero and the denominator. The arithmetic
+///         model in tools/formal/royalties.py covers every price and valid rate.
 contract EditionsCoreSymbolicTest is Test {
     uint256 internal constant ID = 7;
     address internal constant SALE = address(0x5A1E);
@@ -117,6 +117,47 @@ contract EditionsCoreSymbolicTest is Test {
         assert(e.minted == minted);
         assert(e.minted <= e.maxSupply);
         assert(editions.balanceOf(HOLDER, ID) == minted);
+    }
+
+    /// @dev ED-6, ED-8, INV-CORE-10. Two holders, one seal and arbitrary amounts, including
+    ///      zero. A transfer and a burn may fail. Neither one changes the remaining mint room.
+    function check_BurnKeepsTheMintCount(
+        uint40 cap,
+        uint40 first,
+        uint256 sent,
+        uint256 burned,
+        uint256 last
+    ) public {
+        _create(cap);
+        uint256 limit = cap == 0 ? type(uint40).max : cap;
+        assert(_seal(SALE, uint40(limit)));
+        assert(_mint(SALE, first) == (first <= limit));
+        uint256 count = first <= limit ? first : 0;
+
+        vm.prank(HOLDER);
+        (bool moved,) = address(editions)
+            .call(abi.encodeCall(editions.safeTransferFrom, (HOLDER, NEXT, ID, sent, "")));
+        assert(moved == (sent <= count));
+        uint256 received = moved ? sent : 0;
+        vm.prank(NEXT);
+        (bool ok,) = address(editions).call(abi.encodeCall(editions.burn, (ID, burned)));
+        assert(ok == (burned <= received));
+        uint256 gone = ok ? burned : 0;
+        assert(editions.editionOf(ID).minted == count);
+
+        bool fits = last <= limit - count;
+        assert(_mint(SALE, last) == fits);
+        if (fits) count += last;
+        Edition memory e = editions.editionOf(ID);
+        assert(e.minted == count && e.maxSupply == limit && e.supplySealed);
+        assert(editions.balanceOf(HOLDER, ID) == count - received);
+        assert(editions.balanceOf(NEXT, ID) == received - gone);
+        assert(editions.balanceOf(HOLDER, ID) + editions.balanceOf(NEXT, ID) + gone == count);
+    }
+
+    /// @notice Reach the full cap, burn the whole edition and try one more copy.
+    function test_BurnAtTheCap() public {
+        check_BurnKeepsTheMintCount(0, type(uint40).max, type(uint40).max, type(uint40).max, 1);
     }
 
     /// @dev The seal succeeds only between the count minted and the maximum, once; afterwards
@@ -195,9 +236,8 @@ contract EditionsCoreSymbolicTest is Test {
 
     /// @dev Royalties come from the edition's stored receiver and rate only: for any rate, a sale
     ///      at the denominator pays exactly the rate and a sale at zero nothing; an edition that
-    ///      does not exist answers nothing. BOUNDED: two prices (a symbolic price through
-    ///      `Math.mulDiv`'s 512-bit path timed out, even below 2^64); the unit suite fuzzes
-    ///      every price against `Math.mulDiv`. The proof is in two parts. The solver spends
+    ///      does not exist answers nothing. This proof covers two prices. A symbolic price
+    ///      through the 512-bit path of `Math.mulDiv` timed out. The solver spends
     ///      most of its time limit on one fact, that the 256-bit division in
     ///      `_dividesBackToTheRate` gives the rate, and finishes in well under a second once it
     ///      has it. So this function takes that fact as given and proves everything else for
