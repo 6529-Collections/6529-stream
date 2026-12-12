@@ -126,7 +126,7 @@ The operational keys are ordinary keys that the network grants and revokes at on
 
 | Key | Trusted to | Worst case if compromised | Recovery |
 | --- | --- | --- | --- |
-| Pauser | Pause new sales; pause a disputed 1/1 auction once, for at most 3 days | Pause new sales, and pause each running 1/1 auction once, for at most 3 days | The network unpauses or resumes at once and revokes the key |
+| Pauser | Pause new sales; pause a disputed 1/1 auction once, for at most 3 days | Pause new sales, and pause each running 1/1 auction once, for at most 3 days. In that pause the high bidder can withdraw, and the bidding then starts again from the opening bid ([DSP-15](../spec/disputes-and-statements.md#rules-and-invariants)) | The network unpauses or resumes at once and revokes the key |
 | Curation signers (at least two keys; one signer's attestation approves a package) | Sign approvals only for packages curation approved | Approve any package until disabled; a sale still needs every party's signature before it starts | The network disables the signer at once and kills its approvals |
 | Curator | Append curation evidence statements | Misleading evidence, which a later entry supersedes | The network revokes the key at once |
 | Platform | Create collections, add locators and record dispute outcomes, which are the results of TDH votes | False dispute outcomes or junk locators. A newer outcome also voids a scheduled `resolveContested` ([`LIM-GV-29`](known-limitations.md#trust-and-governance)) | The network revokes the key at once; a new outcome supersedes the false one |

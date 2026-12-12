@@ -246,7 +246,8 @@ it off chain from reads at one block, and it carries no warnings or scores
 ([`fact-sheet.v1`](schemas/fact-sheet.v1.schema.json), [example](schemas/examples/fact-sheet.json)).
 
 - **DCL-26.** Every read is made at one block. The content hash and the package root come from
-  `WorkMinted`, because no view returns them.
+  `WorkMinted`, because no view returns them. The sheet states both in `work`. The root is zero
+  for a work whose mint policy names no package, as on an Independent Stream token.
 - **DCL-27.** Roles and delays come from the generated [role matrix](../audit/roles.md) and the
   deployment's events, never from a specification page. The generator drops a row that no longer
   applies:
@@ -308,7 +309,7 @@ contract rules each one rests on in place of contract tests. The reference tools
 | DCL-23 | Control proofs are the typed data above, in the domain of the token's chain. | Venues; wallets | none |
 | DCL-24 | The verifier first claims the issued challenge atomically, spending the nonce; the response must equal it; the verifier builds the digest with its own chain ID and checks the time window, the signature and ownership at a recent block. | Venues | none |
 | DCL-25 | A hot signer proves a cold holder only through the accounts module's consolidation source (`isConsolidated`: a live two-way consolidation, no minimum age). | Venues | ID-2, ID-4 |
-| DCL-26 | A fact sheet reads everything at one block; the content hash and the package root come from `WorkMinted`. | Sheet generators | none |
+| DCL-26 | A fact sheet reads everything at one block; the content hash and the package root come from `WorkMinted`, and the sheet states both. | Sheet generators | none |
 | DCL-27 | Roles and delays on a fact sheet come from the role matrix and the deployment's events. The generator drops rows by five conditions and marks the rows of a renounced power. | Sheet generators | GV-2, GV-15 |
 | DCL-28 | The fact sheet distinguishes the states listed, including a record not yet open. | Sheet generators | none |
 | DCL-32 | Primary prices come from the reads and events listed. | Readers | AUC-8, EA-11 |

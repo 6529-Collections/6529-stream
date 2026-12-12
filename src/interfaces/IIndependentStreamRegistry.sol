@@ -117,13 +117,17 @@ interface IIndependentStreamRegistry is IERC165 {
     }
 
     /// @notice An item the artist approved for one mint.
-    /// @param approved Whether a mint of it may proceed.
+    /// @param approved Whether a wallet of the artist's account approved it and did not withdraw
+    ///        the approval. A mint also needs `approver` to be a wallet of that account still.
     /// @param used Whether it was minted (an item mints once).
     /// @param royaltyRate The royalty rate a work of it gets, out of 100,000.
+    /// @param approver The wallet that approved it, or zero while it is not approved. The
+    ///        approval is used only while this wallet is a wallet of the artist's account.
     struct Item {
         bool approved;
         bool used;
         uint24 royaltyRate;
+        address approver;
     }
 
     /// @notice An Independent Stream sale contract's standing.
@@ -195,13 +199,20 @@ interface IIndependentStreamRegistry is IERC165 {
     /// @param addedAt When it was added.
     /// @param removedAt When it was removed, zero while it is not.
     event SaleContractSet(address indexed minter, Form form, uint48 addedAt, uint48 removedAt);
-    /// @notice The artist approved an item for one mint, or withdrew it.
+    /// @notice A wallet of the artist's account approved an item for one mint, or withdrew the
+    ///         approval.
     /// @param token The Independent Stream contract.
     /// @param itemHash The item hash.
+    /// @param wallet The wallet that made the call. When `approved`, it is the approver the
+    ///        module records: the approval is used only while it is a wallet of the account.
     /// @param royaltyRate The royalty rate a work of it gets.
-    /// @param approved Whether a mint of it may proceed.
+    /// @param approved Whether the item is approved now.
     event ItemApproval(
-        address indexed token, bytes32 indexed itemHash, uint24 royaltyRate, bool approved
+        address indexed token,
+        bytes32 indexed itemHash,
+        address indexed wallet,
+        uint24 royaltyRate,
+        bool approved
     );
     /// @notice A sale contract consumed an approved item to mint it.
     /// @param token The Independent Stream contract.
@@ -245,7 +256,8 @@ interface IIndependentStreamRegistry is IERC165 {
     /// @notice The token is not a listed 1/1 contract, or the caller is not a wallet of its
     ///         artist's account.
     error NotArtist(address token, address caller);
-    /// @notice The item is not approved for this token, already minted, or barred.
+    /// @notice The item is not approved for this token, already minted, or barred, or the wallet
+    ///         that approved it is no longer a wallet of the artist's account.
     error ItemNotApproved(address token, bytes32 itemHash);
     /// @notice The royalty rate is over 100,000.
     error InvalidRoyaltyRate(uint256 rate);

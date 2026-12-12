@@ -158,6 +158,9 @@ contract VrfEntropyModule is IEntropyModule, AccessManaged, ERC165 {
     uint64 public immutable retryDelay;
     /// @notice The package registry whose approved packages and consumed items gate requests
     ///         (immutable).
+    /// @dev The module does not follow a replacement of the mint policy. It asks this registry
+    ///      for as long as it is deployed, so a new mint policy needs an entropy module
+    ///      deployed for it (ENT-23).
     IPackageRegistry public immutable packageRegistry;
     /// @notice The permanent directory whose ACCOUNTS and INDEPENDENT_STREAM modules gate
     ///         Independent Stream requests (immutable).

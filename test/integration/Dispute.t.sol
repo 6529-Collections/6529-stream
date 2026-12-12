@@ -308,7 +308,7 @@ contract DisputeTest is SaleFlowBase {
         assertEq(uint8(resumed.state), uint8(IEnglishAuction.AuctionState.ACTIVE));
         assertEq(resumed.endTime, block.timestamp + AUCTION_DURATION, "extended to the duration");
         assertGt(resumed.endTime, paused.endTime + 1 days, "longer than the pause alone");
-        assertEq(auction.minimumBid(saleId), 1 ether, "the withdrawn bid is the reserve");
+        assertEq(auction.minimumBid(saleId), OPENING_BID, "a withdrawn bid leaves no reserve");
 
         // One pause per sale.
         vm.prank(pauser1);

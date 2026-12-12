@@ -429,7 +429,7 @@
       "interfaceId": "0x74a7e21a",
       "kind": "interface",
       "name": "IIndependentStreamRegistry",
-      "sha256": "c90190ddc462a8897ac187694d1454171ff654b113b03638eec49e377030987a",
+      "sha256": "e0abc4d9947e8abdc070d2939697689e0f8a789a83e593fca465112690035203",
       "solc": "0.8.37+commit.f401782d",
       "source": "src/interfaces/IIndependentStreamRegistry.sol"
     },
@@ -786,7 +786,7 @@
       "functions": 41,
       "kind": "contract",
       "name": "IndependentStreamRegistry",
-      "sha256": "c3068599a702de93aaa5210b6a2f2eeb85f0d475a21d70736858eb41974d597c",
+      "sha256": "ab120f465736763976e1ba253dfe011f15b96ac20f81bbf1a5b7eb5f48112e11",
       "solc": "0.8.37+commit.f401782d",
       "source": "src/independent/IndependentStreamRegistry.sol"
     },

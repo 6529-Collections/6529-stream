@@ -276,7 +276,10 @@
         {"op": "bid", "bidder": "B2", "step": 130, "quantity": 15},
         {"op": "bid", "bidder": "B3", "step": 130, "quantity": 10},
         {"op": "bid", "bidder": "B4", "step": 130, "quantity": 20},
-        {"op": "bid", "bidder": "F", "step": 96, "quantity": 200},
+        {"op": "bid", "bidder": "F1", "step": 96, "quantity": 60},
+        {"op": "bid", "bidder": "F2", "step": 96, "quantity": 60},
+        {"op": "bid", "bidder": "F3", "step": 96, "quantity": 60},
+        {"op": "bid", "bidder": "F4", "step": 96, "quantity": 20},
         {"op": "raise", "bidId": 5, "toStep": 144}
       ],
       "expected": {
@@ -296,7 +299,10 @@
           {"bidId": 5, "bidder": "B2", "active": true, "step": 144, "quantity": 15, "position": 5, "escrow": "1500000000000000000", "unitsWon": 15, "refund": "733500000000000000", "unitsAhead": 5},
           {"bidId": 6, "bidder": "B3", "active": true, "step": 130, "quantity": 10, "position": 35, "escrow": "511000000000000000", "unitsWon": 10, "refund": "0", "unitsAhead": 20},
           {"bidId": 7, "bidder": "B4", "active": true, "step": 130, "quantity": 20, "position": 45, "escrow": "1022000000000000000", "unitsWon": 0, "refund": "1022000000000000000", "unitsAhead": 30},
-          {"bidId": 8, "bidder": "F", "active": true, "step": 96, "quantity": 200, "position": 0, "escrow": "2000000000000000000", "unitsWon": 0, "refund": "2000000000000000000", "unitsAhead": 0}
+          {"bidId": 8, "bidder": "F1", "active": true, "step": 96, "quantity": 60, "position": 0, "escrow": "600000000000000000", "unitsWon": 0, "refund": "600000000000000000", "unitsAhead": 0},
+          {"bidId": 9, "bidder": "F2", "active": true, "step": 96, "quantity": 60, "position": 60, "escrow": "600000000000000000", "unitsWon": 0, "refund": "600000000000000000", "unitsAhead": 60},
+          {"bidId": 10, "bidder": "F3", "active": true, "step": 96, "quantity": 60, "position": 120, "escrow": "600000000000000000", "unitsWon": 0, "refund": "600000000000000000", "unitsAhead": 120},
+          {"bidId": 11, "bidder": "F4", "active": true, "step": 96, "quantity": 20, "position": 180, "escrow": "200000000000000000", "unitsWon": 0, "refund": "200000000000000000", "unitsAhead": 180}
         ]
       }
     },
@@ -386,21 +392,21 @@
       "config": {"basePrice": "100000000000000", "stepsPerDecade": 48, "stepCount": 336, "marginShare": 10000, "softWindow": 300, "maxExtension": 86400},
       "cap": 1,
       "events": [
-        {"op": "bid", "bidder": "A", "step": 90, "quantity": 2},
-        {"op": "bid", "bidder": "B", "step": 140, "quantity": 3},
+        {"op": "bid", "bidder": "A", "step": 90, "quantity": 1},
+        {"op": "bid", "bidder": "B", "step": 140, "quantity": 1},
         {"op": "bid", "bidder": "C", "step": 140, "quantity": 1},
-        {"op": "bid", "bidder": "D", "step": 60, "quantity": 50}
+        {"op": "bid", "bidder": "D", "step": 60, "quantity": 1}
       ],
       "expected": {
-        "clearing": {"count": 1, "step": 140, "price": "82500000000000000", "priceEth": "0.0825", "revenue": "82500000000000000", "revenueEth": "0.0825", "networkFee": "20625000000000000", "networkFeeEth": "0.020625", "bestRevenue": "82500000000000000", "rationed": true, "cutUnits": 1, "unitsAtStep": 4, "cutoff": 1},
-        "stepTotals": {"60": 50, "90": 2, "140": 4},
+        "clearing": {"count": 1, "step": 140, "price": "82500000000000000", "priceEth": "0.0825", "revenue": "82500000000000000", "revenueEth": "0.0825", "networkFee": "20625000000000000", "networkFeeEth": "0.020625", "bestRevenue": "82500000000000000", "rationed": true, "cutUnits": 1, "unitsAtStep": 2, "cutoff": 1},
+        "stepTotals": {"60": 1, "90": 1, "140": 2},
         "settlementOrder": [],
         "departures": {},
         "bids": [
-          {"bidId": 1, "bidder": "A", "active": true, "step": 90, "quantity": 2, "position": 0, "escrow": "15000000000000000", "unitsWon": 0, "refund": "15000000000000000", "unitsAhead": 0},
-          {"bidId": 2, "bidder": "B", "active": true, "step": 140, "quantity": 3, "position": 0, "escrow": "247500000000000000", "unitsWon": 1, "refund": "165000000000000000", "unitsAhead": 0},
-          {"bidId": 3, "bidder": "C", "active": true, "step": 140, "quantity": 1, "position": 3, "escrow": "82500000000000000", "unitsWon": 0, "refund": "82500000000000000", "unitsAhead": 3},
-          {"bidId": 4, "bidder": "D", "active": true, "step": 60, "quantity": 50, "position": 0, "escrow": "89000000000000000", "unitsWon": 0, "refund": "89000000000000000", "unitsAhead": 0}
+          {"bidId": 1, "bidder": "A", "active": true, "step": 90, "quantity": 1, "position": 0, "escrow": "7500000000000000", "unitsWon": 0, "refund": "7500000000000000", "unitsAhead": 0},
+          {"bidId": 2, "bidder": "B", "active": true, "step": 140, "quantity": 1, "position": 0, "escrow": "82500000000000000", "unitsWon": 1, "refund": "0", "unitsAhead": 0},
+          {"bidId": 3, "bidder": "C", "active": true, "step": 140, "quantity": 1, "position": 1, "escrow": "82500000000000000", "unitsWon": 0, "refund": "82500000000000000", "unitsAhead": 1},
+          {"bidId": 4, "bidder": "D", "active": true, "step": 60, "quantity": 1, "position": 0, "escrow": "1780000000000000", "unitsWon": 0, "refund": "1780000000000000", "unitsAhead": 0}
         ]
       },
       "quotes": [
@@ -415,12 +421,12 @@
         },
         {
           "step": 140,
-          "quantity": 5,
+          "quantity": 1,
           "unitsWon": 0,
-          "escrow": "412500000000000000",
+          "escrow": "82500000000000000",
           "unitsPushedOut": 0,
           "unitsPulledIn": 0,
-          "result": {"count": 1, "step": 140, "price": "82500000000000000", "priceEth": "0.0825", "revenue": "82500000000000000", "revenueEth": "0.0825", "networkFee": "20625000000000000", "networkFeeEth": "0.020625", "bestRevenue": "82500000000000000", "rationed": true, "cutUnits": 1, "unitsAtStep": 9, "cutoff": null}
+          "result": {"count": 1, "step": 140, "price": "82500000000000000", "priceEth": "0.0825", "revenue": "82500000000000000", "revenueEth": "0.0825", "networkFee": "20625000000000000", "networkFeeEth": "0.020625", "bestRevenue": "82500000000000000", "rationed": true, "cutUnits": 1, "unitsAtStep": 3, "cutoff": null}
         }
       ],
       "lowestWinningStep": [
@@ -461,7 +467,8 @@
         {"op": "bid", "bidder": "Q5", "step": 200, "quantity": 8},
         {"op": "bid", "bidder": "Q6", "step": 200, "quantity": 6},
         {"op": "bid", "bidder": "Q7", "step": 200, "quantity": 4},
-        {"op": "bid", "bidder": "L", "step": 150, "quantity": 40},
+        {"op": "bid", "bidder": "L1", "step": 150, "quantity": 30},
+        {"op": "bid", "bidder": "L2", "step": 150, "quantity": 10},
         {"op": "raise", "bidId": 3, "toStep": 210},
         {"op": "raise", "bidId": 8, "toStep": 205},
         {"op": "raise", "bidId": 2, "toStep": 205}
@@ -486,7 +493,8 @@
           {"bidId": 6, "bidder": "Q5", "active": true, "step": 200, "quantity": 8, "position": 21, "escrow": "11760000000000000000", "unitsWon": 1, "refund": "10290000000000000000", "unitsAhead": 10},
           {"bidId": 7, "bidder": "Q6", "active": true, "step": 200, "quantity": 6, "position": 29, "escrow": "8820000000000000000", "unitsWon": 0, "refund": "8820000000000000000", "unitsAhead": 18},
           {"bidId": 8, "bidder": "Q7", "active": true, "step": 205, "quantity": 4, "position": 0, "escrow": "7480000000000000000", "unitsWon": 4, "refund": "1600000000000000000", "unitsAhead": 0},
-          {"bidId": 9, "bidder": "L", "active": true, "step": 150, "quantity": 40, "position": 0, "escrow": "5320000000000000000", "unitsWon": 0, "refund": "5320000000000000000", "unitsAhead": 0}
+          {"bidId": 9, "bidder": "L1", "active": true, "step": 150, "quantity": 30, "position": 0, "escrow": "3990000000000000000", "unitsWon": 0, "refund": "3990000000000000000", "unitsAhead": 0},
+          {"bidId": 10, "bidder": "L2", "active": true, "step": 150, "quantity": 10, "position": 30, "escrow": "1330000000000000000", "unitsWon": 0, "refund": "1330000000000000000", "unitsAhead": 30}
         ]
       }
     },

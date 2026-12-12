@@ -109,7 +109,7 @@ step, and the what-if quote. The lens, the adapter's sweep and the Halmos proofs
 | Anyone | `start`, `startWithBid`, `bid`, `settle` | `AUC-3`, `AUC-14` to `AUC-17`, `AUC-20` to `AUC-24` |
 | Anyone, for an Independent Stream sale | `settleOrRefund`, `restart` | `AUC-28`, `AUC-45` to `AUC-48`, `AUC-55` |
 | Anyone | `expireCredit`, `sendRescuedToMuseum` | `AUC-51`, `AUC-58` |
-| A bidder | `claim`, `withdrawBid`, `claimDelivery` | `AUC-18`, `AUC-21`, `DSP-15` |
+| A bidder | `claim`, `withdrawBid`, `claimDelivery` | `AUC-18`, `AUC-21`, `AUC-60`, `DSP-15` |
 | The `PAUSER` role, no delay | `pause(saleId, disputeRef)`, `pause()` | `AUC-13`, `AUC-26`, `DSP-13`, `DSP-14` |
 | The `NETWORK` role, no delay | `resume`, `cancel`, `unpause` | `DSP-16` to `DSP-19` |
 | The `PARAMETER_SETTER` role, 24 hours | `setConfig` | `AUC-30` |

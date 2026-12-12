@@ -72,6 +72,11 @@ version that every applied change raises. A consent therefore applies once, and 
 over to a successor module. `StreamWorkFacts6529` and the token enforce what `WorkRules` cannot
 change: the media, the record after finalize, a CC0 license and each lock.
 
+A change that the metadata shows emits ERC-4906 through the token. `WorkRules` emits the same
+event through the editions contract the token's TERMS module pairs with it, and only when that
+contract names the token as its `stream()` (`RND-30` in
+[Rendering and tokenURI](../../docs/spec/rendering-and-tokenuri.md#rules)).
+
 ## Developer notes
 
 - Per subject the log stores a `Chain` of two words. The entry count and the index of the
@@ -123,7 +128,7 @@ unmodified OpenZeppelin tokens and return-data bombs.
 dependency so that a call costs 1x to 100x its base, and runs each call short of gas.
 
 For `WorkRules` they are unit tests, tests against a hostile accounts module and a hostile
-TERMS module, and tests of the ERC-4906 events a change emits. `WorkRules` has no invariant
-suite of its own.
+TERMS module, and tests of the ERC-4906 events a change emits and of the editions contract that
+receives them. `WorkRules` has no invariant suite of its own.
 
 `test/integration/Dispute.t.sol` runs a dispute on the deployed stack.

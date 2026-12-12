@@ -126,10 +126,14 @@ struct PackageItem {
 ///      `abi.encodePacked(wallet, sig)`: the signing wallet's 20 bytes, then its signature.
 ///      The nonce is single-use per artist ID and revocable; the registry tracks nonces in a
 ///      bitmap of 255 per word (word `nonce / 255`, bit `nonce % 255`), so any `uint256`
-///      nonce works. An authority the artist rotated away from
-///      never becomes its authority again, so its unused moves stay void; a new authority that is
-///      an ERC-1271 or EIP-7702 wallet accepting the old key's signatures revives them (the
-///      artist's own configuration).
+///      nonce works. The registry checks the wallet when the move is used: it must be a wallet
+///      of the lead's account then. A change of root alone does not void an unused move the old
+///      root signed: the old root stays a wallet of the account while it is consolidated with
+///      the new root, and it can be named the root again. To dispose of such a move, remove the
+///      old root's consolidation with the new root and revoke the move's nonce
+///      (`IPackageRegistry.revokeMove`); a move also ends at its deadline. A root that is an
+///      ERC-1271 or EIP-7702 wallet decides which signatures it accepts (the artist's own
+///      configuration).
 struct MoveAuthorization {
     uint256 nonce;
     uint64 deadline;
@@ -140,10 +144,14 @@ struct MoveAuthorization {
 /// @dev An EIP-712 `Typehashes.PACKAGE_ACCEPTANCE` signature in the package registry's domain,
 ///      by `account` when it has no artist ID yet (the acceptance then creates one), or by any
 ///      wallet of `account`'s artist account (`IAccounts.isWallet`). `profileId` is the artist's
-///      unverified claim of a 6529 profile; it must match the record when one exists. A
-///      rotated-away authority's
-///      unused acceptances stay void, unless a new authority that is an ERC-1271 or EIP-7702
-///      wallet accepts the old key's signatures (the artist's own configuration).
+///      unverified claim of a 6529 profile; it must match the record when one exists. The
+///      registry checks the wallet when the acceptance is submitted
+///      (`IPackageRegistry.acceptPackage`), so a change of root alone does not void an unused
+///      acceptance the old root signed: it verifies until its deadline while the old root is
+///      consolidated with the new root, and no longer once that consolidation is removed. An
+///      acceptance the registry has recorded (`IPackageRegistry.acceptedAs`) is a record and
+///      not a signature: it stays through a change of root. A root that is an ERC-1271 or
+///      EIP-7702 wallet decides which signatures it accepts (the artist's own configuration).
 struct PartyAcceptance {
     address account;
     bytes32 profileId;

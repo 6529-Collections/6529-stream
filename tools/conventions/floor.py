@@ -58,10 +58,9 @@ from tools.content.keccak import keccak256
 from tools.content.plan import chunk_hash, manifest_id, split_chunks
 
 from . import jcs
-from .schema import validate
+from .schema import MAX_DECLARATIONS_BYTES, validate
 
 DECLARATIONS_MIME = "application/vnd.6529-stream.declarations+json"
-MAX_DECLARATIONS_BYTES = 24_575
 FACTS = ("storage", "format", "license", "generative", "display")
 SCRIPT_MIMES = frozenset({"text/html", "text/javascript", "application/javascript", "text/ecmascript",
                           "application/ecmascript", "image/svg+xml"})  # fmt: skip

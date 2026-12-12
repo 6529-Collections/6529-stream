@@ -670,8 +670,8 @@ contract IndependentEditionRestartTest is IndependentIntegrationBase {
         assertEq(fEditions.balanceOf(alice, tokenId), 1);
     }
 
-    /// @dev An edition sale opened in the ended 1/1's last fifteen minutes cannot share a block
-    ///      with the restart: the open is refused from the moment the restart is accepted.
+    /// @dev An edition sale opened after the ended 1/1's end cannot share a block with the
+    ///      restart: the open is refused from `softWindow` before the restart is accepted (EA-25).
     function test_Restart_NoSaleOpensAgainstTheEndedOneOfOneOnceItMayBeOfferedAgain() public {
         uint256 firstEnd = auction.auction(oneSaleId).endTime;
         vm.warp(firstEnd);
@@ -687,8 +687,8 @@ contract IndependentEditionRestartTest is IndependentIntegrationBase {
         );
         indAuction.open(address(fEditions), tokenId, itemData);
 
-        // One second earlier the open is accepted and the restart is not.
-        vm.warp(firstEnd + CLOSE_OFFSET - 1);
+        // At the last moment the open is accepted, the restart is not.
+        vm.warp(firstEnd + CLOSE_OFFSET - ea.config().softWindow);
         assertEq(_openEdition(), saleId);
         vm.expectRevert(_tooEarly(firstEnd));
         auction.restart(oneSaleId);

@@ -77,9 +77,11 @@ zero.
   `listingSubject`, and, for a new artist, the registration signature. The editions contract
   is deployed naming the 1/1 token and is listed after it.
 - Sell a 1/1. Any wallet of the artist's account calls
-  `approveItem(token, itemHash, royaltyRate)`. An admitted sale contract then calls
+  `approveItem(token, itemHash, royaltyRate)`, and the module records that wallet as the
+  approver. An admitted sale contract then calls
   `authorize(token, abi.encode(IndependentMint(item, media, consents)))` and mints with the
-  facts `authorize` returns. Each collaborator consents to
+  facts `authorize` returns. `authorize` uses the approval only while the approver is a wallet
+  of the artist's account (`IND-80`). Each collaborator consents to
   `Core.independentConsent(itemHash, royaltyRate)` for the token. An unsold work stays in the
   sale contract's custody and can be offered again there.
 - Govern. The `PARAMETER_SETTER` role, with a delay of 24 hours, calls `approveTemplate`,

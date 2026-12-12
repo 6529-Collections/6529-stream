@@ -446,6 +446,162 @@ class IndependentEditionsTest(unittest.TestCase):
         self.assertEqual(keeper.sends, [])
 
 
+class IndependentRecordsTest(unittest.TestCase):
+    """The attest, finalize and notice steps cover the opened records of the Independent Stream
+    1/1 tokens the registry lists (`Registered`), beside those of 6529 Stream. Anyone can open a
+    record in `StreamWorkFacts6529` for a contract of their own, so the keeper leaves the record
+    of a token the registry does not list alone."""
+
+    STREAM = "0x" + "57" * 20
+    LISTED = "0x" + "9d" * 20  # an Independent Stream 1/1 token the registry lists
+    EDITIONS = "0x" + "1e" * 20  # its editions contract, listed as ERC1155
+    UNLISTED = "0x" + "bd" * 20  # a contract nobody listed, with a record of its own
+    MEDIA = k.Dyn(k.word(1) + k.word(7) + k.word(0) + k.word(0))  # one media file, ID 7
+    NOW = 1_000
+
+    def _opened(self, token: str, token_id: int) -> dict:
+        return {
+            "topics": ["0x0", "0x" + "00" * 12 + token[2:], "0x" + k.word(token_id).hex()],
+            "data": "0x" + k.encode(k.Dyn(b""), self.MEDIA).hex(),
+        }
+
+    def _listed(self, token: str, form: int) -> dict:
+        # Registered(token indexed, artistId indexed, deployer, form, partner, feeShare)
+        data = k.word(0) + k.word(form) + k.word(0) + k.word(10_000)
+        return {"topics": ["0x0", "0x" + "00" * 12 + token[2:], hex(5)], "data": "0x" + data.hex()}
+
+    def _noticed(self, token: str, token_id: int, due: int) -> dict:
+        topics = ["0x0", "0x" + "00" * 12 + token[2:], "0x" + k.word(token_id).hex()]
+        return {"topics": topics, "data": "0x" + k.word(due).hex()}
+
+    def _keeper(self, opened: list, *, registry: bool = True, complete: bool = True, outcome: int = 1,
+                finalized: bool = False, notices: tuple = ()) -> FakeKeeper:  # fmt: skip
+        views = {
+            ("factsOf", None): _facts(opened=True, finalized=finalized),
+            ("isComplete", None): k.word(int(complete)),
+            ("workOf", None): _work(outcome=outcome),
+        }
+        logs = {
+            "RecordOpened": [self._opened(token, token_id) for token, token_id in opened],
+            "Registered": [self._listed(self.LISTED, 0), self._listed(self.EDITIONS, 1)],
+            "FinalizeNoticeRecorded": [self._noticed(*n) for n in notices],
+        }
+        keeper = FakeKeeper(views, logs)
+        keeper.c["Stream6529"] = self.STREAM
+        keeper.c["StreamWorkFacts6529"] = "0x" + "f0" * 20
+        keeper.c["WorkRules"] = "0x" + "a1" * 20
+        if registry:
+            keeper.c["IndependentStreamRegistry"] = "0x" + "1c" * 20
+        keeper.rpc = type("Rpc", (), {"now": lambda rpc: self.NOW})()
+        keeper.asked = []
+        table = keeper.view
+        keeper.view = lambda contract, signature, *args: keeper.asked.append(
+            (contract, signature.split("(")[0])
+        ) or table(contract, signature, *args)
+        return keeper
+
+    def _sent(self, keeper: FakeKeeper, name: str) -> list[tuple[str, int]]:
+        return [(args[0].lower(), args[1]) for sent, args in keeper.sends if sent == name]
+
+    def test_AnOpenedIndependentWorkIsMarkedCompleteOnChain(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)])
+        keeper.run({"attest"})
+        self.assertEqual(self._sent(keeper, "markOnChainComplete"), [(self.LISTED, 1)])
+
+    def test_AnIncompleteFileOfAnIndependentWorkIsAttestedFirst(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)], complete=False)
+        keeper.run({"attest"})
+        self.assertEqual([name for name, _ in keeper.sends], ["attestComplete"])
+
+    def test_TheSameTokenIdOnTwoTokensIsTwoWorks(self) -> None:
+        keeper = self._keeper([(self.STREAM, 1), (self.LISTED, 1), (self.LISTED, 2)])
+        keeper.works = lambda: {1: {}}  # the WorkMinted log of the 6529 Stream work
+        keeper.run({"attest"})
+        self.assertEqual(
+            self._sent(keeper, "markOnChainComplete"),
+            [(self.STREAM, 1), (self.LISTED, 1), (self.LISTED, 2)],
+        )
+
+    def test_TheFlagsReadAreThoseOfTheTokenNamed(self) -> None:
+        """The same token ID on two tokens, one work finalized and complete on chain, the other
+        neither. Each step reads the record of the token it acts on, so it acts on the other
+        work only."""
+        done, fresh = _facts(opened=True, finalized=True, on_chain=True), _facts(opened=True)
+        notices = ((self.STREAM, 1, self.NOW), (self.LISTED, 1, self.NOW))
+        for settled, open_one in ((self.STREAM, self.LISTED), (self.LISTED, self.STREAM)):
+            with self.subTest(settled=settled):
+                keeper = self._keeper([(self.STREAM, 1), (self.LISTED, 1)], notices=notices)
+                keeper.works = lambda: {1: {}}
+                keeper._views["factsOf", None] = (
+                    lambda token, token_id, settled=settled: done if token.lower() == settled else fresh
+                )
+                keeper.run({"attest", "finalize"})
+                self.assertEqual(self._sent(keeper, "markOnChainComplete"), [(open_one, 1)])
+                self.assertEqual(self._sent(keeper, "finalize"), [(open_one, 1)])
+
+    def test_ADueNoticeOfAnIndependentWorkIsFinalized(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)], notices=((self.LISTED, 1, self.NOW),))
+        keeper.run({"finalize"})
+        self.assertEqual(self._sent(keeper, "finalize"), [(self.LISTED, 1)])
+
+    def test_ANoticeNotYetDueWaits(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)], notices=((self.LISTED, 1, self.NOW + 1),))
+        keeper.run({"finalize", "notice"})
+        self.assertEqual(keeper.sends, [])
+
+    def test_ANoticeOfAnotherTokenWithTheSameIdDoesNotCount(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)], notices=((self.STREAM, 1, self.NOW),))
+        keeper.run({"finalize"})
+        self.assertEqual(keeper.sends, [])
+
+    def test_TheNoticeStepRecordsOneOnceTheFirstSaleHasAnOutcome(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)])
+        keeper.run({"finalize"})
+        self.assertEqual(keeper.sends, [])  # the notice step is opt-in
+        keeper.run({"notice"})
+        self.assertEqual(self._sent(keeper, "finalize"), [(self.LISTED, 1)])
+        # The outcome is read from the Independent Stream token itself, not from 6529 Stream.
+        self.assertIn((self.LISTED, "workOf"), keeper.asked)
+        self.assertNotIn(("Stream6529", "workOf"), keeper.asked)
+
+    def test_NoNoticeBeforeTheFirstSaleHasAnOutcome(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)], outcome=k.OUTCOME_NONE)
+        keeper.run({"notice"})
+        self.assertEqual(keeper.sends, [])
+
+    def test_AFinalizedIndependentWorkIsLeftAlone(self) -> None:
+        keeper = self._keeper([(self.LISTED, 1)], finalized=True, notices=((self.LISTED, 1, 1),))
+        keeper.run({"finalize", "notice"})
+        self.assertEqual(keeper.sends, [])
+
+    def test_ARecordOfATokenTheRegistryDoesNotListIsLeftAlone(self) -> None:
+        notices = ((self.UNLISTED, 1, 1), (self.EDITIONS, 1, 1))
+        keeper = self._keeper([(self.UNLISTED, 1), (self.EDITIONS, 1)], notices=notices)
+        keeper.run({"attest", "finalize", "notice"})
+        self.assertEqual(keeper.sends, [])
+        self.assertEqual(keeper.asked, [])  # not even a view is made about either
+
+    def test_WithoutARegistryInTheRecordOnly6529StreamIsCovered(self) -> None:
+        keeper = self._keeper([(self.STREAM, 1), (self.LISTED, 1)], registry=False)
+        keeper.works = lambda: {1: {}}
+        keeper.run({"attest", "notice"})
+        self.assertEqual(self._sent(keeper, "markOnChainComplete"), [(self.STREAM, 1)])
+        self.assertEqual(self._sent(keeper, "finalize"), [(self.STREAM, 1)])
+
+    def test_LabelsNameTheIndependentToken(self) -> None:
+        keeper = self._keeper([(self.STREAM, 1), (self.LISTED, 1)])
+        keeper.works = lambda: {1: {}}
+        labels = []
+        keeper.send = lambda contract, signature, *args, label: labels.append(label) or True
+        keeper.run({"attest", "notice"})
+        self.assertEqual(labels, [
+            "record the finalize notice of work 1",
+            f"record the finalize notice of work 1 of {self.LISTED}",
+            "mark work 1 complete on chain",
+            f"mark work 1 of {self.LISTED} complete on chain",
+        ])  # fmt: skip
+
+
 class RoyaltyVaultTest(unittest.TestCase):
     """A missing royalty vault is deployed when the sale's fee terms derive the work's receiver,
     and only reported otherwise."""
@@ -594,13 +750,14 @@ class WorkGuardTest(unittest.TestCase):
 
 class OpenRuleTest(unittest.TestCase):
     """The keeper opens an edition sale while `UniformEditionAuction.open` takes it: never beside
-    a cancelled 1/1; otherwise until the edition sale's close, `CLOSE_OFFSET` after the 1/1's
-    end, whether the 1/1 is running, ended or settled; and at any time while the 1/1 is paused."""
+    a cancelled 1/1; otherwise until `softWindow` before the edition sale's close (EA-25), which
+    is `CLOSE_OFFSET` after the 1/1's end, whether the 1/1 is running, ended or settled; and at
+    any time while the 1/1 is paused."""
 
     NONE, ACTIVE, PAUSED, ENDED, SETTLED, CANCELLED = range(6)  # IEnglishAuction.AuctionState
-    END, OFFSET = 10_000, 900
+    END, OFFSET, SOFT = 10_000, 900, 300
 
-    def _sends(self, state: int, now: int, offset: int = OFFSET) -> list[str]:
+    def _sends(self, state: int, now: int, offset: int = OFFSET, soft: int = SOFT) -> list[str]:
         stream = "0x" + "57" * 20
         sale = {"topics": ["0x0", hex(1), "0x" + "00" * 12 + stream[2:], hex(1)], "data": "0x"}
         views = {
@@ -608,6 +765,8 @@ class OpenRuleTest(unittest.TestCase):
             # auctionClock: state, endTime, pausedAt, restartedAt
             ("auctionClock", None): k.word(state) + k.word(self.END) + k.word(0) + k.word(0),
             ("CLOSE_OFFSET", None): k.word(offset),
+            # config: basePrice, stepsPerDecade, stepCount, marginShare, softWindow, maxExtension
+            ("config", None): b"".join(k.word(x) for x in (10**14, 48, 336, 10_000, soft, 86_400)),
         }
         keeper = FakeKeeper(views, {"SaleStarted": [sale]})
         keeper.c.update(Stream6529=stream, StreamEditions6529="0x" + "e1" * 20)
@@ -618,13 +777,16 @@ class OpenRuleTest(unittest.TestCase):
         keeper.step_open({1: {"root": k.word(0), "content": k.word(7)}}, items, now)
         return [name for name, _ in keeper.sends]
 
-    def test_OpensAfterTheOneOfOneSettledUntilTheClose(self) -> None:
+    def test_OpensAfterTheOneOfOneSettledUntilTheSoftWindowBeforeTheClose(self) -> None:
         self.assertEqual(self._sends(self.SETTLED, self.END + 1), ["open"])
-        self.assertEqual(self._sends(self.SETTLED, self.END + self.OFFSET - 1), ["open"])
+        last = self.END + self.OFFSET - self.SOFT
+        self.assertEqual(self._sends(self.SETTLED, last), ["open"])
 
-    def test_DoesNotOpenFromTheClose(self) -> None:
+    def test_DoesNotOpenInsideTheLastSoftWindow(self) -> None:
+        last = self.END + self.OFFSET - self.SOFT
         for state in (self.ENDED, self.SETTLED):
-            self.assertEqual(self._sends(state, self.END + self.OFFSET), [], state)
+            for now in (last + 1, self.END + self.OFFSET - 1, self.END + self.OFFSET):
+                self.assertEqual(self._sends(state, now), [], (state, now))
 
     def test_OpensWhileTheOneOfOneRunsOrHasEnded(self) -> None:
         self.assertEqual(self._sends(self.ACTIVE, self.END - 1), ["open"])
@@ -636,8 +798,10 @@ class OpenRuleTest(unittest.TestCase):
     def test_OpensAtAnyTimeWhileTheOneOfOneIsPaused(self) -> None:
         self.assertEqual(self._sends(self.PAUSED, self.END + 10 * self.OFFSET), ["open"])
 
-    def test_TheCloseOffsetIsReadFromTheChain(self) -> None:
-        self.assertEqual(self._sends(self.SETTLED, self.END + 59, offset=60), ["open"])
+    def test_TheCloseOffsetAndTheSoftWindowAreReadFromTheChain(self) -> None:
+        self.assertEqual(self._sends(self.SETTLED, self.END + 30, offset=60, soft=30), ["open"])
+        self.assertEqual(self._sends(self.SETTLED, self.END + 31, offset=60, soft=30), [])
+        self.assertEqual(self._sends(self.SETTLED, self.END + 59, offset=60, soft=1), ["open"])
         self.assertEqual(self._sends(self.SETTLED, self.END + 60, offset=60), [])
 
     def test_TheStateNumbersAreTheContracts(self) -> None:

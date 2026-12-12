@@ -111,8 +111,8 @@ is a bit in a per-artist bitmap, so any unused nonce works, in any order. You ca
 
 ## Bidding
 
-- The first bid is at least the opening bid, and at least the reserve a withdrawn bid left.
-  Each later bid adds at least the larger of a share of the high bid and a floor.
+- The first bid is at least the opening bid. Each later bid adds at least the larger of a
+  share of the high bid and a floor.
   `minimumBid(saleId)` returns the smallest bid the auction accepts now, and a lower bid
   reverts with `BidTooLow`.
 - A bid in the last `extensionWindow` seconds moves the end to `extensionWindow` seconds after
@@ -121,8 +121,9 @@ is a bit in a per-artist bitmap, so any unused nonce works, in any order. You ca
   `claim(to)`.
 - The network can pause a live auction once for a dispute, for at most 3 days. During the
   pause the auction refuses bids. The high bid stays unless the high bidder calls
-  `withdrawBid(saleId)`: the auction then credits the bid back, and the amount stays as a
-  reserve the next bid must reach.
+  `withdrawBid(saleId)`: the auction then credits the bid back, and the sale has no bid. The
+  withdrawn amount is no reserve. After the pause the first bid is again at least the opening
+  bid, and the auction does not restore a bid the withdrawn one outbid: its bidder bids again.
 
 The opening bid, the increment share, the increment floor and the window are governed
 settings, read when each bid is placed. At launch they are 0.05 ETH, 5%, 0.001 ETH and
@@ -133,10 +134,12 @@ settings, read when each bid is placed. At launch they are 0.05 ETH, 5%, 0.001 E
 Anyone settles after the end, with `settle(saleId)`.
 
 - With a bid, the auction pays the seller and the network, and delivers the work to the bid's
-  recipient. If the recipient's wallet refuses the work, it waits as a pending delivery. The
-  winning bidder can call `claimDelivery(saleId, to)` with any `to` at any time. The recipient
-  can claim to itself at any time, and to another address only from 14 days after the
-  auction's end. A payment a wallet refuses goes to the revenue escrow.
+  recipient. If the recipient's wallet refuses the work or hands it back, it waits as a
+  pending delivery. The winning bidder can call `claimDelivery(saleId, to)` with any `to` at
+  any time. The recipient can claim to itself at any time, and to another address only from
+  14 days after the auction's end. A claim delivers once the work has left the auction: a `to`
+  that hands it back reverts with `InvalidRecipient`, and the delivery stays pending. A
+  payment a wallet refuses goes to the revenue escrow.
 - With no bid, a 6529 Stream work goes to the museum. An unsold Independent Stream work stays
   in the auction, and anyone can offer it again with `restart(saleId)` from 15 minutes after
   the sale's end. An earlier call reverts with `RestartTooEarly`.
@@ -172,10 +175,12 @@ The [reference keeper](../../keeper/README.md) lists every step it takes and whe
    For 6529 Stream Editions, `data` is
    `abi.encode(PackageItem item, bytes32 packageRoot, bytes32[] proof)`: the master's item and
    the package it was approved in, which must still be approved. Opening creates the edition.
-   A second `open` reverts with `AuctionExists`, and one after the close reverts with
-   `BiddingClosed`.
+   A second `open` reverts with `AuctionExists`. One with less than `softWindow` (5 minutes
+   at launch) left before the close reverts with `BiddingClosed`, unless the 1/1 is paused.
 2. Bid a quantity on a step of the price ladder, and pay exactly
-   `quantity × stepPrice(saleId, step)` as `msg.value`. `quote(saleId, step, quantity)` says
+   `quantity × stepPrice(saleId, step)` as `msg.value`. In a capped sale
+   (`auction(saleId).maxCount` above zero) a quantity above the cap reverts with
+   `InvalidQuantity`, in `bid` and in both views below. `quote(saleId, step, quantity)` says
    how many copies a new bid would win if the sale closed now.
    `lowestWinningStep(saleId, quantity)` returns the lowest step at which a new bid of
    `quantity` copies would win at least one copy. At the cut step such a bid can win fewer

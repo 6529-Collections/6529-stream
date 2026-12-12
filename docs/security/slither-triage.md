@@ -109,6 +109,7 @@ job log prints a `note` line that ends "matches no finding". Remove the row.
 | `write-after-write` | `src/content/Renderer.sol:Renderer._locator` | false-positive | `ok` and `ret` are reused for three reads in a row; each pair is consumed (`_address`, `_servable`) before the next read overwrites it. |
 | `unused-return` | `src/core/EditionsBase.sol:EditionsBase.create` | false-positive | `ownerOf` is called for its revert when the master token does not exist or is burned; the owner is not needed. `test_Create_*` in `Editions.t.sol` cover it. |
 | `unused-return` | `src/records/WorkRules.sol:WorkRules.renounce` | false-positive | `requireSigned` reverts unless the signature is the artist account's; the wallet it returns is not needed here. |
+| `uninitialized-state` | `src/independent/IndependentStreamRegistry.sol:IndependentStreamRegistry` | false-positive | `_items` is written only through the storage pointer `_item` returns, which the detector does not follow: `approveItem` and `revokeItem` set the approval through it and `authorize` sets `used`. `IndependentStreamRegistryPolicy.t.sol` approves, revokes and uses items. |
 
 ## Longer reasons
 

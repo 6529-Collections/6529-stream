@@ -55,6 +55,11 @@ coordinator replacement can redraw the seed of content not yet minted (`LIM-ENT-
 [known limitations](../../docs/audit/known-limitations.md#entropy)). A minted work keeps its
 seed, which is stored in the token at mint (`ENT-18`).
 
+The module names one package registry, fixed at deployment (`packageRegistry`). Its gate asks
+that registry and does not follow a replacement of the mint policy, so a new mint policy needs
+an entropy module deployed for it (`ENT-23`;
+[Replacing a module](../../docs/operations/replacing-modules.md#mint-policy-packageregistry)).
+
 In `start` (step 3 of the [flows](../../docs/spec/entropy.md#flows)), a `VRF` item whose
 content has no delivered seed reverts with `SeedNotDelivered`. `PackageRegistry` and
 `IndependentStreamRegistry` each store the module's address (`entropyModule`), and each has

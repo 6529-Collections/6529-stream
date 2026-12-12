@@ -199,10 +199,11 @@ contract EditionAuctionDifferentialTest is EditionAuctionStack {
             editionAuction.open(address(editions), workId, _openData(root, _package(root), index));
     }
 
-    /// @dev Up to 16 bids of 1 to 5 units, mostly on a band of 10 low steps, one in eight a
-    ///      raise of an earlier bid by 1 to 4 steps.
+    /// @dev Up to 16 bids of 1 to 5 units (at most the cap in a capped sale, EA-24), mostly on a
+    ///      band of 10 low steps, one in eight a raise of an earlier bid by 1 to 4 steps.
     function _fuzzBook(uint256 sale, uint256 seed, uint32 cap) internal {
         uint256 n = 1 + seed % MAX_BIDS;
+        uint256 most = cap != 0 && cap < 5 ? cap : 5;
         for (uint256 j; j < n; ++j) {
             uint256 r = uint256(keccak256(abi.encode(seed, j)));
             if (bidStep.length != 0 && r % 8 == 0) {
@@ -210,7 +211,7 @@ contract EditionAuctionDifferentialTest is EditionAuctionStack {
                 continue;
             }
             uint256 step = (r >> 16) % 64 == 0 ? 40 + (r >> 24) % 4 : (r >> 24) % BAND;
-            uint256 qty = 1 + (r >> 32) % 5;
+            uint256 qty = 1 + (r >> 32) % most;
             paidIn += qty * ea.stepPrice(sale, step);
             _editionBid(sale, bidders[j % 4], step, qty);
             bidStep.push(step);

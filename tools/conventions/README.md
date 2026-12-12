@@ -17,7 +17,7 @@ tool and the spec page disagree, the spec page wins.
 python -m tools.conventions validate declarations doc.json --canonical
 python -m tools.conventions canonical doc.json          # the RFC 8785 canonical bytes
 python -m tools.conventions floor floor-input.json      # before the curation signer attests
-python -m tools.conventions fact-sheet sheet-input.json > sheet.json
+python -m tools.conventions fact-sheet sheet-input.json > sheet.json   # the canonical bytes
 python -m tools.conventions control-proof digest proof.json
 python -m tools.conventions control-proof verify proof.json --context context.json
 python -m tools.conventions custody digest attestation.json
@@ -33,7 +33,7 @@ the error on standard error, and with `0` otherwise. Each command prints JSON, e
 
 | Module | Does | Rules |
 | --- | --- | --- |
-| [`schema.py`](schema.py) | Validates a document against the committed schema in [`docs/spec/schemas/`](../../docs/spec/schemas/), interpreting the schema itself | `DCL-1`, `DCL-2` step 4 |
+| [`schema.py`](schema.py) | Validates a document against the committed schema in [`docs/spec/schemas/`](../../docs/spec/schemas/), interpreting the schema itself; `size_errors` checks the byte bounds | `DCL-1`, `DCL-2` step 4, `DCL-3` |
 | [`jcs.py`](jcs.py) | RFC 8785 canonical JSON and a strict I-JSON parser | `DCL-1` |
 | [`floor.py`](floor.py) | `check_floor(package, policy, contents, observed)`: the signer's `CHECK_FLOOR`; `floor_result` turns a passing result into the published floor-result.v1 object; `dependency_label` is the bytes32 `DependencyRegistry` takes | `DCL-3` to `DCL-5`, `DCL-7`, `DCL-33` |
 | [`fact_sheet.py`](fact_sheet.py) | `build_fact_sheet(inputs)`: a work's fact sheet from the reads at one block | `DCL-3`, `DCL-8`, `DCL-26` to `DCL-28`, `DCL-33` |
@@ -52,6 +52,11 @@ gives its exact input shapes.
 `SCHEMA` is the schema's short name, such as `declarations`, `fact-sheet` or `control-proof`.
 The command prints every violation as a JSON pointer and a message. `--canonical` also requires
 the bytes to be RFC 8785 canonical, as `DCL-1` requires of every convention document.
+
+The command also refuses a document that is too long. It measures the canonical form, with or
+without `--canonical`. The bound is 65,536 bytes (`DCL-1`), or 24,575 bytes for a declarations
+document (`DCL-3`). No schema states these bounds, so `schema.validate` alone does not check
+them: a program that calls the module also calls `schema.size_errors`.
 
 ### `floor INPUT`
 
@@ -97,9 +102,19 @@ curation evidence.
 Builds a work's fact sheet that validates against `fact-sheet.v1`, or fails. The sheet states
 what is recorded about the work and who can change what. It carries no warnings or ratings.
 
+The command writes the sheet as its RFC 8785 canonical bytes, with no newline after them, as
+`DCL-1` requires of a convention document. Saved as written, the file passes
+`validate fact-sheet sheet.json --canonical`. Redirect the output with a shell that passes bytes
+through unchanged, as `bash` and `cmd` do. Windows PowerShell 5.1 adds a byte order mark and a
+line ending to redirected output, and `validate` then refuses the file.
+
+A sheet over 65,536 canonical bytes is an error, with or without `--notes`: `DCL-1` bounds a
+convention document, and each `roles` row of the input adds an entry to the sheet.
+
 `INPUT` holds `reads`: one answer for each function the spec cites, all made at one block. A
-read the chain returns as a bool must be a JSON boolean. `INPUT` also holds the documents a
-reader has:
+read the chain returns as a bool must be a JSON boolean. `reads.WorkMinted` holds the
+`contentHash` and the `packageRoot` of the work's `WorkMinted` event, and the sheet states both
+in `work` (`DCL-26`). `INPUT` also holds the documents a reader has:
 
 - a declarations copy fetched from a locator;
 - the published floor result, a floor-result.v1 object. The sheet uses it only when it names
@@ -124,8 +139,10 @@ sheet says `"available": false`. When `IWorkPowers` is present, it holds `renoun
 `royalty_rate`, `license` and `renderer` (`DCL-8`, `DCL-27`). You can give `powers` and `covers`
 explicitly, but the sheet schema accepts only the `WorkPowers` names.
 
-`--notes` also prints why the declarations and custody states were chosen, and why the
-conservation-floor states fell back to `unmet` when they did.
+`--notes` prints an indented object with two members, `sheet` and `notes`, in place of the
+canonical bytes. `notes` says why the declarations and custody states were chosen, and why the
+conservation-floor states fell back to `unmet` when they did. The object is for a person to
+read and is not a fact sheet.
 
 ### `control-proof digest FILE` and `control-proof verify FILE --context CONTEXT`
 

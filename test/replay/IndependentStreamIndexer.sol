@@ -143,7 +143,10 @@ contract IndependentStreamRegistryIndexer is ReplayIndexer {
             (uint24 rate, bool approved) = abi.decode(log.data, (uint24, bool));
             _seeItem(token, itemHash);
             IIndependentStreamRegistry.Item storage it = _items[token][itemHash];
-            (it.approved, it.royaltyRate) = (approved, rate);
+            // The event's wallet is the recorded approver of an approval. A withdrawal
+            // records none.
+            address approver = approved ? _addr(log.topics[3]) : address(0);
+            (it.approved, it.royaltyRate, it.approver) = (approved, rate, approver);
         } else if (sig == IIndependentStreamRegistry.ItemMinted.selector) {
             address token = _addr(log.topics[1]);
             bytes32 itemHash = log.topics[2];

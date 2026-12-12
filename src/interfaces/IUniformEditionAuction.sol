@@ -52,7 +52,8 @@ import { ISaleAdapter } from "./ISaleAdapter.sol";
 ///      `AuctionConfig`. A step's live units are the units of the bids sitting on it now.
 ///
 ///      Timing. `open` is permissionless from the 1/1 auction's start (the keeper
-///      batches it with the start) until the edition close. The 1/1 is the English auction sale
+///      batches it with the start) until `softWindow` before the edition close, so every sale
+///      has at least that long for bids. The 1/1 is the English auction sale
 ///      `IEnglishAuction.saleIdOf(master, id)`, where `master` is the token's
 ///      `IEditions.stream()`. Bids are accepted while `block.timestamp < endTime`, where
 ///      `closeAt` is the 1/1's current `endTime` (anti-snipe extensions and resumptions
@@ -432,13 +433,15 @@ interface IUniformEditionAuction is ISaleAdapter {
     error InvalidAuctionState(uint256 saleId, AuctionStatus status);
     /// @notice The edition's 1/1 auction does not exist, or was cancelled.
     error NoOneOfOneAuction(address master, uint256 id);
-    /// @notice Bidding has closed: the end passed, or the 1/1 was cancelled.
+    /// @notice Bidding has closed: the end passed, or the 1/1 was cancelled. From `open` and
+    ///         `adopt`: less than `softWindow` is left before the close, which `endTime` gives.
     error BiddingClosed(uint256 saleId, uint64 endTime);
     /// @notice A step at or past the sale's `stepCount`, or a raise not above the bid's step.
     error InvalidStep(uint256 step);
     /// @notice A quantity of zero, or one that would take a step's live units or the sale's live
-    ///         units past 2^32 - 1, or, in a capped sale only (where units hold queue positions),
-    ///         a step's entered units; also a bid past the sale's 2^32 - 1 bid IDs.
+    ///         units past 2^32 - 1, or, in a capped sale only, one above the cap or one that
+    ///         would take a step's entered units (which hold queue positions) past 2^32 - 1; also
+    ///         a bid past the sale's 2^32 - 1 bid IDs.
     error InvalidQuantity(uint256 quantity);
     /// @notice `msg.value` is not exactly the escrow or the top-up due.
     error IncorrectPayment(uint256 expected, uint256 paid);
@@ -472,8 +475,10 @@ interface IUniformEditionAuction is ISaleAdapter {
     function saleIdOf(address token, uint256 id) external pure returns (uint256);
 
     /// @notice Opens the sale of edition `id` on `token` and creates the edition. Permissionless,
-    ///         from the 1/1 auction's start until the edition close; refused while the adapter is
-    ///         paused (`SalePaused`). Locks the creator's cap, the current `config()`, and the
+    ///         from the 1/1 auction's start until `softWindow` (of the current `config()`)
+    ///         before the edition close, and at any time while the 1/1 is paused; refused while
+    ///         the adapter is paused (`SalePaused`). Locks the creator's cap, the current
+    ///         `config()`, and the
     ///         economics: for 6529 Stream Editions, `IEconomicsResolver.newWorkTerms(
     ///         PRODUCT_EDITIONS,
     ///         item.payees)`; for an Independent Stream pair, the Independent Stream module's fee
@@ -483,8 +488,9 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         open (`IEditions.EditionExists`). Emits `AuctionOpened` and
     ///         `ISaleAdapter.SaleStarted` (price: step 0's; end time: `closeAt`). Reverts with
     ///         `TargetNotAllowed` for a token that is not served, `NoOneOfOneAuction`,
-    ///         `AuctionExists`, `BiddingClosed` after the close, and `InvalidSaleTerms` when the
-    ///         terms do not match or are not this kind's.
+    ///         `AuctionExists`, `BiddingClosed` with less than `softWindow` left before the
+    ///         close (the edition is then not created, and stays open to a later sale contract),
+    ///         and `InvalidSaleTerms` when the terms do not match or are not this kind's.
     /// @param token A served edition contract.
     /// @param id The edition ID (the master's token ID).
     /// @param data Token-specific terms. For 6529 Stream Editions: `abi.encode(PackageItem item,
@@ -547,7 +553,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///      has passed or the 1/1 reads cancelled, and `ClockOverflow`.
     /// @param saleId The sale ID.
     /// @param step A step below the sale's `stepCount`.
-    /// @param quantity Units, from 1; the step's and the sale's units stay below 2^32.
+    /// @param quantity Units, from 1 and, in a capped sale, at most the cap; the step's and the
+    ///        sale's units stay below 2^32.
     /// @return bidId The new bid's ID.
     function bid(uint256 saleId, uint256 step, uint256 quantity)
         external
@@ -744,7 +751,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         a quote of a raise. It ignores a step's queue capacity (2^32 - 1 units ever
     ///         entered in a capped sale), so a bid it quotes can still revert with
     ///         `InvalidQuantity` at a full step. Reverts with `UnknownAuction`, `InvalidStep` or
-    ///         `InvalidQuantity` (zero, or past the sale's 2^32 - 1 live units).
+    ///         `InvalidQuantity` (zero, past the sale's 2^32 - 1 live units, or above the cap of
+    ///         a capped sale).
     /// @param saleId The sale ID.
     /// @param step The step of the hypothetical bid.
     /// @param quantity Its units, from 1.

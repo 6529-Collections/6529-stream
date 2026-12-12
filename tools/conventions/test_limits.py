@@ -1,8 +1,9 @@
 """The reference tools one step below, at and one step above their numeric limits: the age and
 date of a custody attestation (DCL-21), the clock, block and validity of a control proof and the
-width of its token ID (DCL-24, DCL-1), the receipts of a stored file (DCL-4) and the size of a
-declarations document (DCL-3). The first test pins one behavior as built."""
+width of its token ID (DCL-24, DCL-1), the receipts of a stored file (DCL-4), the size of a
+convention document (DCL-1) and the size of a declarations document (DCL-3)."""
 
+import json
 import unittest
 from argparse import Namespace
 from contextlib import redirect_stdout
@@ -17,28 +18,71 @@ from tools.conventions.test_custody import AS_OF, DAY, att, declarations, evalua
 from tools.conventions.test_floor import DECL_FILE, run, with_doc
 
 
+def pad_declarations(doc: dict, target: int) -> None:
+    """Grow a declarations document to `target` canonical bytes, within every field's own limit."""
+    for number in range(8, 14):
+        first = doc["citations"][0]
+        work = dict(first["work"], tokenId=str(number))
+        doc["citations"].append(dict(first, work=work, note="a" * 3200))
+    size = len(testdata.canonical(doc))
+    doc["conservation"]["display"]["instructions"] += "x" * (target - size)
+
+
 class ConventionLimits(unittest.TestCase):
-    def test_catalogue_schema_is_independent_of_document_size_policy(self) -> None:
-        """As built, `validate` checks a catalogue's shape and canonical bytes and not its size: a
-        canonical catalogue of 65,535, 65,536 or 65,537 bytes passes. DCL-1 states the bound of
-        65,536 bytes."""
+    def validate_file(self, schema: str, data: bytes, canonical: bool) -> tuple[int, dict]:
+        """`validate SCHEMA FILE [--canonical]` over `data`: the exit code and the printed result."""
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "document.json"
+            path.write_bytes(data)
+            args = Namespace(file=path, schema=schema, canonical=canonical)
+            with redirect_stdout(StringIO()) as messages:
+                status = cli.cmd_validate(args)
+        return status, json.loads(messages.getvalue())
+
+    def test_document_size(self) -> None:
+        """DCL-1: a convention document is at most 65,536 bytes. `validate` accepts a canonical
+        catalogue of 65,535 or 65,536 bytes and refuses one of 65,537 with a message that names
+        the size, the bound and the rule."""
         entries = [dict(catalogueNumber=str(i), title="T", date="2026", note="a" * 4000)
                    for i in range(17)]
         doc = dict(v=1, artistId="1", updatedAt=1, entries=entries)
-        with TemporaryDirectory() as folder:
-            path = Path(folder) / "catalogue.json"
-            for size in (65535, 65536, 65537):
-                entries[-1]["note"] = ""
-                gap = size - len(testdata.canonical(doc))
-                self.assertTrue(0 < gap <= 4096)
-                entries[-1]["note"] = "c" * gap
-                data = testdata.canonical(doc)
-                self.assertEqual(len(data), size)
-                path.write_bytes(data)
-                args = Namespace(file=path, schema="catalogue", canonical=True)
-                with redirect_stdout(StringIO()) as messages:
-                    status = cli.cmd_validate(args)
-                self.assertEqual(status, 0, messages.getvalue())
+        for size in (65535, 65536, 65537):
+            entries[-1]["note"] = ""
+            gap = size - len(testdata.canonical(doc))
+            self.assertTrue(0 < gap <= 4096)
+            entries[-1]["note"] = "c" * gap
+            data = testdata.canonical(doc)
+            self.assertEqual(len(data), size)
+            indented = json.dumps(doc, indent=2).encode("utf-8")
+            self.assertGreater(len(indented), 65536)
+            for canonical, written in ((True, data), (False, data), (False, indented)):
+                with self.subTest(size=size, canonical=canonical, indented=written is indented):
+                    status, result = self.validate_file("catalogue", written, canonical)
+                    if size <= 65536:
+                        self.assertEqual((status, result), (0, {"valid": True, "errors": []}))
+                    else:
+                        self.assertEqual(status, 1)
+                        self.assertEqual(result["errors"], [
+                            "/: 65537 bytes in canonical form; a catalogue document is at most "
+                            "65536 bytes (DCL-1)"])  # fmt: skip
+
+    def test_declarations_document_size(self) -> None:
+        """DCL-3: a declarations document is at most 24,575 bytes, the tighter bound. `validate`
+        accepts 24,575 canonical bytes and refuses 24,576."""
+        for size in (24574, 24575, 24576):
+            doc = testdata.example("declarations.json")
+            pad_declarations(doc, size)
+            data = testdata.canonical(doc)
+            self.assertEqual(len(data), size)
+            status, result = self.validate_file("declarations", data, True)
+            with self.subTest(size=size):
+                if size <= 24575:
+                    self.assertEqual((status, result), (0, {"valid": True, "errors": []}))
+                else:
+                    self.assertEqual(status, 1)
+                    self.assertEqual(result["errors"], [
+                        "/: 24576 bytes in canonical form; a declarations document is at most "
+                        "24575 bytes (DCL-3)"])  # fmt: skip
 
     def test_custody(self) -> None:
         for i in (-1, 0, 1):
@@ -89,12 +133,7 @@ class ConventionLimits(unittest.TestCase):
     def test_declaration_size(self) -> None:
         base = testdata.still_floor_input()
         def pad(doc: dict) -> None:
-            for number in range(8, 14):
-                first = doc["citations"][0]
-                work = dict(first["work"], tokenId=str(number))
-                doc["citations"].append(dict(first, work=work, note="a" * 3200))
-            size = len(testdata.canonical(doc))
-            doc["conservation"]["display"]["instructions"] += "x" * (target - size)
+            pad_declarations(doc, target)
 
         for target in (24574, 24575, 24576):
             inp = with_doc(base, pad)

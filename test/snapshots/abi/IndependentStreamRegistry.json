@@ -464,7 +464,7 @@
   },
   {
     "anonymous": false,
-    "id": "0xd01003cf110c0f0cbf6849a3da246681724a621912faa8da2385226cfcee46c2",
+    "id": "0x8166a55a1c10108c31d747384e8a66cc964b378d329c65aa938292ce54252018",
     "inputs": [
       {
         "indexed": true,
@@ -477,6 +477,12 @@
         "internalType": "bytes32",
         "name": "itemHash",
         "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
       },
       {
         "indexed": false,
@@ -492,7 +498,7 @@
       }
     ],
     "name": "ItemApproval",
-    "signature": "ItemApproval(address,bytes32,uint24,bool)",
+    "signature": "ItemApproval(address,bytes32,address,uint24,bool)",
     "type": "event"
   },
   {
@@ -1199,6 +1205,11 @@
             "internalType": "uint24",
             "name": "royaltyRate",
             "type": "uint24"
+          },
+          {
+            "internalType": "address",
+            "name": "approver",
+            "type": "address"
           }
         ],
         "internalType": "struct IIndependentStreamRegistry.Item",

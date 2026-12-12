@@ -109,9 +109,9 @@ contract EnglishAuction is
 
     /// @dev One sale. Slot one: the token. Slot two, written at start: the seller and fee share
     ///      the policy answered, the end, the status and three flags. Slot three, from the
-    ///      first bid: the high bidder and bid (with no bidder, a withdrawn bid's reserve). Slot
-    ///      four, only for a recipient other than the bidder or a dispute pause. Slot five, only
-    ///      for a work offered again: when its latest `restart` was.
+    ///      first bid: the high bidder and bid (with no bidder, the amount a closed sale credited
+    ///      back, or zero). Slot four, only for a recipient other than the bidder or a dispute
+    ///      pause. Slot five, only for a work offered again: when its latest `restart` was.
     struct Sale {
         address token;
         uint96 tokenId;
@@ -276,6 +276,9 @@ contract EnglishAuction is
         if (msg.sender != bidder) revert NotHighBidder(msg.sender);
         uint256 amount = s.bid;
         _refundHighBid(saleId, s);
+        // This sale goes on after the pause, so the stored amount is cleared: with no bidder a
+        // nonzero `bid` is the record of a closed sale, never a floor for the next bid.
+        s.bid = 0;
         emit BidWithdrawn(saleId, bidder, amount);
     }
 
@@ -435,7 +438,11 @@ contract EnglishAuction is
                     && block.timestamp < uint256(s.endTime) + REDIRECT_DELAY)
         ) revert InvalidRecipient(to);
         s.deliveryPending = false;
-        IERC721(s.token).safeTransferFrom(address(this), to, s.tokenId);
+        (address token, uint256 tokenId) = (s.token, s.tokenId);
+        IERC721(token).safeTransferFrom(address(this), to, tokenId);
+        // The test `_deliver` applies at settlement: the work has left custody. A `to` that
+        // hands it back is refused, and the revert keeps the delivery pending.
+        if (IERC721(token).ownerOf(tokenId) == address(this)) revert InvalidRecipient(to);
         emit DeliveryClaimed(saleId, pending, to);
     }
 
@@ -723,12 +730,11 @@ contract EnglishAuction is
         emit BidPlaced(saleId, msg.sender, recipient, msg.value, uint64(end));
     }
 
-    /// @dev The first bid reaches `max(opening bid, reserve, 1 wei)`; a later bid adds
+    /// @dev The first bid reaches `max(opening bid, 1 wei)`, and so does the first bid after a
+    ///      withdrawal: the amount of a bid credited back is never a floor. A later bid adds
     ///      `max(incrementShare of the high bid, rounded up; the increment floor)`.
     function _minimumBid(Sale storage s) private view returns (uint256) {
-        if (s.bidder == address(0)) {
-            return Math.max(Math.max(allowlist.openingBid(CURRENCY_ETH), s.bid), 1);
-        }
+        if (s.bidder == address(0)) return Math.max(allowlist.openingBid(CURRENCY_ETH), 1);
         uint256 high = s.bid;
         uint256 step = Math.mulDiv(high, _settings.incrementShare, DENOMINATOR, Math.Rounding.Ceil);
         return high + Math.max(step, allowlist.incrementFloor(CURRENCY_ETH));
@@ -771,7 +777,8 @@ contract EnglishAuction is
         }
     }
 
-    /// @dev Credits a standing bid back to its bidder; the amount stays as the reserve.
+    /// @dev Credits a standing bid back to its bidder. `bid` keeps the amount as a record;
+    ///      `withdrawBid`, the one caller whose sale goes on, clears it.
     function _refundHighBid(uint256 saleId, Sale storage s) private {
         address bidder = s.bidder;
         if (bidder == address(0)) return;

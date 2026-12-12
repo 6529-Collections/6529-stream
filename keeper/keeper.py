@@ -31,6 +31,8 @@ read on every run, never a constant here:
   vaults      deploy any missing seller or royalty vault of a 6529 Stream work
   attest      walk the content store's completeness of each opened work's media files
               (attestComplete, in pieces) and then mark the work complete on chain
+              (finalize, attest and notice cover 6529 Stream and, where the deployment record
+              names IndependentStreamRegistry, every Independent Stream 1/1 token it lists)
   expire      send aged credits to the network once they have waited the unclaimed period
               (both auctions, the escrow); money that arrived later keeps its own clock
   forfeit     forfeit every split-wallet mark older than the unclaimed period
@@ -73,6 +75,8 @@ PAUSED_1, ENDED, CANCELLED_1 = 2, 3, 5
 EA_SETTLED, EA_VOID = 4, 5
 # `Outcome` of a work's first sale (src/interfaces/core/CoreTypes.sol).
 OUTCOME_NONE = 0
+# `IIndependentStreamRegistry.Form` of a 1/1 token (the other listed form is its editions).
+FORM_ERC721 = 0
 # keccak256("PRODUCT_STREAM") (src/interfaces/types/EconomicsTypes.sol).
 PRODUCT_STREAM = keccak256(b"PRODUCT_STREAM")
 # How many chunks one attestComplete call walks; a large file takes several calls.
@@ -282,8 +286,13 @@ class Keeper:
 
     # -------------------------------------------------------------- plumbing
 
+    def address(self, contract: str) -> str:
+        """The address of a contract of the deployment record, by name. An address is itself:
+        an Independent Stream token is in no record."""
+        return contract if contract.startswith("0x") and len(contract) == 42 else self.c[contract]
+
     def view(self, contract: str, signature: str, *args) -> bytes:
-        return self.rpc.call(self.c[contract], call_data(signature, *args), self.sender)
+        return self.rpc.call(self.address(contract), call_data(signature, *args), self.sender)
 
     def send(self, contract: str, signature: str, *args, label: str) -> bool:
         """Simulate, then send (or print). Returns False when the step would revert now."""
@@ -330,31 +339,65 @@ class Keeper:
             }
         return out
 
-    def items(self) -> dict[int, tuple[Dyn, Dyn]]:
-        """Each opened 6529 Stream record's item and media, from WorkFacts' RecordOpened
-        (token and token ID indexed; item, media): the item ends where the media begin."""
+    def records(self) -> dict[tuple[str, int], tuple[Dyn, Dyn]]:
+        """Every opened record's item and media, from WorkFacts' RecordOpened (token and token ID
+        indexed; item, media), keyed by the token's address in lowercase and the token ID: the
+        item ends where the media begin. WorkFacts opens a record for any contract that answers
+        `itemHashOf`, so a key may name a contract nobody listed. `items` and
+        `independent_records` pick the records the keeper acts on."""
         out = {}
         sig = f"RecordOpened(address,uint256,{ITEM},{MEDIA})"
         for log in self.logs("StreamWorkFacts6529", sig):
-            if topic_address(log, 1).lower() != self.c["Stream6529"].lower():
-                continue  # an Independent Stream token's record
             data = bytes.fromhex(log["data"][2:])
             item, media = tail(data, w(data, 0), w(data, 1)), tail(data, w(data, 1))
-            out[int(log["topics"][2], 16)] = (item, media)
+            out[topic_address(log, 1).lower(), int(log["topics"][2], 16)] = (item, media)
         return out
 
-    def facts(self, token_id: int) -> dict[str, bool]:
-        """The flags of a 6529 Stream work's permanent record (`StreamWorkFacts6529.factsOf`): the
-        returned struct is dynamic, so its head starts at the offset in word 0."""
-        data = self.view("StreamWorkFacts6529", "factsOf(address,uint256)", self.c["Stream6529"], token_id)
+    def items(self, records: dict | None = None) -> dict[int, tuple[Dyn, Dyn]]:
+        """Each opened 6529 Stream record's item and media, by token ID."""
+        stream = self.c["Stream6529"].lower()
+        records = self.records() if records is None else records
+        return {token_id: v for (token, token_id), v in records.items() if token == stream}
+
+    def independent_tokens(self) -> set[str]:
+        """Every Independent Stream 1/1 token the registry lists (`Registered` with the ERC-721
+        form), in lowercase; none when the deployment record names no registry. A contract joins
+        only if an approved deployer recorded it. A listed contract stays listed: the network can
+        delist it, and its works keep their records."""
+        if "IndependentStreamRegistry" not in self.c:
+            return set()
+        out = set()
+        sig = "Registered(address,uint256,address,uint8,address,uint32)"
+        for log in self.logs("IndependentStreamRegistry", sig):
+            # Non-indexed: deployer, form, partner, feeShare.
+            if w(bytes.fromhex(log["data"][2:]), 1) == FORM_ERC721:
+                out.add(topic_address(log, 1).lower())
+        return out - {self.c["Stream6529"].lower()}
+
+    def independent_records(self, records: dict) -> dict[tuple[str, int], tuple[Dyn, Dyn]]:
+        """The opened records of the listed Independent Stream tokens, by token and token ID."""
+        listed = self.independent_tokens() if records else set()
+        return {key: v for key, v in records.items() if key[0] in listed}
+
+    def facts(self, token_id: int, token: str | None = None) -> dict[str, bool]:
+        """The flags of a work's permanent record (`StreamWorkFacts6529.factsOf`): of a 6529
+        Stream work, or of a work of the Independent Stream token `token`. The returned struct
+        is dynamic, so its head starts at the offset in word 0."""
+        token = token or self.c["Stream6529"]
+        data = self.view("StreamWorkFacts6529", "factsOf(address,uint256)", token, token_id)
         head = data[w(data, 0) :]
         return {"opened": bool(w(head, 3)), "finalized": bool(w(head, 4)), "onChain": bool(w(head, 5))}
 
-    def work(self, token_id: int) -> bytes:
-        """`Stream6529.workOf` (eleven static words). It answers for every ID: a burned token
-        keeps its record (`StreamBase.burn`) and an ID never minted reads as zeros, so an answer
-        does not show that the token is live. `holder` does."""
-        return self.view("Stream6529", "workOf(uint256)", token_id)
+    def work(self, token_id: int, token: str | None = None) -> bytes:
+        """`IStream.workOf` (eleven static words) of `Stream6529`, or of the Independent Stream
+        token `token`. It answers for every ID: a burned token keeps its record
+        (`StreamBase.burn`) and an ID never minted reads as zeros, so an answer does not show
+        that the token is live. `holder` does."""
+        return self.view(token or "Stream6529", "workOf(uint256)", token_id)
+
+    def _of(self, token: str) -> str:
+        """Names an Independent Stream token in a label; 6529 Stream is the default."""
+        return "" if token.lower() == self.c["Stream6529"].lower() else f" of {token}"
 
     def holder(self, token_id: int) -> str | None:
         """Who holds a 6529 Stream token (`ownerOf`), or None when no live token has the ID:
@@ -480,10 +523,11 @@ class Keeper:
 
     def step_open(self, works: dict, items: dict, now: int) -> None:
         """Open the edition sale of each edition master that has none, while the contract takes
-        the open (`UniformEditionAuction.open`): never for a cancelled 1/1; otherwise until the
-        edition sale's close, `CLOSE_OFFSET` after the 1/1's end, whether the 1/1 is running,
-        ended or settled; and at any time while the 1/1 is paused for a dispute."""
-        close_offset = None  # read on the first sale that needs it
+        the open (`UniformEditionAuction.open`): never for a cancelled 1/1; otherwise until
+        `softWindow` before the edition sale's close (EA-25), which is `CLOSE_OFFSET` after the
+        1/1's end, whether the 1/1 is running, ended or settled; and at any time while the 1/1
+        is paused for a dispute."""
+        close_offset = soft_window = None  # read on the first sale that needs them
         for sale_1, token, token_id in self.sales("EnglishAuction"):
             if token.lower() != self.c["Stream6529"].lower():
                 continue
@@ -504,8 +548,10 @@ class Keeper:
                 if close_offset is None:
                     # The lens's constant, answered through the edition auction's own address.
                     close_offset = w(self.view("UniformEditionAuction", "CLOSE_OFFSET()"), 0)
-                if now >= end + close_offset:
-                    continue  # past the edition sale's close: the open reverts from here on
+                    # config(): basePrice, stepsPerDecade, stepCount, marginShare, softWindow, ...
+                    soft_window = w(self.view("UniformEditionAuction", "config()"), 4)
+                if now + soft_window > end + close_offset:
+                    continue  # too little bidding time left: the open reverts from here on
             req = self.request_for(works[token_id]["content"])
             proof = req["proof"] if req else array([], False)  # a one-item package has no proof
             data = encode(item, works[token_id]["root"], proof)
@@ -584,24 +630,31 @@ class Keeper:
                 " (a network action: UniformEditionAuction.adopt(editions, id, data))"
             )
 
-    def step_finalize(self, works: dict, now: int, notice: bool) -> None:
+    def step_finalize(
+        self, works: dict, now: int, notice: bool, independent: dict | None = None
+    ) -> None:
+        """Finalize each opened work whose notice has come due. With `notice`, record the notice
+        of each work that has none, once its first sale has an outcome. The works are those of
+        6529 Stream and the opened records in `independent` (`independent_records`). A notice
+        counts only for the token and token ID its log names."""
         due = {}
-        stream = self.c["Stream6529"]
         for log in self.logs("WorkRules", "FinalizeNoticeRecorded(address,uint256,uint256)"):
-            if topic_address(log, 1).lower() == stream.lower():
-                due[int(log["topics"][2], 16)] = int(log["data"][2:66], 16)
-        for token_id in sorted(works):
-            facts = self.facts(token_id)
+            key = (topic_address(log, 1).lower(), int(log["topics"][2], 16))
+            due[key] = int(log["data"][2:66], 16)
+        stream = self.c["Stream6529"]
+        for token, token_id in [(stream, t) for t in sorted(works)] + sorted(independent or {}):
+            facts = self.facts(token_id, token)
             if not facts["opened"] or facts["finalized"]:
                 continue
             sig = "finalize(address,uint256,bytes32)"
-            if token_id in due and now >= due[token_id]:
-                label = f"finalize work {token_id}"
-                self.send("WorkRules", sig, stream, token_id, 0, label=label)
-            elif token_id not in due and notice:
-                if w(self.work(token_id), 6) != OUTCOME_NONE:  # the first sale has ended
-                    label = f"record the finalize notice of work {token_id}"
-                    self.send("WorkRules", sig, stream, token_id, 0, label=label)
+            what = f"work {token_id}" + self._of(token)
+            due_at = due.get((token.lower(), token_id))
+            if due_at is not None and now >= due_at:
+                self.send("WorkRules", sig, token, token_id, 0, label=f"finalize {what}")
+            elif due_at is None and notice:
+                if w(self.work(token_id, token), 6) != OUTCOME_NONE:  # the first sale has ended
+                    label = f"record the finalize notice of {what}"
+                    self.send("WorkRules", sig, token, token_id, 0, label=label)
 
     def step_vaults(self, works: dict, items: dict) -> None:
         for token_id in sorted(works):
@@ -609,14 +662,18 @@ class Keeper:
             payees = item_payees(item) if item is not None else None
             self.ensure_vaults(token_id, payees, works[token_id])
 
-    def step_attest(self, works: dict, items: dict) -> None:
+    def step_attest(self, works: dict, items: dict, independent: dict | None = None) -> None:
         """Walk each media file's completeness in the content store (permissionless, in pieces
         of ATTEST_CHUNKS chunks; chunks are never removed, so it never reverses), then mark the
-        work complete on chain once every file is."""
-        for token_id in sorted(items):
-            if token_id not in works or self.facts(token_id)["onChain"]:
+        work complete on chain once every file is. The works are the opened 6529 Stream records
+        in `items` and the opened records in `independent` (`independent_records`)."""
+        stream = self.c["Stream6529"]
+        opened = [(stream, t, items[t][1]) for t in sorted(items) if t in works]
+        opened += [(token, t, independent[token, t][1]) for token, t in sorted(independent or {})]
+        for token, token_id, media in opened:
+            if self.facts(token_id, token)["onChain"]:
                 continue
-            media = items[token_id][1]
+            what = f"work {token_id}" + self._of(token)
             files = [media[32 + 96 * i : 64 + 96 * i] for i in range(w(media, 0))]
             complete = True
             for file_id in files:
@@ -628,15 +685,15 @@ class Keeper:
                     "attestComplete(bytes32,uint256)",
                     file_id,
                     ATTEST_CHUNKS,
-                    label=f"attest file 0x{file_id.hex()[:12]}... of work {token_id}",
+                    label=f"attest file 0x{file_id.hex()[:12]}... of {what}",
                 )
             if complete and files:
                 self.send(
                     "StreamWorkFacts6529",
                     "markOnChainComplete(address,uint256)",
-                    self.c["Stream6529"],
+                    token,
                     token_id,
-                    label=f"mark work {token_id} complete on chain",
+                    label=f"mark {what} complete on chain",
                 )
 
     def step_expire(self, now: int) -> None:
@@ -791,7 +848,11 @@ class Keeper:
         if "start" in steps:
             self.step_start(works)
             works = self.works()
-        items = self.items()
+        records = self.records()
+        items = self.items(records)
+        independent = {}
+        if steps & {"finalize", "notice", "attest"}:
+            independent = self.independent_records(records)
         if "open" in steps:
             self.step_open(works, items, now)
         if "settle" in steps:
@@ -803,11 +864,11 @@ class Keeper:
         if "adopt" in steps:
             self.step_adopt()
         if "finalize" in steps or "notice" in steps:
-            self.step_finalize(works, now, "notice" in steps)
+            self.step_finalize(works, now, "notice" in steps, independent)
         if "vaults" in steps:
             self.step_vaults(works, items)
         if "attest" in steps:
-            self.step_attest(works, items)
+            self.step_attest(works, items, independent)
         if "expire" in steps:
             self.step_expire(now)
         if "forfeit" in steps or "mark" in steps:

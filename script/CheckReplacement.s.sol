@@ -17,7 +17,9 @@ import { CheckReplacement } from "./CheckReplacement.sol";
 ///      `LIVE_ACCOUNTS`, `NEXT_ACCOUNTS`, `ACCOUNT_IDS` (comma-separated artist IDs) and
 ///      optionally `WALLETS` (comma-separated addresses: former roots, consolidated wallets,
 ///      addresses that must have no power); for the mint policy, `LIVE_POLICY`, `NEXT_POLICY`
-///      and `ROOTS` (comma-separated package roots). A pair that is not set is skipped.
+///      and `ROOTS` (comma-separated package roots). A pair that is not set is skipped. The
+///      mint-policy check also reverts unless the entropy module `NEXT_POLICY` names gates
+///      its seed requests on `NEXT_POLICY`.
 contract CheckReplacementScript is Script {
     /// @notice Neither pair of modules was given: nothing was checked.
     error NothingToCheck();
@@ -51,6 +53,10 @@ contract CheckReplacementScript is Script {
             );
             console2.log("roots compared:", roots.length);
             console2.log("revoked in force and refused by the candidate:", revoked);
+            console2.log(
+                "entropy module of the candidate, which asks the candidate:",
+                IPackageRegistry(vm.envAddress("NEXT_POLICY")).entropyModule()
+            );
         }
     }
 }
