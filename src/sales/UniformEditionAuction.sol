@@ -366,7 +366,7 @@ abstract contract UniformEditionAuctionBase is
     ///         (`IUniformEditionAuction.bid`).
     /// @param saleId The sale ID.
     /// @param step A step below the sale's `stepCount`.
-    /// @param quantity Units, from 1.
+    /// @param quantity Units, from 1; in a capped sale at most the cap.
     /// @return bidId The new bid's ID.
     function bid(uint256 saleId, uint256 step, uint256 quantity)
         public
@@ -380,9 +380,12 @@ abstract contract UniformEditionAuctionBase is
         if (step >= t.stepCount) revert IUniformEditionAuction.InvalidStep(step);
         uint256 units = uint256(a.liveUnits) + quantity;
         bidId = uint256(a.bidCount) + 1;
-        if (quantity == 0 || units > type(uint32).max || bidId > type(uint32).max) {
-            revert IUniformEditionAuction.InvalidQuantity(quantity);
-        }
+        // A capped sale sells at most `maxCount` copies, so no bid wins more: a larger quantity
+        // would only take live units, which the sale counts in 32 bits, from later bidders.
+        if (
+            quantity == 0 || units > type(uint32).max || bidId > type(uint32).max
+                || (a.maxCount != 0 && quantity > a.maxCount)
+        ) revert IUniformEditionAuction.InvalidQuantity(quantity);
         uint256 amount = quantity * _price(t, step);
         if (msg.value != amount) revert IUniformEditionAuction.IncorrectPayment(amount, msg.value);
         uint64 endTime = _extend(saleId, a, t);

@@ -82,6 +82,10 @@ increasing.
 A bid pays `quantity × stepPrice(step)` in ETH. Bids are firm: the bidder can raise a bid and can
 never lower or withdraw it. An upheld dispute on the 1/1 voids the sale and refunds every bid.
 
+A sale counts its live units in 32 bits, so its bids hold at most 2^32 - 1 units together. In a
+capped sale a bid asks for at most the cap, the most copies the sale sells. A sale with no cap
+sets no other limit on a bid.
+
 ### The clearing
 
 With `P(k)` the k-th highest unit price, the count sold is the largest `k`, within the creator's
@@ -244,6 +248,7 @@ is sold or closed.
 | EA-21 | After a `rebind`, the network can have the new auction `adopt` its edition, with no copy minted and no seal, and open its sale. If the master's token records an outcome, the adopted sale settles without the 1/1. | `test_Adopt_AfterRebind_RunsOnItsOwnAndSettlesWithoutTheOneOfOne`, `test_Adopt_TheNetworkOnly`, `test_Adopt_RefusesAnEditionThatIsNotItsOwn`, `test_Rebind_TheNetworkMovesAnUnsoldEditionAndTheNewAdapterSellsIt` |
 | EA-22 | A 1/1 sale that closed because the network rescued its work reads as cancelled: an edition sale that followed it and has paid nothing is void (EA-13), and `open` opens no edition sale for that master afterwards. | `test_RescuedSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedSale_WorkWithItsRecipientAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItselfAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_SentBackToTheAuction_TheEditionSaleIsVoid`, `test_RescuedSale_NoEditionSaleOpensAfterTheClose`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_SentBackWithNoBid_TheEditionSaleIsVoid`, `test_Restart_ARescueOfTheRestartedOneOfOneVoidsAnUnpaidEditionSale`, `test_RescuedIndependentSale_ClosedBySettleOrRefund_TheEditionSaleIsVoid` |
 | EA-23 | `adopt` proceeds for a master whose token records an outcome, a rescue included, although the rescued 1/1 sale reads as cancelled. For a master with no recorded outcome whose 1/1 sale was cancelled, `adopt` reverts with `NoOneOfOneAuction`. | `test_Adopt_AfterARescue_RunsOnItsOwn`, `test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition`, `test_CloseEdition_AMovedEditionWhoseMasterWasCancelled` |
+| EA-24 | A bid asks for at least one unit and, in a capped sale, at most the cap. `quote` and `lowestWinningStep` refuse the same quantities. A sale's live units never pass 2^32 - 1. | `test_Bid_ACappedSaleRefusesAQuantityAboveTheCap`, `test_Quote_ACappedSaleRefusesAQuantityAboveTheCap`, `test_Bid_UnitsStayBelow2To32` |
 
 ## Events
 

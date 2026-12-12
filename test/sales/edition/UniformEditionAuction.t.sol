@@ -811,12 +811,54 @@ contract UniformEditionAuctionTest is EditionAuctionBase {
         assertEq(ua.auction(saleId).liveUnits, max);
     }
 
+    /// @notice In a capped sale a bid asks for at most the cap, the most copies any bid wins. A
+    ///         larger quantity is `InvalidQuantity`, so one bid cannot take the sale's 2^32 - 1
+    ///         live units and leave none for a later bidder. The cap itself is accepted (EA-24).
+    function test_Bid_ACappedSaleRefusesAQuantityAboveTheCap() public {
+        uint256 saleId = _open(100);
+        uint256 price = _price(saleId, 0);
+        uint256 max = type(uint32).max;
+        vm.deal(alice, max * price);
+        vm.startPrank(alice);
+        vm.expectRevert(
+            abi.encodeWithSelector(IUniformEditionAuction.InvalidQuantity.selector, max)
+        );
+        auction.bid{ value: max * price }(saleId, 0, max);
+        vm.expectRevert(
+            abi.encodeWithSelector(IUniformEditionAuction.InvalidQuantity.selector, 101)
+        );
+        auction.bid{ value: 101 * price }(saleId, 0, 101);
+        vm.stopPrank();
+        _bid(saleId, alice, 0, 100);
+        _bid(saleId, bob, 1, 1);
+        assertEq(ua.auction(saleId).liveUnits, 101);
+    }
+
+    /// @notice The lens refuses the same quantity, so no quote answers for a bid the auction
+    ///         refuses (EA-24).
+    function test_Quote_ACappedSaleRefusesAQuantityAboveTheCap() public {
+        uint256 saleId = _open(100);
+        vm.expectRevert(
+            abi.encodeWithSelector(IUniformEditionAuction.InvalidQuantity.selector, 101)
+        );
+        ua.quote(saleId, 0, 101);
+        vm.expectRevert(
+            abi.encodeWithSelector(IUniformEditionAuction.InvalidQuantity.selector, 101)
+        );
+        ua.lowestWinningStep(saleId, 101);
+        assertEq(ua.quote(saleId, 0, 100).unitsWon, 100);
+        (bool found, uint256 step) = ua.lowestWinningStep(saleId, 100);
+        assertTrue(found);
+        assertEq(step, 0);
+    }
+
     /// @dev In a capped sale a bid's queue position counts every unit that ever entered its step,
     ///      raised-away ones included, so the step's entered units also stay below 2^32: a bid
     ///      that would pass that limit is refused, and the queue stays exact. The departure
     ///      log's 32-bit fields therefore cannot overflow.
     function test_Bid_QueuePositionsStayBelow2To32() public {
-        uint256 saleId = _open(10);
+        // The largest cap, so one bid may ask for nearly every unit the sale counts.
+        uint256 saleId = _open(type(uint32).max);
         uint256 max = type(uint32).max;
         _bid(saleId, alice, 5, max - 1);
         // A raise leaves a departure at step 5; its units stay live (R21: bids never leave),
@@ -1087,7 +1129,7 @@ contract UniformEditionAuctionTest is EditionAuctionBase {
     }
 
     function test_Departures_LogPastTheHeadWord() public {
-        uint256 saleId = _open(5);
+        uint256 saleId = _open(9);
         for (uint256 i; i < 9; ++i) {
             _bid(saleId, alice, 20, i + 1);
         }
@@ -1494,7 +1536,11 @@ contract UniformEditionAuctionTest is EditionAuctionBase {
         uint256 b2 = _bid(saleId, makeAddr("B2"), 130, 15); // position 20, raised away below
         _bid(saleId, makeAddr("B3"), 130, 10); // position 35
         _bid(saleId, makeAddr("B4"), 130, 20); // position 45
-        _bid(saleId, makeAddr("E"), 96, 200);
+        // 200 units at step 96, in bids within the cap (EA-24).
+        _bid(saleId, makeAddr("E"), 96, 60);
+        _bid(saleId, makeAddr("E"), 96, 60);
+        _bid(saleId, makeAddr("E"), 96, 60);
+        _bid(saleId, makeAddr("E"), 96, 20);
         _raise(saleId, b2, 144);
         IUniformEditionAuction.Clearing memory c = ua.clearing(saleId);
         assertEq(c.count, 60);

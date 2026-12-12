@@ -321,6 +321,9 @@ class Book:
         self._check_step(step)
         if not 1 <= quantity <= MAX_QUANTITY:
             raise InvalidAction(f"quantity {quantity}")
+        # EA-24: a capped sale sells at most `cap` copies, so no bid asks for more.
+        if self.cap and quantity > self.cap:
+            raise InvalidAction(f"quantity {quantity} above the cap {self.cap}")
         position = self._enter(step, quantity)
         bid_id = self.next_id
         self.next_id += 1
@@ -542,10 +545,12 @@ def trace2_events() -> list[dict]:
 def trace3_events() -> list[dict]:
     """Trace 2's final book under a cap of 60, built with the queue the plan describes at
     step 130: B1 20 (position 0), B2 15 (20, later raised to 0.100, leaving a hole), B3 10 (35),
-    B4 20 (45). B2's raise is what brings step 144 to its 20 units."""
+    B4 20 (45). B2's raise is what brings step 144 to its 20 units. The 200 units at 0.0100
+    come as four bids, since no bid of a capped sale asks for more than the cap (EA-24)."""
     events = _bids(("A", STEP_1, 1), ("C", STEP_0_196, 9), ("D", STEP_0_1, 5),
                    ("B1", STEP_0_0511, 20), ("B2", STEP_0_0511, 15), ("B3", STEP_0_0511, 10),
-                   ("B4", STEP_0_0511, 20), ("F", STEP_0_01, 200))
+                   ("B4", STEP_0_0511, 20), ("F1", STEP_0_01, 60), ("F2", STEP_0_01, 60),
+                   ("F3", STEP_0_01, 60), ("F4", STEP_0_01, 20))
     events.append({"op": "raise", "bidId": 5, "toStep": STEP_0_1})
     return events
 
@@ -560,7 +565,7 @@ def fifo_holes_events() -> list[dict]:
     final cutoff and one above it, each left by a raise."""
     events = _bids(("T", 210, 4), ("Q1", 200, 6), ("Q2", 200, 5), ("Q3", 200, 7),
                    ("Q4", 200, 3), ("Q5", 200, 8), ("Q6", 200, 6), ("Q7", 200, 4),
-                   ("L", 150, 40))
+                   ("L1", 150, 30), ("L2", 150, 10))
     events += [
         {"op": "raise", "bidId": 3, "toStep": 210},   # Q2: hole at position 6
         {"op": "raise", "bidId": 8, "toStep": 205},   # Q7: hole at 35, above the cutoff
@@ -625,8 +630,8 @@ def clearing_vectors() -> dict:
         _case("cap-1",
               "A cap of 1: the single edition goes to the first unit entered at the highest "
               "step, at that step's price.",
-              _bids(("A", 90, 2), ("B", 140, 3), ("C", 140, 1), ("D", 60, 50)), cap=1,
-              quotes=((141, 1), (140, 5)), lowest=(1,)),
+              _bids(("A", 90, 1), ("B", 140, 1), ("C", 140, 1), ("D", 60, 1)), cap=1,
+              quotes=((141, 1), (140, 1)), lowest=(1,)),
         _case("ladder-ends",
               "Bids at the base step (0.0001 ETH) and the top step (953 ETH).",
               _bids(("A", 0, 1000), ("B", DEFAULT.step_count - 1, 1))),
@@ -785,7 +790,8 @@ def check_clearing(trials: int, seed: int = 1) -> None:
             assert not c.rationed, (totals, margin, c)  # without a cap no step is split
 
 
-def random_events(rng: random.Random, steps: int) -> list[dict]:
+def random_events(rng: random.Random, steps: int, most: int = 6) -> list[dict]:
+    """Random bids of 1 to `most` units and raises on a ladder of `steps` steps."""
     events: list[dict] = []
     bids: dict[int, int] = {}
     active: set[int] = set()
@@ -801,7 +807,7 @@ def random_events(rng: random.Random, steps: int) -> list[dict]:
             continue
         step = rng.randrange(steps)
         events.append({"op": "bid", "bidder": f"b{next_id}", "step": step,
-                       "quantity": rng.randint(1, 6)})
+                       "quantity": rng.randint(1, most)})
         bids[next_id] = step
         active.add(next_id)
         next_id += 1
@@ -813,11 +819,14 @@ def check_fifo(trials: int, seed: int = 2) -> None:
     rng = random.Random(seed)
     for _ in range(trials):
         steps = rng.randint(2, 6)
-        events = random_events(rng, steps)
+        # No bid of a capped sale asks for more than the cap (EA-24): the cap is at least the
+        # largest bid, and half the books hold single units only, so small caps still bind.
+        events = random_events(rng, steps, rng.choice([1, 6]))
         probe = Book(config=Config(step_count=steps))
         for e in events:
             probe.apply(e)
-        cap = rng.randint(1, max(1, probe.total_units()))
+        largest = max((b.quantity for b in probe.bids.values()), default=1)
+        cap = rng.randint(largest, max(largest, probe.total_units()))
         book = Book(config=Config(step_count=steps), cap=cap)
         for e in events:
             book.apply(e)
@@ -838,16 +847,17 @@ def check_monotone(trials: int, seed: int = 3) -> None:
     rng = random.Random(seed)
     for _ in range(trials):
         steps = rng.randint(2, 9)
-        events = random_events(rng, steps)
+        events = random_events(rng, steps, rng.choice([1, 6]))
         probe = Book(config=Config(step_count=steps))
         for e in events:
             probe.apply(e)
-        cap = rng.choice([0, rng.randint(1, probe.total_units() + 3)])
+        largest = max((b.quantity for b in probe.bids.values()), default=1)
+        cap = rng.choice([0, rng.randint(largest, probe.total_units() + 3)])
         book = Book(config=Config(step_count=steps,
                                   margin_share=rng.choice([0, 10_000, 25_000, 50_000])), cap=cap)
         for e in events:
             book.apply(e)
-        quantity = rng.randint(1, 8)
+        quantity = rng.randint(1, min(8, cap) if cap else 8)
         wins = [book.quote(s, quantity)["unitsWon"] > 0 for s in range(steps)]
         assert not any(a and not b for a, b in zip(wins, wins[1:])), (events, cap, quantity)
 

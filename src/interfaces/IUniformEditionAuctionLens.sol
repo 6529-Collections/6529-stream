@@ -267,7 +267,8 @@ interface IUniformEditionAuctionLens {
     /// @notice Whether a new bid of `quantity` at `step` would win, how many copies, and what it
     ///         would change, if placed now and the sale then closed. `quote(saleId, s, 1)` is
     ///         "what would one more bid at step s change". Reverts with `UnknownAuction`,
-    ///         `InvalidStep` or `InvalidQuantity` (zero, or past the sale's 2^32 - 1 live units).
+    ///         `InvalidStep` or `InvalidQuantity` (zero, past the sale's 2^32 - 1 live units, or
+    ///         above the cap of a capped sale).
     /// @param saleId The sale ID.
     /// @param step The step of the hypothetical bid.
     /// @param quantity Its units, from 1.

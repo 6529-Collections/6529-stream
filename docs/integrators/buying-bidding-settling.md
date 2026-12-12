@@ -178,7 +178,9 @@ The [reference keeper](../../keeper/README.md) lists every step it takes and whe
    A second `open` reverts with `AuctionExists`, and one after the close reverts with
    `BiddingClosed`.
 2. Bid a quantity on a step of the price ladder, and pay exactly
-   `quantity × stepPrice(saleId, step)` as `msg.value`. `quote(saleId, step, quantity)` says
+   `quantity × stepPrice(saleId, step)` as `msg.value`. In a capped sale
+   (`auction(saleId).maxCount` above zero) a quantity above the cap reverts with
+   `InvalidQuantity`, in `bid` and in both views below. `quote(saleId, step, quantity)` says
    how many copies a new bid would win if the sale closed now.
    `lowestWinningStep(saleId, quantity)` returns the lowest step at which a new bid of
    `quantity` copies would win at least one copy. At the cut step such a bid can win fewer

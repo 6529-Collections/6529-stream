@@ -343,7 +343,9 @@ abstract contract EditionAuctionHandler is EditionAuctionStack {
         if (!found) return;
         if (qtySeed % 4 == 0) _warpIntoSoftWindow(i, qtySeed >> 2);
         uint256 step = _stepFrom(stepSeed);
-        uint256 qty = _bound(qtySeed >> 8, 1, MAX_QTY);
+        // A capped sale takes no bid above its cap (EA-24).
+        uint256 cap = pieces[i].cap;
+        uint256 qty = _bound(qtySeed >> 8, 1, cap != 0 && cap < MAX_QTY ? cap : MAX_QTY);
         _placeBid(i, bidders[seed % BIDDERS], step, qty);
     }
 

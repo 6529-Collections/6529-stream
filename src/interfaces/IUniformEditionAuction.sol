@@ -437,8 +437,9 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @notice A step at or past the sale's `stepCount`, or a raise not above the bid's step.
     error InvalidStep(uint256 step);
     /// @notice A quantity of zero, or one that would take a step's live units or the sale's live
-    ///         units past 2^32 - 1, or, in a capped sale only (where units hold queue positions),
-    ///         a step's entered units; also a bid past the sale's 2^32 - 1 bid IDs.
+    ///         units past 2^32 - 1, or, in a capped sale only, one above the cap or one that
+    ///         would take a step's entered units (which hold queue positions) past 2^32 - 1; also
+    ///         a bid past the sale's 2^32 - 1 bid IDs.
     error InvalidQuantity(uint256 quantity);
     /// @notice `msg.value` is not exactly the escrow or the top-up due.
     error IncorrectPayment(uint256 expected, uint256 paid);
@@ -547,7 +548,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///      has passed or the 1/1 reads cancelled, and `ClockOverflow`.
     /// @param saleId The sale ID.
     /// @param step A step below the sale's `stepCount`.
-    /// @param quantity Units, from 1; the step's and the sale's units stay below 2^32.
+    /// @param quantity Units, from 1 and, in a capped sale, at most the cap; the step's and the
+    ///        sale's units stay below 2^32.
     /// @return bidId The new bid's ID.
     function bid(uint256 saleId, uint256 step, uint256 quantity)
         external
@@ -744,7 +746,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     ///         a quote of a raise. It ignores a step's queue capacity (2^32 - 1 units ever
     ///         entered in a capped sale), so a bid it quotes can still revert with
     ///         `InvalidQuantity` at a full step. Reverts with `UnknownAuction`, `InvalidStep` or
-    ///         `InvalidQuantity` (zero, or past the sale's 2^32 - 1 live units).
+    ///         `InvalidQuantity` (zero, past the sale's 2^32 - 1 live units, or above the cap of
+    ///         a capped sale).
     /// @param saleId The sale ID.
     /// @param step The step of the hypothetical bid.
     /// @param quantity Its units, from 1.

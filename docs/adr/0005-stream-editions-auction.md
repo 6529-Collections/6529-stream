@@ -576,6 +576,20 @@ of margin under 350,000 (the tightest is 344,917).
   lines to review". The project is pre-audit; no contract has been audited, and the templates
   Independent Stream uses are governance-approved ([ADR 0008](0008-independent-stream.md)).
 
+### 16. Amendment (12 December 2026): a bid within the cap
+
+- **Built.** In a capped sale `bid` refuses a quantity above the cap with `InvalidQuantity`,
+  and the lens's `quote` and `lowestWinningStep` refuse the same quantities (EA-24). A capped
+  sale sells at most its cap, so no bid wins more. A larger bid only filled the live units,
+  which a sale counts in 32 bits, and left none for a later bidder.
+- **No limit without a cap.** A sale with no cap keeps the one bound of 2^32 - 1 live units.
+  Every unit bid at or above the clearing step is bought and paid for, so a lower limit would
+  refuse a real purchase (LIM-EA-24).
+- **The reference model and the vectors follow.** `tools/edition_auction_ref.py` refuses the
+  same bids. Three golden vectors (`trace-3-cap-60-fifo-hole`, `cap-1`, `fifo-holes`) held a
+  bid above their cap: those bids are now split or reduced, and each case clears the same
+  count at the same price.
+
 ## What this amends
 
 ADRs stay as written; each gets a pointer to this record.

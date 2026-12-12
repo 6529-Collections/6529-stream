@@ -1,6 +1,6 @@
 # Known limitations and accepted risks
 
-6529 Stream v1 has 146 open limitations and accepted risks. Each has an ID that is never
+6529 Stream v1 has 147 open limitations and accepted risks. Each has an ID that is never
 reused, and a row that states the limit, what follows from it, what bounds the damage, and the
 record that accepted it. Rows cite the specification's rule IDs. The contracts have not been
 audited ([project status](../../README.md#status)).
@@ -507,6 +507,7 @@ the game theory of that rule and first recorded LIM-EA-1 to LIM-EA-12.
 | LIM-EA-21 | Accepted | A sale contract can close an edition for good by sealing it at zero ([ED-25][ed]). `StreamEditions6529.seal` takes any supply not below the copies minted, zero included. | An edition sealed at zero never mints a copy. | Only the edition's own sale contract seals. The network adds sale contracts after `moduleDelay`, removes a faulty one at once, and can rebind an unsealed edition with no copies. | [ADR 0010](../adr/0010-plain-permanent-core.md) |
 | LIM-EA-22 | Accepted | After a restart, an edition sale shows the 1/1 end it recorded ([EA-17][ed], [IND-56][ind]). The sale caches its 1/1's end and reads it again only on a bid or raise near the close, and at settlement. [Details][n-ea-22]. | `endTimes(saleId)` can show an end other than the 1/1's, in two cases. Neither moves money. | The sale settles and every bidder claims. `endTimes(saleId)` shows the close in force. | `UniformEditionAuction` contract notes |
 | LIM-EA-23 | Accepted | The lens and settlement round the network fee differently. `Clearing.networkFee` is `floor(revenue * feeShare / 100,000)`. Settlement rounds the seller's part down and pays the network the rest. | Under the governed ladder bounds the two never differ: a base price is a power of ten of at least 10^12 wei, so every revenue is a multiple of 10^10 wei and both divisions are exact. | `SaleSettled` logs the two amounts settlement paid. A sale contract with other ladder bounds can show the 1-wei difference. | `IUniformEditionAuction.Clearing` contract notes |
+| LIM-EA-24 | Accepted | A sale counts its live units in 32 bits ([EA-24][ed]). One bid of a sale with no cap can hold all 2^32 - 1 of them. In a capped sale that takes at least `(2^32 - 1) / cap` bids, rounded up. | Later bids revert with `InvalidQuantity` once the units are full, and that sale takes no other bidder. | Bids are firm ([EA-5][ed]), so the units are paid for: at least 4,294 ETH at the lowest base price, held until settlement. A unit that wins is bought. | `IUniformEditionAuction.InvalidQuantity` contract notes |
 
 ### LIM-EA-15: settlement orders and shared relayers
 
