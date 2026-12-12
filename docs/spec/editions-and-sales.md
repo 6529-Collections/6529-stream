@@ -61,7 +61,9 @@ within bounds in its code.
 
 ### Create an edition
 
-Anyone opens a sale from the 1/1's start until the edition close. The auction checks the item
+Anyone opens a sale from the 1/1's start until `softWindow` before the edition close, and at any
+time while the 1/1 is paused. Every sale therefore has at least `softWindow` for bids (EA-25). A
+later `open` reverts with `BiddingClosed` and creates no edition. The auction checks the item
 against the master's stored item hash (`IStream.workOf(id).itemHash`) and checks that the master's
 kind is 1. It takes the seller, the fee share and the royalty receiver from the economics resolver,
 deploys the split wallets, then calls `StreamEditions6529.create`. It stores the seller and the fee
@@ -181,8 +183,8 @@ What `adopt` does next depends on the outcome the master's token records
   read that sale.
 - **No outcome, and the English auction answers running, paused, ended or settled for the 1/1
   sale.** The adoption proceeds. The adopted sale follows that 1/1 sale as an opened sale does,
-  and closes 15 minutes after its end. `adopt` reverts with `BiddingClosed` when that close has
-  passed and the 1/1 sale is not paused.
+  and closes 15 minutes after its end. `adopt` reverts with `BiddingClosed` when less than
+  `softWindow` is left before that close and the 1/1 sale is not paused (EA-25).
 - **No outcome, and the 1/1 sale was cancelled or the English auction gives no usable answer
   for it.** `adopt` reverts with `NoOneOfOneAuction`. A sale the network cancels after an upheld
   dispute is in this case: the master is burned and no outcome is recorded. The network closes
@@ -225,7 +227,7 @@ is sold or closed.
 | ED-29 | The `TERMS` module can lower an edition's fee share with its master's, and can never raise it. | `test_LowerFeeShare_AnEditionsShareGoesDownAndNeverUp`, `test_LowerFeeShare_AnEditionOnItsMastersReceiverIsLoweredWithIt`, `test_LowerFeeShare_TheEditionMovesWhenItSharesTheReceiver` |
 | ED-30 | The network can `rebind` only an edition with no seal, whose minter was removed at least `rebindDelay` ago, to an active minter. | `test_Rebind_AfterFourteenDaysOnlyUnsealed`, `testFuzz_Rebind_RefusedBeforeTheLaunchPeriod`, `test_RemovedEditionMinter_AnEditionWithCopiesAndNoSealIsRebound` |
 | ED-31 | `rebindDelay` is the network's setting (14 days at launch), changed at once, zero allowed, with old and new in `RebindDelaySet`. | `test_RebindDelay_FourteenDaysAtDeploymentOnlyTheNetworkSetsIt` |
-| EA-1 | Anyone opens an edition's sale once, from its 1/1's start until the close, with the master's stored item, in ETH. | `test_Open_LocksTermsAndEmits`, `test_Open_ChecksTheItem`, `test_Open_Timing` |
+| EA-1 | Anyone opens an edition's sale once, from its 1/1's start until `softWindow` before the close (EA-25), with the master's stored item, in ETH. | `test_Open_LocksTermsAndEmits`, `test_Open_ChecksTheItem`, `test_Open_Timing` |
 | EA-2 | A sale stores at open the cap, the configuration, the seller and the fee share. | `test_Open_LocksTermsAndEmits`, `test_SetConfig_CompareAndSetAndLocksPerSale` |
 | EA-3 | Step prices follow the ladder formula, exact and strictly increasing. | `test_MantissasMatchTheGoldenVector`, `test_EveryLadderRisesAndNests` |
 | EA-4 | A bid pays exactly `quantity × stepPrice(step)`; a raise pays exactly the difference. | `test_Bid_EscrowsExactlyAndEmits`, `test_Raise_PaysTheDifferenceAndMoves` |
@@ -249,6 +251,7 @@ is sold or closed.
 | EA-22 | A 1/1 sale that closed because the network rescued its work reads as cancelled: an edition sale that followed it and has paid nothing is void (EA-13), and `open` opens no edition sale for that master afterwards. | `test_RescuedSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedSale_WorkWithItsRecipientAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedSale_RescuedToTheAuctionItselfAndNoBid_TheEditionSaleIsVoid`, `test_RescuedSale_SentBackToTheAuction_TheEditionSaleIsVoid`, `test_RescuedSale_NoEditionSaleOpensAfterTheClose`, `test_RescuedIndependentSale_WorkWithItsRecipient_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_RescuedToTheAuctionItself_TheEditionSaleIsVoid`, `test_RescuedIndependentSale_SentBackWithNoBid_TheEditionSaleIsVoid`, `test_Restart_ARescueOfTheRestartedOneOfOneVoidsAnUnpaidEditionSale`, `test_RescuedIndependentSale_ClosedBySettleOrRefund_TheEditionSaleIsVoid` |
 | EA-23 | `adopt` proceeds for a master whose token records an outcome, a rescue included, although the rescued 1/1 sale reads as cancelled. For a master with no recorded outcome whose 1/1 sale was cancelled, `adopt` reverts with `NoOneOfOneAuction`. | `test_Adopt_AfterARescue_RunsOnItsOwn`, `test_Adopt_RefusedAfterADisputeCancellation_TheNetworkClosesTheEdition`, `test_CloseEdition_AMovedEditionWhoseMasterWasCancelled` |
 | EA-24 | A bid asks for at least one unit and, in a capped sale, at most the cap. `quote` and `lowestWinningStep` refuse the same quantities. A sale's live units never pass 2^32 - 1. | `test_Bid_ACappedSaleRefusesAQuantityAboveTheCap`, `test_Quote_ACappedSaleRefusesAQuantityAboveTheCap`, `test_Bid_UnitsStayBelow2To32` |
+| EA-25 | `open` and `adopt` need `softWindow` of bidding left before the close, unless the 1/1 is paused. A later call reverts with `BiddingClosed` and creates no edition, so a later sale contract can still open it. | `test_Open_LeavesAtLeastTheSoftWindowForBids`, `test_Open_Timing`, `test_Restart_NoSaleOpensAgainstTheEndedOneOfOneOnceItMayBeOfferedAgain` |
 
 ## Events
 

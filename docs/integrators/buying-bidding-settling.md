@@ -175,8 +175,8 @@ The [reference keeper](../../keeper/README.md) lists every step it takes and whe
    For 6529 Stream Editions, `data` is
    `abi.encode(PackageItem item, bytes32 packageRoot, bytes32[] proof)`: the master's item and
    the package it was approved in, which must still be approved. Opening creates the edition.
-   A second `open` reverts with `AuctionExists`, and one after the close reverts with
-   `BiddingClosed`.
+   A second `open` reverts with `AuctionExists`. One with less than `softWindow` (5 minutes
+   at launch) left before the close reverts with `BiddingClosed`, unless the 1/1 is paused.
 2. Bid a quantity on a step of the price ladder, and pay exactly
    `quantity × stepPrice(saleId, step)` as `msg.value`. In a capped sale
    (`auction(saleId).maxCount` above zero) a quantity above the cap reverts with

@@ -729,6 +729,39 @@ contract UniformEditionAuctionTest is EditionAuctionBase {
         auction.open(address(editions), ID, _openData(item));
     }
 
+    /// @notice A sale opens only with `softWindow` of bidding left before the close (EA-25). A
+    ///         later open reverts with `BiddingClosed` and creates no edition, so the edition
+    ///         stays open to a later sale contract. The latest open accepted still takes a bid
+    ///         in the last second before the close.
+    function test_Open_LeavesAtLeastTheSoftWindowForBids() public {
+        PackageItem memory item = _item(ID, 0);
+        uint256 saleId = ua.saleIdOf(address(editions), ID);
+        uint256 closeAt = block.timestamp + 1 days + 15 minutes;
+        uint256[2] memory late = [closeAt - 1, closeAt - 5 minutes + 1];
+        for (uint256 i; i < late.length; ++i) {
+            vm.warp(late[i]);
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    IUniformEditionAuction.BiddingClosed.selector, saleId, uint64(closeAt)
+                )
+            );
+            auction.open(address(editions), ID, _openData(item));
+        }
+        assertEq(editions.editionOf(ID).minter, address(0), "no edition was created");
+        vm.expectRevert(
+            abi.encodeWithSelector(IUniformEditionAuction.UnknownAuction.selector, saleId)
+        );
+        ua.auction(saleId);
+        vm.warp(closeAt - 5 minutes);
+        assertEq(auction.open(address(editions), ID, _openData(item)), saleId);
+        assertEq(editions.editionOf(ID).minter, address(auction));
+        vm.warp(closeAt - 1);
+        _bid(saleId, alice, 0, 1);
+        assertEq(ua.endTimes(saleId).endTime, closeAt - 1 + 5 minutes, "the bid moves the end");
+        _settle(saleId);
+        assertEq(editions.editionOf(ID).maxSupply, 1, "sealed at the copy sold");
+    }
+
     function test_Open_AfterTheOneOfOneSettled_BeforeTheClose() public {
         uint64 end = uint64(block.timestamp + 1 days);
         vm.warp(end + 1);

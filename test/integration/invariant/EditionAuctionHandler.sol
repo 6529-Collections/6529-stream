@@ -306,9 +306,9 @@ abstract contract EditionAuctionHandler is EditionAuctionStack {
 
     // ------------------------------------------------------------------ actions: editions
 
-    /// @notice Anyone opens a started master's edition auction until the 1/1's end plus the
-    ///         offset (an unopened one first), which creates the edition; a late or second open
-    ///         is refused.
+    /// @notice Anyone opens a started master's edition auction until `softWindow` before the
+    ///         1/1's end plus the offset (an unopened one first), which creates the edition; a
+    ///         late or second open is refused.
     function open(uint256 seed, uint256 callerSeed) external {
         for (uint256 k; k < 2 * MASTERS; ++k) {
             uint256 i = (seed % MASTERS + k) % MASTERS;
@@ -1051,14 +1051,14 @@ abstract contract EditionAuctionHandler is EditionAuctionStack {
         return s == IEnglishAuction.AuctionState.PAUSED || block.timestamp < _endTime(i);
     }
 
-    /// @dev An auction may open from the 1/1's start until its end plus the offset (at any time
-    ///      while the 1/1 is paused), never once the 1/1 is cancelled.
+    /// @dev An auction may open from the 1/1's start until `softWindow` before its end plus the
+    ///      offset (at any time while the 1/1 is paused), never once the 1/1 is cancelled.
     function _openable(uint256 i) internal view returns (bool) {
         IEnglishAuction.AuctionState s = _state1of1(i);
         if (s == IEnglishAuction.AuctionState.CANCELLED) return false;
-        return
-            s == IEnglishAuction.AuctionState.PAUSED
-                || block.timestamp < _oneOfOneEnd(i) + 15 minutes;
+        // EA-25: with `softWindow` of bidding left before the close, or while the 1/1 is paused.
+        return s == IEnglishAuction.AuctionState.PAUSED
+            || block.timestamp + ea.config().softWindow <= _closeAt(i);
     }
 
     function _terms(uint256 i) internal view returns (IUniformEditionAuction.AuctionConfig memory) {

@@ -322,8 +322,12 @@ abstract contract UniformEditionAuctionBase is
         uint24 termsId = st.termsId;
         IUniformEditionAuction.AuctionConfig memory t = _terms[termsId];
         uint256 closeAt = uint256(m.oneOfOneEnd) + CLOSE_OFFSET;
+        // A sale opens only with `softWindow` of bidding left before the close (EA-25), so every
+        // sale that creates an edition has time for a bid. A paused 1/1 has no end yet: it
+        // resumes with at least a full duration, or is cancelled.
         // forge-lint: disable-next-line(block-timestamp)
-        if (m.oneOfOneState != IEnglishAuction.AuctionState.PAUSED && block.timestamp >= closeAt) {
+        bool late = block.timestamp + t.softWindow > closeAt;
+        if (late && m.oneOfOneState != IEnglishAuction.AuctionState.PAUSED) {
             // Safe: a 32-bit end plus a 32-bit offset.
             // forge-lint: disable-next-line(unsafe-typecast)
             revert IUniformEditionAuction.BiddingClosed(saleId, uint64(closeAt));
