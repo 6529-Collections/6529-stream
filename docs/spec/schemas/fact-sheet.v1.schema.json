@@ -43,6 +43,10 @@
         "kind": { "enum": ["ORIGINAL", "EDITION_MASTER"] },
         "itemHash": { "$ref": "urn:6529-stream:schema:common:v1#/$defs/bytes32" },
         "contentHash": { "$ref": "urn:6529-stream:schema:common:v1#/$defs/bytes32" },
+        "packageRoot": {
+          "description": "The package root WorkMinted logged: the approved package the item was proved against, or zero when the mint policy names no package. Optional, so that a sheet written without it stays valid; a generator that follows DCL-26 always writes it.",
+          "$ref": "urn:6529-stream:schema:common:v1#/$defs/bytes32"
+        },
         "artistId": { "$ref": "urn:6529-stream:schema:common:v1#/$defs/uint256" },
         "collectionId": { "$ref": "urn:6529-stream:schema:common:v1#/$defs/uint256" }
       }

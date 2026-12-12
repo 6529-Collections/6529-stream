@@ -1,6 +1,6 @@
 # Known limitations and accepted risks
 
-6529 Stream v1 has 147 open limitations and accepted risks. Each has an ID that is never
+6529 Stream v1 has 148 open limitations and accepted risks. Each has an ID that is never
 reused, and a row that states the limit, what follows from it, what bounds the damage, and the
 record that accepted it. Rows cite the specification's rule IDs. The contracts have not been
 audited ([project status](../../README.md#status)).
@@ -131,6 +131,7 @@ batch.
 | LIM-GV-35 | Accepted | `StreamWorkFacts6529` takes more from a RECORDS module than record edits. The module can finalize a record, repin a finalized work unless the repin is locked, change a license unless it is locked or CC0, and set both locks for good. | A hostile RECORDS module can do each of these to any work with an open record. It cannot change media, a finalized record or a CC0 license, or pass a lock. | A RECORDS module takes effect only after `moduleDelay`, 7 days at launch, which the network changes at once (LIM-GV-30). | `StreamWorkFacts6529` (`setLicense`, `finalize`, `repin`, `lock`) |
 | LIM-GV-36 | Accepted | An active editions minter can create an edition of any existing master that has none (`EditionsBase.create`). It chooses the royalty receiver, a rate of up to 100%, and the cap. A cap of zero means no cap until the seal. | A hostile or faulty sale contract can take a master's one edition and set its royalty receiver and maximum. | The network admits a sale contract after `moduleDelay` and removes one at once. It can rebind an unsealed edition once `rebindDelay` has passed. The admission checklist covers what a sale contract may do ([checklist](../operations/replacing-modules.md#sale-contracts-minters)). | `EditionsBase.create` |
 | LIM-GV-37 | Accepted | Adding a removed minter again does not restore it at once. `addMinter` clears the removal and starts a new wait of `moduleDelay`. Until the wait ends, the contract counts as neither an active minter nor a removed one. [Details][n-gv-37]. | During the wait the contract's running sales record no sale and burn nothing on 6529 Stream, and seal nothing on 6529 Stream Editions. `rescue` and `rebind` do not reach what it holds. | Leave a removed minter removed while its sales finish: it still records outcomes and burns. Removing the re-added contract again restores that. The wait is 7 days at launch (LIM-GV-30). | `Modules.addMinter`; `StreamBase`; `EditionsBase.seal` |
+| LIM-GV-38 | Accepted | A root registers once, under the approval submitted first ([CUR-2][cur]). After `killSignerApprovals` stops that signer's roots ([CUR-23][cur]), no other signer's approval registers the root again, here or in a replacement policy ([CUR-25][cur]). [Details][n-gv-38]. | A package that a second signer also approved stops with the killed signer's packages when the killed signer's approval was submitted first. Anyone can submit an approval. The package's unminted items do not start under that root. | The curation signer approves the works again as a package with a different set of items, which has a different root. The parties accept the new root, and the lead signs new moves. | `PackageRegistry.registerPackage`, `_isLiveRoot` |
 
 ### LIM-GV-6: what the readback checks
 
@@ -285,6 +286,18 @@ the removal time and sets a new activation time, `moduleDelay` after the call. U
 A removed minter seals nothing either (`EditionsBase.seal`). The edition auction voids an
 unsealed sale of a removed minter without sealing.
 
+### LIM-GV-38: a root stopped with its signer
+
+`registerPackage` records the signer whose approval was submitted, and refuses a root that is
+already recorded (`PackageExists`). `killSignerApprovals` stops every root recorded for that
+signer before the call. `packageOf` then reports such a root as revoked. So does `isRevoked`,
+which a replacement policy asks.
+
+A stopped root has no way back in v1, whoever else approved it. The same items are approved
+again only as another root: a package with one item added, removed or changed. A one-item
+package needs a second item or a changed item. Recorded acceptances and signed moves name the
+old root and do not carry over.
+
 [n-gv-6]: #lim-gv-6-what-the-readback-checks
 [n-gv-18]: #lim-gv-18-who-holds-the-network-address
 [n-gv-23]: #lim-gv-23-what-a-delivery-contract-can-and-cannot-do
@@ -294,6 +307,7 @@ unsealed sale of a removed minter without sealing.
 [n-gv-32]: #lim-gv-32-what-a-replacement-module-inherits
 [n-gv-33]: #lim-gv-33-what-a-handover-leaves-in-place
 [n-gv-37]: #lim-gv-37-a-removed-minter-added-again
+[n-gv-38]: #lim-gv-38-a-root-stopped-with-its-signer
 
 ## Identity and recovery
 

@@ -14,7 +14,7 @@ from typing import Any, Sequence
 from tools.content.errors import ToolError
 
 from . import control_proof, custody, eip712, fact_sheet, floor, jcs
-from .schema import validate
+from .schema import size_errors, validate
 
 EXIT_NOT_OK = 1
 EXIT_ERROR = 2
@@ -52,11 +52,15 @@ def _blob(spec: Any, base: Path, what: str) -> bytes:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
+    """The schema's errors, the canonical-form error under `--canonical`, and the size error of
+    DCL-1 or DCL-3. The size is that of the canonical form, whatever bytes the file holds."""
     data = Path(args.file).read_bytes()
     doc = jcs.parse(data)
     errors = validate(doc, args.schema)
-    if args.canonical and jcs.canonicalize(doc) != data:
+    canonical = jcs.canonicalize(doc)
+    if args.canonical and canonical != data:
         errors.append("/: not in RFC 8785 canonical form")
+    errors += size_errors(len(canonical), args.schema)
     _print({"valid": not errors, "errors": errors})
     return 0 if not errors else EXIT_NOT_OK
 
@@ -86,8 +90,14 @@ def cmd_floor(args: argparse.Namespace) -> int:
 
 
 def cmd_fact_sheet(args: argparse.Namespace) -> int:
+    """The sheet as its RFC 8785 canonical bytes (DCL-1), with no newline after them, so the
+    saved output is the document a publisher hashes. `--notes` prints an indented
+    `{sheet, notes}` wrapper for a person to read; the wrapper is not a sheet."""
     result = fact_sheet.build_fact_sheet(_load(args.input))
-    _print({"sheet": result.sheet, "notes": result.notes} if args.notes else result.sheet)
+    if args.notes:
+        _print({"sheet": result.sheet, "notes": result.notes})
+    else:
+        sys.stdout.buffer.write(jcs.canonicalize(result.sheet))
     return 0
 
 
@@ -152,7 +162,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m tools.conventions", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("validate", help="validate a document against a convention schema")
+    p = sub.add_parser("validate", help="validate a document against a convention schema and its size bound")
     p.add_argument("schema", help="schema short name, e.g. declarations or fact-sheet")
     p.add_argument("file")
     p.add_argument("--canonical", action="store_true", help="also require RFC 8785 canonical bytes")
@@ -168,7 +178,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("fact-sheet", help="build a work's fact sheet from reads at one block (DCL-26 to DCL-28)")
     p.add_argument("input", help="JSON: reads and documents (see tools/conventions/README.md)")
-    p.add_argument("--notes", action="store_true", help="also print why states were chosen")
+    p.add_argument("--notes", action="store_true",
+                   help="print an indented {sheet, notes} wrapper that also says why states were chosen")
     p.set_defaults(func=cmd_fact_sheet)
 
     p = sub.add_parser("control-proof", help="control-proof digest and verifier (DCL-23 to DCL-25)")

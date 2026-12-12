@@ -217,6 +217,32 @@ module replaced that registry, and ID-1 to ID-17 and ID-42 to ID-46 are the rule
 | Failure | Effect | Recovery |
 | --- | --- | --- |
 | A root key is stolen | The thief can stage an own change of root or payout, which waits 2 days | Any wallet cancels the change until the account is frozen. The network freezes the account, which holds the change, and cancels it, both at once. A new root takes a replacement: 24 hours to stage, then 14 days' notice. |
+| The root changed, and the old root signed moves or acceptances that are not used yet | The change voids none of them. Each verifies while the old root is a wallet of the account, which it is while consolidated with the new root (ID-42) | The new root removes its consolidation with the old root, and a wallet of the account revokes each outstanding move nonce (`PackageRegistry.revokeMove`). The steps are under the table. |
 | The consolidation source fails | Only roots act | The network replaces the source with `setConsolidationSource`, at the 7-day class. |
 | The accounts module is missing or fails | `StreamDirectory6529.payoutAddress` reverts, so no artist's share is released. A share that was marked can still be forfeited to the network after the unclaimed period | The network installs a module in `StreamDirectory6529` (after `moduleDelay`). |
 | A replaced accounts module stops answering its successor | Accounts only it holds have nobody acting and their payout held. A marked share can still be forfeited. No new artist registers. Accounts the new module recorded keep acting, being paid and being frozen, but none names a new root. | The network installs another module (after `moduleDelay`). |
+
+### What the old root signed
+
+A change of root does not void what the old root signed. `PackageRegistry` checks a signature
+when it is used, and asks the accounts module whether the signing wallet is a wallet of the
+account at that time (ID-2). The old root is one while it is consolidated with the new root
+(ID-42). An own change leaves it so, because it moves the root only to a consolidated wallet
+(ID-5).
+
+To dispose of the old root's unused signatures after a change of root:
+
+1. **Remove the consolidation.** The new root revokes its registration of the old root in the
+   delegation contract. The adapter counts a pair only while both registrations are live, so
+   the old root stops being a wallet of the account in the same transaction. Its unused moves
+   and acceptances no longer verify. Only the new root, or a sub-delegate it appointed, can
+   register the pair again.
+2. **Revoke the outstanding move nonces.** A wallet of the account calls
+   `PackageRegistry.revokeMove(artistId, nonce)` for each move the old root signed
+   ([CUR-11](curation.md#rules-and-invariants)). A revoked nonce never verifies, whoever is
+   consolidated later.
+3. **Wait out what is left.** A move and an acceptance each carry a deadline and verify no
+   later. An acceptance has no nonce to revoke.
+
+An acceptance the registry has already recorded is a record, and no signature is checked
+again for it. It stays through a change of root (`acceptedAs`).

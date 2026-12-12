@@ -17,6 +17,7 @@
     "kind": "ORIGINAL",
     "itemHash": "0x8a0c1e3b5d7f9a0c2e4b6d8f0a1c3e5b7d9f0a2c4e6b8d0f1a3c5e7b9d0f2a4c",
     "contentHash": "0x0899f7c16ef4cb9720aa1e6d9cf54481e1667ba856dd5a8fd962dc0bfac1d4da",
+    "packageRoot": "0x5c1e7a93b0d2f4861a3c5e7f90b2d4f6183a5c7e9f0b2d4f61a3c5e7f9b0d2f4",
     "artistId": "344073830386746567427978432078835137280280269756",
     "collectionId": "1"
   },
