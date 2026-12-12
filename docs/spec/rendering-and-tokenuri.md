@@ -234,12 +234,20 @@ and assert no ceiling. `forge test --match-contract RendererGas -vv` prints the 
 | RND-26 | `tokenURI` and `uri` cost at most 8M Prague gas with every cap at once. | `test_Budget_*` |
 | RND-27 | Every visible change to a work's record emits ERC-4906 on its token. The changes listed under [Events](#events) are not changes to the record and emit none. | `test_Open_AnyoneOpensWithTheMintedItemAndItsMedia`, `test_SetRecord_TheArtistReplacesItAndTheVersionMoves`, `test_Finalize_EmitsMetadataUpdateOnTheToken`, `test_Relicense_EmitsMetadataUpdateOnTheToken`, `test_RepinRenderer_EmitsMetadataUpdateOnTheToken`, `test_SetFileStore_EmitsMetadataUpdateOnTheToken`, `test_MarkOnChainComplete_EmitsMetadataUpdateOnceOnTheToken`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways`, `test_Delivery_APreferenceAndADeadLocatorEmitMetadataUpdateOnTheToken`, `test_Setters_RefreshTheTokenAndItsEditions`, `test_Refresh_NotifiesTheEditionOfAMaster`, `test_NoOps_EmitNoMetadataUpdate` |
 | RND-29 | `rendererOf` answers for every work that was minted, a burned one included, by the same rule (RND-1, RND-2). It reverts for an ID that was never minted. | `test_Burn_LeavesTheRecordAndTheGap`, `test_RendererOf_RefusesAnIdNeverMinted`, `test_RendererOf_ABurnedWorkKeepsThePinTheModuleAndTheCodeCheck`, `test_Uri_StillDrawnAfterTheMasterIsBurned`, `test_BurnedMaster_CopiesOfAFinalizedWorkKeepTheirUri`, `test_BurnedMaster_CopiesOfAnUnfinalizedWorkKeepTheirUri`, `test_BurnedMaster_ARecordNeverOpenedStaysCoreOnly`, `test_BurnedMaster_CopiesOf6529StreamEditionsKeepTheirUri` |
+| RND-30 | `WorkRules` repeats a token's ERC-4906 event through an editions contract only when the token's TERMS module pairs it with the token and it names the token as its `stream()`. The call reverts when the paired address does not answer `stream()`. | `test_Refresh_SkipsAnEditionsContractThatNamesAnotherToken`, `test_Refresh_RevertsWhenTheNamedEditionsAnswerNoStream`, `test_Refresh_ReachesTheEditionsContractThatNamesTheToken` |
 
 RND-29. Burning a master does not stop `uri` of its edition. The renderer draws the edition from
 the record the master keeps, with the dispute statement when the renderer reads a statement log
 and that log holds one. `uri` reverts where it would for a live master: no renderer (not
 finalized and no RENDERER module), a failing renderer, or a pinned renderer whose code changed.
 `tokenURI` of the burned token itself reverts.
+
+RND-30. An editions contract accepts an ERC-4906 call from the RECORDS module of its token, and
+fixes that token (`stream()`) at deployment. `WorkRules` reads `stream()` before it calls, so a
+record change of one token never emits through the editions contract of another. `WorkRules` does
+not check that a token is 6529 Stream or a listed Independent Stream contract. For any other
+contract with an open record, it calls `emitMetadataUpdate` on that contract and on an editions
+contract that names it.
 
 ### Retired rule IDs
 

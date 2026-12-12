@@ -407,13 +407,16 @@ contract WorkRules is AccessManaged, EIP712, IWorkRules, IWorkPowers, IDeliveryH
 
     /// @inheritdoc IDeliveryHost
     /// @dev Callable only by the delivery contract this module names (`delivery`); any other
-    ///      caller reverts with `NotDelivery`. It is not a public refresh.
+    ///      caller reverts with `NotDelivery`. It is not a public refresh. The edition is
+    ///      refreshed only in an editions contract that names `token` as its `stream()`.
     function refreshMetadata(address token, uint256 tokenId) external {
         if (msg.sender != delivery) revert NotDelivery(msg.sender);
         _refresh(token, tokenId);
     }
 
     /// @inheritdoc IDeliveryHost
+    /// @dev The same range is emitted through the token's editions contract, if the token's
+    ///      TERMS module pairs one that names `token` as its `stream()`.
     function refreshAllMetadata(address token) external {
         if (msg.sender != delivery) revert NotDelivery(msg.sender);
         uint256 minted = IStream(token).totalMinted();
@@ -515,12 +518,19 @@ contract WorkRules is AccessManaged, EIP712, IWorkRules, IWorkPowers, IDeliveryH
         return ITerms(IModuleSlots(token).moduleOf(Slots.TERMS));
     }
 
-    /// @dev The editions contract paired with `token`, as its TERMS module answers, or zero
-    ///      when the token has no TERMS module.
-    function _editionsOf(address token) private view returns (address) {
+    /// @dev The editions contract this module refreshes with `token`: the one the token's TERMS
+    ///      module pairs with it, and only if that contract names `token` as its `stream()`,
+    ///      which an editions contract fixes at deployment. Zero when the token has no TERMS
+    ///      module, when that module pairs none, or when the paired contract names another
+    ///      token. The call reverts when the paired address does not answer `stream()`. This
+    ///      module is the RECORDS module of every token that names it, and an editions contract
+    ///      accepts a refresh from its token's RECORDS module, so the token's answer alone
+    ///      never chooses the contract.
+    function _editionsOf(address token) private view returns (address editions) {
         address terms = IModuleSlots(token).moduleOf(Slots.TERMS);
         if (terms == address(0)) return address(0);
-        return ITerms(terms).editionsOf(token);
+        editions = ITerms(terms).editionsOf(token);
+        if (editions != address(0) && IEditions(editions).stream() != token) return address(0);
     }
 
     /// @dev The powers renounced, from the permanent locks.
@@ -584,7 +594,8 @@ contract WorkRules is AccessManaged, EIP712, IWorkRules, IWorkPowers, IDeliveryH
         emit VersionBumped(token, tokenId, version);
     }
 
-    /// @dev ERC-4906 through the token, and through its editions contract if it has one.
+    /// @dev ERC-4906 through the token, and through its editions contract if it has one
+    ///      (`_editionsOf`: the paired contract that names the token as its `stream()`).
     function _refresh(address token, uint256 tokenId) private {
         IStream(token).emitMetadataUpdate(tokenId, tokenId);
         address editions = _editionsOf(token);
