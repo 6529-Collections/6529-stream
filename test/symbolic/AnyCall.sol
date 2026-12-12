@@ -8,6 +8,9 @@ interface Svm {
 
     /// @dev Calldata for any state-changing function of the named contract, with any arguments.
     function createCalldata(string memory contractName) external returns (bytes memory);
+
+    /// @dev Any value of `bits` bits. A counterexample shows it under `name`.
+    function createUint(uint256 bits, string memory name) external returns (uint256);
 }
 
 /// @dev An access manager that gives one answer to every question. The check chooses the answer,

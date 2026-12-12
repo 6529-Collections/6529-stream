@@ -27,7 +27,13 @@ contract AnyReceiver {
 ///         storage and make any one call: any state-changing function, any arguments, any caller,
 ///         any time, any answer from the access manager and from a receiver.
 ///         Run with `FOUNDRY_PROFILE=symbolic halmos --contract StreamAnyCallSymbolicTest`.
-/// @dev Halmos gives the solver one millisecond to rule a branch out and follows the branch when
+/// @dev Bounds. The constructor's values stay for the name, the symbol, the marketplace owner,
+///      the access manager and the three module addresses. The two delays take any value, set
+///      through their setters, which accept every value. The caller is not the zero address and
+///      the time is below 2^48. The stored contract URI and the name slot of the next collection
+///      hold strings shorter than 32 bytes at the start. String and bytes arguments are 0, 65 or
+///      1,024 bytes long, and array arguments hold 0, 1 or 2 items.
+///      Halmos gives the solver one millisecond to rule a branch out and follows the branch when
 ///      that is too short. From any storage that sends it down branches no state can take, and
 ///      a loop on one of them reaches the unrolling bound. Two seconds rule them out.
 /// @custom:halmos --solver-timeout-branching 2s
@@ -49,13 +55,18 @@ contract StreamAnyCallSymbolicTest is Test {
             address(0xD),
             new address[](0)
         );
+        // The constructor wrote the two delays. Here they take any value.
+        authority.set(true, 0, false);
+        stream.setRescueDelay(uint48(SVM.createUint(48, "rescueDelay")));
+        stream.setModuleDelay(uint48(SVM.createUint(48, "moduleDelay")));
         // Every slot the constructor did not write now holds any value.
         SVM.enableSymbolicStorage(address(stream));
     }
 
-    /// @dev The answers of everything outside the token during the one call.
+    /// @dev The time of the one call and the answers of everything outside the token during it.
     struct World {
         address caller;
+        uint48 time;
         bool immediate;
         uint32 delay;
         bool consumes;
@@ -84,10 +95,11 @@ contract StreamAnyCallSymbolicTest is Test {
         vm.assume(uint256(vm.load(address(stream), _nameSlot(next))) & 1 == 0);
     }
 
-    /// @dev Any one call by `w.caller`, which is never the zero address: no transaction or
-    ///      contract calls from it. Returns the function called.
+    /// @dev Any one call by `w.caller` at `w.time`. The caller is never the zero address: no
+    ///      transaction or contract calls from it. Returns the function called.
     function _anyCall(World memory w) internal returns (bytes4 selector) {
         vm.assume(w.caller != address(0));
+        vm.warp(w.time);
         _shortStrings();
         authority.set(w.immediate, w.delay, w.consumes);
         receiver.set(w.answer);
@@ -202,6 +214,7 @@ contract StreamAnyCallSymbolicTest is Test {
     function check_AHolderCanAlwaysTransfer(uint256 tokenId, address to, World memory w) public {
         address holder = _holder(tokenId);
         vm.assume(holder != address(0) && to != address(0));
+        vm.warp(w.time);
         authority.set(w.immediate, w.delay, w.consumes);
         vm.prank(holder);
         (bool ok,) =
