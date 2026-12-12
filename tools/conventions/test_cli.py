@@ -121,6 +121,19 @@ class CliTest(unittest.TestCase):
         code, out, _ = run("validate", "fact-sheet", self.write("sheet.json", data), "--canonical")
         self.assertEqual((code, json.loads(out)), (0, {"valid": True, "errors": []}))
 
+    def test_fact_sheet_refuses_a_sheet_over_the_size_bound(self) -> None:
+        """DCL-1: each `roles` row adds an entry to the sheet, and nothing else bounds their
+        number. `fact-sheet` writes no sheet over 65,536 canonical bytes, in either form: it is
+        the document `validate fact-sheet FILE --canonical` would refuse."""
+        inputs = testdata.example_sheet_inputs()
+        inputs["roles"] = inputs["roles"] + [inputs["roles"][0]] * 800
+        path = self.write("big.json", inputs)
+        for form in ((), ("--notes",)):
+            with self.subTest(form=form):
+                code, out, err = run("fact-sheet", *form, path)
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("a fact-sheet document is at most 65536 bytes (DCL-1)", err)
+
     def test_fact_sheet_notes_is_a_wrapper_and_not_a_sheet(self) -> None:
         """`--notes` prints `{sheet, notes}` indented for a person to read. The wrapper is not a
         fact-sheet.v1 document; its `sheet` member is the sheet the plain command writes."""

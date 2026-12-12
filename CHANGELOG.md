@@ -34,7 +34,7 @@
 - Tools: the fact sheet states `work.packageRoot`, the package root `WorkMinted` logged, and
   the generator requires `reads.WorkMinted.packageRoot`. `fact-sheet` writes RFC 8785 canonical
   bytes with no trailing newline. `validate` refuses a document over its size bound (65,536
-  bytes; 24,575 for declarations).
+  bytes; 24,575 for declarations), and `fact-sheet` writes no sheet over it.
 - Keeper: `attest`, `finalize` and `notice` cover works of listed Independent Stream tokens.
 - Docs: a change of root does not void what the old root signed, and the identity
   specification lists how to dispose of it. LIM-GV-38 records that a root stopped by

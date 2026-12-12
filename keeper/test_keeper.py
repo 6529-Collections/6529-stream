@@ -522,6 +522,23 @@ class IndependentRecordsTest(unittest.TestCase):
             [(self.STREAM, 1), (self.LISTED, 1), (self.LISTED, 2)],
         )
 
+    def test_TheFlagsReadAreThoseOfTheTokenNamed(self) -> None:
+        """The same token ID on two tokens, one work finalized and complete on chain, the other
+        neither. Each step reads the record of the token it acts on, so it acts on the other
+        work only."""
+        done, fresh = _facts(opened=True, finalized=True, on_chain=True), _facts(opened=True)
+        notices = ((self.STREAM, 1, self.NOW), (self.LISTED, 1, self.NOW))
+        for settled, open_one in ((self.STREAM, self.LISTED), (self.LISTED, self.STREAM)):
+            with self.subTest(settled=settled):
+                keeper = self._keeper([(self.STREAM, 1), (self.LISTED, 1)], notices=notices)
+                keeper.works = lambda: {1: {}}
+                keeper._views["factsOf", None] = (
+                    lambda token, token_id, settled=settled: done if token.lower() == settled else fresh
+                )
+                keeper.run({"attest", "finalize"})
+                self.assertEqual(self._sent(keeper, "markOnChainComplete"), [(open_one, 1)])
+                self.assertEqual(self._sent(keeper, "finalize"), [(open_one, 1)])
+
     def test_ADueNoticeOfAnIndependentWorkIsFinalized(self) -> None:
         keeper = self._keeper([(self.LISTED, 1)], notices=((self.LISTED, 1, self.NOW),))
         keeper.run({"finalize"})

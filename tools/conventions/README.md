@@ -108,6 +108,9 @@ The command writes the sheet as its RFC 8785 canonical bytes, with no newline af
 through unchanged, as `bash` and `cmd` do. Windows PowerShell 5.1 adds a byte order mark and a
 line ending to redirected output, and `validate` then refuses the file.
 
+A sheet over 65,536 canonical bytes is an error, with or without `--notes`: `DCL-1` bounds a
+convention document, and each `roles` row of the input adds an entry to the sheet.
+
 `INPUT` holds `reads`: one answer for each function the spec cites, all made at one block. A
 read the chain returns as a bool must be a JSON boolean. `reads.WorkMinted` holds the
 `contentHash` and the `packageRoot` of the work's `WorkMinted` event, and the sheet states both

@@ -92,12 +92,17 @@ def cmd_floor(args: argparse.Namespace) -> int:
 def cmd_fact_sheet(args: argparse.Namespace) -> int:
     """The sheet as its RFC 8785 canonical bytes (DCL-1), with no newline after them, so the
     saved output is the document a publisher hashes. `--notes` prints an indented
-    `{sheet, notes}` wrapper for a person to read; the wrapper is not a sheet."""
+    `{sheet, notes}` wrapper for a person to read; the wrapper is not a sheet. A sheet over the
+    DCL-1 size bound is an error in either form: `validate` would refuse it."""
     result = fact_sheet.build_fact_sheet(_load(args.input))
+    canonical = jcs.canonicalize(result.sheet)
+    errors = size_errors(len(canonical), "fact-sheet")
+    if errors:
+        raise ToolError("not a valid fact-sheet.v1 document: " + errors[0])
     if args.notes:
         _print({"sheet": result.sheet, "notes": result.notes})
     else:
-        sys.stdout.buffer.write(jcs.canonicalize(result.sheet))
+        sys.stdout.buffer.write(canonical)
     return 0
 
 
