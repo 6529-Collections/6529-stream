@@ -59,8 +59,11 @@ contract AnyCopyReceiver {
 ///         any caller but the zero address, any time, and any answer from the access manager, the
 ///         master token and a receiver.
 ///         Run with `FOUNDRY_PROFILE=symbolic halmos --contract EditionsAnyCallSymbolicTest`.
-/// @dev Bounds: the stored contract URI is shorter than 32 bytes at the start; string and bytes
-///      arguments are 0, 65 or 1,024 bytes long, and array arguments hold 0, 1 or 2 items.
+/// @dev Bounds. The constructor's values stay for the URI, the marketplace owner, the access
+///      manager and the TERMS module address. The two delays take any value, set through their
+///      setters, which accept every value. The time is below 2^48. The stored contract URI is
+///      shorter than 32 bytes at the start. String and bytes arguments are 0, 65 or 1,024 bytes
+///      long, and array arguments hold 0, 1 or 2 items.
 ///      Halmos gives the solver one millisecond to rule a branch out and follows the branch when
 ///      that is too short. From any storage that sends it down branches no state can take, and
 ///      a loop on one of them reaches the unrolling bound. Two seconds rule them out.
@@ -76,9 +79,10 @@ contract EditionsAnyCallSymbolicTest is Test {
     AnyMaster internal master;
     AnyCopyReceiver internal receiver;
 
-    /// @dev The answers of everything outside the token during the one call.
+    /// @dev The time of the one call and the answers of everything outside the token during it.
     struct World {
         address caller;
+        uint48 time;
         bool immediate;
         uint32 delay;
         bool consumes;
@@ -94,14 +98,19 @@ contract EditionsAnyCallSymbolicTest is Test {
         editions = new StreamEditions6529(
             address(authority), address(master), address(0xA), TERMS, new address[](0)
         );
+        // The constructor wrote the two delays. Here they take any value.
+        authority.set(true, 0, false);
+        editions.setRebindDelay(uint48(SVM.createUint(48, "rebindDelay")));
+        editions.setModuleDelay(uint48(SVM.createUint(48, "moduleDelay")));
         // Every slot the constructor did not write now holds any value.
         SVM.enableSymbolicStorage(address(editions));
     }
 
-    /// @dev Any one call by `w.caller`. Returns the function called.
+    /// @dev Any one call by `w.caller` at `w.time`. Returns the function called.
     function _anyCall(World memory w) internal returns (bytes4 selector) {
         // No call comes from the zero address.
         vm.assume(w.caller != address(0));
+        vm.warp(w.time);
         vm.assume(uint256(vm.load(address(editions), bytes32(CONTRACT_URI_SLOT))) & 1 == 0);
         authority.set(w.immediate, w.delay, w.consumes);
         master.set(w.live, w.records);
@@ -198,6 +207,7 @@ contract EditionsAnyCallSymbolicTest is Test {
         uint256 there = editions.balanceOf(to, editionId);
         vm.assume(holder != address(0) && to != address(0) && to != holder && to.code.length == 0);
         vm.assume(amount <= held && there <= type(uint256).max - amount);
+        vm.warp(w.time);
         authority.set(w.immediate, w.delay, w.consumes);
         master.set(w.live, w.records);
         vm.prank(holder);
