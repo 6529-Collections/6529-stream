@@ -86,8 +86,14 @@ def cmd_floor(args: argparse.Namespace) -> int:
 
 
 def cmd_fact_sheet(args: argparse.Namespace) -> int:
+    """The sheet as its RFC 8785 canonical bytes (DCL-1), with no newline after them, so the
+    saved output is the document a publisher hashes. `--notes` prints an indented
+    `{sheet, notes}` wrapper for a person to read; the wrapper is not a sheet."""
     result = fact_sheet.build_fact_sheet(_load(args.input))
-    _print({"sheet": result.sheet, "notes": result.notes} if args.notes else result.sheet)
+    if args.notes:
+        _print({"sheet": result.sheet, "notes": result.notes})
+    else:
+        sys.stdout.buffer.write(jcs.canonicalize(result.sheet))
     return 0
 
 
@@ -168,7 +174,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("fact-sheet", help="build a work's fact sheet from reads at one block (DCL-26 to DCL-28)")
     p.add_argument("input", help="JSON: reads and documents (see tools/conventions/README.md)")
-    p.add_argument("--notes", action="store_true", help="also print why states were chosen")
+    p.add_argument("--notes", action="store_true",
+                   help="print an indented {sheet, notes} wrapper that also says why states were chosen")
     p.set_defaults(func=cmd_fact_sheet)
 
     p = sub.add_parser("control-proof", help="control-proof digest and verifier (DCL-23 to DCL-25)")

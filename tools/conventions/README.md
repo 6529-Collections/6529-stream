@@ -17,7 +17,7 @@ tool and the spec page disagree, the spec page wins.
 python -m tools.conventions validate declarations doc.json --canonical
 python -m tools.conventions canonical doc.json          # the RFC 8785 canonical bytes
 python -m tools.conventions floor floor-input.json      # before the curation signer attests
-python -m tools.conventions fact-sheet sheet-input.json > sheet.json
+python -m tools.conventions fact-sheet sheet-input.json > sheet.json   # the canonical bytes
 python -m tools.conventions control-proof digest proof.json
 python -m tools.conventions control-proof verify proof.json --context context.json
 python -m tools.conventions custody digest attestation.json
@@ -97,6 +97,12 @@ curation evidence.
 Builds a work's fact sheet that validates against `fact-sheet.v1`, or fails. The sheet states
 what is recorded about the work and who can change what. It carries no warnings or ratings.
 
+The command writes the sheet as its RFC 8785 canonical bytes, with no newline after them, as
+`DCL-1` requires of a convention document. Saved as written, the file passes
+`validate fact-sheet sheet.json --canonical`. Redirect the output with a shell that passes bytes
+through unchanged, as `bash` and `cmd` do. Windows PowerShell 5.1 adds a byte order mark and a
+line ending to redirected output, and `validate` then refuses the file.
+
 `INPUT` holds `reads`: one answer for each function the spec cites, all made at one block. A
 read the chain returns as a bool must be a JSON boolean. `reads.WorkMinted` holds the
 `contentHash` and the `packageRoot` of the work's `WorkMinted` event, and the sheet states both
@@ -125,8 +131,10 @@ sheet says `"available": false`. When `IWorkPowers` is present, it holds `renoun
 `royalty_rate`, `license` and `renderer` (`DCL-8`, `DCL-27`). You can give `powers` and `covers`
 explicitly, but the sheet schema accepts only the `WorkPowers` names.
 
-`--notes` also prints why the declarations and custody states were chosen, and why the
-conservation-floor states fell back to `unmet` when they did.
+`--notes` prints an indented object with two members, `sheet` and `notes`, in place of the
+canonical bytes. `notes` says why the declarations and custody states were chosen, and why the
+conservation-floor states fell back to `unmet` when they did. The object is for a person to
+read and is not a fact sheet.
 
 ### `control-proof digest FILE` and `control-proof verify FILE --context CONTEXT`
 
