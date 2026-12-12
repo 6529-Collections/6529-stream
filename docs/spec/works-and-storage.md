@@ -35,7 +35,8 @@ within the limits `StreamWorkFacts6529` enforces (WS-55).
   `IStream(token).itemHashOf`), and its media are the files that item committed to. Anyone can
   open it. Media never change.
 - After finalize the descriptive record never changes.
-- A CC0 license is never left. A locked license never changes.
+- A CC0 license is never left. A locked license never changes, and a license locks only
+  when finalize would accept it (WS-57).
 - Finalize pins the token's current RENDERER module and its code hash. After that the renderer
   changes only by `repin`, and never once the pin is locked. A pinned renderer whose code
   changed is refused, so `tokenURI` reverts and never falls back to another renderer.
@@ -164,6 +165,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-54 | Encodings and digest kinds are open IDs. The store records them, and they are part of the file ID. | `testFuzz_RegisterManifest_RecordsAnyEncodingId` |
 | WS-55 | A RECORDS module, however hostile, cannot change media, a finalized record, a locked license or a locked pin, and cannot move a work off CC0. | `test_Hostile_NoSeamPositionReachesACollectorsToken` |
 | WS-56 | `WorkRules` records a finalize notice, and finalizes on one, only while it is the token's RECORDS module; otherwise the call of anyone but the artist reverts with `NotRecordsModule`. A notice stands when its instance is removed and installed again. | `test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`, `test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain` |
+| WS-57 | `StreamWorkFacts6529.lock` locks a license only when finalize would accept it: a valid identifier and a complete, registered SHA-256 text of at most 16 chunks. So no lock keeps a work from finalizing. | `test_Lock_RefusesALicenseTextThatIsNotComplete`, `test_Lock_AcceptsTheSameTextOnceItIsStored`, `testFuzz_Lock_ALockedLicenseFinalizes`, `test_Lock_ALicenseLocksOnlyWithAValidIdentifierAndText`, `test_Renounce_TheLicensePowerOnlyForALicenseFinalizeCouldAccept` |
 
 ### Notes on the rules
 
@@ -242,6 +244,7 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 | --- | --- | --- |
 | Record file incomplete, or not one `Identity` chunk with a SHA-256 digest | `finalize` reverts with `InvalidRecord`; `WorkRules.setRecord` reverts with `InvalidRecordFile` | Upload the missing chunk, or set a record file that is one complete `Identity` chunk with a SHA-256 digest. |
 | License text incomplete, or longer than 16 chunks | `finalize` reverts with `InvalidLicense` | Upload the missing chunks, then finalize again. A text over 16 chunks needs a relicense to a shorter text. |
+| License text incomplete when the relicense power is renounced | `WorkRules.renounce` reverts with `InvalidLicense`, from `StreamWorkFacts6529.lock` | Upload the missing chunks, or relicense to a text that is complete, then renounce again. |
 | License identifier not valid | `finalize` reverts with `InvalidRecord` | Relicense to a valid identifier. |
 | Record or license text file not registered in the store | The store reverts with `ContentFileUnknown` | Register the file's manifest. |
 | A media file has a chunk that is not stored | `markOnChainComplete` reverts with `NotOnChainComplete` | Write the missing chunks, which `missingChunks` lists, then call `markOnChainComplete` again. |

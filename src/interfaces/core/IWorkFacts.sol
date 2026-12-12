@@ -183,9 +183,9 @@ interface IWorkFacts {
     ///         The pin locks only after finalize.
     /// @dev Reverts with `NotRecordsModule`, then `RecordNotOpen`; with `InvalidLicense` or the
     ///      content store's `ContentFileUnknown` when the license cannot be locked (an invalid
-    ///      ID, or a text whose digest is not SHA-256 or that has more than 16 chunks; it need
-    ///      not be complete); and with `WorkNotFinalized` when the pin is locked before
-    ///      finalize. Emits `Locked` with the work's locks even when both arguments are false.
+    ///      ID, or a text whose digest is not SHA-256, that has more than 16 chunks or that is
+    ///      not complete); and with `WorkNotFinalized` when the pin is locked before finalize.
+    ///      Emits `Locked` with the work's locks even when both arguments are false.
     /// @param token The token contract.
     /// @param tokenId The token.
     /// @param license True to lock the license.

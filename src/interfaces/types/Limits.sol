@@ -46,6 +46,12 @@ library Limits {
     ///         refuses a larger preview, which the renderer serves by locator. A larger preview
     ///         (a video, say) belongs in the media list as an AUXILIARY file.
     uint256 internal constant MAX_PREVIEW_BYTES = 16_384;
+    /// @notice Bytes of a collection's name. The token contracts refuse a longer name when the
+    ///         collection is created (`IStream.CollectionNameTooLong`), so the cost of reading a
+    ///         collection, which `tokenURI` pays for every work in it, is bounded. An Independent
+    ///         Stream token's one collection carries the token's name, so the bound holds for
+    ///         that name too.
+    uint256 internal constant MAX_COLLECTION_NAME_BYTES = 128;
     /// @notice Nodes in a Merkle proof (package items and allowlists): enough for 2^32 leaves.
     uint256 internal constant MAX_PROOF_DEPTH = 32;
 }

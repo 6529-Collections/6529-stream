@@ -2,6 +2,7 @@
 pragma solidity 0.8.37;
 
 import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
+import { Installable } from "../core/Installable.sol";
 import { StreamBase } from "../core/StreamBase.sol";
 import { IIndependentStreamMembership } from "../interfaces/IIndependentStreamMembership.sol";
 import { IIndependentStream } from "../interfaces/IIndependentStream.sol";
@@ -35,6 +36,10 @@ import { IndependentStreamMembership } from "./IndependentStreamMembership.sol";
 ///      - Modules: TERMS and RECORDS are the directory's shared `INDEPENDENT_TERMS` and
 ///        `INDEPENDENT_RECORDS`; RENDERER is this token's own slot, administered by the artist,
 ///        with the waiting period `moduleDelay` (the network's setting, 7 days at deployment).
+///        An announced renderer is installed only while the wallet that announced it is still a
+///        wallet of the artist's account, so a freeze or a pending replacement of the account
+///        holds the announcement, and an announcement by a wallet that has left the account
+///        stays held for as long as that wallet is outside the account.
 ///      - Admin: any wallet of the artist's account (the collection page and the renderer).
 ///      - Network: whoever the directory's AccessManager lets call the same function on the
 ///        directory at once (`rescue`, `setRescueDelay`, `setModuleDelay`): only a direct call
@@ -52,10 +57,13 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
 
     address private _renderer;
     PendingModule private _pendingRenderer;
+    /// @dev The wallet that announced `_pendingRenderer`; zero while nothing is announced.
+    address private _pendingRendererBy;
 
     /// @notice Deploys the artist's token with its one collection and, if given, its renderer.
     ///         Reverts with `InvalidConfig` for a zero record contract or directory, or an artist
-    ///         ID that is zero or over 160 bits.
+    ///         ID that is zero or over 160 bits, and with `IStream.CollectionNameTooLong` for a
+    ///         name over `Limits.MAX_COLLECTION_NAME_BYTES` bytes (the collection carries it).
     /// @param name_ The ERC-721 name, also the one collection's name.
     /// @param symbol_ The ERC-721 symbol.
     /// @param facts_ The permanent record contract (`IWorkFacts`), nonzero.
@@ -96,6 +104,11 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
         if (slot == Slots.RENDERER) p = _pendingRenderer;
     }
 
+    /// @inheritdoc IIndependentStream
+    function pendingModuleAnnouncer(bytes32 slot) external view returns (address announcer) {
+        if (slot == Slots.RENDERER) announcer = _pendingRendererBy;
+    }
+
     /// @inheritdoc IModuleSlots
     /// @dev The network, not the artist: the wait protects the token's collectors.
     function setModuleDelay(uint48 next) external {
@@ -109,18 +122,25 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
     function proposeModule(bytes32 slot, address module) external {
         _requireArtist();
         _requireLocal(slot);
-        if (module.code.length == 0) revert InvalidModule(module);
+        if (!Installable.isInstallable(module)) revert InvalidModule(module);
         uint48 readyAt = uint48(block.timestamp) + moduleDelay;
         _pendingRenderer = PendingModule(module, readyAt);
+        _pendingRendererBy = msg.sender;
         emit ModuleProposed(slot, module, readyAt);
     }
 
     /// @inheritdoc IModuleSlots
+    /// @dev Anyone, once the wait has passed and while the wallet that announced the module is a
+    ///      wallet of the artist's account (`AnnouncerNotArtist` otherwise). The account's
+    ///      wallets are asked at this call: none answers while the account is frozen or being
+    ///      replaced, and a wallet that has left the account does not answer.
     function activateModule(bytes32 slot) external {
         _requireLocal(slot);
         PendingModule memory p = _pendingRenderer;
         if (p.readyAt == 0 || block.timestamp < p.readyAt) revert ModuleNotReady(slot);
-        delete _pendingRenderer;
+        address announcer = _pendingRendererBy;
+        if (!_isArtist(announcer)) revert AnnouncerNotArtist(announcer);
+        _clearPending();
         _setRenderer(p.module);
     }
 
@@ -131,7 +151,7 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
         _requireLocal(slot);
         PendingModule memory p = _pendingRenderer;
         if (p.readyAt == 0) revert ModuleNotReady(slot);
-        delete _pendingRenderer;
+        _clearPending();
         emit ModuleCancelled(slot, p.module);
     }
 
@@ -140,7 +160,7 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
     function removeModule(bytes32 slot) external {
         _requireArtist();
         _requireLocal(slot);
-        delete _pendingRenderer;
+        _clearPending();
         _setRenderer(address(0));
     }
 
@@ -174,6 +194,12 @@ contract IndependentStream6529 is StreamBase, IndependentStreamMembership, IInde
 
     function _requireLocal(bytes32 slot) private pure {
         if (slot != Slots.RENDERER) revert NotLocalSlot(slot);
+    }
+
+    /// @dev Forgets the announced renderer and the wallet that announced it.
+    function _clearPending() private {
+        delete _pendingRenderer;
+        delete _pendingRendererBy;
     }
 
     function _setRenderer(address module) private {

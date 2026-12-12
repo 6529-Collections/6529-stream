@@ -242,6 +242,13 @@
       "offset": 0,
       "slot": 18,
       "type": "struct PendingModule"
+    },
+    {
+      "contract": "IndependentStream6529",
+      "label": "_pendingRendererBy",
+      "offset": 0,
+      "slot": 19,
+      "type": "address"
     }
   ]
 }

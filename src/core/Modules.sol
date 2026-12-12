@@ -4,6 +4,7 @@ pragma solidity 0.8.37;
 import { AccessManaged } from "@openzeppelin/contracts/access/manager/AccessManaged.sol";
 import { Minter, PendingModule } from "../interfaces/core/CoreTypes.sol";
 import { IModuleSlots, IModules } from "../interfaces/core/IModules.sol";
+import { Installable } from "./Installable.sol";
 
 /// @title ModuleSlots
 /// @notice The seam between a permanent contract and its replaceable modules (ADR 0010): named
@@ -50,7 +51,7 @@ abstract contract ModuleSlots is AccessManaged, IModuleSlots {
     /// @inheritdoc IModuleSlots
     function proposeModule(bytes32 slot, address module) external {
         _checkModuleAdmin();
-        if (module.code.length == 0) revert InvalidModule(module);
+        if (!Installable.isInstallable(module)) revert InvalidModule(module);
         uint48 readyAt = uint48(block.timestamp) + moduleDelay;
         _pending[slot] = PendingModule(module, readyAt);
         emit ModuleProposed(slot, module, readyAt);
@@ -118,7 +119,7 @@ abstract contract Modules is ModuleSlots, IModules {
     /// @inheritdoc IModules
     function addMinter(address minter) external {
         _checkModuleAdmin();
-        if (minter.code.length == 0) revert InvalidModule(minter);
+        if (!Installable.isInstallable(minter)) revert InvalidModule(minter);
         Minter memory m = _minters[minter];
         if (m.activeFrom != 0 && m.removedAt == 0) revert MinterAlreadyAdded(minter);
         _addMinter(minter, uint48(block.timestamp) + moduleDelay);
