@@ -105,8 +105,14 @@ contract UniformEditionAuctionLimitsTest is EditionAuctionBase {
             auction.bid{ value: sent }(id, 0, 2);
             assertEq(address(auction).balance, i == 1 ? quote : 0);
             assertTrue(vm.revertToState(s));
+        }
+        // The clock is read apart from the payments, so every payment above is made on an
+        // open sale.
+        for (uint256 i; i < 3; i++) {
+            uint256 s = vm.snapshotState();
             vm.warp(t.closeAt - 1 + i);
             assertEq(ua.endTimes(id).biddingOpen, i == 0);
+            assertTrue(vm.revertToState(s));
         }
     }
 
