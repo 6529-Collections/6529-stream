@@ -120,11 +120,11 @@ jobs:
     needs: symbolic-contracts
     runs-on: ubuntu-latest
     # One test contract per job: a solver crash names its contract and the other contracts
-    # still report. Locally the longest contract took under 2.5 minutes with its build
-    # (TextSymbolic 147 s, UniformClearing 91 s, StreamSymbolic 49 s; all 67 proofs in about 8
-    # minutes), so 30 minutes leaves room for a slower runner without hiding a proof that
-    # stopped converging.
-    timeout-minutes: 30
+    # still report. The longest contract is StreamAnyCallSymbolicTest, whose nine proofs run
+    # one call from any storage: 19 minutes on a hosted runner with its build (1,134 s). The
+    # others take under 9 minutes. 45 minutes leaves room for a slower runner without hiding a
+    # proof that stopped converging.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
