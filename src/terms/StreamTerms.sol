@@ -123,7 +123,9 @@ contract StreamTerms is AccessManaged, ITerms {
     ///      ledger's network fee vault is not lowered by this module. For a token other than
     ///      6529 Stream and its paired editions, the new share may not exceed
     ///      `feeShareOf(token)`: an Independent Stream editions contract is bound by the share of
-    ///      its own listing, whatever the share of its 1/1 contract. For such a token the call
+    ///      its own listing, whatever the share of its 1/1 contract. An editions contract the
+    ///      module does not list, which the network paired with `setEditions`, is bound by the
+    ///      share of its 1/1 contract. For such a token the call
     ///      reverts with `IndependentStreamModuleMissing` while the INDEPENDENT_STREAM slot is
     ///      empty: the module's share for the token and the token's partner cannot be read.
     function lowerFeeShare(
@@ -141,8 +143,14 @@ contract StreamTerms is AccessManaged, ITerms {
         // The party whose share goes down is the network's fee vault, which permanent code names.
         if (feeRecipient != ISplitFactory(splitFactory).network()) revert InvalidFeeShare();
         if (master != stream) {
-            // The share of the contract named: an editions contract has its own listing.
-            if (newShare > IIndependentStreamGate(_gate(token)).feeShareOf(token)) {
+            // The share of the contract named: an editions contract has its own listing. One
+            // the module does not list was paired by the network and takes its 1/1 contract's.
+            address gate = _gate(token);
+            address listed = token;
+            if (isEdition && _entry(token).status == IIndependentStreamRegistry.Status.NONE) {
+                listed = master;
+            }
+            if (newShare > IIndependentStreamGate(gate).feeShareOf(listed)) {
                 revert InvalidFeeShare();
             }
         }

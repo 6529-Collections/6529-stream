@@ -10,7 +10,7 @@ make of the OpenZeppelin code they inherit. No audit has taken place
 | --- | --- |
 | Language and compiler | Solidity 0.8.37, EVM `prague`, optimizer on (200 runs), `via_ir` off ([`foundry.toml`](../../foundry.toml)) |
 | Dependencies | OpenZeppelin Contracts 5.7.0 and forge-std 1.17.0, as git submodules in `lib/` |
-| Source lines | 14,180 non-blank, non-comment lines in 121 files under `src/` (budget: 17,000) |
+| Source lines | 14,185 non-blank, non-comment lines in 121 files under `src/` (budget: 17,000) |
 | Deployed contracts | Every contract `script/DeployCore.sol` deploys: the permanent core, the sale contracts, the modules, the governance pair and the two Independent Stream deployers. The [runbook](../../script/README.md#how-a-deployment-is-built) gives the deploy order |
 | Linked libraries | None: every library function is `internal` |
 | Proxies and `delegatecall` | No file in `src/` declares a proxy or a `delegatecall`. `StreamAccessManager` inherits one `delegatecall` from OpenZeppelin `Multicall`, inside `AccessManager` ([ADR 0002](../adr/0002-access-manager-hardening.md)) |
@@ -69,7 +69,7 @@ contract is installed in.
 | --- | --- | ---: | ---: | ---: | ---: |
 | `PackageRegistry` (the mint policy) | [`src/curation/PackageRegistry.sol`](../../src/curation/PackageRegistry.sol) | 558 | 20,446 | 22,157 | 4,130 |
 | `Eip712CurationVerifier` | [`src/curation/Eip712CurationVerifier.sol`](../../src/curation/Eip712CurationVerifier.sol) | 117 | 5,835 | 6,526 | 18,741 |
-| `StreamTerms` (TERMS) | [`src/terms/StreamTerms.sol`](../../src/terms/StreamTerms.sol) | 160 | 7,212 | 8,004 | 17,364 |
+| `StreamTerms` (TERMS) | [`src/terms/StreamTerms.sol`](../../src/terms/StreamTerms.sol) | 165 | 7,266 | 8,058 | 17,310 |
 | `WorkRules` (RECORDS) | [`src/records/WorkRules.sol`](../../src/records/WorkRules.sol) | 392 | 16,080 | 17,024 | 8,496 |
 | `WorkDelivery` | [`src/stream/WorkDelivery.sol`](../../src/stream/WorkDelivery.sol) | 253 | 10,172 | 10,541 | 14,404 |
 | `Renderer` (RENDERER) | [`src/content/Renderer.sol`](../../src/content/Renderer.sol) | 724 | 24,059 | 24,374 | 517 |

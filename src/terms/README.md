@@ -70,7 +70,9 @@ Any token other than 6529 Stream and its editions counts as Independent Stream. 
 for a work or an edition of such a contract cannot exceed the share the Independent Stream
 module holds for the contract the call names (`IIndependentStreamGate.feeShareOf`). An
 Independent Stream editions contract has its own listing, so its own share bounds its editions,
-whatever the share of its 1/1 contract (`ECO-49`). That module only lowers a share.
+whatever the share of its 1/1 contract. An editions contract that module does not list, which
+the network paired with `setEditions`, is bound by the share of its 1/1 contract (`ECO-49`).
+That module only lowers a share.
 
 ## What it cannot do
 

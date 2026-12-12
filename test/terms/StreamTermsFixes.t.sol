@@ -20,6 +20,16 @@ contract LyingGate {
     function entry(address token) external view returns (IIndependentStreamRegistry.Entry memory) {
         return _entries[token];
     }
+
+    /// @dev Lists `token` as active with `feeShare`.
+    function setShare(address token, uint32 feeShare) external {
+        _entries[token].feeShare = feeShare;
+        _entries[token].status = IIndependentStreamRegistry.Status.ACTIVE;
+    }
+
+    function feeShareOf(address token) external view returns (uint32) {
+        return _entries[token].feeShare;
+    }
 }
 
 /// @notice `StreamTerms` pairs an Independent Stream token with its editions through the
@@ -209,5 +219,25 @@ contract StreamTermsFixesTest is IndependentStreamFixture {
 
         streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 5_000);
         assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(5_000));
+    }
+
+    /// @dev An editions contract the module does not list, which the network paired with
+    ///      `setEditions`, has no share of its own: the share of its 1/1 contract bounds it.
+    function test_LowerFeeShare_AnUnlistedEditionsContractIsBoundByItsMastersShare() public {
+        uint256 id = _editionAtShare();
+        LyingGate gate = new LyingGate();
+        indDirectory.proposeModule(Slots.INDEPENDENT_STREAM, address(gate));
+        indDirectory.activateModule(Slots.INDEPENDENT_STREAM);
+        gate.setShare(address(fStream), 6_000);
+        streamTerms.setEditions(address(fStream), address(fEditions));
+        assertEq(streamTerms.tokenOfEditions(address(fEditions)), address(fStream), "paired here");
+        assertEq(gate.feeShareOf(address(fEditions)), 0, "no listing, no share of its own");
+
+        vm.expectRevert(ITerms.InvalidFeeShare.selector);
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 6_001);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(SHARE), "unchanged");
+
+        streamTerms.lowerFeeShare(address(fEditions), id, artist, address(sink), SHARE, 6_000);
+        assertEq(fEditions.editionOf(id).royaltyReceiver, _receiverAt(6_000));
     }
 }

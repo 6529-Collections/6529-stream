@@ -113,7 +113,9 @@ the current share. The module checks that these give the stored receiver and tha
 recipient is the network fee vault (`ISplitFactory.network()`). For an Independent Stream token
 the new share is at most the Independent Stream module's `feeShareOf` for the contract the call
 names. An Independent Stream editions contract has its own listing, so its own share bounds the
-share of its editions, and the share of its 1/1 contract does not (ECO-49). The module sets the
+share of its editions, and the share of its 1/1 contract does not. An editions contract the
+module does not list, which the network paired with `setEditions`, is bound by the share of its
+1/1 contract (ECO-49). The module sets the
 new receiver on the token: the seller at a zero share, otherwise the new vault, which it deploys
 first. It sets the same receiver on the token's edition when the edition's stored receiver is the
 work's old receiver.
@@ -232,7 +234,7 @@ then reverts whole, and the caller splits it.
 | ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
 | ECO-47 | The escrow's `locked()` is true exactly while it is inside a guarded call. | `test_Locked_IsTrueOnlyWhileACallHoldsTheGuard` |
 | ECO-48 | While the directory's `INDEPENDENT_STREAM` slot is empty, `StreamTerms` reverts with `IndependentStreamModuleMissing` on `lowerFeeShare` for an Independent Stream token, and on `setRoyaltyRate` for one the network did not pair with `setEditions`. Neither the master's royalty nor its edition's changes. | `test_IndependentPair_ARateChangeRevertsWhileThePairingCannotBeRead`, `test_IndependentPair_APairTheNetworkSetIsFollowedWithTheSlotEmpty`, `test_IndependentPair_LowerFeeShareRevertsWhileTheListingCannotBeRead`, `test_IndependentPair_AMastersRateChangeReachesItsEdition` |
-| ECO-49 | For an Independent Stream token, `lowerFeeShare` reverts with `InvalidFeeShare` when the new share is above the Independent Stream module's `feeShareOf` for the contract the call names. An editions contract's own listing bounds its editions, whatever its 1/1 contract's share. | `test_LowerFeeShare_AnEditionIsBoundByItsOwnContractsShare`, `test_LowerFeeShare_AnEditionIsNotBoundByItsMastersShare` |
+| ECO-49 | For an Independent Stream token, `lowerFeeShare` reverts with `InvalidFeeShare` when the new share is above the module's `feeShareOf` for the contract named. An editions contract the module does not list is bound by its 1/1 contract's share. | `test_LowerFeeShare_AnEditionIsBoundByItsOwnContractsShare`, `test_LowerFeeShare_AnEditionIsNotBoundByItsMastersShare`, `test_LowerFeeShare_AnUnlistedEditionsContractIsBoundByItsMastersShare` |
 
 ## Events
 

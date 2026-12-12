@@ -23,7 +23,8 @@
   indexed `wallet`, so its topic0 changed. After a root replacement or a wallet removal, a
   wallet of the account approves the item again.
 - `StreamTerms.lowerFeeShare` bounds an Independent Stream edition by the share of its own
-  contract, not that of its 1/1 contract (ECO-49).
+  contract, not that of its 1/1 contract. An editions contract with no listing of its own keeps
+  the bound of its 1/1 contract (ECO-49).
 - `WorkRules` repeats a token's ERC-4906 event only through an editions contract that names the
   token as its `stream()` (RND-30).
 - A new mint policy needs an entropy module deployed for it, because `VrfEntropyModule` asks
