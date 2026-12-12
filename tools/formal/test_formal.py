@@ -13,7 +13,7 @@ import z3
 from tools.formal.__main__ import GROUPS, main, rule_index, run
 from tools.formal.proof import Proofs
 from tools.formal.source import (
-    ESCROW, LEDGER, MATH, ROOT, SPLITS, STREAM, compile_sources, compiler, declarations,
+    ESCROW, LEDGER, MANIFEST, MATH, ROOT, SPLITS, STREAM, compile_sources, compiler, declarations,
     fingerprint, frame, read_manifest, verify_sources,
 )
 from tools.formal.splits import prove_splits, translate
@@ -141,18 +141,26 @@ class SourceTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, detail):
                         verify_sources(self.trees)
 
-    def test_cli_prints_the_recorded_digests(self):
-        with patch("sys.argv", ["proofs", "--sources"]):
-            with patch("sys.stdout", new_callable=io.StringIO) as out:
-                main()
-        self.assertEqual(json.loads(out.getvalue()), verify_sources(self.trees)["files"])
+    def test_cli_records_the_digests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sources.json"
+            with patch("sys.argv", ["proofs", "--record-sources"]):
+                with patch("tools.formal.__main__.MANIFEST", path):
+                    with patch("sys.stdout", new_callable=io.StringIO) as out:
+                        main()
+            self.assertIn("Recorded", out.getvalue())
+            self.assertEqual(read_manifest(path), verify_sources(self.trees)["files"])
+            written = path.read_bytes()
+            self.assertEqual(written, MANIFEST.read_bytes().replace(b"\r\n", b"\n"))
+            self.assertTrue(written.isascii() and written.endswith(b"}\n"))
         for extra in (["--report", "formal.json"], ["--queries", "formal-queries"]):
-            with self.subTest(extra=extra), patch("sys.argv", ["proofs", "--sources", *extra]):
+            argv = ["proofs", "--record-sources", *extra]
+            with self.subTest(extra=extra), patch("sys.argv", argv):
                 with patch("sys.stderr", new_callable=io.StringIO) as log:
                     with self.assertRaises(SystemExit) as refusal:
                         main()
                 self.assertEqual(refusal.exception.code, 2)
-                self.assertIn("--sources runs no proofs", log.getvalue())
+                self.assertIn("--record-sources runs no proofs", log.getvalue())
 
     def test_missing_group_and_skipped_obligations(self):
         with patch.dict(GROUPS, clear=True):

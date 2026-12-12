@@ -115,10 +115,10 @@ enters or leaves the list.
 
 The error names each changed file and the models that depend on it. Compare the change
 with those models and their assumptions. Update the proof, tests and scope as needed.
-Then print the digests of the checkout and record them.
+Then record the digests of the checkout. The runner writes `sources.json` itself.
 
 ```bash
-python -m tools.formal --sources > tools/formal/sources.json
+python -m tools.formal --record-sources
 ```
 
 Matching digests show that no listed file has changed since that review. They cannot

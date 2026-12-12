@@ -18,6 +18,7 @@ SPLITS = "src/economics/Splits.sol"
 LEDGER = "src/economics/SplitLedger.sol"
 ESCROW = "src/economics/RevenueEscrow.sol"
 MATH = "lib/openzeppelin-contracts/contracts/utils/math/Math.sol"
+MANIFEST = Path(__file__).with_name("sources.json")
 
 # The declarations each hand-written model was compared with. A model covers
 # only the steps it lists, so verify_sources() records every file that can
@@ -159,7 +160,7 @@ def read_manifest(path):
 
 
 def verify_sources(trees):
-    expected = read_manifest(Path(__file__).with_name("sources.json"))
+    expected = read_manifest(MANIFEST)
     current, users = source_files(trees)
     if current != expected:
         changed = sorted(p for p in set(current) | set(expected) if current.get(p) != expected.get(p))
