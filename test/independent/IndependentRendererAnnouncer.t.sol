@@ -13,7 +13,8 @@ import { IndependentTokenFixture } from "./IndependentTokenFixture.sol";
 /// @notice An announced RENDERER of an Independent Stream token is installed only while the
 ///         wallet that announced it is a wallet of the artist's account, against the real
 ///         accounts module: a freeze and a pending replacement hold the announcement (ID-8), and
-///         an announcement by a wallet that has left the account is never installed.
+///         an announcement by a wallet that has left the account stays held while that wallet
+///         is outside the account.
 contract IndependentRendererAnnouncerTest is IndependentStreamFixture {
     bytes32 internal constant EVIDENCE = keccak256("evidence");
     uint256 internal constant NEW_ROOT_KEY = 0xE5;
@@ -98,7 +99,7 @@ contract IndependentRendererAnnouncerTest is IndependentStreamFixture {
         assertEq(fStream.moduleOf(Slots.RENDERER), address(other_));
     }
 
-    function test_AReplacementHoldsTheOldRootsAnnouncementForGood() public {
+    function test_AReplacementHoldsTheOldRootsAnnouncement() public {
         uint48 readyAt = _announce(artist);
         address newRoot = vm.addr(NEW_ROOT_KEY);
         ArtistIdentity memory identity = ArtistIdentity(newRoot, newRoot, PROFILE, PROFILE_DOC);

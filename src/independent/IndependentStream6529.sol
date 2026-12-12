@@ -38,8 +38,8 @@ import { IndependentStreamMembership } from "./IndependentStreamMembership.sol";
 ///        with the waiting period `moduleDelay` (the network's setting, 7 days at deployment).
 ///        An announced renderer is installed only while the wallet that announced it is still a
 ///        wallet of the artist's account, so a freeze or a pending replacement of the account
-///        holds the announcement, and an announcement by a wallet that has left the account is
-///        never installed.
+///        holds the announcement, and an announcement by a wallet that has left the account
+///        stays held for as long as that wallet is outside the account.
 ///      - Admin: any wallet of the artist's account (the collection page and the renderer).
 ///      - Network: whoever the directory's AccessManager lets call the same function on the
 ///        directory at once (`rescue`, `setRescueDelay`, `setModuleDelay`): only a direct call

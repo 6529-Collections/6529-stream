@@ -131,7 +131,9 @@ continues for the new root.
 A freeze also holds a renderer announced for the account's Independent Stream token. The token
 installs an announcement only while the wallet that made it is a wallet of the account
 ([IND-79](independent-stream.md#rules-and-invariants)). A pending replacement holds it the same
-way, and after the replacement the old root's announcement is never installed.
+way. After the replacement the old root's announcement stays held for as long as the old root
+is not a wallet of the account, and the new root can cancel it. It would install only if the
+new root consolidated with the old root before the activation.
 
 The network resolves a contest with `resolveContested(artistId, uphold, outcomeRef)`. The call
 reverts unless `outcomeRef` is the account's latest recorded dispute outcome

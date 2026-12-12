@@ -52,10 +52,14 @@ contract WorkFactsLicenseLockTest is RulesFixture {
     /// Whatever text a license is locked with, `finalize` accepts that license afterwards.
     function testFuzz_Lock_ALockedLicenseFinalizes(bytes memory text, bool stored) public {
         vm.assume(text.length != 0 && text.length <= 256);
-        uint256 id = _licensed(3, _file(text, "text/plain", stored));
-        if (!stored) vm.expectRevert(IWorkFacts.InvalidLicense.selector);
+        bytes32 fileId = _file(text, "text/plain", stored);
+        uint256 id = _licensed(3, fileId);
+        // The store keeps content by hash, so a text equal to one a fixture stored is complete
+        // whatever `stored` says.
+        bool complete = store.isComplete(fileId);
+        if (!complete) vm.expectRevert(IWorkFacts.InvalidLicense.selector);
         records.lock(b, id, true, false);
-        if (stored) {
+        if (complete) {
             records.finalize(b, id);
             assertTrue(facts.factsOf(b, id).finalized);
         }
