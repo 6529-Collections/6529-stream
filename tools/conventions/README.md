@@ -98,8 +98,9 @@ Builds a work's fact sheet that validates against `fact-sheet.v1`, or fails. The
 what is recorded about the work and who can change what. It carries no warnings or ratings.
 
 `INPUT` holds `reads`: one answer for each function the spec cites, all made at one block. A
-read the chain returns as a bool must be a JSON boolean. `INPUT` also holds the documents a
-reader has:
+read the chain returns as a bool must be a JSON boolean. `reads.WorkMinted` holds the
+`contentHash` and the `packageRoot` of the work's `WorkMinted` event, and the sheet states both
+in `work` (`DCL-26`). `INPUT` also holds the documents a reader has:
 
 - a declarations copy fetched from a locator;
 - the published floor result, a floor-result.v1 object. The sheet uses it only when it names

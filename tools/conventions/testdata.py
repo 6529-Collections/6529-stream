@@ -199,7 +199,8 @@ def example_sheet_inputs() -> dict:
             "at": sheet["at"],
             "token": sheet["work"]["token"],
             "tokenId": "42",
-            "WorkMinted": {"contentHash": sheet["work"]["contentHash"]},
+            "WorkMinted": {"contentHash": sheet["work"]["contentHash"],
+                           "packageRoot": sheet["work"]["packageRoot"]},
             "Stream6529": {
                 "ownerOf": sheet["work"]["owner"],
                 "coreOf": {"itemHash": sheet["work"]["itemHash"], "artistId": sheet["work"]["artistId"],

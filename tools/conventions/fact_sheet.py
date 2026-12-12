@@ -13,7 +13,8 @@ JSON-RPC with `urllib`, not by shelling out, so fetching is left to the caller.
 reads:
   at:          {chainId, blockNumber, blockHash, timestamp}            # block B
   token, tokenId
-  WorkMinted:  {contentHash}            # the event; no view returns the content hash
+  WorkMinted:  {contentHash, packageRoot}  # the event; no view returns either (DCL-26).
+                                        # packageRoot is zero when the mint policy names no package
   Stream6529:
     ownerOf:         address | null     # null when it reverted: a burned token has no sheet
     coreOf:          {itemHash, artistId, collectionId, kind, seedPolicy}
@@ -255,7 +256,9 @@ def build_fact_sheet(inputs: Mapping[str, Any]) -> FactSheetResult:
     store = reads.get("ContentStore", {})
     log = _need(reads, "StatementLog", "reads")
     registry = _need(reads, "ArtistRegistry", "reads")
-    content_hash = _lc(_need(_need(reads, "WorkMinted", "reads"), "contentHash", "WorkMinted"))
+    minted = _need(reads, "WorkMinted", "reads")
+    content_hash = _lc(_need(minted, "contentHash", "WorkMinted"))
+    package_root = _lc(_need(minted, "packageRoot", "WorkMinted"))
     notes: dict[str, Any] = {}
 
     is_open = _bool(_need(records, "isOpen", "WorkRecords"), "WorkRecords.isOpen")
@@ -372,6 +375,7 @@ def build_fact_sheet(inputs: Mapping[str, Any]) -> FactSheetResult:
                "blockHash": _lc(at["blockHash"]), "timestamp": at["timestamp"]},
         "work": {"token": token, "tokenId": token_id, "owner": _lc(owner), "kind": core["kind"],
                  "itemHash": _lc(core["itemHash"]), "contentHash": content_hash,
+                 "packageRoot": package_root,
                  "artistId": str(core["artistId"]), "collectionId": str(core["collectionId"])},
         "artist": {"activeAuthority": authority, "restrained": authority == ZERO_ADDRESS,
                    "pendingChange": _need(registry, "pendingChange", "ArtistRegistry")["kind"],

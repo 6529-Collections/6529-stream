@@ -74,10 +74,41 @@ class ExampleSheetTest(unittest.TestCase):
         with self.assertRaises(NoFactSheet):
             build(lambda i: reads(i)["Stream6529"].update(ownerOf=None))
 
+    def test_the_sheet_states_the_package_root_of_WorkMinted(self) -> None:
+        """DCL-26: the package root comes from `WorkMinted`, and the sheet states it beside the
+        content hash. Two mints that differ only in the root give two different sheets."""
+        first, second = "0x" + "11" * 32, "0x" + "AB" * 32
+        sheets = [build(lambda i, root=root: reads(i)["WorkMinted"].update(packageRoot=root))
+                  for root in (first, second)]  # fmt: skip
+        self.assertEqual([s["work"]["packageRoot"] for s in sheets], [first, second.lower()])
+        self.assertNotEqual(sheets[0], sheets[1])
+        self.assertEqual(build()["work"]["packageRoot"],
+                         reads(testdata.example_sheet_inputs())["WorkMinted"]["packageRoot"])  # fmt: skip
+
+    def test_a_work_minted_without_a_package_states_the_zero_root(self) -> None:
+        """DCL-26: a mint policy that names no package logs the zero root, and the sheet states
+        zero as logged; it does not leave the member out."""
+        sheet = build(lambda i: reads(i)["WorkMinted"].update(packageRoot=ZERO32))
+        self.assertEqual(sheet["work"]["packageRoot"], ZERO32)
+
+    def test_a_package_root_that_is_not_32_bytes_is_refused(self) -> None:
+        for bad in ("0x1234", "", None, 7):
+            with self.subTest(root=bad), self.assertRaises(ToolError):
+                build(lambda i, bad=bad: reads(i)["WorkMinted"].update(packageRoot=bad))
+
+    def test_a_sheet_without_the_package_root_still_validates(self) -> None:
+        """The schema takes `work.packageRoot` as an optional member, so a fact-sheet.v1 document
+        written before generators stated the root stays valid."""
+        sheet = testdata.example("fact-sheet.json")
+        self.assertIn("packageRoot", sheet["work"])
+        del sheet["work"]["packageRoot"]
+        self.assertEqual(schema.validate(sheet, "fact-sheet"), [])
+
     def test_missing_read_is_an_error_not_a_default(self) -> None:
         """DCL-26: every read is made; a missing one is refused, never defaulted."""
         for path in (["Stream6529", "primarySale"], ["StatementLog", "chainOf"], ["ArtistRegistry", "pendingChange"],
-                     ["WorkRecords", "licenseOf"], ["WorkMinted"]):  # fmt: skip
+                     ["WorkRecords", "licenseOf"], ["WorkMinted"], ["WorkMinted", "contentHash"],
+                     ["WorkMinted", "packageRoot"]):  # fmt: skip
             def drop(i: dict, path: list = path) -> None:
                 node = reads(i)
                 for key in path[:-1]:
