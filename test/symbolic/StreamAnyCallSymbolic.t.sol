@@ -225,16 +225,19 @@ contract StreamAnyCallSymbolicTest is Test {
 
     /// @notice The counters only go up, by at most one a call, so no token ID or collection ID
     ///         is used twice.
+    /// @dev Each comparison comes before its subtraction. A subtraction that underflowed would
+    ///      revert this function, and Halmos counts a revert as no failure.
     function check_AnyCallOnlyCountsUp(World memory w) public {
         uint256 minted = stream.totalMinted();
         uint256 burned = stream.totalBurned();
         uint256 collections = stream.collectionCount();
         _anyCall(w);
-        assert(stream.totalMinted() == minted || stream.totalMinted() - minted == 1);
-        assert(stream.totalBurned() == burned || stream.totalBurned() - burned == 1);
-        assert(
-            stream.collectionCount() == collections || stream.collectionCount() - collections == 1
-        );
+        uint256 mintedLater = stream.totalMinted();
+        uint256 burnedLater = stream.totalBurned();
+        uint256 collectionsLater = stream.collectionCount();
+        assert(mintedLater >= minted && mintedLater - minted <= 1);
+        assert(burnedLater >= burned && burnedLater - burned <= 1);
+        assert(collectionsLater >= collections && collectionsLater - collections <= 1);
     }
 
     /// @notice A content hash that names a token always names one, and it names the same token

@@ -121,6 +121,12 @@ TOKEN: dict[str, Fault] = {
         "        ++totalBurned;\n",
         "        totalBurned += 2;\n",
     ),
+    "burn-counts-down": Fault(
+        BASE,
+        "check_AnyCallOnlyCountsUp",
+        "        ++totalBurned;\n",
+        "        --totalBurned;\n",
+    ),
     "live-content-minted-again": Fault(
         BASE,
         "check_AnyCallKeepsTheTokenOfAContent",

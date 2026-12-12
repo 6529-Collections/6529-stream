@@ -171,7 +171,11 @@ A proof that passes on correct code shows little unless it also fails on wrong c
 [`tools/planted_faults.py`](../../tools/planted_faults.py) plants one fault at a time in
 `StreamBase`, `EditionsBase` or `Modules`, runs the one proof that states the broken rule, and
 restores the file. It reports `CAUGHT` when the proof fails, and exits with an error otherwise.
-Its 21 faults cover every any-call proof.
+Its 22 faults cover every any-call proof.
+
+Halmos counts a path on which the proof function itself reverts as no failure. So a proof
+compares before it subtracts: a checked subtraction that underflowed after the call would
+hide the fault it was written to find. The fault `burn-counts-down` is there for that case.
 
 ```bash
 python tools/planted_faults.py token      # in a scratch checkout: it edits src/
