@@ -383,6 +383,25 @@ contract PackageRegistryTest is CurationBase {
         registry.registerPackage(root, EVIDENCE, att);
     }
 
+    /// @dev CUR-2 with CUR-23: a root registers once, under the approval submitted first. Once
+    ///      that signer's approvals are killed the root is stopped, and another signer's
+    ///      approval does not register it again (LIM-GV-38).
+    function test_registerPackage_aRootOfAKilledSignerDoesNotRegisterAgain() public {
+        bytes32 root = keccak256("root");
+        _register(root);
+        vm.prank(guardian);
+        registry.killSignerApprovals(signer1);
+        (IPackageRegistry.PackageStatus status,, address signer) = registry.packageOf(root);
+        assertEq(uint8(status), uint8(IPackageRegistry.PackageStatus.REVOKED));
+        assertEq(signer, signer1);
+        bytes memory att = _attestation(signerKey2, root, EVIDENCE);
+        vm.expectRevert(abi.encodeWithSelector(IPackageRegistry.PackageExists.selector, root));
+        registry.registerPackage(root, EVIDENCE, att);
+        (status,, signer) = registry.packageOf(root);
+        assertEq(uint8(status), uint8(IPackageRegistry.PackageStatus.REVOKED), "still stopped");
+        assertEq(signer, signer1);
+    }
+
     function test_registerPackage_onceOnly() public {
         bytes32 root = keccak256("root");
         _register(root);
