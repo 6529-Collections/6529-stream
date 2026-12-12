@@ -619,7 +619,7 @@ are from the
   the governance logs. It also compares each contract's runtime code with a fresh build.
 - **Verified source.** All 35 contracts of the current
   [Sepolia instance](../deployments/11155111/README.md) are an exact match on Sourcify.
-- **Published limits.** The repository lists 148 known limitations by ID, what is not tested
+- **Published limits.** The repository lists 150 known limitations by ID, what is not tested
   and what did not run.
 
 ## Limits to know first

@@ -346,7 +346,11 @@ contract IndependentStreamRegistry is
     /// @notice Approves an item for one mint into a listed Independent Stream 1/1 contract, with
     ///         the royalty rate its work gets. Any wallet of the contract's artist's account. An
     ///         approval may be changed until the item is minted.
-    /// @dev Reverts with `NotArtist` unless `token` is a listed 1/1 contract and the caller a
+    /// @dev The caller is recorded as the approver. The approval is used only while the approver
+    ///      is a wallet of the artist's account (`authorize`). It ends when another wallet
+    ///      replaces the account's root, or when the approver is no longer consolidated with the
+    ///      root. Any wallet of the account then approves the item again.
+    ///      Reverts with `NotArtist` unless `token` is a listed 1/1 contract and the caller a
     ///      wallet of its artist's account, `InvalidRoyaltyRate` over 100,000, and
     ///      `ItemNotApproved` for an item already minted or barred.
     /// @param token The Independent Stream 1/1 contract.
@@ -355,10 +359,10 @@ contract IndependentStreamRegistry is
     function approveItem(address token, bytes32 itemHash, uint24 royaltyRate) external {
         _requireTokenArtist(token);
         if (royaltyRate > Core.DENOMINATOR) revert InvalidRoyaltyRate(royaltyRate);
-        Item storage it = _items[token][itemHash];
-        if (it.used || isBarred[itemHash]) revert ItemNotApproved(token, itemHash);
-        (it.approved, it.royaltyRate) = (true, royaltyRate);
-        emit ItemApproval(token, itemHash, royaltyRate, true);
+        Item storage it = _item(token, itemHash);
+        _refuse(it.used || isBarred[itemHash], token, itemHash);
+        (it.approved, it.royaltyRate, it.approver) = (true, royaltyRate, msg.sender);
+        emit ItemApproval(token, itemHash, msg.sender, royaltyRate, true);
     }
 
     /// @notice Withdraws an item's approval before it is minted. Any wallet of the contract's
@@ -369,10 +373,10 @@ contract IndependentStreamRegistry is
     /// @param itemHash The item hash.
     function revokeItem(address token, bytes32 itemHash) external {
         _requireTokenArtist(token);
-        Item storage it = _items[token][itemHash];
-        if (it.used) revert ItemNotApproved(token, itemHash);
-        (it.approved, it.royaltyRate) = (false, 0);
-        emit ItemApproval(token, itemHash, 0, false);
+        Item storage it = _item(token, itemHash);
+        _refuse(it.used, token, itemHash);
+        (it.approved, it.royaltyRate, it.approver) = (false, 0, address(0));
+        emit ItemApproval(token, itemHash, msg.sender, 0, false);
     }
 
     /// @notice An item's approval for a contract.
@@ -380,7 +384,7 @@ contract IndependentStreamRegistry is
     /// @param itemHash The item hash.
     /// @return The approval.
     function itemOf(address token, bytes32 itemHash) external view returns (Item memory) {
-        return _items[token][itemHash];
+        return _item(token, itemHash);
     }
 
     // ---------------------------------------------------------------------- mint policy
@@ -391,7 +395,10 @@ contract IndependentStreamRegistry is
     ///      one the directory names now: a replaced module authorizes nothing, so its item
     ///      approvals die with it. The artist's account must be able to act now (not frozen, no
     ///      replacement pending: `IArtistRegistry.activeAuthorityOf`). The item must be approved
-    ///      for `token`, not minted and not barred; it is consumed. Checks: ETH only; one to
+    ///      for `token`, not minted and not barred, and the wallet that approved it must still be
+    ///      a wallet of the artist's account. `IAccounts.isWallet` is asked in this call, so a
+    ///      root replaced or a wallet removed earlier in the same transaction ends its
+    ///      approvals. The item is consumed. Checks: ETH only; one to
     ///      `Limits.MAX_MEDIA_FILES` media files, each registered in the content store with the
     ///      stated SHA-256, the primary first and committed by the item; kind original or edition
     ///      master (a master needs the contract's editions listed ACTIVE); seed policy none, artist
@@ -413,10 +420,10 @@ contract IndependentStreamRegistry is
         IIndependentStream.IndependentMint memory m =
             abi.decode(request, (IIndependentStream.IndependentMint));
         bytes32 itemHash = StreamHashing.itemHash(m.item);
-        Item storage it = _items[token][itemHash];
-        if (!it.approved || it.used || isBarred[itemHash]) revert ItemNotApproved(token, itemHash);
+        Item storage it = _item(token, itemHash);
+        // Every call `_facts` makes is a read, so the item is marked after its checks.
+        f = _facts(token, m, itemHash, it);
         it.used = true;
-        f = _facts(token, m, itemHash, it.royaltyRate);
         t = _terms(token, m.item);
         t.seller = ISplitFactory(splitFactory).createWallet(m.item.payees, bytes32(0));
         f.seller = t.seller;
@@ -440,9 +447,7 @@ contract IndependentStreamRegistry is
         IIndependentStream.IndependentMint memory m =
             abi.decode(request, (IIndependentStream.IndependentMint));
         bytes32 itemHash = StreamHashing.itemHash(m.item);
-        Item memory it = _items[token][itemHash];
-        if (!it.approved || it.used || isBarred[itemHash]) revert ItemNotApproved(token, itemHash);
-        f = _facts(token, m, itemHash, it.royaltyRate);
+        f = _facts(token, m, itemHash, _item(token, itemHash));
         t = _terms(token, m.item);
         t.seller = ISplitFactory(splitFactory).walletFor(m.item.payees, bytes32(0));
         f.seller = t.seller;
@@ -561,16 +566,24 @@ contract IndependentStreamRegistry is
     // ------------------------------------------------------------------------ internal
 
     /// @dev The facts of a new work, after every check but the caller's and the vaults.
+    ///      `it` is the item's record for `token`: it must be approved, not minted and not
+    ///      barred. The approval is an act of the artist's account, so it is used only while
+    ///      the wallet that made it is a wallet of the account. Both refusals revert with
+    ///      `ItemNotApproved`. `_checkParties` runs before the second, so a frozen account, or
+    ///      one with a replacement pending, reverts with `AccountCannotAct`.
     function _facts(
         address token,
         IIndependentStream.IndependentMint memory m,
         bytes32 itemHash,
-        uint24 rate
+        Item storage it
     ) private view returns (MintFacts memory f) {
+        _refuse(!it.approved || it.used || isBarred[itemHash], token, itemHash);
         Listing memory l = listingOf(token);
         PackageItem memory item = m.item;
+        uint24 rate = it.royaltyRate;
         _checkItem(l, item, m.media);
         _checkParties(token, item, itemHash, rate, m.consents, l.artistId);
+        _refuse(!_accounts().isWallet(l.artistId, it.approver), token, itemHash);
         _checkContent(token, item.contentHash, l.artistId);
         f.itemHash = itemHash;
         f.contentHash = item.contentHash;
@@ -773,6 +786,18 @@ contract IndependentStreamRegistry is
     ///      module's code stays within its EIP-170 margin.
     function _check(bool invalid, address a) private pure {
         if (invalid) revert SaleContractInvalid(a);
+    }
+
+    /// @dev The record of an item for a contract. One shared lookup, for the same reason as
+    ///      `_check`.
+    function _item(address token, bytes32 itemHash) private view returns (Item storage) {
+        return _items[token][itemHash];
+    }
+
+    /// @dev Reverts with `ItemNotApproved(token, itemHash)` when `refused`. One shared check,
+    ///      for the same reason as `_check`.
+    function _refuse(bool refused, address token, bytes32 itemHash) private pure {
+        if (refused) revert ItemNotApproved(token, itemHash);
     }
 
     /// @dev The block time as stored (48 bits last for millions of years).

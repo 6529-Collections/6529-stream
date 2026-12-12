@@ -67,9 +67,10 @@ so its rate change needs no listing.
 ### Independent Stream tokens
 
 Any token other than 6529 Stream and its editions counts as Independent Stream. A new share
-for such a token, or for one of its editions, cannot exceed the share the Independent Stream
-module holds for the token (`IIndependentStreamGate.feeShareOf`), and that module only lowers
-its share.
+for a work or an edition of such a contract cannot exceed the share the Independent Stream
+module holds for the contract the call names (`IIndependentStreamGate.feeShareOf`). An
+Independent Stream editions contract has its own listing, so its own share bounds its editions,
+whatever the share of its 1/1 contract (`ECO-49`). That module only lowers a share.
 
 ## What it cannot do
 
@@ -80,9 +81,9 @@ change a locked rate. If the network removes the module, the last receiver and r
 
 ## Tests
 
-`forge test --match-path "test/terms/*"` runs three test files with 26 tests, 2 of them fuzz
+`forge test --match-path "test/terms/*"` runs three test files with 28 tests, 2 of them fuzz
 tests. They cover rate changes through the RECORDS module only, the fee share that only goes
 down and the deployed receiver. They also cover an edition's share lowered with its master's
-or on its own, and the pairing of an Independent Stream token through its module. Three tests
-cover a royalty change while that module's slot is empty. No invariant suite covers this
-module.
+or on its own, the bound an editions contract's own share sets, and the pairing of an
+Independent Stream token through its module. Three tests cover a royalty change while that
+module's slot is empty. No invariant suite covers this module.

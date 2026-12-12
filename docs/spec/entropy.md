@@ -14,6 +14,10 @@ minted is not covered. The mint policy reads its seed from the module installed 
 starts (`PackageRegistry._seed`), so it no longer reads a seed that the replaced module delivered
 ([LIM-ENT-7](../audit/known-limitations.md#entropy)).
 
+The module names one package registry, fixed at deployment (`packageRegistry`), and its request
+gate asks that registry and no other. The module does not follow a replacement of the mint
+policy. A new mint policy therefore comes with an entropy module deployed for it (ENT-23).
+
 > The contracts have not been audited ([project status](../../README.md#status)).
 
 ## Contracts
@@ -49,7 +53,8 @@ conditions on every call, and a call that fails one reverts with `NotRequestable
 
 1. `item.seedPolicy` is `VRF` and `item.contentHash` is nonzero (the module hashes the item
    itself);
-2. the root is `APPROVED` in the package registry, so `revokePackage` stops requests at once;
+2. the root is `APPROVED` in the package registry the module was deployed with, so
+   `revokePackage` in that registry stops requests at once;
 3. the proof has at most 32 hashes and places the item under the root;
 4. no item has consumed the content.
 
@@ -120,6 +125,10 @@ draws.
    requests can deliver again.
 6. If Chainlink lowers its maximum callback gas, the network follows it with
    `lowerCallbackGasLimit` (`SUCCESSOR_SETTER`, 7 days).
+7. To replace the mint policy, the network deploys an entropy module for the new policy and names
+   it there with `setEntropyModule` (ENT-23).
+   [Replacing a module](../operations/replacing-modules.md#mint-policy-packageregistry) gives the
+   steps.
 
 ## Rules and invariants
 
@@ -147,6 +156,7 @@ draws.
 | ENT-20 | `requestIndependentSeed` accepts only a `VRF` item with a nonzero content hash, for a contract the Independent Stream module lists active, from a wallet of its artist, with a wrapper set. The payment follows [Independent Stream seeds](#independent-stream-seeds-requester-pays). | `VrfEntropyModule.requestIndependentSeed` | `test_RequestIndependentSeed_AnArtistWalletPaysTheQuoteAndTheWrapperDelivers`, `test_RequestIndependentSeed_ForwardsTheQuoteAndReturnsTheRest`, `test_RequestIndependentSeed_ACallerThatRefusesTheReturnIsRefused`, `test_RequestIndependentSeed_RefusesLessThanTheQuote`, `test_RequestIndependentSeed_RefusesWithoutAProviderOrAVrfItemWithContent`, `test_RequestIndependentSeed_RefusesAnEmptySlotAnUnservedContractAndAStranger` |
 | ENT-21 | An Independent Stream request never touches the network's subscription; only the wrapper that issued it delivers it. | `VrfEntropyModule.requestIndependentSeed`, `rawFulfillRandomWords` | `test_RequestIndependentSeed_AnArtistWalletPaysTheQuoteAndTheWrapperDelivers`, `test_Fulfill_TheProviderAloneDeliversItsRequests`, `test_Fulfill_ACuratedDrawNeverFillsAnIndependentSeed` |
 | ENT-22 | `setWrapper` is compare-and-set and never a no-op. A nonzero wrapper must have code, no delegation and the pinned code hash, checked again at every request and delivery, and must not be the coordinator. Zero turns Independent Stream requests off. | `VrfEntropyModule.setWrapper` | `test_SetWrapper_IsGovernedCompareAndSetAndPinned`, `test_SetWrapper_RefusesADelegatedAccount`, `test_SetWrapper_RefusesAnAccountWithoutCode`, `test_RequestIndependentSeed_RefusesAProviderWhoseCodeChanged`, `test_SetWrapper_ZeroTurnsPaidDrawsOff` |
+| ENT-23 | The request gate asks only the package registry the module was deployed with. A root approved only in a later mint policy is refused, and a root revoked only there still requests. | `VrfEntropyModule._requestable` (`packageRegistry` is immutable); before a replacement, `CheckReplacement.entropyModule` | `test_ReplacementCheck_AnEntropyModuleAsksOnlyThePolicyItWasDeployedWith`, `test_ReplacementCheck_AMintPolicyMustNameAnEntropyModule`, `test_ReplacementCheck_AMintPolicysEntropyModuleMustAskThatPolicy`, `test_ReplacementCheck_AVrfWorkStartsUnderANewPolicyAndItsEntropyModule` |
 
 ## Events
 
@@ -164,6 +174,7 @@ draw it carries the draw's key, `keccak256(abi.encode(token, contentHash))`, whi
 | Code at the coordinator's address changed. | Requests and deliveries revert (`DependencyCodeChanged`). | `setCoordinator` to a reviewed coordinator. |
 | Chainlink lowers the coordinator's maximum callback gas below the configured limit. | Every request reverts at the coordinator. | `lowerCallbackGasLimit`, never below 100,000. |
 | A hostile approved package requests many draws. | One draw per content plus repeats, until the root is revoked. | The network revokes the root. The subscription's balance is all the draws can spend ([LIM-ENT-2](../audit/known-limitations.md#entropy)). |
+| A new mint policy names the entropy module of the policy it replaced. | A root approved only in the new policy gets no seed, so its `VRF` works do not start. A root revoked only there still requests. | `setEntropyModule` on the new policy, to a module deployed for it. `script/CheckReplacement.s.sol` refuses the policy before the switch (ENT-23). |
 
 Use a dedicated subscription with this module as its only consumer. Its balance is the amount at
 risk: a hostile approved package can spend it until the network revokes the root. As an example of

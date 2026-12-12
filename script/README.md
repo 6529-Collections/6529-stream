@@ -21,7 +21,8 @@ is not deployed on mainnet.
 `CheckReplacement` makes two comparisons. The candidate module must answer as the module in force
 does, for a list of accounts, addresses and package roots. A candidate accounts module must also
 read the directory, name the module in force as the one it replaces, and have its restricted
-functions under the same roles.
+functions under the same roles. A candidate mint policy must name an entropy module that asks
+the candidate for its approved roots, when the policy in force names an entropy module.
 
 ## How a deployment is built
 

@@ -121,9 +121,11 @@ contract StreamTerms is AccessManaged, ITerms {
     ///      edition with its own receiver is lowered by naming the editions contract as
     ///      `token`. The rate never changes here. A work whose fee recipient is not the split
     ///      ledger's network fee vault is not lowered by this module. For a token other than
-    ///      6529 Stream and its paired editions, the call reverts with
-    ///      `IndependentStreamModuleMissing` while the INDEPENDENT_STREAM slot is empty: the
-    ///      module's share for the token and the token's partner cannot be read.
+    ///      6529 Stream and its paired editions, the new share may not exceed
+    ///      `feeShareOf(token)`: an Independent Stream editions contract is bound by the share of
+    ///      its own listing, whatever the share of its 1/1 contract. For such a token the call
+    ///      reverts with `IndependentStreamModuleMissing` while the INDEPENDENT_STREAM slot is
+    ///      empty: the module's share for the token and the token's partner cannot be read.
     function lowerFeeShare(
         address token,
         uint256 tokenId,
@@ -139,7 +141,8 @@ contract StreamTerms is AccessManaged, ITerms {
         // The party whose share goes down is the network's fee vault, which permanent code names.
         if (feeRecipient != ISplitFactory(splitFactory).network()) revert InvalidFeeShare();
         if (master != stream) {
-            if (newShare > IIndependentStreamGate(_gate(master)).feeShareOf(master)) {
+            // The share of the contract named: an editions contract has its own listing.
+            if (newShare > IIndependentStreamGate(_gate(token)).feeShareOf(token)) {
                 revert InvalidFeeShare();
             }
         }

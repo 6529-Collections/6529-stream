@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.24;
 
+import { IERC165 } from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import { CheckReplacement } from "script/CheckReplacement.sol";
 import { DeployCore } from "script/DeployCore.sol";
 import { PackageRegistry } from "src/curation/PackageRegistry.sol";
+import { VrfEntropyModule } from "src/entropy/VrfEntropyModule.sol";
 import { Accounts } from "src/identity/Accounts.sol";
 import { IArtistRegistry, IConsolidationSource } from "src/interfaces/IArtistRegistry.sol";
 import { ICurationVerifier } from "src/interfaces/ICurationVerifier.sol";
 import { IEconomicsResolver } from "src/interfaces/IEconomicsResolver.sol";
+import { IEntropyModule } from "src/interfaces/IEntropyModule.sol";
 import { IPackageRegistry } from "src/interfaces/IPackageRegistry.sol";
 import { IAccounts } from "src/interfaces/core/IAccounts.sol";
 import { IModuleSlots } from "src/interfaces/core/IModules.sol";
+import { SeedPolicy } from "src/interfaces/types/PackageTypes.sol";
+import { StreamHashing } from "src/interfaces/types/StreamHashing.sol";
+import { EnglishAuction } from "src/sales/EnglishAuction.sol";
 import { AccountsSuccessorBase } from "./AccountsSuccessor.t.sol";
+import { SaleFlowBase } from "./SaleFlowBase.sol";
 
 /// @dev Forwards every read to an accounts module, but answers that `wallet` acts for
 ///      `accountId`: a candidate that would hand an account to an address that lost it.
@@ -283,6 +290,213 @@ contract ReplacementCheckTest is AccountsSuccessorBase {
             address(0),
             cc0TextFileId,
             replaced
+        );
+    }
+}
+
+/// @dev An entropy module by its interface ID alone: it names no package registry.
+contract EntropyNamingNoRegistry {
+    function supportsInterface(bytes4 id) external pure returns (bool) {
+        return id == type(IEntropyModule).interfaceId || id == type(IERC165).interfaceId;
+    }
+}
+
+/// @notice The mint-policy check on a deployment with the entropy module
+///         (`CheckReplacement.entropyModule`). `VrfEntropyModule` gates curated seed requests
+///         on the package registry it was deployed with, so a candidate policy passes only
+///         when the entropy module it names was deployed for it.
+contract ReplacementCheckEntropyTest is SaleFlowBase {
+    address internal artist;
+
+    function _withVrf() internal pure override returns (bool) {
+        return true;
+    }
+
+    function setUp() public override {
+        super.setUp();
+        artist = _actor("entropyCheckArtist");
+    }
+
+    function checkPolicy(address candidate) external view returns (uint256) {
+        return CheckReplacement.mintPolicy(
+            IPackageRegistry(address(registry)), IPackageRegistry(candidate), new bytes32[](0)
+        );
+    }
+
+    function checkEntropy(address live, address candidate) external view returns (address) {
+        return CheckReplacement.entropyModule(IPackageRegistry(live), IPackageRegistry(candidate));
+    }
+
+    /// @dev ENT-23: a candidate deployed with the genesis arguments names no entropy module.
+    ///      Under it no work that takes a VRF seed starts, so the check refuses it while the
+    ///      policy in force names one.
+    function test_ReplacementCheck_AMintPolicyMustNameAnEntropyModule() public {
+        PackageRegistry candidate = _candidate();
+        vm.expectRevert(
+            abi.encodeWithSelector(CheckReplacement.EntropyModuleMissing.selector, address(entropy))
+        );
+        this.checkPolicy(address(candidate));
+        // Two policies that name none have nothing to compare.
+        assertEq(this.checkEntropy(address(candidate), address(_candidate())), address(0));
+    }
+
+    /// @dev ENT-23: the module in force asks the policy in force, so a candidate that names it
+    ///      is refused. So is one whose module names no registry. A module deployed for the
+    ///      candidate passes.
+    function test_ReplacementCheck_AMintPolicysEntropyModuleMustAskThatPolicy() public {
+        PackageRegistry candidate = _candidate();
+        _name(candidate, address(entropy));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                CheckReplacement.EntropyModuleAsksAnotherPolicy.selector,
+                address(entropy),
+                address(registry)
+            )
+        );
+        this.checkPolicy(address(candidate));
+
+        address silent = address(new EntropyNamingNoRegistry());
+        _name(candidate, silent);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                CheckReplacement.EntropyModuleAsksAnotherPolicy.selector, silent, address(0)
+            )
+        );
+        this.checkPolicy(address(candidate));
+
+        VrfEntropyModule next = _entropyFor(candidate);
+        _name(candidate, address(next));
+        assertEq(this.checkPolicy(address(candidate)), 0, "no root on the list");
+        assertEq(this.checkEntropy(address(registry), address(candidate)), address(next));
+        // The policy in force, compared with itself, passes.
+        assertEq(this.checkEntropy(address(registry), address(registry)), address(entropy));
+    }
+
+    /// @dev ENT-23, what the check guards against. The module in force refuses a root approved
+    ///      only in the new policy and still requests for a root revoked only there. The module
+    ///      deployed for the new policy answers the other way.
+    function test_ReplacementCheck_AnEntropyModuleAsksOnlyThePolicyItWasDeployedWith() public {
+        PackageRegistry candidate = _candidate();
+        VrfEntropyModule next = _entropyFor(candidate);
+        _name(candidate, address(next));
+
+        Work[] memory fresh = _vrfWork();
+        bytes32 freshRoot = _rootOf(fresh);
+        candidate.registerPackage(freshRoot, _evidence(freshRoot), _attestation(freshRoot));
+        bytes32[] memory proof = _proofOf(fresh, 0);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEntropyModule.NotRequestable.selector, StreamHashing.itemHash(fresh[0].item)
+            )
+        );
+        entropy.requestSeed(fresh[0].item, freshRoot, proof);
+        assertGt(next.requestSeed(fresh[0].item, freshRoot, proof), 0, "the new module requests");
+
+        Work[] memory carried = _vrfWork();
+        bytes32 carriedRoot = _rootOf(carried);
+        bytes memory attestation = _attestation(carriedRoot);
+        registry.registerPackage(carriedRoot, _evidence(carriedRoot), attestation);
+        candidate.registerPackage(carriedRoot, _evidence(carriedRoot), attestation);
+        _asNetwork(
+            address(candidate),
+            abi.encodeCall(PackageRegistry.revokePackage, (carriedRoot, keccak256("revoked")))
+        );
+        proof = _proofOf(carried, 0);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEntropyModule.NotRequestable.selector, StreamHashing.itemHash(carried[0].item)
+            )
+        );
+        next.requestSeed(carried[0].item, carriedRoot, proof);
+        assertGt(
+            entropy.requestSeed(carried[0].item, carriedRoot, proof), 0, "the old module requests"
+        );
+    }
+
+    /// @dev ENT-23, the replacement the check passes: a new policy with the entropy module
+    ///      deployed for it. The new module takes the request of a root approved in the new
+    ///      policy, and the work starts under that policy with the seed the module delivered.
+    function test_ReplacementCheck_AVrfWorkStartsUnderANewPolicyAndItsEntropyModule() public {
+        PackageRegistry candidate = _candidate();
+        VrfEntropyModule next = _entropyFor(candidate);
+        _name(candidate, address(next));
+        assertEq(this.checkPolicy(address(candidate)), 0, "the check passes");
+        _asNetwork(
+            address(accounts),
+            abi.encodeCall(
+                Accounts.setPackageRegistry, (accounts.packageRegistry(), address(candidate))
+            )
+        );
+        _asNetwork(
+            address(auction),
+            abi.encodeCall(
+                EnglishAuction.setStreamPolicy, (auction.streamPolicy(), address(candidate))
+            )
+        );
+        registry = candidate;
+
+        Work[] memory works = _vrfWork();
+        bytes32 root = _publish(works);
+        uint256 requestId = next.requestSeed(works[0].item, root, _proofOf(works, 0));
+        bytes32 word = keccak256("a word delivered to the new module");
+        coordinator.fulfill(requestId, uint256(word));
+        (, uint256 tokenId) = _start(root, works, 0);
+        assertEq(stream.workOf(tokenId).seed, word, "the new module's seed is in the work");
+        assertFalse(
+            entropy.isDeliveredContent(works[0].item.contentHash), "the old module drew nothing"
+        );
+    }
+
+    /// @dev A policy that names the one in force as replaced and no entropy module, as the
+    ///      genesis arguments deploy it.
+    function _candidate() internal returns (PackageRegistry next) {
+        next = new PackageRegistry(
+            address(manager),
+            ICurationVerifier(address(verifier)),
+            address(verifier).codehash,
+            address(directory),
+            IEconomicsResolver(address(economics)),
+            address(0),
+            cc0TextFileId,
+            address(registry)
+        );
+        _asNetwork(address(next), abi.encodeCall(PackageRegistry.bindStream, (address(stream))));
+    }
+
+    /// @dev An entropy module with the arguments of the one in force, deployed for `policy`.
+    function _entropyFor(PackageRegistry policy) internal returns (VrfEntropyModule) {
+        return new VrfEntropyModule(
+            address(manager),
+            address(coordinator),
+            address(coordinator).codehash,
+            entropy.config(),
+            entropy.retryDelay(),
+            IPackageRegistry(address(policy)),
+            address(policy).codehash,
+            IModuleSlots(address(directory))
+        );
+    }
+
+    function _name(PackageRegistry policy, address module) internal {
+        _asNetwork(
+            address(policy),
+            abi.encodeCall(PackageRegistry.setEntropyModule, (policy.entropyModule(), module))
+        );
+    }
+
+    function _vrfWork() internal returns (Work[] memory works) {
+        Work memory w = _work(artist, collectionId);
+        w.item.seedPolicy = uint8(SeedPolicy.VRF);
+        works = _one(w);
+    }
+
+    function _attestation(bytes32 root) internal view returns (bytes memory) {
+        return abi.encode(
+            signer1,
+            _sign(
+                signer1,
+                verifier.approvalDigest(root, _evidence(root), verifier.signerEpoch(signer1))
+            )
         );
     }
 }
