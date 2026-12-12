@@ -33,7 +33,7 @@ the error on standard error, and with `0` otherwise. Each command prints JSON, e
 
 | Module | Does | Rules |
 | --- | --- | --- |
-| [`schema.py`](schema.py) | Validates a document against the committed schema in [`docs/spec/schemas/`](../../docs/spec/schemas/), interpreting the schema itself | `DCL-1`, `DCL-2` step 4 |
+| [`schema.py`](schema.py) | Validates a document against the committed schema in [`docs/spec/schemas/`](../../docs/spec/schemas/), interpreting the schema itself; `size_errors` checks the byte bounds | `DCL-1`, `DCL-2` step 4, `DCL-3` |
 | [`jcs.py`](jcs.py) | RFC 8785 canonical JSON and a strict I-JSON parser | `DCL-1` |
 | [`floor.py`](floor.py) | `check_floor(package, policy, contents, observed)`: the signer's `CHECK_FLOOR`; `floor_result` turns a passing result into the published floor-result.v1 object; `dependency_label` is the bytes32 `DependencyRegistry` takes | `DCL-3` to `DCL-5`, `DCL-7`, `DCL-33` |
 | [`fact_sheet.py`](fact_sheet.py) | `build_fact_sheet(inputs)`: a work's fact sheet from the reads at one block | `DCL-3`, `DCL-8`, `DCL-26` to `DCL-28`, `DCL-33` |
@@ -52,6 +52,11 @@ gives its exact input shapes.
 `SCHEMA` is the schema's short name, such as `declarations`, `fact-sheet` or `control-proof`.
 The command prints every violation as a JSON pointer and a message. `--canonical` also requires
 the bytes to be RFC 8785 canonical, as `DCL-1` requires of every convention document.
+
+The command also refuses a document that is too long. It measures the canonical form, with or
+without `--canonical`. The bound is 65,536 bytes (`DCL-1`), or 24,575 bytes for a declarations
+document (`DCL-3`). No schema states these bounds, so `schema.validate` alone does not check
+them: a program that calls the module also calls `schema.size_errors`.
 
 ### `floor INPUT`
 

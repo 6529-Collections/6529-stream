@@ -14,7 +14,7 @@ from typing import Any, Sequence
 from tools.content.errors import ToolError
 
 from . import control_proof, custody, eip712, fact_sheet, floor, jcs
-from .schema import validate
+from .schema import size_errors, validate
 
 EXIT_NOT_OK = 1
 EXIT_ERROR = 2
@@ -52,11 +52,15 @@ def _blob(spec: Any, base: Path, what: str) -> bytes:
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
+    """The schema's errors, the canonical-form error under `--canonical`, and the size error of
+    DCL-1 or DCL-3. The size is that of the canonical form, whatever bytes the file holds."""
     data = Path(args.file).read_bytes()
     doc = jcs.parse(data)
     errors = validate(doc, args.schema)
-    if args.canonical and jcs.canonicalize(doc) != data:
+    canonical = jcs.canonicalize(doc)
+    if args.canonical and canonical != data:
         errors.append("/: not in RFC 8785 canonical form")
+    errors += size_errors(len(canonical), args.schema)
     _print({"valid": not errors, "errors": errors})
     return 0 if not errors else EXIT_NOT_OK
 
@@ -158,7 +162,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m tools.conventions", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("validate", help="validate a document against a convention schema")
+    p = sub.add_parser("validate", help="validate a document against a convention schema and its size bound")
     p.add_argument("schema", help="schema short name, e.g. declarations or fact-sheet")
     p.add_argument("file")
     p.add_argument("--canonical", action="store_true", help="also require RFC 8785 canonical bytes")

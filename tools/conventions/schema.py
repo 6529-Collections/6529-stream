@@ -41,6 +41,10 @@ _KEYWORDS = {
 #: and this check bounds the value, which a pattern can say only at great length.
 _FORMATS = {"uint256"}
 UINT256_MAX = 2**256 - 1
+#: The most bytes a convention document holds in RFC 8785 canonical form (DCL-1), and the
+#: tighter bound of a declarations document, which is stored in one chunk (DCL-3).
+MAX_DOCUMENT_BYTES = 65_536
+MAX_DECLARATIONS_BYTES = 24_575
 #: Keywords whose value is one subschema, and those whose value is a list or a map of them.
 _SUBSCHEMA = ("items", "additionalProperties", "unevaluatedProperties", "not", "if", "then", "else")
 _SUBSCHEMA_LISTS = ("allOf", "anyOf", "oneOf")
@@ -352,3 +356,16 @@ def default_validator() -> Validator:
 def validate(instance: Any, name: str) -> list[str]:
     """Errors of `instance` against the committed convention schema `name` (e.g. `fact-sheet`)."""
     return default_validator().errors(instance, schema_id(name))
+
+
+def size_errors(canonical_length: int, name: str) -> list[str]:
+    """The error, if any, of a `name` document whose RFC 8785 canonical form is
+    `canonical_length` bytes: more than 65,536 (DCL-1), or more than 24,575 for a declarations
+    document (DCL-3). No schema states these bounds, so `validate` alone does not check them."""
+    limit, rule = MAX_DOCUMENT_BYTES, "DCL-1"
+    if name == "declarations":
+        limit, rule = MAX_DECLARATIONS_BYTES, "DCL-3"
+    if canonical_length <= limit:
+        return []
+    return [f"/: {canonical_length} bytes in canonical form; a {name} document is at most "
+            f"{limit} bytes ({rule})"]  # fmt: skip
