@@ -35,7 +35,7 @@ Z3 checks each query, then cvc5 checks the exported SMT-LIB text. Both must answ
 share one translation of the property, so agreement cannot catch a mistake in the model.
 
 A timeout, an unknown answer, a disagreement, an unexpected count or a changed source
-digest fails the run. Each solver gets 15 seconds per query. The
+file fails the run. Each solver gets 15 seconds per query. The
 [CI workflow](../../.github/workflows/ci.yml) runs the checks in Static
 analysis and saves the report and queries as `formal-proofs` for 30 days.
 
@@ -44,7 +44,8 @@ look up any [specification rule](../spec/README.md) or [invariant](../audit/inva
 `groups` names related results. Read the scope of each group to see which part of the rule
 it covers. `halmos_declared` lists checks cited in the row or linked in the
 [runner](../../tools/formal/__main__.py). See [Test strength](README.md#symbolic-proofs-halmos)
-for the separate Halmos runs. An empty list means the index has no link.
+for the separate Halmos runs. An empty list means the index has no link. `model_sources`
+lists the digest of each recorded source file and the files each model depends on.
 
 ## What follows from the source
 
@@ -99,15 +100,27 @@ compiled contracts on the paths and fixtures stated in each test. In particular,
 [CreditSymbolicTest](../../test/symbolic/CreditSymbolic.t.sol) starts from an arbitrary
 ordered credit and checks a deposit or expiry with no other debt.
 
-## When a declaration changes
+## When a source file changes
 
-[Source selection](../../tools/formal/source.py) names the declarations each model uses.
-Their [digests](../../tools/formal/sources.json) detect edits, including comments inside
-functions. They cannot establish equivalence or detect changes outside that list. Compare
-the changed declarations with the model and its assumptions. Update the proof, tests and
-scope as needed, then record the reviewed digest. To print the digests from the checkout,
-run the following command.
+A model covers only the steps it lists. A new function that writes the same state would
+leave every proof passing. The runner therefore records a SHA-256 digest of each file
+where an edit can change a modeled step or add one. It stops when a digest differs from
+the one in [sources.json](../../tools/formal/sources.json).
+
+[Source selection](../../tools/formal/source.py) names the files each model was compared
+with. The compiler supplies the rest. It adds each file under `src` with a contract that
+inherits from one declared in those files, and then every file these import at any depth.
+A digest covers the whole file, so a comment edit also stops the run. So does a file that
+enters or leaves the list.
+
+The error names each changed file and the models that depend on it. Compare the change
+with those models and their assumptions. Update the proof, tests and scope as needed.
+Then print the digests of the checkout and record them.
 
 ```bash
-python -c "from tools.formal.source import MODELS,compile_sources,digest; t=compile_sources(); print({k:digest(t,k) for k in MODELS})"
+python -m tools.formal --sources > tools/formal/sources.json
 ```
+
+Matching digests show that no listed file has changed since that review. They cannot
+establish that a model matches the code. They do not cover the compiler version or the
+settings in `foundry.toml`.

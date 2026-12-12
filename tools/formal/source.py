@@ -19,8 +19,10 @@ LEDGER = "src/economics/SplitLedger.sol"
 ESCROW = "src/economics/RevenueEscrow.sol"
 MATH = "lib/openzeppelin-contracts/contracts/utils/math/Math.sol"
 
-# These declarations support hand-written models. A digest only detects edits.
-# The arithmetic in Splits.entitlement is translated separately from its AST.
+# The declarations each hand-written model was compared with. A model covers
+# only the steps it lists, so verify_sources() records every file that can
+# change those steps or add another. The arithmetic in Splits.entitlement is
+# translated separately from its syntax tree.
 MODELS = {
     "works": {
         STREAM: ["mint", "_inPrimarySale", "burn", "rescue", "recordPrimarySale", "totalSupply"],
@@ -69,14 +71,16 @@ def compiler(version):
 def compile_sources():
     profile = tomllib.loads((ROOT / "foundry.toml").read_text("utf-8"))["profile"]["default"]
     solc = compiler(profile["solc_version"])
-    paths = sorted({path for group in MODELS.values() for path in group})
+    # Every file under src, so that a contract inheriting from a modeled one
+    # is seen wherever it is declared. The answer also holds each imported file.
+    paths = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "src").rglob("*.sol"))
     request = {
         "language": "Solidity",
         "sources": {p: {"urls": [p]} for p in paths},
         "settings": {
             "remappings": profile["remappings"],
             "evmVersion": profile["evm_version"],
-            "outputSelection": {p: {"": ["ast"]} for p in paths},
+            "outputSelection": {"*": {"": ["ast"]}},
         },
     }
     proc = subprocess.run(
@@ -87,7 +91,7 @@ def compile_sources():
     for error in result.get("errors", []):
         if error["severity"] == "error":
             raise ValueError(error["formattedMessage"])
-    return {p: result["sources"][p]["ast"] for p in paths}
+    return {path: source["ast"] for path, source in result["sources"].items()}
 
 
 def declarations(tree, name):
@@ -98,18 +102,47 @@ def declarations(tree, name):
             yield from declarations(node, name)
 
 
-def digest(trees, group):
-    pieces = []
-    for path, names in MODELS[group].items():
-        source = (ROOT / path).read_bytes()
-        for name in names:
-            nodes = list(declarations(trees[path], name))
-            if not nodes:
-                raise ValueError(f"Missing {path} {name}")
-            for node in nodes:
-                start, size, _ = map(int, node["src"].split(":"))
-                pieces.append(source[start:start + size].replace(b"\r\n", b"\n"))
-    return hashlib.sha256(b"\0".join(pieces)).hexdigest()
+def frame(trees, group):
+    """List the files where an edit can change or add a step of the group's model.
+
+    These are the model's own files, each file with a contract that inherits
+    from one declared there, and every file those import at any depth.
+    """
+    roots = set(MODELS[group])
+    modeled = {node["id"] for path in roots for node in trees[path]["nodes"]
+               if node["nodeType"] == "ContractDefinition"}
+    files, pending = set(), list(roots)
+    for path, tree in trees.items():
+        if any(node["nodeType"] == "ContractDefinition"
+               and modeled.intersection(node["linearizedBaseContracts"])
+               for node in tree["nodes"]):
+            pending.append(path)
+    while pending:
+        path = pending.pop()
+        if path not in files:
+            files.add(path)
+            pending += [node["absolutePath"] for node in trees[path]["nodes"]
+                        if node["nodeType"] == "ImportDirective"]
+    return files
+
+
+def fingerprint(source):
+    """Hash a source file. A Windows checkout gives the same digest."""
+    return hashlib.sha256(source.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def source_files(trees):
+    """Return the digest of each framed file and the groups that depend on it."""
+    users = {}
+    for group, files in MODELS.items():
+        for path, names in files.items():
+            for name in names:
+                if not any(declarations(trees[path], name)):
+                    raise ValueError(f"Missing {path} {name}")
+        for path in frame(trees, group):
+            users.setdefault(path, []).append(group)
+    digests = {path: fingerprint((ROOT / path).read_bytes()) for path in sorted(users)}
+    return digests, users
 
 
 def read_manifest(path):
@@ -121,14 +154,19 @@ def read_manifest(path):
         isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)
         for value in expected.values()
     ):
-        raise ValueError(f"{path} must map model names to lowercase SHA-256 digests")
+        raise ValueError(f"{path} must map source paths to lowercase SHA-256 digests")
     return expected
 
 
 def verify_sources(trees):
     expected = read_manifest(Path(__file__).with_name("sources.json"))
-    current = {g: digest(trees, g) for g in MODELS}
+    current, users = source_files(trees)
     if current != expected:
-        changed = sorted(k for k in set(current) | set(expected) if current.get(k) != expected.get(k))
-        raise ValueError(f"Review these models against the changed Solidity declarations: {changed}")
-    return current
+        changed = sorted(p for p in set(current) | set(expected) if current.get(p) != expected.get(p))
+        detail = "; ".join(
+            f"{path} ({', '.join(users[path]) if path in users else 'no model depends on it now'})"
+            for path in changed
+        )
+        raise ValueError(f"Review these models against the changed Solidity files: {detail}")
+    groups = {g: sorted(path for path in current if g in users[path]) for g in MODELS}
+    return {"files": current, "groups": groups}

@@ -13,7 +13,7 @@ from tools import check_rules as rules
 from .accounting import prove_editions, prove_escrow, prove_ledger
 from .proof import Proofs
 from .royalties import prove_royalties
-from .source import ROOT, compile_sources, verify_sources
+from .source import ROOT, compile_sources, source_files, verify_sources
 from .splits import prove_splits
 from .windows import prove_windows
 from .works import prove_works
@@ -122,13 +122,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, help="Write the proof results and rule index")
     parser.add_argument("--queries", type=Path, help="Write each SMT-LIB query for replay")
+    parser.add_argument("--sources", action="store_true",
+                        help="Print the digests of the checkout's source files and prove nothing")
     args = parser.parse_args()
+    if args.sources and (args.report or args.queries):
+        parser.error("--sources runs no proofs, so it writes no report and no queries")
     if args.queries and args.queries.exists():
         parser.error("choose a new directory for --queries")
     if args.report and (args.report.is_dir() or args.report == args.queries):
         parser.error("--report needs a file separate from the query directory")
     try:
-        write_results(args)
+        if args.sources:
+            digests, _ = source_files(compile_sources())
+            print(json.dumps(digests, indent=2))
+        else:
+            write_results(args)
     except (OSError, ValueError, subprocess.SubprocessError, z3.Z3Exception, RuntimeError) as error:
         parser.exit(1, f"Proof run failed: {error}\n")
 

@@ -2,6 +2,7 @@
 
 import copy
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,8 @@ import z3
 from tools.formal.__main__ import GROUPS, main, rule_index, run
 from tools.formal.proof import Proofs
 from tools.formal.source import (
-    SPLITS, compile_sources, compiler, declarations, read_manifest, verify_sources,
+    ESCROW, LEDGER, MATH, ROOT, SPLITS, STREAM, compile_sources, compiler, declarations,
+    fingerprint, frame, read_manifest, verify_sources,
 )
 from tools.formal.splits import prove_splits, translate
 
@@ -104,10 +106,53 @@ class SourceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.trees = compile_sources()
 
-    def test_changed_model_source_stops_run(self):
-        with patch("tools.formal.source.digest", return_value="changed"):
-            with self.assertRaisesRegex(ValueError, "Review these models"):
+    def test_new_function_in_a_model_file_stops_run(self):
+        # No model names this function, and no proof changes. Only the file digest sees it.
+        read = Path.read_bytes
+
+        def edited(path):
+            added = b"function reopen(uint256 tokenId) external {}\n" if path == ROOT / STREAM else b""
+            return read(path) + added
+
+        with patch("pathlib.Path.read_bytes", edited):
+            with self.assertRaisesRegex(ValueError, r"Review these models.*StreamBase\.sol \(works"):
                 verify_sources(self.trees)
+        self.assertEqual(fingerprint(b"a\r\nb\n"), fingerprint(b"a\nb\n"))
+        self.assertNotEqual(fingerprint(b"a\nb\n"), fingerprint(b"a\nb\n\n"))
+
+    def test_frame_follows_inheritance_and_imports(self):
+        works = frame(self.trees, "works")
+        # The token contracts that inherit StreamBase, and the base that keeps the owners.
+        for path in (STREAM, "src/core/Stream6529.sol", "src/independent/IndependentStream6529.sol",
+                     "lib/openzeppelin-contracts/contracts/token/ERC721/ERC721.sol"):
+            self.assertIn(path, works)
+        self.assertFalse({LEDGER, ESCROW} & works)
+        self.assertLessEqual({LEDGER, SPLITS, MATH}, frame(self.trees, "ledger"))
+        self.assertIn("src/core/StreamDirectory6529.sol", frame(self.trees, "escrow"))
+
+    def test_file_entering_or_leaving_the_frame_stops_run(self):
+        recorded = verify_sources(self.trees)["files"]
+        dropped = {path: value for path, value in recorded.items() if path != STREAM}
+        stale = dict(recorded, **{"src/Removed.sol": "0" * 64})
+        for manifest, detail in ((dropped, r"StreamBase\.sol \(works"),
+                                 (stale, r"Removed\.sol \(no model depends on it now\)")):
+            with self.subTest(detail=detail):
+                with patch("tools.formal.source.read_manifest", return_value=manifest):
+                    with self.assertRaisesRegex(ValueError, detail):
+                        verify_sources(self.trees)
+
+    def test_cli_prints_the_recorded_digests(self):
+        with patch("sys.argv", ["proofs", "--sources"]):
+            with patch("sys.stdout", new_callable=io.StringIO) as out:
+                main()
+        self.assertEqual(json.loads(out.getvalue()), verify_sources(self.trees)["files"])
+        for extra in (["--report", "formal.json"], ["--queries", "formal-queries"]):
+            with self.subTest(extra=extra), patch("sys.argv", ["proofs", "--sources", *extra]):
+                with patch("sys.stderr", new_callable=io.StringIO) as log:
+                    with self.assertRaises(SystemExit) as refusal:
+                        main()
+                self.assertEqual(refusal.exception.code, 2)
+                self.assertIn("--sources runs no proofs", log.getvalue())
 
     def test_missing_group_and_skipped_obligations(self):
         with patch.dict(GROUPS, clear=True):
