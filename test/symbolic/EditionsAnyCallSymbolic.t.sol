@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import { Test } from "forge-std/Test.sol";
 import { StreamEditions6529 } from "src/core/StreamEditions6529.sol";
-import { Edition } from "src/interfaces/core/CoreTypes.sol";
+import { Edition, Minter } from "src/interfaces/core/CoreTypes.sol";
 import { AnyAuthority, Svm } from "./AnyCall.sol";
 
 /// @dev A master token that gives the answers the check chooses: whether a master is live, and
@@ -127,6 +127,20 @@ contract EditionsAnyCallSymbolicTest is Test {
         return w.immediate || (w.delay != 0 && w.consumes);
     }
 
+    /// @dev Whether the zero address has no minter record.
+    function _zeroIsNoMinter() internal view returns (bool) {
+        Minter memory m = editions.minterOf(address(0));
+        return m.activeFrom == 0 && m.removedAt == 0 && m.firstActiveFrom == 0;
+    }
+
+    /// @notice The zero address never gets a minter record. The proofs below that need it start
+    ///         from storage where it has none, which this proof shows every call keeps.
+    function check_AnyCallLeavesTheZeroAddressNoMinter(World memory w) public {
+        vm.assume(_zeroIsNoMinter());
+        _anyCall(w);
+        assert(_zeroIsNoMinter());
+    }
+
     /// @notice A sealed edition stays sealed and keeps its maximum.
     function check_AnyCallKeepsASeal(uint256 editionId, World memory w) public {
         Edition memory a = editions.editionOf(editionId);
@@ -138,9 +152,11 @@ contract EditionsAnyCallSymbolicTest is Test {
 
     /// @notice An edition always has a minter, its maximum never rises, its count of copies
     ///         never falls, and the count stays within the maximum.
+    /// @dev Starts from storage where the zero address has no minter record: `rebind` relies on
+    ///      that to refuse the zero address as the new minter.
     function check_AnyCallKeepsTheSupplyRules(uint256 editionId, World memory w) public {
         Edition memory a = editions.editionOf(editionId);
-        vm.assume(a.minter != address(0) && a.minted <= a.maxSupply);
+        vm.assume(a.minter != address(0) && a.minted <= a.maxSupply && _zeroIsNoMinter());
         _anyCall(w);
         Edition memory b = editions.editionOf(editionId);
         assert(b.minter != address(0));

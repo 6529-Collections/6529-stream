@@ -151,6 +151,35 @@ preserve those conditions. `check_RoyaltyInfoFromStorage` takes one
 for it ([the royalty proof](validation-2026-11-23.md#the-royalty-proof)).
 `test_DividesBackToTheRate_EveryRate` checks that division for each of the 100,001 rates.
 
+### Proofs from any storage and any one call
+
+Two contracts do not build a state with calls. They let the storage of a permanent token hold
+any values and then make any one call:
+[`StreamAnyCallSymbolicTest`](../../test/symbolic/StreamAnyCallSymbolic.t.sol) for the ERC-721
+and [`EditionsAnyCallSymbolicTest`](../../test/symbolic/EditionsAnyCallSymbolic.t.sol) for the
+ERC-1155. The call is any state-changing function with any arguments, from any caller but the
+zero address, at any time, with any answer from the access manager. Each proof states a rule
+about the storage after that call. For example, a recorded outcome never changes, and a token
+in its first sale moves only for its holder or by a rescue.
+
+Such a proof covers states no sequence of calls reaches, so it says more than the rule needs.
+It does not cover two calls in a row: it shows that no single call breaks the rule. The NatSpec
+of each contract lists what stays fixed, such as the access manager and the module addresses
+the constructor set.
+
+A proof that passes on correct code shows little unless it also fails on wrong code.
+[`tools/planted_faults.py`](../../tools/planted_faults.py) plants one fault at a time in
+`StreamBase`, `EditionsBase` or `Modules`, runs the one proof that states the broken rule, and
+restores the file. It reports `CAUGHT` when the proof fails, and exits with an error otherwise.
+Its 21 faults cover every any-call proof.
+
+```bash
+python tools/planted_faults.py token      # in a scratch checkout: it edits src/
+python tools/planted_faults.py editions
+```
+
+Run it after a change to those proofs or to the two base contracts. It is not part of CI.
+
 ## Coverage
 
 ```bash
