@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.24;
 
+import { IArtistRegistry } from "src/interfaces/IArtistRegistry.sol";
 import { IPackageRegistry } from "src/interfaces/IPackageRegistry.sol";
 import { IStream } from "src/interfaces/core/IStream.sol";
 import { IWorkFacts } from "src/interfaces/core/IWorkFacts.sol";
@@ -100,5 +101,36 @@ contract PackageRegistryFixesTest is CurationBase {
         next.setFrozen(uint256(uint160(lead)), true);
         vm.expectRevert();
         _authorize(root, item, new bytes32[](0), move);
+    }
+
+    /// @dev CUR-19 asks the module the directory names now about every party after the lead: a
+    ///      party it does not know stops the start with its `UnknownArtist`, a party it knows as
+    ///      frozen with `PartyNotAccepted`, and the start goes through once that party may act.
+    function test_Accounts_ALaterPartyIsAskedOfTheNewModule() public {
+        PackageItem memory item = _masterItem(sha256("h"));
+        bytes32 root = StreamHashing.leaf(_hash(item));
+        _register(root);
+        _accept(root, leadKey);
+        _accept(root, collabKey);
+        MoveAuthorization memory move = _move(leadKey, root, _hash(item), 0);
+        uint256 collabId = uint256(uint160(collab));
+        CurationArtistRegistryMock next = _swapAccounts();
+        vm.prank(address(registry));
+        next.register(lead, keccak256(abi.encode("profile", lead)), bytes32(0));
+
+        vm.expectRevert(abi.encodeWithSelector(IArtistRegistry.UnknownArtist.selector, collabId));
+        _authorize(root, item, new bytes32[](0), move);
+
+        vm.prank(address(registry));
+        next.register(collab, keccak256(abi.encode("profile", collab)), bytes32(0));
+        next.setFrozen(collabId, true);
+        vm.expectRevert(
+            abi.encodeWithSelector(IPackageRegistry.PartyNotAccepted.selector, root, collab)
+        );
+        _authorize(root, item, new bytes32[](0), move);
+
+        next.setFrozen(collabId, false);
+        _authorize(root, item, new bytes32[](0), move);
+        assertEq(registry.consumedItemOf(item.contentHash), _hash(item));
     }
 }

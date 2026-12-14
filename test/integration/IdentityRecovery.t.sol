@@ -76,14 +76,18 @@ contract IdentityRecoveryTest is RecordFlowsBase {
     }
 
     function _replacement(address newRoot) internal view returns (bytes memory call) {
-        ArtistIdentity memory next = _identity(artistId, newRoot, newRoot);
+        return _replacementOf(artistId, newRoot);
+    }
+
+    /// @dev The network's replacement of account `id`'s root and payout by `newRoot`, accepted
+    ///      by `newRoot`.
+    function _replacementOf(uint256 id, address newRoot) internal view returns (bytes memory call) {
+        ArtistIdentity memory next = _identity(id, newRoot, newRoot);
         bytes32 evidence = keccak256(abi.encode("replacement evidence", newRoot));
         uint64 deadline = uint64(block.timestamp + 60 days);
         bytes memory acceptance =
-            _sign(newRoot, accounts.replacementDigest(artistId, next, evidence, deadline));
-        call = abi.encodeCall(
-            accounts.stageReplacement, (artistId, next, evidence, deadline, acceptance)
-        );
+            _sign(newRoot, accounts.replacementDigest(id, next, evidence, deadline));
+        call = abi.encodeCall(accounts.stageReplacement, (id, next, evidence, deadline, acceptance));
     }
 
     // ------------------------------------------------------------------ consolidated wallets
@@ -387,5 +391,63 @@ contract IdentityRecoveryTest is RecordFlowsBase {
         accounts.executeChange(artistId);
         assertEq(accounts.authorityOf(artistId), newRoot);
         assertEq(accounts.payoutAddress(artistId), newRoot);
+    }
+
+    // ------------------------------------------------------------------ a party's acceptance
+
+    /// @dev A package of one work by `lead` with `collaborator`, approved and accepted by both.
+    function _collaboration(address collaborator)
+        internal
+        returns (bytes32 pkg, Work[] memory works)
+    {
+        works = _one(_withCollaboratorSorted(_work(lead, collectionId), collaborator, 20_000));
+        pkg = _publish(works);
+    }
+
+    function _notAccepted(bytes32 pkg, address account) internal pure returns (bytes memory) {
+        return abi.encodeWithSelector(IPackageRegistry.PartyNotAccepted.selector, pkg, account);
+    }
+
+    /// @dev CUR-19 on the real stack: while the network's freeze of a collaborator's account
+    ///      runs, the acceptance that account recorded before does not count, and the work does
+    ///      not start. The record stays, and the same request starts the work once the freeze
+    ///      is lifted.
+    function test_Identity_AFrozenPartysRecordedAcceptanceDoesNotCount() public {
+        address collaborator = _actor("identityCollaborator");
+        (bytes32 pkg, Work[] memory works) = _collaboration(collaborator);
+        uint256 collaboratorId = accounts.artistIdOf(collaborator);
+        bytes memory request = _mintDataSignedBy(pkg, works, 0, lead, 7);
+
+        _asNetwork(address(accounts), abi.encodeCall(accounts.freeze, (collaboratorId)));
+        assertEq(registry.acceptedAs(pkg, collaborator), collaboratorId, "the record stays");
+        vm.expectRevert(_notAccepted(pkg, collaborator));
+        starter.start(auction, address(stream), request, works[0].media);
+        assertFalse(registry.isMoveNonceUsed(artistId, 7), "no nonce spent");
+
+        _asNetwork(address(accounts), abi.encodeCall(accounts.unfreeze, (collaboratorId)));
+        uint256 saleId = starter.start(auction, address(stream), request, works[0].media);
+        assertEq(stream.ownerOf(auction.auction(saleId).tokenId), address(auction));
+    }
+
+    /// @dev CUR-19 on the real stack: while a replacement of a collaborator's root is pending,
+    ///      its recorded acceptance does not count. Once the change is made the acceptance
+    ///      counts again, for the same account under its new root.
+    function test_Identity_APartyBeingReplacedHoldsTheStartUntilTheChangeIsMade() public {
+        address collaborator = _actor("identityCollaboratorReplaced");
+        (bytes32 pkg, Work[] memory works) = _collaboration(collaborator);
+        uint256 collaboratorId = accounts.artistIdOf(collaborator);
+        address newRoot = _actor("identityCollaboratorNewRoot");
+
+        _govern(network, address(accounts), _replacementOf(collaboratorId, newRoot));
+        bytes memory request = _mintDataSignedBy(pkg, works, 0, lead, 7);
+        vm.expectRevert(_notAccepted(pkg, collaborator));
+        starter.start(auction, address(stream), request, works[0].media);
+
+        vm.warp(accounts.pendingChange(collaboratorId).executableAt);
+        accounts.executeChange(collaboratorId);
+        assertEq(accounts.authorityOf(collaboratorId), newRoot);
+        request = _mintDataSignedBy(pkg, works, 0, lead, 8);
+        uint256 saleId = starter.start(auction, address(stream), request, works[0].media);
+        assertEq(stream.ownerOf(auction.auction(saleId).tokenId), address(auction));
     }
 }

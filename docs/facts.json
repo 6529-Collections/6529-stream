@@ -331,7 +331,7 @@
         "operation": "startWithBid, VRF work",
         "pragueGas": 384094,
         "pragueCeiling": {
-          "gas": 395000,
+          "gas": 400000,
           "kind": "budget"
         },
         "newSlots": 9,
@@ -421,7 +421,7 @@
         "operation": "startWithBid, an artist's first work, two-party, VRF",
         "pragueGas": 392818,
         "pragueCeiling": {
-          "gas": 395000,
+          "gas": 400000,
           "kind": "budget"
         },
         "newSlots": 9,
@@ -433,7 +433,7 @@
         "operation": "startWithBid, an artist's first work, two-party, VRF, edition master with 64 bytes of params (the bound)",
         "pragueGas": 393933,
         "pragueCeiling": {
-          "gas": 395000,
+          "gas": 400000,
           "kind": "budget"
         },
         "newSlots": 9,

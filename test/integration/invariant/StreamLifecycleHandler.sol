@@ -338,7 +338,7 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
     ///         and anyone starts the auction (a third of the time with a first bid). Refusals are
     ///         predicted: a content hash a live work holds, a burned work's content not released,
     ///         a release reserving the content for another artist, a barred item, a restrained
-    ///         lead, a revoked move, or starts paused.
+    ///         party, a revoked move, or starts paused.
     function start(uint256 seed, uint256 bidSeed) external tracked {
         (bool found, uint256 p) = _startable(seed);
         if (!found) {
@@ -525,7 +525,7 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
             PoolItem storage it = pool[p];
             uint256 leadId = uint160(lcArtists[it.lead]);
             if (it.contentHash != contentHash || leadId == beneficiary || !_ready(p)) continue;
-            if (_restrained(leadId)) continue;
+            if (_itemRestrained(p)) continue;
             bytes memory data =
                 _mintRequest(p, accounts.authorityOf(leadId), nextMoveNonce[leadId]++);
             try auction.start(address(stream), data) {
@@ -1153,6 +1153,14 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
         return accounts.activeAuthorityOf(artistId) == address(0);
     }
 
+    /// @dev Whether a party of pool item `p` is restrained now: its lead, or the collaborator
+    ///      when the item names one.
+    function _itemRestrained(uint256 p) internal view returns (bool) {
+        PoolItem storage it = pool[p];
+        return _restrained(uint160(lcArtists[it.lead]))
+            || (it.collaborator && _restrained(uint160(lcCollaborator)));
+    }
+
     function _violation(string memory what) internal {
         violations.push(what);
     }
@@ -1225,8 +1233,9 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
 
     /// @dev Predicts a start of item `p` from the ghost: refused when a live work holds its
     ///      content hash, a burned work's content is not released (or released to another
-    ///      artist), the item is barred, the lead is restrained, or (one time in seven) the lead
-    ///      revoked the move's nonce first.
+    ///      artist), the item is barred, a party is restrained (CUR-19: the lead cannot sign the
+    ///      move, and the collaborator's recorded acceptance does not count), or (one time in
+    ///      seven) the lead revoked the move's nonce first.
     function _startCase(uint256 p, uint256 bidSeed) internal returns (StartCase memory c) {
         PoolItem storage it = pool[p];
         c.leadId = uint160(lcArtists[it.lead]);
@@ -1236,7 +1245,7 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
             c.reserved = true;
             free = tok[prior].beneficiary == c.leadId && !_barred(it.itemHash);
         }
-        c.restrained = _restrained(c.leadId);
+        c.restrained = _itemRestrained(p);
         c.revoked = !c.restrained && bidSeed % 7 == 1;
         c.nonce = nextMoveNonce[c.leadId]++;
         if (c.revoked) {

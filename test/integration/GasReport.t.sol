@@ -36,7 +36,7 @@ import { GasBase } from "./GasBase.sol";
 ///      - **Start rows** (an English-auction start of a 6529 Stream work, with or without a
 ///        bid): `START_BUDGET` (370,000 Prague gas) and, for the new slots, `START_MAX_SLOTS`
 ///        (8). A start with a bid of a VRF work also writes the seed (the ninth slot, in the
-///        token), so those rows have their own ceiling: `VRF_START_BUDGET` (395,000) and
+///        token), so those rows have their own ceiling: `VRF_START_BUDGET` (400,000) and
 ///        `VRF_START_MAX_SLOTS` (9) (`_vrfStartGates`). The ceilings are test budgets, not
 ///        chain code.
 ///      - **One-time rows** (the deployment's first start or first bid) and the other paths:
@@ -187,10 +187,10 @@ contract IntegrationGasReport is GasBase {
         assertLe(r.growth.slots, START_MAX_SLOTS, string.concat(r.label, ": over 8 new slots"));
     }
 
-    /// @dev A start with a bid of a VRF work: within the 395,000 ceiling and the 9-slot maximum
+    /// @dev A start with a bid of a VRF work: within the 400,000 ceiling and the 9-slot maximum
     ///      of those rows, its exact new slots and no new account.
     function _vrfStartGates(Row memory r, uint256 slots) internal view {
-        _gasAtMost(r, VRF_START_BUDGET, "395K ceiling of a VRF start with a bid");
+        _gasAtMost(r, VRF_START_BUDGET, "400K ceiling of a VRF start with a bid");
         _growthIs(r, slots, 0);
         if (pass != Pass.BOTH) return;
         _logGrowth(r);

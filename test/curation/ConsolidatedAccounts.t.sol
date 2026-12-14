@@ -8,7 +8,9 @@ import { IPackageRegistry } from "src/interfaces/IPackageRegistry.sol";
 import {
     MoveAuthorization,
     PackageItem,
-    PartyAcceptance
+    Party,
+    PartyAcceptance,
+    PartyRole
 } from "src/interfaces/types/PackageTypes.sol";
 import { StreamHashing } from "src/interfaces/types/StreamHashing.sol";
 import { SignatureReverts } from "test/helpers/SignatureReverts.sol";
@@ -48,6 +50,78 @@ contract ConsolidatedAccountsTest is CurationBase {
         artists.setFrozen(_id(lead), true);
         vm.expectRevert(SignatureReverts.invalid(lead));
         _authorize(root, item, new bytes32[](0), move);
+    }
+
+    /// @dev A registered one-item package by `lead` with `collab`, accepted by both, with the
+    ///      lead's move signed at nonce 0.
+    function _readyWithCollaborator(bytes32 sha)
+        internal
+        returns (bytes32 root, PackageItem memory item, MoveAuthorization memory move)
+    {
+        item = _masterItem(sha);
+        root = StreamHashing.leaf(_hash(item));
+        _register(root);
+        _accept(root, leadKey);
+        _accept(root, collabKey);
+        move = _move(leadKey, root, _hash(item), 0);
+    }
+
+    /// @dev CUR-19: an acceptance recorded before a freeze does not count while the party's
+    ///      account is frozen. The record stays, the refused start spends no move nonce, and
+    ///      the same request starts the work once the freeze ends.
+    function test_Acceptance_DoesNotCountWhileThePartysAccountIsFrozen() public {
+        (bytes32 root, PackageItem memory item, MoveAuthorization memory move) =
+            _readyWithCollaborator(keccak256("media"));
+        artists.setFrozen(_id(collab), true);
+        assertEq(registry.acceptedAs(root, collab), _id(collab), "the record stays");
+        vm.expectRevert(
+            abi.encodeWithSelector(IPackageRegistry.PartyNotAccepted.selector, root, collab)
+        );
+        _authorize(root, item, new bytes32[](0), move);
+        assertFalse(registry.isMoveNonceUsed(_id(lead), 0), "no nonce spent");
+        artists.setFrozen(_id(collab), false);
+        (MintFacts memory f,) = _authorize(root, item, new bytes32[](0), move);
+        assertEq(f.artistId, _id(lead));
+        assertEq(registry.consumedItemOf(item.contentHash), _hash(item));
+    }
+
+    /// @dev CUR-19 holds for every later party, wherever it stands in the list: with three
+    ///      parties, a freeze of the last one stops the start as a freeze of the second does.
+    function test_Acceptance_OfAnyLaterPartyDoesNotCountWhileItIsFrozen() public {
+        uint256 thirdKey = 0xA3;
+        address third = vm.addr(thirdKey);
+        PackageItem memory item = _masterItem(keccak256("media of three"));
+        item.parties = new Party[](3);
+        item.parties[0] = Party(lead, uint8(PartyRole.ARTIST));
+        item.parties[1] = Party(collab, uint8(PartyRole.COLLABORATOR));
+        item.parties[2] = Party(third, uint8(PartyRole.COLLABORATOR));
+        bytes32 root = StreamHashing.leaf(_hash(item));
+        _register(root);
+        _accept(root, leadKey);
+        _accept(root, collabKey);
+        _accept(root, thirdKey);
+        MoveAuthorization memory move = _move(leadKey, root, _hash(item), 0);
+        address[2] memory later = [collab, third];
+        for (uint256 i; i < later.length; ++i) {
+            artists.setFrozen(_id(later[i]), true);
+            vm.expectRevert(
+                abi.encodeWithSelector(IPackageRegistry.PartyNotAccepted.selector, root, later[i])
+            );
+            _authorize(root, item, new bytes32[](0), move);
+            artists.setFrozen(_id(later[i]), false);
+        }
+        _authorize(root, item, new bytes32[](0), move);
+    }
+
+    /// @dev `preview` checks the item and not the acceptances, so it answers while a party's
+    ///      account is frozen, as it answers before that party accepted.
+    function test_Preview_AnswersWhileAPartysAccountIsFrozen() public {
+        (bytes32 root, PackageItem memory item, MoveAuthorization memory move) =
+            _readyWithCollaborator(keccak256("media"));
+        artists.setFrozen(_id(collab), true);
+        (MintFacts memory f,) =
+            registry.preview(stream, _request(root, item, new bytes32[](0), move));
+        assertEq(f.itemHash, _hash(item));
     }
 
     function test_Accept_AnyWalletOfTheAccount() public {
