@@ -77,7 +77,7 @@ generated [role matrix](../audit/roles.md).
 [0009 (the second permanence pass)](../adr/0009-second-permanence-pass.md). It changes four points:
 
 - which contracts are permanent;
-- the start budget: 370,000 Prague gas and 8 new slots, or 395,000 and 9 for a start with a bid of
+- the start budget: 370,000 Prague gas and 8 new slots, or 400,000 and 9 for a start with a bid of
   a VRF work;
 - the Independent Stream templates;
 - the waits in permanent contracts, which are now the network's settings.

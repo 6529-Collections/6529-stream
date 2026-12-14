@@ -42,7 +42,9 @@ policy is a **replaceable module**: `PackageRegistry` today, installed in the sa
   `isWallet`), except for a move signed by the account's active authority (`activeAuthorityOf`),
   whose signature the registry checks itself. An account with no artist ID yet signs its first
   acceptance itself. While the account is frozen or a replacement of its root is pending, none of
-  these verify (CUR-19).
+  these verify (CUR-19). An acceptance the account recorded before does not count in that time: no
+  item that names it as a party starts. The record stays and counts again afterwards. No function
+  withdraws a recorded acceptance.
 - Every work takes the economics in force at its start (`IEconomicsResolver.newWorkTerms`): the
   seller (the split wallet of the item's payees), the network's fee recipient and share, the royalty
   receiver and the rate. No party signs the rate.
@@ -196,7 +198,7 @@ none, the creator is the lead's own address.
 | CUR-16 | Revocation is the network's (no delay), final and per root. | `PackageRegistry.revokePackage`; genesis role map | `test_revokePackage_onlyNetwork`, `test_revokePackage_isPerRoot` |
 | CUR-17 | Disabling a signer is the network's (no delay), possible in advance, and stops only future registrations; re-enabling is `SUCCESSOR_SETTER` (7 days). | `Eip712CurationVerifier.disableSigner`, `enableSigner` | `test_disableSigner_immediateAndOneWay`, `test_disableSigner_inAdvance`, `test_disableSigner_survivesRoleRegrant`, `test_enableSigner_sevenDayClass`, `test_registerPackage_revertsAfterSignerDisabled`, `test_disabledSigner_registeredRootsStayUsable` |
 | CUR-18 | A verifier swap is compare-and-set, pins the code hash, never installs the current or a retired verifier, and leaves registered approvals intact. | `PackageRegistry.setVerifier` | `test_setVerifier`, `test_setVerifier_compareAndSet`, `test_setVerifier_refusesARetiredVerifier`, `test_setVerifier_keepsRegisteredApprovals`, `test_setVerifier_onlySuccessorSetter` |
-| CUR-19 | While the account is frozen or its root is being replaced, its acceptances and moves do not verify and it cannot revoke moves. | `PackageRegistry.acceptPackage`, `_useMove`, `revokeMove` (through the accounts module) | `test_Move_RefusedWhileTheAccountIsFrozen` |
+| CUR-19 | While the account is frozen or its root is being replaced, its acceptances and moves do not verify and it cannot revoke moves. Its recorded acceptance does not count: `authorize` refuses an item naming it after the lead (`PartyNotAccepted`). | `PackageRegistry.acceptPackage`, `_useMove`, `revokeMove` (through the accounts module), `_checkParties`, `_requireActive` | `test_Move_RefusedWhileTheAccountIsFrozen`, `test_Acceptance_DoesNotCountWhileThePartysAccountIsFrozen`, `test_Acceptance_OfAnyLaterPartyDoesNotCountWhileItIsFrozen`, `test_Preview_AnswersWhileAPartysAccountIsFrozen`, `test_Accounts_ALaterPartyIsAskedOfTheNewModule`, `test_Identity_AFrozenPartysRecordedAcceptanceDoesNotCount`, `test_Identity_APartyBeingReplacedHoldsTheStartUntilTheChangeIsMade` |
 | CUR-20 | Item hashes, leaves, media hashes and typehashes match independently computed golden vectors and do not depend on the chain. | `StreamHashing`, `Typehashes` | `test_itemHash_golden`, `test_mediaHash_golden`, `testFuzz_itemHash_independentOfChain`, `test_threeItemPackage_proofs`, `test_domainConstants`, `test_signedPayloadTypehashes`, `test_golden_typehashes`, `test_golden_digests`, `testFuzz_consume_itemHashMatchesStreamHashing` |
 | CUR-21 | Governed functions are non-payable. | `PackageRegistry`, `Eip712CurationVerifier` | `test_governedFunctionsAreNonPayable` |
 | CUR-22 | A transaction that calls the worst case of `authorize` and nothing else costs under 1,048,576 gas, one sixteenth of Fusaka's per-transaction cap of 16,777,216 gas (EIP-7825). The case and the measurement are under [Parameters and limits](#parameters-and-limits). | `PackageRegistry.authorize` | `test_txCap_consumeWorstCase` |
@@ -205,6 +207,12 @@ none, the creator is the lead's own address.
 | CUR-25 | A policy deployed with `previous` never registers, and never treats as live, a root the replaced policy reports as revoked (`isRevoked`), whenever the revocation was made. The new policy's revocations do not reach the replaced policy. | `PackageRegistry.registerPackage`, `_isLiveRoot`, `isRevoked`, `packageOf` | `test_successor_refusesARootRevokedInThePredecessor`, `test_successor_refusesARootRevokedInAdvanceInThePredecessor`, `test_successor_refusesTheRootsOfAKilledSigner`, `test_successor_aLaterRevocationInThePredecessorStopsARootRegisteredHere`, `test_successor_registersARootThePredecessorNeverRevoked`, `test_successor_itsOwnRevocationsDoNotReachThePredecessor`, `test_successor_aThirdPolicyRefusesWhatEitherBeforeItRevoked`, `test_successor_theFirstPolicyReplacesNone`, `test_MintPolicySuccessor_*`, `test_ModuleSwap_TheMintPolicyComesOnlyFromTheNewRegistry` |
 | CUR-26 | The replaced policy must declare `IRevokedRoots`. Only its answer of one zero word lets a root through. A revert, no data, the wrong size or another word refuses the root asked about. A read that runs short of gas reverts. | `PackageRegistry` constructor, `_revokedBefore` | `test_successor_thePredecessorMustDeclareRevokedRoots`, `test_successor_aPredecessorThatDoesNotAnswerNoRefusesEveryRoot`, `test_GasRule_AReadOfTheReplacedPolicyNeverAnswersForGas` |
 | CUR-27 | `preview(token, request)` runs every item check of `authorize` (CUR-8, CUR-9, and the distinct parties and roles of CUR-6) with the same errors, runs none of the other checks, answers before the lead's first acceptance, and consumes nothing. | `PackageRegistry.preview`, `_checkParties` | `test_preview_beforeAnyAcceptance`, `test_preview_resolvesAKnownPartysArtistId`, `test_invalidItem_payees`, `test_invalidItem_leadPaidAsAFixedPayee`, `test_invalidItem_parties`, `test_preview_quotesWithoutConsuming` |
+
+CUR-19. `authorize` asks the accounts module about every party after the lead
+(`activeAuthorityOf`). A party whose account is frozen, or whose root is being replaced, stops the
+start with `PartyNotAccepted`, whatever it accepted before. The lead is not asked this way: its
+move does not verify. The record of the acceptance stays, and the item starts once the freeze or
+the replacement is over. `preview` does not ask.
 
 ## Events
 
@@ -222,6 +230,7 @@ Signatures and topic0 are under
 | The verifier's code no longer has the pinned hash. | `registerPackage` reverts; registered roots keep working. | `setVerifier` to a reviewed verifier (7 days). |
 | An artist pre-signed acceptances of several roots with different profile fields. | The first relayed sets the new identity's profile. A first acceptance of another root with other fields reverts (`ProfileMismatch`). | The artist re-signs with the recorded profile. |
 | An unwanted move signature exists. | Anyone holding it can start the work before its deadline. | `revokeMove`, or let the deadline pass. |
+| A party's account is frozen, or its root is being replaced. | No item that names the party starts, whatever the party accepted before (CUR-19). | The item starts once the freeze ends or is lifted, or once the replacement is made, withdrawn or lapsed. |
 | An item's media commitments do not match the content store. | A start through `SaleStarter` reverts. A direct `EnglishAuction.start` mints the work, and its record never opens. | None on chain; the signer's `StreamWorkFacts6529.open` simulation is the control. |
 | A copier's work is minted from another artist's content. | During the auction an upheld dispute burns it; after the sale, a statement only. | `releaseContent` reserves the content for the rightful artist. |
 | A release names an artist with no identity. | `releaseContent` reverts with `UnknownArtist`. | The rightful artist registers first, by a first acceptance. |

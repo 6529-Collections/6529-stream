@@ -272,7 +272,7 @@ when `settleOrRefund` is called. `restart` reads the duration and the fee share 
 
 AUC-32. The budgets are ceilings in Forge tests on the Prague EVM. A steady-state start, with or without a bid, costs at most 370,000 gas and writes at most 8 new
 slots, with one exception. A start with a bid of a VRF work also writes the seed, so it costs at
-most 395,000 gas and writes at most 9 new slots. The ceilings are constants of the gas tests:
+most 400,000 gas and writes at most 9 new slots. The ceilings are constants of the gas tests:
 [`CoreIntegrationBase.sol`](../../test/integration/CoreIntegrationBase.sol) holds the start
 budgets and [`GasReport.t.sol`](../../test/integration/GasReport.t.sol) the regression ceilings. Two one-time cases and the `SaleStarter.start` call
 have regression ceilings of their own:

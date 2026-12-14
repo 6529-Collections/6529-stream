@@ -231,3 +231,13 @@ contract applies itself, with no setting:
 
 The first three add no storage. The fourth adds one storage slot to `IndependentStream6529`, the
 announcing wallet, and one view, `pendingModuleAnnouncer`.
+
+## Amendment note (14 December 2026, the ceiling of a VRF start with a bid)
+
+The ceiling of a start with a bid of a VRF work is 400,000 Prague gas. It was the 395,000 of
+the note of 22 November 2026 above. The 9-slot maximum stays, and so does every other ceiling.
+The mint policy now asks the accounts module about every party after the lead
+([CUR-19](../spec/curation.md#rules-and-invariants)), one call for each, and two rows passed
+395,000 (owner ruling of 14 December 2026).
+[ADR 0004](0004-gas-budgets-under-glamsterdam.md#the-table) has the measurements. No
+permanent contract changes with this note.

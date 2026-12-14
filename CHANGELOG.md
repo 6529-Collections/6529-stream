@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-**For a user of rc.4.** The permanent contracts, the sale contracts,
+**For a user of rc.4.** The permanent contracts, the sale contracts, `PackageRegistry`,
 `IndependentStreamRegistry`, `StreamTerms` and `WorkRules` changed, so the next deployment
 has new addresses. An indexer of `ItemApproval` needs the new topic.
 
@@ -17,6 +17,12 @@ has new addresses. An indexer of `ItemApproval` needs the new topic.
   `IIndependentStream.AnnouncerNotArtist` while the wallet that announced the renderer is not a
   wallet of the artist's account. The new view `pendingModuleAnnouncer(slot)` names that wallet.
   The interface ID of `IIndependentStream` changed with it.
+- `PackageRegistry.authorize` refuses an item while the account of a party after the lead is
+  frozen or a replacement of its root is pending (`PartyNotAccepted`, CUR-19). The recorded
+  acceptance stays and counts again afterwards. `preview` does not ask.
+- The test ceiling of a VRF start with a bid is 400,000 Prague gas, up from 395,000
+  (`VRF_START_BUDGET`, AUC-32): the party check above adds one call for each later party.
+  [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md#the-table) has the measured rows.
 - English auction: a bid withdrawn during a dispute pause leaves no floor. `auction(saleId).bid`
   reads 0 after `withdrawBid`, and the first bid after the pause must reach the opening bid
   (AUC-16, DSP-15, LIM-SAL-23).
