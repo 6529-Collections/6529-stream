@@ -8,11 +8,14 @@ import unittest
 from typing import Any, Callable
 
 from tools.content.errors import ToolError
-from tools.conventions import fact_sheet, schema, testdata
+from tools.conventions import fact_sheet, floor, schema, testdata
 from tools.conventions.fact_sheet import NoFactSheet, build_fact_sheet
 from tools.conventions.testdata import DECL_FILE, ZERO, ZERO32, canonical, sha
 
 ENTRY = "0x" + "e1" * 32
+#: The item hash of the example sheet's work, and the hash of another item.
+ITEM_A = testdata.example("fact-sheet.json")["work"]["itemHash"]
+ITEM_B = "0x" + "b2" * 32
 
 
 def build(change: Callable[[dict], Any] | None = None) -> dict:
@@ -375,8 +378,8 @@ class DeclarationsTest(unittest.TestCase):
     def test_published_floor_result(self) -> None:
         """DCL-33: the sheet shows the published floor-result.v1 (or a recomputed check) only when
         it names the work's item hash and declarations file; otherwise every fact is unmet."""
-        from tools.conventions import floor
         inp = testdata.still_floor_input()
+        inp["package"]["itemHash"] = ITEM_A
         recomputed = floor.check_floor(inp["package"], inp["policy"], inp["contents"], inp["observed"])
         self.assertEqual(build(lambda i: i.update(floor=recomputed))["conservationFloor"]["storage"], "met")
         self.assertEqual(build()["conservationFloor"]["storage"], "met")
@@ -387,11 +390,57 @@ class DeclarationsTest(unittest.TestCase):
             "another item": dict(published, itemHash="0x" + "ab" * 32),
             "another declarations file": dict(published, declarationsFileId="0x" + "99" * 32),
             "a refused recomputed check": dict(recomputed, ok=False),
+            "a recomputed check of another declarations file": dict(recomputed, declarationsFileId="0x" + "99" * 32),
+            "a recomputed check whose item hash is not 32 bytes": dict(recomputed, itemHash="0x1234"),
         }.items():  # fmt: skip
             with self.subTest(why):
                 result = build_fact_sheet(dict(testdata.example_sheet_inputs(), floor=bad))
                 self.assertEqual(set(result.sheet["conservationFloor"].values()), {"unmet"})
                 self.assertIn("conservationFloor", result.notes)
+
+    def test_a_recomputed_result_of_another_item_is_refused(self) -> None:
+        """DCL-33: two items carry the same content and share one declarations file. Item A has
+        no seed, so its generative fact does not apply; item B has an artist's seed, so its
+        generative fact is met. The result a reader recomputed for item B names item B: given to
+        the sheet of item A it is not used, and every fact is unmet."""
+        doc, media = testdata.still_media()
+        doc["conservation"]["generative"] = dict(
+            testdata.example("declarations-generative.json")["conservation"]["generative"], seedPolicy="ARTIST")
+        results = {}
+        for item_hash, seed in ((ITEM_A, "NONE"), (ITEM_B, "ARTIST")):
+            inp = testdata.floor_input(doc, media, seed=seed)
+            inp["package"]["itemHash"] = item_hash
+            results[item_hash] = floor.check_floor(inp["package"], inp["policy"], inp["contents"], inp["observed"])
+            self.assertTrue(results[item_hash]["ok"], results[item_hash]["refusals"])
+        of_a, of_b = results[ITEM_A], results[ITEM_B]
+        self.assertEqual((of_a["declarationsFileId"], of_b["declarationsFileId"]), (DECL_FILE, DECL_FILE))
+        self.assertEqual((of_a["facts"]["generative"]["state"], of_b["facts"]["generative"]["state"]),
+                         ("not_applicable", "met"))  # fmt: skip
+
+        own = build_fact_sheet(dict(testdata.example_sheet_inputs(), floor=of_a))
+        self.assertEqual(own.sheet["conservationFloor"], floor.floor_states(of_a))
+        self.assertNotIn("conservationFloor", own.notes)
+
+        mixed_up = build_fact_sheet(dict(testdata.example_sheet_inputs(), floor=of_b))
+        self.assertEqual(mixed_up.sheet["work"]["itemHash"], ITEM_A)
+        self.assertEqual(mixed_up.sheet["conservationFloor"], {k: "unmet" for k in floor.FACTS})
+        self.assertEqual(mixed_up.notes["conservationFloor"], "the recomputed floor check names another item")
+
+    def test_a_recomputed_result_that_names_no_item_is_refused(self) -> None:
+        """DCL-33: a check that was not given the hash of the item it checked (`package.itemHash`)
+        cannot be matched to the work. The sheet never fills in its own item hash, so every fact
+        is unmet, whether the result holds a null `itemHash` or none."""
+        inp = testdata.still_floor_input()
+        recomputed = floor.check_floor(inp["package"], inp["policy"], inp["contents"], inp["observed"])
+        self.assertTrue(recomputed["ok"], recomputed["refusals"])
+        self.assertIsNone(recomputed["itemHash"])
+        without_the_member = {k: v for k, v in recomputed.items() if k != "itemHash"}
+        for name, result in (("null", recomputed), ("no member", without_the_member)):
+            with self.subTest(name):
+                built = build_fact_sheet(dict(testdata.example_sheet_inputs(), floor=result))
+                self.assertEqual(built.sheet["conservationFloor"], {k: "unmet" for k in floor.FACTS})
+                self.assertEqual(built.notes["conservationFloor"],
+                                 "the recomputed floor check does not name the item it checked")
 
     def test_absent_declarations_use_a_matching_published_result(self) -> None:
         """DCL-33: with no declarations file the sheet uses a result naming none, in which a

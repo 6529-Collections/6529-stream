@@ -124,6 +124,13 @@ whatever its `itemHashOf` answers. For a token that declares it, a failed item r
 `ERC721NonexistentToken`, as it does for a burned or unminted token, the read returns zero. A read
 that runs short of gas reverts with `BoundedCallShortfall` (DSP-26).
 
+On the copies of an edition the `Dispute statement` trait shows the master's outcome, and a burn
+of the master fixes it. The master keeps the outcome it had, if any, and the log refuses a new
+`DISPUTE_OUTCOME` about a burned token or about an ERC-1155 edition (DSP-11). A correction is still
+a new entry that cites the earlier one in `supersedes`; the trait keeps the earlier entry, and
+readers resolve the correction off-chain
+([LIM-CNT-12](../audit/known-limitations.md#content-records-and-rendering)).
+
 ## Flows
 
 ### Upheld dispute during an auction

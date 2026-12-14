@@ -138,7 +138,9 @@ as a function that makes no network or chain call.
 of its `CURATION_EVIDENCE` document about the package root. A fact sheet uses the result only
 when the work's declarations are valid or absent, and the result is valid, names the work's item
 hash and names the declarations file the sheet found. Otherwise the sheet shows every fact as
-`unmet`.
+`unmet`. A sheet generator applies the same test to a result the reader recomputed. The reader
+names the item when it runs the check, and the generator does not assume that the result is about
+the work.
 
 ### Custodians, citations, time capsules, work powers and living works
 

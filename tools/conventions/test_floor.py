@@ -510,6 +510,30 @@ class HelpersTest(unittest.TestCase):
                                "facts": floor_states(result)})  # fmt: skip
         self.assertEqual(testdata.schema.validate(doc, "floor-result"), [])
 
+    def test_the_result_names_the_item_the_check_was_given(self) -> None:
+        """DCL-33: `package.itemHash` says which item is checked, and every result carries it in
+        lowercase, a refused one included. A check given none names none, and a value that is
+        not 32 bytes of hex is bad input."""
+        item = "0x" + "AB" * 32
+        passing = run(edit(testdata.still_floor_input(), lambda i: i["package"].update(itemHash=item)))
+        self.assertEqual((passing["ok"], passing["itemHash"]), (True, "0x" + "ab" * 32))
+        refused = run(edit(testdata.still_floor_input(),
+                           lambda i: (i["package"].update(itemHash=item), i["package"]["media"].pop())))
+        self.assertEqual((refused["ok"], refused["itemHash"]), (False, "0x" + "ab" * 32))
+        self.assertIsNone(run(testdata.still_floor_input())["itemHash"])
+        for bad in ("0x1234", "ab" * 32, "0x" + "zz" * 32, 7):
+            with self.subTest(bad=bad), self.assertRaises(floor.ToolError):
+                run(edit(testdata.still_floor_input(), lambda i, bad=bad: i["package"].update(itemHash=bad)))
+
+    def test_floor_result_refuses_a_result_of_another_item(self) -> None:
+        """DCL-33: a result that names the item it checked is published under that hash only,
+        whatever the case of the hex."""
+        item = "0x" + "ab" * 32
+        result = run(edit(testdata.still_floor_input(), lambda i: i["package"].update(itemHash=item)))
+        self.assertEqual(floor.floor_result(result, item.upper().replace("0X", "0x"))["itemHash"], item)
+        with self.assertRaises(floor.ToolError):
+            floor.floor_result(result, "0x" + "cd" * 32)
+
     def test_floor_states_refuses_a_refused_check(self) -> None:
         with self.assertRaises(floor.ToolError):
             floor_states({"ok": False, "refusals": ["x"], "facts": {}})
