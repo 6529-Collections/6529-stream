@@ -27,7 +27,7 @@ contract UniformEditionAuctionVectorsTest is EditionAuctionBase {
             assertTrue(vm.keyExistsJson(json, string.concat(_case(k), ".prices")));
         }
         assertFalse(vm.keyExistsJson(json, string.concat(_case(3), ".prices")));
-        assertFalse(vm.keyExistsJson(json, string.concat(_case(17), ".name")), "17 cases");
+        assertFalse(vm.keyExistsJson(json, string.concat(_case(18), ".name")), "18 cases");
     }
 
     function test_Vector_03_Trace2DefaultLadder() public {
@@ -84,6 +84,11 @@ contract UniformEditionAuctionVectorsTest is EditionAuctionBase {
 
     function test_Vector_16_DenseBookCapped() public {
         _replay(16);
+    }
+
+    /// @dev The launch setting, a margin of zero: the unit at the lower step loses.
+    function test_Vector_17_Trace2NoMargin() public {
+        _replay(17);
     }
 
     // ------------------------------------------------------------------ the replay

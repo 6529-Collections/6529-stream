@@ -204,7 +204,7 @@ The edition auction's parameters are one `AuctionConfig`, set by `setConfig(expe
 
 | Parameter | Default | Bounds | Role and class |
 | --- | --- | --- | --- |
-| Breadth margin (D138) | 10% (10,000 of 100,000) | 0 to 50% | PARAMETER_SETTER, 48 hours |
+| Breadth margin (D138) | 0% (0 of 100,000) since [§17](#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero); 10% before | 0 to 50% | PARAMETER_SETTER, 48 hours |
 | Steps per decade (the step size) | 48 | 24, 48, 96 or 192 | PARAMETER_SETTER, 48 hours |
 | Base price | 0.0001 ETH | 10^12 to 10^17 wei; a power of ten since [§8](#8-amendment-31-october-2026-base-prices-are-powers-of-ten) | PARAMETER_SETTER, 48 hours |
 | Steps | 336 | 64 to 512, with a top step of at least 10 ETH | PARAMETER_SETTER, 48 hours |
@@ -599,6 +599,28 @@ of margin under 350,000 (the tightest is 344,917).
   (the edition is bound when its sale opens) and the seal at settlement of
   [§14](#14-amendment-15-november-2026-sealed-supply-the-editions-own-open-period-an-abandonment-exit-wallets-at-open-adr-0007).
   A sale opened in time with no bid still seals its edition at zero.
+
+### 17. Amendment (14 December 2026): the breadth margin launches at zero
+
+- **Decided.** The owner, 14 December 2026: the breadth margin launches at zero and stays a
+  governed setting. Genesis deploys both edition auctions with a `marginShare` of 0
+  (`DeployCore.editionAuctionConfig`). No contract code changed: the setting keeps its bounds,
+  its role and its delay.
+- **The rule at zero.** The sale sells the count with the best revenue, and the largest of
+  them when several counts tie. A bid at a lower step lowers the price only when the revenue
+  does not fall.
+- **Why.** With a margin, volume at a lower step lowers the price while the revenue falls, by
+  up to the margin (LIM-EA-2). On the default ladder one unit at 0.0464 ETH turned 80 copies at
+  0.0511 ETH into 81 at 0.0464 ETH. At zero the same book stays at 80 copies at 0.0511 ETH and
+  the new unit loses. The rule is also shorter to state.
+- **What it gives up.** Breadth: at zero a sale never takes less revenue for more copies. The
+  10% of D138 in "Context", and this ADR's worked examples, are the decision as first taken.
+- **What it does not change.** A lower step with enough volume to raise the revenue still
+  lowers the price. One bid can decide between two counts whose revenues are close. A sale
+  with no cap sells every unit bid at or above its clearing step (LIM-EA-24).
+- **The vectors.** Each golden vector names its margin in `config`, and the ones that show a
+  margin keep theirs. `trace-2-no-margin` is new: trace 2 plus the unit at 0.0464 ETH, at a
+  margin of zero.
 
 ## What this amends
 

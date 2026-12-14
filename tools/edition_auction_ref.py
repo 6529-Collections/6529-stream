@@ -76,7 +76,11 @@ def mantissa_rounding_margin() -> Decimal:
 
 @dataclass(frozen=True)
 class Config:
-    """The governed parameters an auction locks when it opens (`IUniformEditionAuction`)."""
+    """The governed parameters an auction locks when it opens (`IUniformEditionAuction`).
+
+    The defaults are the vectors' configuration. Genesis deploys a `margin_share` of 0
+    (ADR 0005 §17), which the vectors that need it name.
+    """
 
     base_price: int = 10**14
     steps_per_decade: int = 48
@@ -648,6 +652,11 @@ def clearing_vectors() -> dict:
         _case("dense-book-capped",
               "The dense book under a cap of 100: the scan stops once demand above reaches it.",
               dense_events(), cap=100),
+        _case("trace-2-no-margin",
+              "Trace 2 plus one unit at 0.0464 at a margin of zero, the launch setting: "
+              "81 x 0.0464 = 3.7584 < 4.088, so the result stays 80 at 0.0511 and the new "
+              "unit loses.",
+              trace2_events() + _bids(("G", STEP_0_0464, 1)), config=Config(margin_share=0)),
     ]
     return {
         "description": "Golden vectors of the 6529 Stream Editions auction (ADR 0005). Each "

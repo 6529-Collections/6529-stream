@@ -171,7 +171,7 @@ class RepositoryTest(unittest.TestCase):
             ("6529 Stream Editions", "6529STREAMEDITIONS"),
         )
         auction = facts["parameters"]["editionAuction"]
-        self.assertEqual(auction["breadthMargin"]["default"], 10_000)
+        self.assertEqual(auction["breadthMargin"]["default"], 0)
         self.assertEqual(auction["closeOffsetSeconds"], {"fixed": 15 * 60})
         self.assertEqual(auction["abandonmentDelaySeconds"], {"fixed": 21 * 86400})
         self.assertEqual(auction["stepsPerDecade"]["allowed"], [24, 48, 96, 192])
