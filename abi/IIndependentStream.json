@@ -158,6 +158,25 @@
         "internalType": "bytes32",
         "name": "slot",
         "type": "bytes32"
+      }
+    ],
+    "name": "pendingModuleAnnouncer",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "announcer",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "slot",
+        "type": "bytes32"
       },
       {
         "internalType": "address",
@@ -283,6 +302,17 @@
     ],
     "name": "ModuleSet",
     "type": "event"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "announcer",
+        "type": "address"
+      }
+    ],
+    "name": "AnnouncerNotArtist",
+    "type": "error"
   },
   {
     "inputs": [],

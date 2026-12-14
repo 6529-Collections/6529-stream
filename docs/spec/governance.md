@@ -236,7 +236,12 @@ GV-18. The other tests:
 - `test_Replacement_LogsAndAppliesTheWholeIdentity`
 
 GV-20. A setter that checks through `Dependency` also refuses an EIP-7702 delegated account
-and, where it names an interface, requires that interface through ERC-165.
+and, where it names an interface, requires that interface through ERC-165. The permanent
+contracts apply the same code rule, through `Installable`, to an announced module, an added
+minter and a pinned renderer (`test_ProposeModule_RefusesADelegatedAccount`,
+`test_AddMinter_RefusesADelegatedAccount`, `testFuzz_SameRuleAsDependency`,
+`test_Repin_RefusesADelegatedAccount`). The code is read when the module is announced or the
+minter added, and not again when it becomes active.
 `IndependentStreamRegistry.setEntropyModule` refuses a nonzero address without code and accepts
 zero, for no module. It is not compare-and-set.
 

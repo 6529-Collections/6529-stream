@@ -2,10 +2,21 @@
 
 ## Unreleased
 
-**For a user of rc.4.** The sale contracts, `IndependentStreamRegistry`, `StreamTerms` and
-`WorkRules` changed, so the next deployment has new addresses for them. An indexer of
-`ItemApproval` needs the new topic.
+**For a user of rc.4.** The permanent contracts, the sale contracts,
+`IndependentStreamRegistry`, `StreamTerms` and `WorkRules` changed, so the next deployment
+has new addresses. An indexer of `ItemApproval` needs the new topic.
 
+- `StreamWorkFacts6529.lock` refuses a license whose text is not complete in the content store
+  (`InvalidLicense`), so `WorkRules.renounce` of the relicense power needs a complete text.
+- `proposeModule` and `addMinter` on the permanent contracts refuse an EIP-7702 delegated
+  account (`InvalidModule`). The check is in the new `src/core/Installable.sol`.
+- `createCollection` refuses a name over 128 bytes with the new error
+  `IStream.CollectionNameTooLong`. An Independent Stream token with a longer name does not
+  deploy.
+- `IndependentStream6529.activateModule` reverts with the new error
+  `IIndependentStream.AnnouncerNotArtist` while the wallet that announced the renderer is not a
+  wallet of the artist's account. The new view `pendingModuleAnnouncer(slot)` names that wallet.
+  The interface ID of `IIndependentStream` changed with it.
 - English auction: a bid withdrawn during a dispute pause leaves no floor. `auction(saleId).bid`
   reads 0 after `withdrawBid`, and the first bid after the pause must reach the opening bid
   (AUC-16, DSP-15, LIM-SAL-23).

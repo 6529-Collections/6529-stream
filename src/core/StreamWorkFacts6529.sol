@@ -11,6 +11,7 @@ import { Limits } from "../interfaces/types/Limits.sol";
 import { License, PackageItem } from "../interfaces/types/PackageTypes.sol";
 import { StreamHashing } from "../interfaces/types/StreamHashing.sol";
 import { SpdxId } from "../stream/SpdxId.sol";
+import { Installable } from "./Installable.sol";
 
 /// @title StreamWorkFacts6529
 /// @notice The permanent record of each work, for 6529 Stream and for every Independent Stream
@@ -176,14 +177,15 @@ contract StreamWorkFacts6529 is IWorkFacts {
     }
 
     /// @inheritdoc IWorkFacts
-    /// @dev Locking the license needs a valid identifier and a registered SHA-256 text of at
-    ///      most `MAX_LICENSE_TEXT_CHUNKS` chunks, so a license that can never change again is
-    ///      one `finalize` can accept (only missing chunks, which anyone may write, may remain).
+    /// @dev Locking the license needs a valid identifier and a complete, registered SHA-256
+    ///      text of at most `MAX_LICENSE_TEXT_CHUNKS` chunks: everything `finalize` asks of a
+    ///      license. A locked license never changes, so one that `finalize` refuses would leave
+    ///      the work unable to finalize for good.
     function lock(address token, uint256 tokenId, bool license, bool repin_) external {
         Facts storage f = _module(token, tokenId);
         if (license) {
             if (!SpdxId.isValid(f.licenseId)) revert InvalidLicense();
-            _checkLicenseText(f.licenseTextFileId, false);
+            _checkLicenseText(f.licenseTextFileId, true);
             f.licenseLocked = true;
         }
         if (repin_) {
@@ -227,14 +229,11 @@ contract StreamWorkFacts6529 is IWorkFacts {
     }
 
     /// @dev Pins `renderer` and its current code hash. Only an installable contract is pinned
-    ///      (the rule of `Dependency.isInstallable`, written here without assembly): an address
-    ///      without code is refused, and so is an EIP-7702 delegated account, whose code is the
-    ///      23-byte designator `0xef0100 || delegate` that its key holder can change at will.
+    ///      (`Installable.isInstallable`): an address without code is refused, and so is an
+    ///      EIP-7702 delegated account, whose code is the 23-byte designator
+    ///      `0xef0100 || delegate` that its key holder can change at will.
     function _pin(Facts storage f, address renderer) private {
-        uint256 size = renderer.code.length;
-        if (size == 0 || (size == 23 && bytes3(renderer.code) == 0xef0100)) {
-            revert RendererCodeChanged(renderer);
-        }
+        if (!Installable.isInstallable(renderer)) revert RendererCodeChanged(renderer);
         f.renderer = renderer;
         f.rendererCodeHash = renderer.codehash;
     }

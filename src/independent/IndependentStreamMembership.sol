@@ -69,14 +69,17 @@ abstract contract IndependentStreamMembership is IIndependentStreamMembership {
         return gate == address(0) ? 0 : IIndependentStreamGate(gate).minterRemovedAt(account);
     }
 
-    /// @dev Reverts unless the caller is a wallet of the artist's account now, as the accounts
-    ///      module answers (`IAccounts.isWallet`): any wallet of the consolidated account, none
-    ///      while it is frozen or being replaced. An empty ACCOUNTS slot refuses everyone.
-    function _requireArtist() internal view {
+    /// @dev Whether `wallet` is a wallet of the artist's account now, as the accounts module
+    ///      answers (`IAccounts.isWallet`): any wallet of the consolidated account, none while it
+    ///      is frozen or being replaced. An empty ACCOUNTS slot answers no for everyone.
+    function _isArtist(address wallet) internal view returns (bool) {
         address accounts = _directoryModule(Slots.ACCOUNTS);
-        if (accounts == address(0) || !IAccounts(accounts).isWallet(artistId, msg.sender)) {
-            revert NotArtist(msg.sender);
-        }
+        return accounts != address(0) && IAccounts(accounts).isWallet(artistId, wallet);
+    }
+
+    /// @dev Reverts unless the caller is a wallet of the artist's account now (`_isArtist`).
+    function _requireArtist() internal view {
+        if (!_isArtist(msg.sender)) revert NotArtist(msg.sender);
     }
 
     /// @dev Reverts unless the directory's AccessManager lets the caller call this same function

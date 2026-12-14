@@ -24,6 +24,7 @@ interfaces are OpenZeppelin's.
 | File | What it is |
 | --- | --- |
 | `Modules.sol` | `ModuleSlots`, the named module slots, and `Modules`, which adds the minter list. |
+| `Installable.sol` | The install check for a module, a minter and a pinned renderer: code that is not an EIP-7702 delegation. |
 | `StreamBase.sol` | The ERC-721 of works. `Stream6529` and each `IndependentStream6529` inherit it. |
 | `Stream6529.sol` | 6529 Stream: `StreamBase` with `Modules`. |
 | `EditionsBase.sol`, `StreamEditions6529.sol` | The ERC-1155 of editions, built the same way ([`src/editions`](../editions/README.md)). |

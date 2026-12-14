@@ -211,3 +211,23 @@ minter was removed, with or without copies: the copies stay and count toward the
 the new minter seals at or above them (owner ruling of 22 November 2026). A minter added again
 after a removal gets no new power during its wait, on both tokens: on the editions token it
 seals nothing and mints only editions sealed before its removal.
+
+## Amendment note (12 December 2026, before the first mainnet deployment)
+
+Four fixed rules joined the permanent contracts after release candidate 4. Each is a check the
+contract applies itself, with no setting:
+
+- `StreamWorkFacts6529.lock` locks a license only with a complete text, as `finalize` requires
+  (WS-57). Before, a locked license could name a text that never completes, and its work could
+  then never finalize.
+- An announced module, an added minter and a pinned renderer must have code that is not an
+  EIP-7702 delegation (`Installable`, GV-20). Before, only the pinned renderer had the second
+  half of that check.
+- `createCollection` refuses a name over 128 bytes (AUC-59). Before, the token set no limit, and
+  the cost of reading a collection inside `tokenURI` grew with the name.
+- An Independent Stream token installs an announced renderer only while the wallet that
+  announced it is a wallet of the artist's account (IND-79). Before, anyone could install it
+  during a freeze or a pending replacement of the account.
+
+The first three add no storage. The fourth adds one storage slot to `IndependentStream6529`, the
+announcing wallet, and one view, `pendingModuleAnnouncer`.

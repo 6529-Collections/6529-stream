@@ -323,11 +323,12 @@ contract WorkFactsMedusa is MedusaBase {
     }
 
     /// `lock` through the RECORDS module: an open record; the license needs a valid identifier
-    /// and a usable text; the pin needs a finalized work. Locking again is allowed.
+    /// and a complete usable text, as `finalize` does; the pin needs a finalized work. Locking
+    /// again is allowed.
     function lock(uint256 tokenSel, bool lic, bool pin) public {
         uint256 id = 1 + tokenSel % (mTokens + 1);
         uint256 cur = mLicense[id];
-        bool expected = mOpened[id] && (!lic || (_validId(cur) && _textUsable(cur)))
+        bool expected = mOpened[id] && (!lic || (_validId(cur) && _textComplete(cur)))
             && (!pin || mFinalized[id]);
         (bool ok,) = _call(
             abi.encodeCall(MockRecords.lock, (address(stream), id, lic, pin)), expected, "lock"
