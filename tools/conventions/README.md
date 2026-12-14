@@ -63,7 +63,8 @@ them: a program that calls the module also calls `schema.size_errors`.
 Runs `CHECK_FLOOR` of `DCL-5`. `INPUT` holds four members:
 
 - `package`: the item, the ordered media list and `ContentStore.fileInfo` for each file,
-  including the license text file.
+  including the license text file. It can also hold `itemHash`, the hash of the item you are
+  checking, as `coreOf` returns it.
 - `policy`: the wave's `requiresDeclarations`, `waivable` and `allowsTimeCapsule`.
 - `contents`: content-store bytes as `ContentStore.read` returns them, given as
   `{"file": path}` or `{"hex": "0x…"}`. It holds the declarations file's bytes and, optionally,
@@ -97,6 +98,10 @@ refusal, and the signer then does not attest. For a passing result,
 `floor.floor_result(result, itemHash)` is the floor-result.v1 object `DCL-33` puts into the
 curation evidence.
 
+The result also names the item it is about: its `itemHash` is `package.itemHash`, or `null`
+when the input gave none. The tool does not compute the hash, because the input does not hold
+the whole package item. `floor_result` refuses a result that names another item.
+
 ### `fact-sheet INPUT [--notes]`
 
 Builds a work's fact sheet that validates against `fact-sheet.v1`, or fails. The sheet states
@@ -118,7 +123,10 @@ in `work` (`DCL-26`). `INPUT` also holds the documents a reader has:
 
 - a declarations copy fetched from a locator;
 - the published floor result, a floor-result.v1 object. The sheet uses it only when it names
-  the work's item hash and declarations file (`DCL-33`);
+  the work's item hash and declarations file (`DCL-33`). In its place you can give the result
+  of a `floor` run of your own, made with the work's item hash as `package.itemHash`. The
+  sheet holds it to the same test, and shows every fact `unmet` for a result that names
+  another item or none;
 - custody attestations, counted only when they are about this work (`DCL-20`);
 - the winning display change;
 - the `roles` rows, which are required. You compose them from the

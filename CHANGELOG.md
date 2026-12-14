@@ -52,10 +52,18 @@ has new addresses. An indexer of `ItemApproval` needs the new topic.
   the generator requires `reads.WorkMinted.packageRoot`. `fact-sheet` writes RFC 8785 canonical
   bytes with no trailing newline. `validate` refuses a document over its size bound (65,536
   bytes; 24,575 for declarations), and `fact-sheet` writes no sheet over it.
+- Tools: `check_floor` takes the hash of the item it checks as `package.itemHash` and returns it
+  as `itemHash`. The fact sheet uses a recomputed floor check only when that hash is the
+  work's, and shows every fact `unmet` for one that names another item or none (DCL-33).
+  `floor_result` refuses a result that names another item.
 - Keeper: `attest`, `finalize` and `notice` cover works of listed Independent Stream tokens.
 - Docs: a change of root does not void what the old root signed, and the identity
   specification lists how to dispose of it. LIM-GV-38 records that a root stopped by
   `killSignerApprovals` does not register again.
+- Docs: the entropy specification says what the `VRF` seed policy states on an Independent
+  Stream contract. A note on IND-55 says that an edition sale voided during a delisting stays
+  void after a relisting. The disputes specification says why the `Dispute statement` trait on
+  the copies of a burned master no longer changes.
 
 ## 1.0.0-rc.4 (2026-12-11)
 

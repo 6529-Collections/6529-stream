@@ -124,6 +124,14 @@ contract of the token's form and has not been removed. The token is listed ACTIV
 is not delisted and its template is approved. For an editions contract, its partner 1/1
 contract is also listed ACTIVE, with its account not delisted and its template approved.
 
+IND-55. Reversing a delisting or a revocation (IND-46, IND-48, IND-74) does not bring back an
+edition sale that was voided meanwhile. Anyone can call `settle` while the module does not serve
+the sale's contract or its master's, also before the close. That call voids a sale that has paid
+nothing and seals its edition at zero, on the conditions under
+[Settlement, payouts and claims](editions-and-sales.md#settlement-payouts-and-claims); the sale
+stays void, and the edition never mints a copy
+([`LIM-EA-21`](../audit/known-limitations.md#the-edition-auction)).
+
 IND-56. A work is offered again only from 15 minutes after its last sale's end (AUC-55). By then
 an edition sale that followed that 1/1 has reached its close, and the English auction answers
 when the work was offered again. From then the edition sale reads its 1/1 as settled and keeps

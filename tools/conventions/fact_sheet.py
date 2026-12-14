@@ -50,7 +50,8 @@ reads:
     covers: {NAME: [what, …]}               # optional; default COVERS (DCL-8, DCL-27)
 declarationsCopies: {fileId: "0x…"}         # a copy fetched from a locator (not complete on chain)
 floor:        a floor-result.v1 object (the published curation evidence, DCL-33), or a
-              floor.check_floor result the reader recomputed; absent = every fact unmet
+              floor.check_floor result the reader recomputed with the work's item hash as
+              package.itemHash; absent, or about another item = every fact unmet
 attestations: [custody attestation inputs, as custody.evaluate_custody takes them]
 displayChange:{proposal, acceptance, contentSha256, acceptedBy}   # the DCL-12 winner, if any
 dispute:      {documentVerified}            # optional (DCL-28)
@@ -221,24 +222,32 @@ def _floor_states(
     """DCL-33: the floor states the sheet shows, and why they fell back to `unmet` if they did.
 
     `published` is a floor-result.v1 object, or a `floor.check_floor` result the reader
-    recomputed (turned into one with the sheet's item hash). It is used only when the
-    declarations are `valid` or `absent` and it names the work's item hash and the declarations
-    file the sheet found (None when absent); otherwise every fact is `unmet`."""
+    recomputed. A recomputed result is turned into a floor-result.v1 object with the item hash
+    the check was given (`package.itemHash`), never with the sheet's own, and one that names no
+    item is not used. Either is used only when the declarations are `valid` or `absent` and it
+    names the work's item hash and the declarations file the sheet found (None when absent);
+    otherwise every fact is `unmet`."""
     unmet = {k: "unmet" for k in floor.FACTS}
     if published is None:
         return unmet, "no floor result was published for the item"
     if status not in ("valid", "absent"):
         return unmet, f"the declarations are {status}"
+    what = "published floor result"
     if isinstance(published, Mapping) and "ok" in published and "refusals" in published:
+        what = "recomputed floor check"
         if not published["ok"]:
             return unmet, "the recomputed floor check refused the item"
-        published = floor.floor_result(published, item_hash)
+        if published.get("itemHash") is None:
+            return unmet, "the recomputed floor check does not name the item it checked"
+        published = {"v": 1, "itemHash": _lc(published["itemHash"]),
+                     "declarationsFileId": published["declarationsFileId"],
+                     "facts": floor.floor_states(published)}  # fmt: skip
     if validate(published, "floor-result"):
-        return unmet, "the published floor result is not a valid floor-result.v1"
+        return unmet, f"the {what} is not a valid floor-result.v1"
     if published["itemHash"] != item_hash:
-        return unmet, "the published floor result names another item"
+        return unmet, f"the {what} names another item"
     if published["declarationsFileId"] != decl_file:
-        return unmet, "the published floor result names another declarations file"
+        return unmet, f"the {what} names another declarations file"
     return dict(published["facts"]), None
 
 

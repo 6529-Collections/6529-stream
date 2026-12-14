@@ -16,8 +16,10 @@ Inputs (plain dicts; hex values `0x`-prefixed):
   `[{fileId, sha256Hash, role}]`, the PRIMARY file first), `files` (`ContentStore.fileInfo` per
   file ID: `{sha256Hash, length, encoding, mimeType, complete}`; `encoding` is
   `Identity|Gzip|Base64|GzipBase64` and `complete` is `isComplete`) and, optionally, `work`
-  (`{chainId, contract, tokenId}`, when the token is known: a citation of it is refused).
-  `files` must also hold the license text file, whose `sha256Hash` is `sha256Of`.
+  (`{chainId, contract, tokenId}`, when the token is known: a citation of it is refused) and
+  `itemHash` (the hash of the item being checked, as `coreOf` returns it). The check copies
+  `itemHash` into its result and cannot recompute it, because `item` is not the whole package
+  item. `files` must also hold the license text file, whose `sha256Hash` is `sha256Of`.
 - `policy`: the wave's policy `P`: `requiresDeclarations` (bool), `waivable` (fact names),
   `allowsTimeCapsule` (bool).
 - `contents`: `{fileId: bytes}`, stored bytes as `ContentStore.read` returns them: the
@@ -39,10 +41,13 @@ Inputs (plain dicts; hex values `0x`-prefixed):
   label(version))`, see `dependency_label`; missing = unresolved).
 
 The result: `{"ok": bool, "refusals": [...], "facts": {fact: {"state", "reasons"}},
-"declarationsFileId": "0x…" | None}`. `ok` is false when any `require` fails or any `REFUSE` is
-reached; every failure is listed, with the fact it belongs to. A fact's state is `met`, `waived`,
-`unmet`, `not_applicable` or `failed`. `floor_result(result, item_hash)` turns a passing result
-into the floor-result.v1 object the curation evidence publishes (DCL-33).
+"declarationsFileId": "0x…" | None, "itemHash": "0x…" | None}`. `ok` is false when any `require`
+fails or any `REFUSE` is reached; every failure is listed, with the fact it belongs to. A fact's
+state is `met`, `waived`, `unmet`, `not_applicable` or `failed`. `itemHash` is `package.itemHash`
+in lowercase, or None when the caller gave none: it says which item the result is about, and a
+fact sheet uses a recomputed result only when it names the work's item (DCL-33).
+`floor_result(result, item_hash)` turns a passing result into the floor-result.v1 object the
+curation evidence publishes (DCL-33), and refuses a result that names another item.
 """
 
 from __future__ import annotations
@@ -372,21 +377,34 @@ def _always(doc, policy, S, package) -> list[str]:
     return refusals
 
 
+def _checked_item(package: Mapping[str, Any]) -> str | None:
+    """`package.itemHash` in lowercase: the item the caller says it is checking, or None when
+    it names none. A value that is not 32 bytes of `0x` hex is bad input."""
+    value = package.get("itemHash")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", value):
+        raise ToolError(f"package.itemHash must be 0x and 32 bytes of hex, not {value!r}")
+    return value.lower()
+
+
 def check_floor(
     package: Mapping[str, Any],
     policy: Mapping[str, Any],
     contents: Mapping[str, bytes],
     observed: Mapping[str, Any] | None = None,
 ) -> dict:
-    """DCL-5 `CHECK_FLOOR(item, media, P)`."""
+    """DCL-5 `CHECK_FLOOR(item, media, P)`. The result names the item it is about
+    (`package.itemHash`), so that a result is not taken for another item's (DCL-33)."""
     observed = observed or {}
+    item_hash = _checked_item(package)
     facts = {k: {"state": "unmet", "reasons": []} for k in FACTS}
     refusals: list[str] = []
     declarations_file: list[str | None] = [None]
 
     def result() -> dict:
         return {"ok": not refusals, "refusals": refusals, "facts": facts,
-                "declarationsFileId": declarations_file[0]}  # fmt: skip
+                "declarationsFileId": declarations_file[0], "itemHash": item_hash}  # fmt: skip
 
     D, problems = _declarations_entries(package)
     if problems:
@@ -466,7 +484,11 @@ def floor_states(result: Mapping[str, Any]) -> dict[str, str]:
 
 def floor_result(result: Mapping[str, Any], item_hash: str) -> dict:
     """DCL-33: the floor-result.v1 object the signer publishes in its curation evidence for a
-    passing check of the item `item_hash`."""
+    passing check of the item `item_hash`. A result that names the item it checked
+    (`itemHash`) is refused under any other hash."""
+    checked = result.get("itemHash")
+    if checked is not None and _norm(checked) != _norm(item_hash):
+        raise ToolError(f"the check was run for the item {checked}, not for {item_hash}")
     doc = {"v": 1, "itemHash": _norm(item_hash), "declarationsFileId": result["declarationsFileId"],
            "facts": floor_states(result)}  # fmt: skip
     errors = validate(doc, "floor-result")

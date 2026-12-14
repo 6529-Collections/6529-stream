@@ -84,6 +84,13 @@ Independent Stream requests are off at launch
 ([LIM-ENT-8](../audit/known-limitations.md#entropy)). No test draws twice for one contract under
 two content hashes.
 
+On an Independent Stream contract, the `VRF` seed policy therefore says that the work's seed is a
+word the wrapper delivered for that contract and content hash
+([IND-72](independent-stream.md#rules-and-invariants)). It does not say that the artist drew only
+once. The module emits `IndependentSeedRequested`, with the contract and the content hash, for
+each request it records as pending, so a reader can look there for other content hashes drawn for
+the same contract.
+
 ### Retry delay
 
 `retryDelay` (immutable, 3 to 30 days) is the base of an exponential backoff. The module accepts the

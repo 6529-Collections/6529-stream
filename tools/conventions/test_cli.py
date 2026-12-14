@@ -105,6 +105,34 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)  # stored receipts need the bytes
         self.assertTrue(any("needs the fetched bytes" in r for r in json.loads(out)["refusals"]))
 
+    def test_a_printed_floor_result_serves_the_sheet_of_its_own_item_only(self) -> None:
+        """DCL-33: `floor` prints the item hash its input names (`package.itemHash`). `fact-sheet`
+        takes the printed result as `floor` for the work of that item, and shows every fact unmet
+        for a result that names another item or none."""
+        sheet_item = testdata.example("fact-sheet.json")["work"]["itemHash"]
+        inp = testdata.still_floor_input()
+        inp["contents"] = {k: {"hex": "0x" + v.hex()} for k, v in inp["contents"].items()}
+        inp["observed"]["fetched"] = {
+            uri: {"hex": "0x" + v.hex()} if isinstance(v, bytes) else {"sha256": v}
+            for uri, v in inp["observed"]["fetched"].items()
+        }
+        expected = {sheet_item: None, "0x" + "b2" * 32: "another item", None: "does not name the item"}
+        for item_hash, why in expected.items():
+            with self.subTest(item=item_hash):
+                package = dict(inp["package"]) if item_hash is None else dict(inp["package"], itemHash=item_hash)
+                code, out, _ = run("floor", self.write("floor.json", dict(inp, package=package)))
+                self.assertEqual((code, json.loads(out)["itemHash"]), (0, item_hash))
+                inputs = dict(testdata.example_sheet_inputs(), floor=json.loads(out))
+                code, data = run_bytes("fact-sheet", "--notes", self.write("sheet.json", inputs))
+                self.assertEqual(code, 0)
+                built = json.loads(data)
+                if why is None:
+                    self.assertEqual(built["sheet"], testdata.example("fact-sheet.json"))
+                    self.assertNotIn("conservationFloor", built["notes"])
+                else:
+                    self.assertEqual(set(built["sheet"]["conservationFloor"].values()), {"unmet"})
+                    self.assertIn(why, built["notes"]["conservationFloor"])
+
     def test_fact_sheet(self) -> None:
         code, data = run_bytes("fact-sheet", self.write("sheet.json", testdata.example_sheet_inputs()))
         self.assertEqual(code, 0)
