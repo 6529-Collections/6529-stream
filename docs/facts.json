@@ -248,7 +248,7 @@
     "rows": [
       {
         "operation": "start, steady state",
-        "pragueGas": 320904,
+        "pragueGas": 321064,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -263,7 +263,7 @@
       },
       {
         "operation": "startWithBid, steady state",
-        "pragueGas": 351143,
+        "pragueGas": 351188,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -278,7 +278,7 @@
       },
       {
         "operation": "start, steady state, move signed by a consolidated (non-root) wallet",
-        "pragueGas": 368117,
+        "pragueGas": 367969,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -293,7 +293,7 @@
       },
       {
         "operation": "start, two-party work",
-        "pragueGas": 329634,
+        "pragueGas": 334362,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -305,7 +305,7 @@
       },
       {
         "operation": "startWithBid, two-party work",
-        "pragueGas": 359873,
+        "pragueGas": 364486,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -317,7 +317,7 @@
       },
       {
         "operation": "start, VRF work",
-        "pragueGas": 353855,
+        "pragueGas": 354016,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -329,7 +329,7 @@
       },
       {
         "operation": "startWithBid, VRF work",
-        "pragueGas": 384094,
+        "pragueGas": 384140,
         "pragueCeiling": {
           "gas": 400000,
           "kind": "budget"
@@ -344,7 +344,7 @@
       },
       {
         "operation": "start, edition master",
-        "pragueGas": 320995,
+        "pragueGas": 321116,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -356,7 +356,7 @@
       },
       {
         "operation": "start, edition master with 64 bytes of params (the bound)",
-        "pragueGas": 322097,
+        "pragueGas": 322215,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -368,7 +368,7 @@
       },
       {
         "operation": "start, first work in a new collection",
-        "pragueGas": 320947,
+        "pragueGas": 321064,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -383,7 +383,7 @@
       },
       {
         "operation": "start, an artist's first work",
-        "pragueGas": 320915,
+        "pragueGas": 321045,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -395,7 +395,7 @@
       },
       {
         "operation": "startWithBid, an artist's first work",
-        "pragueGas": 351154,
+        "pragueGas": 351169,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -407,7 +407,7 @@
       },
       {
         "operation": "startWithBid, an artist's first work, two-party",
-        "pragueGas": 359861,
+        "pragueGas": 364468,
         "pragueCeiling": {
           "gas": 370000,
           "kind": "budget"
@@ -419,7 +419,7 @@
       },
       {
         "operation": "startWithBid, an artist's first work, two-party, VRF",
-        "pragueGas": 392818,
+        "pragueGas": 397406,
         "pragueCeiling": {
           "gas": 400000,
           "kind": "budget"
@@ -431,7 +431,7 @@
       },
       {
         "operation": "startWithBid, an artist's first work, two-party, VRF, edition master with 64 bytes of params (the bound)",
-        "pragueGas": 393933,
+        "pragueGas": 398540,
         "pragueCeiling": {
           "gas": 400000,
           "kind": "budget"
@@ -443,7 +443,7 @@
       },
       {
         "operation": "start, first work ever (one-time)",
-        "pragueGas": 355116,
+        "pragueGas": 355246,
         "pragueCeiling": {
           "gas": 357000,
           "kind": "regression"
@@ -457,7 +457,7 @@
       },
       {
         "operation": "startWithBid, the auction's first bid (one-time)",
-        "pragueGas": 351143,
+        "pragueGas": 351188,
         "pragueCeiling": {
           "gas": 353000,
           "kind": "regression"
@@ -471,7 +471,7 @@
       },
       {
         "operation": "SaleStarter.start, steady state (start, vaults confirmed, record opened)",
-        "pragueGas": 575413,
+        "pragueGas": 576789,
         "pragueCeiling": {
           "gas": 579000,
           "kind": "regression"
@@ -485,7 +485,7 @@
       },
       {
         "operation": "bid that outbids",
-        "pragueGas": 74192,
+        "pragueGas": 74182,
         "pragueCeiling": {
           "gas": 76000,
           "kind": "regression"
@@ -499,7 +499,7 @@
       },
       {
         "operation": "settle, first payout to a seller vault",
-        "pragueGas": 162138,
+        "pragueGas": 162150,
         "pragueCeiling": {
           "gas": 400000,
           "kind": "budget"
@@ -510,7 +510,7 @@
       },
       {
         "operation": "settle, with a bid",
-        "pragueGas": 137138,
+        "pragueGas": 137150,
         "pragueCeiling": {
           "gas": 400000,
           "kind": "budget"
@@ -524,7 +524,7 @@
       },
       {
         "operation": "settle, no bid (to the museum, D140)",
-        "pragueGas": 91279,
+        "pragueGas": 91291,
         "pragueCeiling": {
           "gas": 400000,
           "kind": "budget"
@@ -560,7 +560,7 @@
       },
       {
         "operation": "auctionClock (view, cold)",
-        "pragueGas": 28787,
+        "pragueGas": 28765,
         "pragueCeiling": {
           "gas": 30000,
           "kind": "regression"
@@ -582,7 +582,7 @@
       },
       {
         "operation": "authorize, the mint policy's share of a start, as a call",
-        "pragueGas": 115937,
+        "pragueGas": 116097,
         "pragueCeiling": {
           "gas": 119000,
           "kind": "regression"
@@ -593,7 +593,7 @@
       },
       {
         "operation": "Edition auction open, steady state (creates the edition)",
-        "pragueGas": 257207,
+        "pragueGas": 257487,
         "pragueCeiling": {
           "gas": 260000,
           "kind": "regression"
@@ -607,7 +607,7 @@
       },
       {
         "operation": "Edition auction open, an artist's first sale (deploys both vaults)",
-        "pragueGas": 396779,
+        "pragueGas": 397071,
         "pragueCeiling": {
           "gas": 402000,
           "kind": "regression"
@@ -618,7 +618,7 @@
       },
       {
         "operation": "Edition bid, opens an 8-step word",
-        "pragueGas": 86353,
+        "pragueGas": 86415,
         "pragueCeiling": {
           "gas": 89000,
           "kind": "regression"
@@ -632,7 +632,7 @@
       },
       {
         "operation": "Edition bid, its 8-step word exists",
-        "pragueGas": 69283,
+        "pragueGas": 69345,
         "pragueCeiling": {
           "gas": 71000,
           "kind": "regression"
@@ -643,7 +643,7 @@
       },
       {
         "operation": "Edition settle, 5 used steps",
-        "pragueGas": 180815,
+        "pragueGas": 180793,
         "pragueCeiling": {
           "gas": 185000,
           "kind": "regression"
@@ -676,7 +676,7 @@
       },
       {
         "operation": "re-rate a work (governed execute)",
-        "pragueGas": 225603,
+        "pragueGas": 225579,
         "pragueCeiling": {
           "gas": 231000,
           "kind": "regression"
@@ -698,7 +698,7 @@
       },
       {
         "operation": "release, the artist's first ETH release",
-        "pragueGas": 101456,
+        "pragueGas": 101658,
         "pragueCeiling": {
           "gas": 104000,
           "kind": "regression"
@@ -712,7 +712,7 @@
       },
       {
         "operation": "claimSigned, the artist's first signed release (relayed)",
-        "pragueGas": 146964,
+        "pragueGas": 147178,
         "pragueCeiling": {
           "gas": 150000,
           "kind": "regression"
@@ -723,7 +723,7 @@
       },
       {
         "operation": "claimSigned, a later signed release (next nonce)",
-        "pragueGas": 95696,
+        "pragueGas": 95878,
         "pragueCeiling": {
           "gas": 98000,
           "kind": "regression"

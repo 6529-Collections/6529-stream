@@ -160,50 +160,50 @@ What each ceiling applies to (all are test gates in Prague gas, not chain code):
   (357,000) and the auction's first bid (353,000). Each happens once per deployment.
 - **400,000** is the settlement rows' test ceiling. Decision 1 above also names 400K for the
   first start in a new collection; since ADR 0010 CI holds that row to the start budget
-  (370,000), the stricter gate, and it measures 320,947.
+  (370,000), the stricter gate, and it measures 321,064.
 - Every other ceiling is a regression ceiling (the figure when set plus about 2%).
 
 | Operation | Prague gas | Prague ceiling | New slots | New accounts | Sepolia gas |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `start`, steady state | 320,904 | 370,000 | **7** | 0 | 963,757 |
-| `startWithBid`, steady state | 351,143 | 370,000 | **8** | 0 | 1,087,996 |
-| `start`, steady state, move signed by a consolidated (non-root) wallet | 368,117 | 370,000 | **7** | 0 | 1,011,745 |
-| `start`, two-party work | 329,634 | 370,000 | **7** | 0 | — |
-| `startWithBid`, two-party work | 359,873 | 370,000 | **8** | 0 | — |
-| `start`, VRF work | 353,855 | 370,000 | **8** | 0 | — |
-| `startWithBid`, VRF work | 384,094 | 400,000 | **9** | 0 | 1,209,264 |
-| `start`, edition master | 320,995 | 370,000 | **7** | 0 | — |
-| `start`, edition master with 64 bytes of params (the bound) | 322,097 | 370,000 | **7** | 0 | — |
-| `start`, first work in a new collection | 320,947 | 370,000 | **7** | 0 | 963,747 |
-| `start`, an artist's first work | 320,915 | 370,000 | **7** | 0 | — |
-| `startWithBid`, an artist's first work | 351,154 | 370,000 | **8** | 0 | — |
-| `startWithBid`, an artist's first work, two-party | 359,861 | 370,000 | **8** | 0 | — |
-| `startWithBid`, an artist's first work, two-party, VRF | 392,818 | 400,000 | **9** | 0 | — |
-| `startWithBid`, an artist's first work, two-party, VRF, edition master with 64 bytes of params (the bound) | 393,933 | 400,000 | **9** | 0 | — |
-| `start`, first work ever (one-time) | 355,116 | 357,000 (regression) | 9 | 0 | 1,159,577 |
-| `startWithBid`, the auction's first bid (one-time) | 351,143 | 353,000 (regression) | 8 | 0 | 1,087,971 |
-| `SaleStarter.start`, steady state (start, vaults confirmed, record opened) | 575,413 | 579,000 (regression) | 13 | 0 | 1,745,955 |
-| `bid` that outbids | 74,192 | 76,000 (regression) | 1 | 0 | 169,824 |
-| `settle`, first payout to a seller vault | 162,138 | 400,000 | 1 | 1 | — |
-| `settle`, with a bid | 137,138 | 400,000 | 1 | 0 | 244,974 |
-| `settle`, no bid (to the museum, D140) | 91,279 | 400,000 | 0 | 0 | 112,448 |
+| `start`, steady state | 321,064 | 370,000 | **7** | 0 | 963,757 |
+| `startWithBid`, steady state | 351,188 | 370,000 | **8** | 0 | 1,087,996 |
+| `start`, steady state, move signed by a consolidated (non-root) wallet | 367,969 | 370,000 | **7** | 0 | 1,011,745 |
+| `start`, two-party work | 334,362 | 370,000 | **7** | 0 | — |
+| `startWithBid`, two-party work | 364,486 | 370,000 | **8** | 0 | — |
+| `start`, VRF work | 354,016 | 370,000 | **8** | 0 | — |
+| `startWithBid`, VRF work | 384,140 | 400,000 | **9** | 0 | 1,209,264 |
+| `start`, edition master | 321,116 | 370,000 | **7** | 0 | — |
+| `start`, edition master with 64 bytes of params (the bound) | 322,215 | 370,000 | **7** | 0 | — |
+| `start`, first work in a new collection | 321,064 | 370,000 | **7** | 0 | 963,747 |
+| `start`, an artist's first work | 321,045 | 370,000 | **7** | 0 | — |
+| `startWithBid`, an artist's first work | 351,169 | 370,000 | **8** | 0 | — |
+| `startWithBid`, an artist's first work, two-party | 364,468 | 370,000 | **8** | 0 | — |
+| `startWithBid`, an artist's first work, two-party, VRF | 397,406 | 400,000 | **9** | 0 | — |
+| `startWithBid`, an artist's first work, two-party, VRF, edition master with 64 bytes of params (the bound) | 398,540 | 400,000 | **9** | 0 | — |
+| `start`, first work ever (one-time) | 355,246 | 357,000 (regression) | 9 | 0 | 1,159,577 |
+| `startWithBid`, the auction's first bid (one-time) | 351,188 | 353,000 (regression) | 8 | 0 | 1,087,971 |
+| `SaleStarter.start`, steady state (start, vaults confirmed, record opened) | 576,789 | 579,000 (regression) | 13 | 0 | 1,745,955 |
+| `bid` that outbids | 74,182 | 76,000 (regression) | 1 | 0 | 169,824 |
+| `settle`, first payout to a seller vault | 162,150 | 400,000 | 1 | 1 | — |
+| `settle`, with a bid | 137,150 | 400,000 | 1 | 0 | 244,974 |
+| `settle`, no bid (to the museum, D140) | 91,291 | 400,000 | 0 | 0 | 112,448 |
 | `auction` (view, cold) | 32,425 | 34,000 (regression) | 0 | 0 | — |
 | `minimumBid` (view, cold) | 39,086 | 40,000 (regression) | 0 | 0 | — |
-| `auctionClock` (view, cold) | 28,787 | 30,000 (regression) | 0 | 0 | — |
+| `auctionClock` (view, cold) | 28,765 | 30,000 (regression) | 0 | 0 | — |
 | `royaltyInfo` (view, cold; its ceiling is 21,000 plus the 50,000 execution budget of `RoyaltyInfoGas.t.sol`) | 23,937 | 71,000 | 0 | 0 | — |
-| `authorize`, the mint policy's share of a start, as a call | 115,937 | 119,000 (regression) | 0 | 0 | — |
-| Edition auction `open`, steady state (creates the edition) | 257,207 | 260,000 (regression) | 5 | 0 | 696,058 (r8) |
-| Edition auction `open`, an artist's first sale (deploys both vaults) | 396,779 | 402,000 (regression) | 7 | 2 | — |
-| Edition `bid`, opens an 8-step word | 86,353 | 89,000 (regression) | 2 | 0 | 269,355 |
-| Edition `bid`, its 8-step word exists | 69,283 | 71,000 (regression) | 1 | 0 | — |
-| Edition `settle`, 5 used steps | 180,815 | 185,000 (regression) | 1 | 0 | — |
+| `authorize`, the mint policy's share of a start, as a call | 116,097 | 119,000 (regression) | 0 | 0 | — |
+| Edition auction `open`, steady state (creates the edition) | 257,487 | 260,000 (regression) | 5 | 0 | 696,058 (r8) |
+| Edition auction `open`, an artist's first sale (deploys both vaults) | 397,071 | 402,000 (regression) | 7 | 2 | — |
+| Edition `bid`, opens an 8-step word | 86,415 | 89,000 (regression) | 2 | 0 | 269,355 |
+| Edition `bid`, its 8-step word exists | 69,345 | 71,000 (regression) | 1 | 0 | — |
+| Edition `settle`, 5 used steps | 180,793 | 185,000 (regression) | 1 | 0 | — |
 | Edition `claimBid`, a winner, the edition's first mint | 111,227 | 114,000 (regression) | 1 | 0 | — |
 | Edition `claimBid`, refund only | 72,540 | 74,000 (regression) | 0 | 0 | — |
-| re-rate a work (governed `execute`) | 225,603 | 231,000 (regression) | 1 | 0 | — |
+| re-rate a work (governed `execute`) | 225,579 | 231,000 (regression) | 1 | 0 | — |
 | `createWallet`, a seller vault (one artist payee) | 96,160 | 98,000 (regression) | 1 | 1 | — |
-| `release`, the artist's first ETH release | 101,456 | 104,000 (regression) | 2 | 0 | 274,996 |
-| `claimSigned`, the artist's first signed release (relayed) | 146,964 | 150,000 (regression) | 3 | 0 | — |
-| `claimSigned`, a later signed release (next nonce) | 95,696 | 98,000 (regression) | 0 | 0 | — |
+| `release`, the artist's first ETH release | 101,658 | 104,000 (regression) | 2 | 0 | 274,996 |
+| `claimSigned`, the artist's first signed release (relayed) | 147,178 | 150,000 (regression) | 3 | 0 | — |
+| `claimSigned`, a later signed release (next nonce) | 95,878 | 98,000 (regression) | 0 | 0 | — |
 | Independent Stream `restart`, a work's first (records when it was offered again) | 111,151 | 114,000 (regression) | 1 | 0 | 201,871 (r8) |
 | Independent Stream `restart`, a later one | 94,051 | 96,000 (regression) | 0 | 0 | 103,951 (r8) |
 
@@ -315,8 +315,9 @@ Two rows of a VRF start with a bid passed their 395,000 ceiling, so the owner ra
 `VRF_START_BUDGET` to 400,000 on 14 December 2026. The 9-slot maximum and every other ceiling
 stay, and no slot or account count changed. The tightest row is 1,460 gas under the new
 ceiling. Measured with `test_Gas_Table` on `bd17f7d7` and on the same source with the change.
-The table above keeps the figures of `961bc956`; its ceiling column gives the ceilings in
-force. The rows that moved:
+From this note on, the table above gives this measurement for the 39 rows `test_Gas_Table`
+prints. Until now it kept the figures of `961bc956`. Its Sepolia column and its two
+Independent Stream `restart` rows are as they were. The rows this change moved:
 
 | Operation | Before | After | Change | Ceiling |
 | --- | ---: | ---: | ---: | ---: |
