@@ -56,7 +56,7 @@ existing token, fact or balance if it is hostile.
 The start path of `EnglishAuction` has a gas budget
 ([AUC-32](../spec/stream-and-auctions.md#rules-and-invariants)). Every steady-state start, with
 or without a bid, costs at most 370,000 Prague gas and writes at most 8 new storage slots. A
-start with a bid of a VRF work also writes the seed: at most 395,000 Prague gas and 9 new slots.
+start with a bid of a VRF work also writes the seed: at most 400,000 Prague gas and 9 new slots.
 These are test budgets, asserted in the gas report (`test/integration/GasReport.t.sol`). No
 contract enforces them.
 

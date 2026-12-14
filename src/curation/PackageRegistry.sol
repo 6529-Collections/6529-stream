@@ -255,7 +255,9 @@ contract PackageRegistry is
     ///      `uint160(account)`), otherwise any wallet of its account; on a first acceptance the
     ///      profile fields must match the record. A repeat runs the same root, deadline and proof
     ///      checks, which can revert; once they pass it writes nothing and returns the recorded
-    ///      artist ID.
+    ///      artist ID. A recorded acceptance is never removed: no function withdraws it. It
+    ///      does not count while its account cannot act (`authorize`), and it ends with its
+    ///      root, when the root stops being live.
     function acceptPackage(
         bytes32 packageRoot,
         PartyAcceptance calldata acceptance,
@@ -326,9 +328,12 @@ contract PackageRegistry is
     /// @dev `request` is `abi.encode(StreamMintRequest)`. Checks, in order: `token` is the bound
     ///      Stream and the caller one of its active minters; the item rules; the root is live;
     ///      the proof places the item; content, seed and edition fields; every party accepted
-    ///      the root; a wallet of the lead's account signed the move, unexpired, on an unused
-    ///      nonce (spent here); the content rules after a burn; economics terms that can be
-    ///      locked (`InvalidWorkTerms`); a VRF item's delivered seed.
+    ///      the root, and the account of every party after the lead may act now
+    ///      (`PartyNotAccepted` otherwise: a recorded acceptance does not count while its
+    ///      account is frozen or a replacement of its root is pending); a wallet of the lead's
+    ///      account signed the move, unexpired, on an unused nonce (spent here); the content
+    ///      rules after a burn; economics terms that can be locked (`InvalidWorkTerms`); a VRF
+    ///      item's delivered seed.
     function authorize(address token, bytes calldata request)
         external
         returns (MintFacts memory facts, MintTerms memory terms)
@@ -708,10 +713,12 @@ contract PackageRegistry is
     ///      payee list is canonical (strictly increasing `(artistId, account)`, exactly one of the
     ///      two set, nonzero shares summing to `Splits.DENOMINATOR`, no more payees than parties)
     ///      and every payee is a party by account or by artist ID. The lead is paid only through
-    ///      its account (artist-resolved), never as a fixed payee. With `acceptances` false (a
-    ///      preview) a party that has not accepted the root is not refused: it counts as the
-    ///      artist it would be accepted as (`acceptPackage`): its artist ID, or its own address
-    ///      as a number while it has none.
+    ///      its account (artist-resolved), never as a fixed payee. A later party's recorded
+    ///      acceptance counts only while its account may act (`_requireActive`, CUR-19); the
+    ///      lead's is not asked here, because `_useMove` needs a wallet of the lead's account to
+    ///      sign now. With `acceptances` false (a preview) a party that has not accepted the
+    ///      root is not refused: it counts as the artist it would be accepted as
+    ///      (`acceptPackage`): its artist ID, or its own address as a number while it has none.
     /// @return leadId The lead artist's ID.
     function _checkParties(
         bytes32 packageRoot,
@@ -736,6 +743,8 @@ contract PackageRegistry is
                 if (acceptances) revert PartyNotAccepted(packageRoot, account);
                 id = _artists().artistIdOf(account);
                 if (id == 0) id = uint256(uint160(account));
+            } else if (acceptances && i != 0) {
+                _requireActive(packageRoot, account, id);
             }
             for (uint256 j; j < i; ++j) {
                 if (ids[j] == id) revert InvalidItem(itemHash);
@@ -756,6 +765,17 @@ contract PackageRegistry is
         }
         if (sum != Splits.DENOMINATOR) revert InvalidItem(itemHash);
         return ids[0];
+    }
+
+    /// @dev CUR-19 for a recorded acceptance: reverts with `PartyNotAccepted` while nobody may
+    ///      act for the accepting account (`IArtistRegistry.activeAuthorityOf` is zero: the
+    ///      account is frozen, or a replacement of its root is pending). The record is kept and
+    ///      counts again once the account may act. The accounts module the directory names now
+    ///      answers; for an account it does not know, its `UnknownArtist` revert passes through.
+    function _requireActive(bytes32 packageRoot, address account, uint256 artistId) private view {
+        if (_artists().activeAuthorityOf(artistId) == address(0)) {
+            revert PartyNotAccepted(packageRoot, account);
+        }
     }
 
     function _isParty(Party[] calldata parties, uint256[] memory ids, ISplitWallet.Payee calldata p)

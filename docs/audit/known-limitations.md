@@ -338,6 +338,9 @@ old root and do not carry over.
 The payout address reads zero while the account is frozen, and while a pending change would
 move it ([ID-10][id]).
 
+A 6529 Stream work that names the account as a party does not start during a freeze or a
+pending replacement, whatever the account accepted before ([CUR-19][cur]).
+
 ### LIM-ID-12: contracts the payout check cannot recognize
 
 Beyond the addresses it refuses outright, the check refuses a contract only once it has code,

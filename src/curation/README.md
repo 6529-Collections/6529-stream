@@ -47,7 +47,7 @@ Item hashes and package leaves come from
 | Anyone, relaying a party's proof | `acceptPackage(root, acceptance, proof)` | `CUR-7`, `CUR-19` |
 | A wallet of the artist's account | `revokeMove(artistId, nonce)` | `CUR-11` |
 | An edition sale that opens (view) | `isApprovedItem(root, itemHash, proof)` | `CUR-24` |
-| An active minter of the bound Stream, at a start | `authorize(token, request)` | `CUR-1`, `CUR-6`, `CUR-8` to `CUR-10`, `CUR-12`, `CUR-15` |
+| An active minter of the bound Stream, at a start | `authorize(token, request)` | `CUR-1`, `CUR-6`, `CUR-8` to `CUR-10`, `CUR-12`, `CUR-15`, `CUR-19` |
 | Anyone (view) | `preview(token, request)` | `CUR-27` |
 | The entropy module (views) | `packageOf`, `consumedItemOf` | `ENT-1` in [Entropy](../../docs/spec/entropy.md#rules-and-invariants) |
 | The `NETWORK` role, no delay | `revokePackage`, `killSignerApprovals`, and the verifier's `disableSigner` | `CUR-16`, `CUR-17`, `CUR-23` |
@@ -57,6 +57,9 @@ Item hashes and package leaves come from
 A party's proof is `abi.encodePacked(wallet, signature)`. When the accepting account has no
 artist ID yet, `acceptPackage` creates its identity by calling `register` on the accounts
 module.
+`authorize` asks the accounts module about every party after the lead (`activeAuthorityOf`). A
+recorded acceptance does not count while its account is frozen or a replacement of its root is
+pending: the start reverts with `PartyNotAccepted`.
 `preview` runs the item checks of `authorize` (`CUR-8`, `CUR-9`, and the distinct parties and
 roles of `CUR-6`) and none of its other checks.
 Genesis wiring calls `bindStream` once. The spec lists the call sequences under

@@ -84,7 +84,8 @@ interface IPackageRegistry is IERC165 {
     error PackageNotApproved(bytes32 packageRoot);
     /// @notice The Merkle proof does not place the item in the package.
     error ItemNotInPackage(bytes32 packageRoot, bytes32 itemHash);
-    /// @notice A listed party has not accepted the package root.
+    /// @notice A listed party has not accepted the package root, or its recorded acceptance does
+    ///         not count now: its account is frozen, or a replacement of its root is pending.
     error PartyNotAccepted(bytes32 packageRoot, address account);
     /// @notice The content hash is zero, or the parties, payees, kind, seed or edition fields are
     ///         inconsistent.
