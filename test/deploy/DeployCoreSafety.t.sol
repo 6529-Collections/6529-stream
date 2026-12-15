@@ -419,8 +419,7 @@ contract DeployCoreSafetyTest is Test {
             "config.maxExtension",
             "limits.payoutGas"
         ];
-        uint256[7] memory launch =
-            [uint256(0.0001 ether), 48, 336, 0, 5 minutes, 24 hours, 100_000];
+        uint256[7] memory launch = [uint256(0.0001 ether), 48, 336, 0, 5 minutes, 24 hours, 100_000];
         uint256[7] memory planted =
             [uint256(0.001 ether), 24, 384, 20_000, 10 minutes, 12 hours, 200_000];
         for (uint256 i; i < fields.length; ++i) {
