@@ -107,14 +107,17 @@ path. `forge` reads no file for it, so its file permissions in `foundry.toml` st
 | [`r11-independent.json`](r11-independent.json) | Two works on the artist's Independent Stream contract on r11 |
 | [`r12-stream.json`](r12-stream.json) | Ten 6529 Stream works on Sepolia r12, two of them edition masters |
 | [`r12-independent.json`](r12-independent.json) | Four works on the artist's Independent Stream contract on r12, two of them edition masters. It names the two contracts |
+| [`r13-stream.json`](r13-stream.json) | The ten works of `r12-stream.json`, for Sepolia r13 |
+| [`r13-independent.json`](r13-independent.json) | The four works of `r12-independent.json`, for the artist's Independent Stream contract on r13 |
 | [`make_art.py`](make_art.py) | Draws the SVG files in [`art/`](art) |
 
 The run that minted the r11 works is recorded in
 [`flows-r11.md`](../../../deployments/11155111/flows-r11.md#titled-works-with-on-chain-svg-art-6-december-2026).
 The run that minted the r12 works is recorded in
-[`flows-r12.md`](../../../deployments/11155111/flows-r12.md).
+[`flows-r12.md`](../../../deployments/11155111/flows-r12.md), and the run that minted the same
+works on r13 in [`flows-r13.md`](../../../deployments/11155111/flows-r13.md).
 The works are on chain as the committed bytes: editing a file here changes what a new run
-mints, not what r11 or r12 holds.
+mints, not what r11, r12 or r13 holds.
 
 ## The drawings
 
@@ -123,5 +126,6 @@ python script/sepolia/works/make_art.py
 ```
 
 writes the twenty-one files in `art/`: seven for the r11 works files and fourteen for the r12
-ones. Each drawing has a fixed seed, so the script always writes the same bytes. Each file is
-one line of ASCII on a 1000 by 1000 canvas with its own background and no text.
+ones, which the r13 works files use too. Each drawing has a fixed seed, so the script always
+writes the same bytes. Each file is one line of ASCII on a 1000 by 1000 canvas with its own
+background and no text.

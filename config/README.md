@@ -79,7 +79,7 @@ on a deployment without VRF.
 
 ## The Sepolia instances' inputs
 
-`sepolia-r1/` to `sepolia-r12/` hold each Sepolia instance's public inputs, kept as deployed.
+`sepolia-r1/` to `sepolia-r13/` hold each Sepolia instance's public inputs, kept as deployed.
 Every folder has `genesis.json` and `manifest-epoch0.json`. `deploy.env` is there from r4 on,
 and `accounts.json` from r5 on. The folders of r1 to r9 are dated before the rename of
 28 November 2026 and use the protocol's earlier name, "6529 Works".
@@ -93,9 +93,10 @@ and `accounts.json` from r5 on. The folders of r1 to r9 are dated before the ren
 | r9 | 2026-11-28 | `main` at `355a7a71` | The same Safe, holders and policy, with an open gate |
 | r10 | 2026-11-28, after r9 | `main` at `c6d49658` | The first instance under the name 6529 Stream. The same Safe, holders, policy and settings, with its own open gate |
 | r11 | 2026-12-06 | `main` at `aa6fa59b` | The same Safe, holders and policy, with its own open gate. Its `deploy.env` sets no `AUCTION_DURATION`, so the 1/1 auction runs the launch default of 24 hours. r10 set it to 1 hour |
-| r12 | 2026-12-10 | `main` at `75eb6977` | The current instance. It repeats r11 on the newer code: the same Safe, holders, policy and launch defaults, with its own open gate |
+| r12 | 2026-12-10 | `main` at `75eb6977` | It repeats r11 on the newer code: the same Safe, holders, policy and launch defaults, with its own open gate |
+| r13 | 2026-12-15 | `main` at `83b9ac91` | The current instance. It repeats r12 on the newer code: the same Safe, holders and policy, with its own open gate. The launch defaults now give the edition auctions a breadth margin of zero |
 
-[The open gate](../script/sepolia/open-gate.md) is a test-only contract. On r9 to r12, the
+[The open gate](../script/sepolia/open-gate.md) is a test-only contract. On r9 to r13, the
 network granted the instance's gate its two roles after deployment, and the genesis file does
 not name it.
 
