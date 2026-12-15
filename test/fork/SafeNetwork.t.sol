@@ -165,18 +165,18 @@ contract SafeNetworkForkTest is SafeForkBase {
             address(editions), 0, abi.encodeCall(IModuleSlots.setModuleDelay, (uint48(10 days)))
         );
         batch[2] = SafeCall(
-            address(directory), 0, abi.encodeCall(IDirectory.setUnclaimedPeriod, (uint48(1 days)))
+            address(directory), 0, abi.encodeCall(IDirectory.setUnclaimedPeriod, (uint48(60 days)))
         );
         _safeBatch(networkSafe, batch);
         assertEq(stream.rescueDelay(), 30 days);
         assertEq(editions.moduleDelay(), 10 days);
-        assertEq(directory.unclaimedPeriod(), 1 days);
+        assertEq(directory.unclaimedPeriod(), 60 days);
 
         // The third call announces a module without code: the whole batch reverts.
         batch[0] =
             SafeCall(address(stream), 0, abi.encodeCall(IStream.setRescueDelay, (uint48(1 days))));
         batch[1] = SafeCall(
-            address(directory), 0, abi.encodeCall(IDirectory.setUnclaimedPeriod, (uint48(2 days)))
+            address(directory), 0, abi.encodeCall(IDirectory.setUnclaimedPeriod, (uint48(90 days)))
         );
         batch[2] = SafeCall(
             address(stream),
@@ -190,7 +190,7 @@ contract SafeNetworkForkTest is SafeForkBase {
         );
         assertEq(networkSafe.nonce(), nonceBefore);
         assertEq(stream.rescueDelay(), 30 days, "the good calls rolled back too");
-        assertEq(directory.unclaimedPeriod(), 1 days);
+        assertEq(directory.unclaimedPeriod(), 60 days);
         assertEq(stream.pendingModule(Slots.RENDERER).readyAt, 0);
     }
 
