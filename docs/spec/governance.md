@@ -26,8 +26,9 @@ of every governed 6529 Stream contract. `SplitLedger` and `StreamWorkFacts6529` 
 The permanent contracts hold no fixed waiting period
 ([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Each wait is a
 stored value with a launch value. The network changes it through the `NETWORK` role with no
-delay on the change and no floor, zero included, and the contract emits the old and the new
-value.
+delay on the change, and the contract emits the old and the new value. `moduleDelay`,
+`rescueDelay` and `rebindDelay` have no floor, zero included. `unclaimedPeriod` is never under
+30 days.
 
 An Independent Stream token has no mapping of its own in the manager. Its `rescue`, `rebind`
 and delay setters ask the AccessManager of `StreamDirectory6529` whether the caller can call

@@ -35,9 +35,12 @@ vaults, the content store and each Independent Stream token.
 - The [glossary](docs/glossary.md#permanent-contract) lists every permanent contract.
   `ClaimRouter` is not one, so the permanent-code rules do not bind it.
 - Fix no waiting period in permanent code. Every wait is a network setting: a stored value
-  with a launch value. The network changes it at once, with no floor and zero allowed, and
-  the event carries the old and the new value. Tests read the setting and never assume the
-  number. Limits on the work of one transaction (payees, chunks, name lengths) stay compiled.
+  with a launch value. The network changes it at once, and the event carries the old and
+  the new value. No wait has a floor, and zero is allowed. The one exception is
+  `unclaimedPeriod`, which is never under 30 days
+  ([ADR 0010](docs/adr/0010-plain-permanent-core.md), second note of 14 December 2026).
+  Tests read the setting and never assume the number. Limits on the work of one transaction
+  (payees, chunks, name lengths) stay compiled.
 - Every contract under `src/core/` keeps at least 3,000 bytes of EIP-170 margin
   (`tools/size-margins.json`), and every other contract at least 512.
 

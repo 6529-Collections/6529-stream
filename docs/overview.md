@@ -115,8 +115,9 @@ counts the wait itself. One slot is not the network's: an Independent Stream art
 their own token's RENDERER module, after that token's `moduleDelay`, which the network sets.
 
 **Waiting periods.** Every wait in a permanent contract is a stored value with a launch value.
-The network changes it at once, with no floor and zero allowed, and each change emits an event
-that carries the old and the new value.
+The network changes it at once, and each change emits an event that carries the old and the
+new value. Three of the four have no floor, and zero is allowed. `unclaimedPeriod` is never
+under 30 days.
 
 | Setting | Where | Launch value | What a change does to what is already running |
 | --- | --- | --- | --- |

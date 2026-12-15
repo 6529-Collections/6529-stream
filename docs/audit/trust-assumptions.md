@@ -41,20 +41,22 @@ split vault. Under the module in force the network reaches the same share with
 the account is frozen ([`LIM-ID-27`](known-limitations.md#identity-and-recovery)).
 
 The permanent contracts hold four kinds of waiting period. Each is a setting that the network
-changes at once, zero allowed. `Stream6529`, `StreamEditions6529` and
-`StreamDirectory6529` each hold their own `moduleDelay`.
+changes at once. Zero is allowed for the first three, and `unclaimedPeriod` is never under 30
+days. `Stream6529`, `StreamEditions6529` and `StreamDirectory6529` each hold their own
+`moduleDelay`.
 
 | Setting | At launch |
 | --- | --- |
 | `moduleDelay` | 7 days |
 | `rescueDelay` | 14 days |
 | `rebindDelay` | 14 days |
-| `unclaimedPeriod` | 180 days |
+| `unclaimedPeriod` | 180 days (never under 30) |
 
 The AccessManager's class delays are none, 24 hours, 3 days and 7 days, each a constant in
 `Roles`. A network role can be granted to nobody (`NetworkRoleNotGrantable`). With one
 7-day action, ADMIN can remap a function to another class, set a role's grant delay or set a
-target's admin delay. Neither a class delay nor a waiting period is a guarantee.
+target's admin delay. Neither a class delay nor a waiting period is a guarantee, apart from
+the 30-day minimum of `unclaimedPeriod`.
 
 Modules are replaceable and trusted while installed. A permanent token accepts from its modules
 only what the [seam](../glossary.md#seam) lists. The accounts module acts outside the seam: it
@@ -90,7 +92,8 @@ A work the English auction sent to the museum has a recorded outcome too, so `re
 reach it. A work the museum vault holds goes where the network sets with `setDestination`, after
 7 days ([role matrix](roles.md)).
 
-None of the network's powers reaches a 1/1's locked royalty rate or a sealed edition's maximum.
+None of the network's powers reaches the locked royalty rate of a 1/1 or of an edition, or a
+sealed edition's maximum.
 None moves, freezes or burns a token a collector holds. None changes who made a minted work,
 the item it was minted from, its media, its finalized record or a CC0 license. Three reach
 money already owed: a change of `unclaimedPeriod`, the naming of an artist's payout address, and
