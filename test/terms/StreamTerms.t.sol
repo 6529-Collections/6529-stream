@@ -138,6 +138,26 @@ contract StreamTermsTest is RulesFixture {
         assertEq(e.royaltyReceiver, stream.workOf(id).royaltyReceiver);
     }
 
+    /// @dev An edition whose rate an earlier TERMS module locked keeps that rate: the work is
+    ///      still locked, and the call changes nothing of the edition.
+    function test_LockRoyaltyRate_AnEditionAlreadyLockedKeepsItsRate() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0xED), 1_111);
+        // What another TERMS module could have done before this one was installed.
+        vm.prank(address(streamTerms));
+        editions.lockRoyaltyRate(id);
+        vm.recordLogs();
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, id);
+        assertEq(vm.getRecordedLogs().length, 1, "the work's lock event only");
+        assertTrue(stream.workOf(id).royaltyRateLocked);
+        assertEq(stream.workOf(id).royaltyRate, 5_000);
+        Edition memory e = editions.editionOf(id);
+        assertTrue(e.royaltyRateLocked);
+        assertEq(e.royaltyRate, 1_111, "its own locked rate");
+        assertEq(e.royaltyReceiver, address(0xED));
+    }
+
     /// @dev An edition created after its work's rate was locked: anyone locks it, at the
     ///      work's rate. Before the work's lock nobody can.
     function test_LockEditionRoyaltyRate_AnyoneOnceTheWorksRateIsLocked() public {

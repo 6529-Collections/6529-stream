@@ -18,9 +18,9 @@ import { IIndependentStreamRegistry } from "../interfaces/IIndependentStreamRegi
 ///         Stream tokens. It is the only caller of the tokens' royalty setters.
 ///         - The royalty rate changes only through the token's RECORDS module, which checked
 ///           every party's consent and the network's call; a master's edition follows it.
-///         - The rate is locked for good only through the RECORDS module; the edition's rate
-///           is locked with its master's, at the master's rate. Anyone can lock the edition of
-///           a work whose rate is already locked ({lockEditionRoyaltyRate}).
+///         - The rate is locked for good only through the RECORDS module; an edition not
+///           locked yet is locked with its master, at the master's rate. Anyone can lock the
+///           edition of a work whose rate is already locked ({lockEditionRoyaltyRate}).
 ///         - The network alone lowers its share of a work's royalties, never raises it. The
 ///           caller states the seller, fee recipient and current share; they must derive the
 ///           receiver the token stores, so this module stores nothing per work. The fee

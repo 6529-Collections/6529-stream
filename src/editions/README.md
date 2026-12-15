@@ -29,7 +29,8 @@ contract checks the terms of its own sale kind when it opens the sale.
 | An active minter (an edition sale contract) | `create(editionId, maxSupply, royaltyReceiver, royaltyRate)` | An edition is created once, for a master that exists and is not burned. The caller becomes its only minter. |
 | The edition's minter | `mint(to, editionId, amount, unitPrice)`, `seal(editionId, supply)` | Copies minted never pass the maximum. A seal happens once, between the count minted and the maximum. Burned copies still count toward the maximum. |
 | A removed minter | `mint` | Only for editions it sealed before its removal. It seals nothing. |
-| The TERMS module | `setRoyalty`, `emitMetadataUpdate` | `setRoyalty` takes a rate of at most 100,000 (`Core.DENOMINATOR`), and a nonzero rate needs a nonzero receiver. The RECORDS module of the master's token can also call `emitMetadataUpdate`. |
+| The TERMS module | `setRoyalty`, `lockRoyaltyRate` | `setRoyalty` takes a rate of at most 100,000 (`Core.DENOMINATOR`), a nonzero rate needs a nonzero receiver, and a locked rate cannot change. `lockRoyaltyRate` fixes an existing edition's rate for good. |
+| The TERMS module, or the RECORDS module of the master's token | `emitMetadataUpdate` | The caller only. |
 | The network | `rebind`, `setRebindDelay`, the module and minter functions, `setOwner`, `setContractURI` | `rebind` moves an edition with no seal to another active minter, once `rebindDelay` has passed since its minter's removal. |
 | A holder | `burn`, transfers and approvals | `burn` takes copies only from the caller's balance. Transfers, approvals and balances are OpenZeppelin's, unchanged. A module or minter moves a copy only as its holder or as an operator the holder approved. |
 

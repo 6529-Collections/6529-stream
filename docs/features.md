@@ -42,7 +42,8 @@ Decision record: [ADR 0010](adr/0010-plain-permanent-core.md).
 - **Royalties from storage.** `royaltyInfo` reads the token's stored receiver and rate and
   calls no other contract. A failing or missing module cannot change or block the answer.
 - **A one-way rate lock.** A 1/1's royalty rate can be locked for good, and its edition's
-  rate is locked with it.
+  rate is locked with it. An edition created after that lock stays unlocked until one more
+  call, which anyone can make.
 - **An event for every change.** Every state change emits an event with the new value, and
   `WorkMinted` carries every mint fact. Tests rebuild each contract's state from its logs
   alone.

@@ -13,7 +13,8 @@ pragma solidity 0.8.37;
 ///      recipient) at the share in force, or the seller at a zero share, deployed before it is
 ///      set. A master's edition takes its master's rate; its receiver follows the master's
 ///      only while it equals the master's receiver before the change (`lowerFeeShare`). Once a
-///      master's rate is fixed for good, its edition's is fixed at the same rate.
+///      master's rate is fixed for good, its edition's is fixed at the same rate, unless the
+///      edition's rate was fixed before.
 interface ITerms {
     /// @notice The network's share of a work's royalties was lowered.
     /// @param token The token contract.
@@ -52,8 +53,9 @@ interface ITerms {
     /// @param rate The rate, out of 100,000.
     function setRoyaltyRate(address token, uint256 tokenId, uint24 rate) external;
 
-    /// @notice Fixes a work's royalty rate for good. Its edition, if one exists, takes the
-    ///         work's rate and is fixed with it. The token's RECORDS module only.
+    /// @notice Fixes a work's royalty rate for good. Its edition, if one exists and its rate is
+    ///         not fixed yet, takes the work's rate and is fixed with it. The token's RECORDS
+    ///         module only.
     /// @param token The token contract.
     /// @param tokenId The token.
     function lockRoyaltyRate(address token, uint256 tokenId) external;

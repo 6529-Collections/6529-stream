@@ -57,7 +57,7 @@ Independent Stream token is deployed with it as its gate.
 | --- | --- | --- |
 | An active minter (a sale contract) | `mint(to, facts)` | A nonzero item hash, content hash and artist ID, a royalty within its limit, an existing collection, and content no live token has. |
 | A minter, active or removed, that holds the token | `recordPrimarySale(id, sold, buyer, price)`, `burn(id)` | The caller holds the token, is or was an active minter, and the outcome is `NONE`. |
-| The TERMS module | `setRoyalty(id, receiver, rate)`, `lockRoyaltyRate(id)` | A live token, or an existing edition. For `setRoyalty`, also a rate of at most 100,000, a nonzero receiver for a nonzero rate, and no change to a locked rate. |
+| The TERMS module | `setRoyalty(id, receiver, rate)`, `lockRoyaltyRate(id)` | A live token. For `setRoyalty`, also a rate of at most 100,000, a nonzero receiver for a nonzero rate, and no change to a locked rate. |
 | The TERMS module, the RECORDS module, `StreamWorkFacts6529` | `emitMetadataUpdate(from, to)` | The caller only. |
 | A caller the AccessManager admits | `addMinter`, `removeMinter`, `proposeModule`, `cancelModule`, `removeModule`, `setModuleDelay`, `setRescueDelay`, `rescue(id, to)`, `createCollection`, `setOwner`, `setContractURI` | The role and delay the [role matrix](../../docs/audit/roles.md#stream6529) gives each function. |
 | Anyone | `activateModule(slot)`, ERC-721 transfers and approvals, the views | `activateModule` reverts before the announced time. Transfers and approvals follow OpenZeppelin's ERC-721 rules, unchanged. |
