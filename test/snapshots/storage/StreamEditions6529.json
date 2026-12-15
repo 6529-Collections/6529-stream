@@ -36,6 +36,12 @@
         "offset": 20,
         "slot": 1,
         "type": "uint24"
+      },
+      {
+        "label": "royaltyRateLocked",
+        "offset": 23,
+        "slot": 1,
+        "type": "bool"
       }
     ],
     "struct Minter": [

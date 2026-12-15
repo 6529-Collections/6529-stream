@@ -113,6 +113,24 @@
     "type": "error"
   },
   {
+    "id": "0xee90f384",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      }
+    ],
+    "name": "NoEdition",
+    "signature": "NoEdition(address,uint256)",
+    "type": "error"
+  },
+  {
     "id": "0xe92b1bb8",
     "inputs": [
       {
@@ -128,6 +146,24 @@
     ],
     "name": "NotRecordsModule",
     "signature": "NotRecordsModule(address,address)",
+    "type": "error"
+  },
+  {
+    "id": "0x533f943c",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      }
+    ],
+    "name": "RoyaltyRateNotLocked",
+    "signature": "RoyaltyRateNotLocked(address,uint256)",
     "type": "error"
   },
   {
@@ -287,6 +323,26 @@
     ],
     "signature": "isConsumingScheduledOp()",
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "id": "0x3776c14f",
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      }
+    ],
+    "name": "lockEditionRoyaltyRate",
+    "outputs": [],
+    "signature": "lockEditionRoyaltyRate(address,uint256)",
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {

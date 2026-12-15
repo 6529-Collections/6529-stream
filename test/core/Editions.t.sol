@@ -17,7 +17,7 @@ import { EditionsBase } from "src/core/EditionsBase.sol";
 import { Edition, Minter, Slots } from "src/interfaces/core/CoreTypes.sol";
 import { IEditions } from "src/interfaces/core/IEditions.sol";
 import { IModuleSlots, IModules } from "src/interfaces/core/IModules.sol";
-import { HostileModule, MockSale } from "../mocks/core/CoreMocks.sol";
+import { HostileModule, MockSale, MockTerms } from "../mocks/core/CoreMocks.sol";
 import { EditionsFixture, EditionsReceiver } from "./EditionsFixture.sol";
 
 /// @notice Unit and fuzz tests of 6529 Stream Editions (`src/core/StreamEditions6529.sol` on
@@ -567,6 +567,123 @@ contract EditionsTest is EditionsFixture {
         terms.setEditionRoyalty(address(editions), id, address(0), 0);
         (address receiver, uint256 amount) = editions.royaltyInfo(id, 1 ether);
         assertEq(receiver, address(0));
+        assertEq(amount, 0);
+    }
+
+    // ------------------------------------------------------------- the royalty-rate lock
+
+    function test_LockRoyaltyRate_OnlyTheTermsModuleAndAnExistingEdition() public {
+        vm.expectRevert(abi.encodeWithSelector(IEditions.UnknownEdition.selector, 5));
+        terms.lockEditionRoyaltyRate(address(editions), 5);
+        uint256 id = _edition(1, 10);
+        assertFalse(editions.editionOf(id).royaltyRateLocked, "an edition starts unlocked");
+        vm.expectRevert(
+            abi.encodeWithSelector(IModuleSlots.NotModule.selector, Slots.TERMS, address(this))
+        );
+        editions.lockRoyaltyRate(id);
+        vm.prank(address(sale));
+        vm.expectRevert(
+            abi.encodeWithSelector(IModuleSlots.NotModule.selector, Slots.TERMS, address(sale))
+        );
+        editions.lockRoyaltyRate(id);
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltyRateLocked(id);
+        terms.lockEditionRoyaltyRate(address(editions), id);
+        assertTrue(editions.editionOf(id).royaltyRateLocked);
+        // With the slot empty nobody locks.
+        uint256 other = _edition(2, 10);
+        editions.removeModule(Slots.TERMS);
+        vm.expectRevert(
+            abi.encodeWithSelector(IModuleSlots.NotModule.selector, Slots.TERMS, address(terms))
+        );
+        terms.lockEditionRoyaltyRate(address(editions), other);
+        assertFalse(editions.editionOf(other).royaltyRateLocked);
+    }
+
+    function testFuzz_LockRoyaltyRate_TheRateNeverChangesTheReceiverStillCan(
+        uint24 other,
+        address receiver
+    ) public {
+        // A zero receiver with a rate is refused whether or not the rate is locked.
+        vm.assume(receiver != address(0));
+        uint256 id = _edition(1, 10);
+        terms.lockEditionRoyaltyRate(address(editions), id);
+        if (other != RATE) {
+            vm.expectRevert(IEditions.InvalidRoyalty.selector);
+            terms.setEditionRoyalty(address(editions), id, receiver, other);
+        }
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltySet(id, receiver, RATE);
+        terms.setEditionRoyalty(address(editions), id, receiver, RATE);
+        Edition memory e = editions.editionOf(id);
+        assertEq(e.royaltyReceiver, receiver);
+        assertEq(e.royaltyRate, RATE);
+        (address paid, uint256 amount) = editions.royaltyInfo(id, 100_000);
+        assertEq(paid, receiver);
+        assertEq(amount, RATE);
+        // Locking again changes nothing.
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltyRateLocked(id);
+        terms.lockEditionRoyaltyRate(address(editions), id);
+        assertTrue(editions.editionOf(id).royaltyRateLocked);
+    }
+
+    /// @dev The lock is one edition's: its neighbour's rate still changes, and nothing else
+    ///      of the locked edition is touched.
+    function test_LockRoyaltyRate_LocksOneEditionAndNothingElseOfIt() public {
+        uint256 id = _edition(1, 10);
+        uint256 neighbour = _edition(2, 10);
+        sale.mintEdition(address(editions), buyer, id, 3, 1);
+        Edition memory before = editions.editionOf(id);
+        terms.lockEditionRoyaltyRate(address(editions), id);
+        Edition memory e = editions.editionOf(id);
+        assertEq(e.minter, before.minter);
+        assertEq(e.maxSupply, before.maxSupply);
+        assertEq(e.minted, before.minted);
+        assertEq(e.supplySealed, before.supplySealed);
+        assertEq(e.royaltyReceiver, before.royaltyReceiver);
+        assertEq(e.royaltyRate, before.royaltyRate);
+        assertFalse(editions.editionOf(neighbour).royaltyRateLocked);
+        terms.setEditionRoyalty(address(editions), neighbour, ROYALTY, 1);
+        assertEq(editions.editionOf(neighbour).royaltyRate, 1);
+        // The locked edition still mints and seals.
+        sale.mintEdition(address(editions), buyer, id, 2, 1);
+        sale.seal(address(editions), id, 5);
+        assertTrue(editions.editionOf(id).supplySealed);
+        assertTrue(editions.editionOf(id).royaltyRateLocked);
+    }
+
+    /// @dev The lock is in the permanent contract: a later TERMS module cannot change the
+    ///      rate either, and it cannot unlock it.
+    function test_LockRoyaltyRate_ALaterTermsModuleCannotChangeTheRate() public {
+        uint256 id = _edition(1, 10);
+        terms.lockEditionRoyaltyRate(address(editions), id);
+        MockTerms next = new MockTerms();
+        editions.proposeModule(Slots.TERMS, address(next));
+        skip(editions.moduleDelay());
+        editions.activateModule(Slots.TERMS);
+        assertEq(editions.moduleOf(Slots.TERMS), address(next));
+        vm.expectRevert(IEditions.InvalidRoyalty.selector);
+        next.setEditionRoyalty(address(editions), id, ROYALTY, RATE + 1);
+        vm.expectRevert(IEditions.InvalidRoyalty.selector);
+        next.setEditionRoyalty(address(editions), id, address(0), 0);
+        next.setEditionRoyalty(address(editions), id, address(0xBEEF), RATE);
+        Edition memory e = editions.editionOf(id);
+        assertEq(e.royaltyRate, RATE);
+        assertEq(e.royaltyReceiver, address(0xBEEF));
+        assertTrue(e.royaltyRateLocked);
+    }
+
+    /// @dev A rate of zero can be locked: the edition then never has a royalty rate.
+    function test_LockRoyaltyRate_AZeroRateStaysZero() public {
+        uint256 id = _sell(1, collector);
+        sale.createEdition(address(editions), id, 10, address(0), 0);
+        terms.lockEditionRoyaltyRate(address(editions), id);
+        vm.expectRevert(IEditions.InvalidRoyalty.selector);
+        terms.setEditionRoyalty(address(editions), id, ROYALTY, 1);
+        terms.setEditionRoyalty(address(editions), id, ROYALTY, 0);
+        (address receiver, uint256 amount) = editions.royaltyInfo(id, 1 ether);
+        assertEq(receiver, ROYALTY);
         assertEq(amount, 0);
     }
 

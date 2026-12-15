@@ -256,6 +256,29 @@ contract IndependentStreamEditionsTest is IndependentTokenFixture {
         fe.setRoyalty(master, stranger, 1);
     }
 
+    /// @dev The same rate lock as 6529 Stream Editions: only the shared TERMS module, and a
+    ///      locked rate never changes while the receiver still can.
+    function test_RoyaltyRateLock_OnlyTheSharedTermsModuleAndForGood() public {
+        sale.createEdition(address(fe), master, 10, artistWallet, 500);
+        vm.prank(artistWallet);
+        vm.expectRevert(
+            abi.encodeWithSelector(IModuleSlots.NotModule.selector, Slots.TERMS, artistWallet)
+        );
+        fe.lockRoyaltyRate(master);
+        vm.expectEmit(address(fe));
+        emit IEditions.RoyaltyRateLocked(master);
+        terms.lockEditionRoyaltyRate(address(fe), master);
+        Edition memory e = fe.editionOf(master);
+        assertTrue(e.royaltyRateLocked);
+        vm.expectRevert(IEditions.InvalidRoyalty.selector);
+        terms.setEditionRoyalty(address(fe), master, artistWallet, 501);
+        terms.setEditionRoyalty(address(fe), master, stranger, 500);
+        e = fe.editionOf(master);
+        assertEq(e.royaltyRate, 500);
+        assertEq(e.royaltyReceiver, stranger);
+        assertTrue(e.royaltyRateLocked);
+    }
+
     function test_EmitMetadataUpdate_FromTermsAndTheStreamsRecordsModule() public {
         vm.prank(address(terms));
         fe.emitMetadataUpdate(1, 1);

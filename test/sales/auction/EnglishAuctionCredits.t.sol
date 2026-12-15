@@ -121,7 +121,7 @@ contract EnglishAuctionCreditsTest is AuctionFixture {
     function testFuzz_ThePeriodInForceIsReadWhenExpiryIsAttempted(uint48 period, uint256 wait)
         public
     {
-        period = uint48(bound(period, 0, 400 days));
+        period = uint48(bound(period, 30 days, 400 days));
         _creditAlice(1 ether);
         uint256 credited = block.timestamp;
         vm.expectEmit(address(directory));
@@ -141,9 +141,24 @@ contract EnglishAuctionCreditsTest is AuctionFixture {
         }
     }
 
-    function test_ZeroPeriodExpiresAtOnce() public {
+    /// @dev The directory refuses a period under 30 days, so a credit never expires at once.
+    function test_TheShortestPeriodStillWaitsThirtyDays() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IDirectory.UnclaimedPeriodTooShort.selector, uint48(0), uint48(30 days)
+            )
+        );
         directory.setUnclaimedPeriod(0);
+        directory.setUnclaimedPeriod(30 days);
         _creditAlice(1 ether);
+        uint256 credited = block.timestamp;
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEnglishAuction.CreditNotExpired.selector, alice, credited + 30 days
+            )
+        );
+        auction.expireCredit(alice);
+        vm.warp(credited + 30 days);
         assertEq(auction.expireCredit(alice), 1 ether);
     }
 

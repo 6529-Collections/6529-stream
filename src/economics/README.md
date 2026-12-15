@@ -64,7 +64,7 @@ bitmap shared across wallets, and `revokeNonce` marks one used (`ECO-20`, `ECO-2
 Money leaves a wallet for someone other than its payees in one case. Anyone can `mark` a
 payee's unreleased share. Once the unclaimed period has passed since the mark, anyone can
 `forfeit` what is still unreleased of the marked amount to the network (`ECO-44`). The period
-is `StreamDirectory6529.unclaimedPeriod`, 180 days at launch, and the ledger reads it when a
+is `StreamDirectory6529.unclaimedPeriod`, 180 days at launch and never under 30, and the ledger reads it when a
 forfeit is attempted. A payee who cannot release, such as a frozen or unresolved artist
 account, can still be marked and forfeited (`LIM-ECO-13`).
 

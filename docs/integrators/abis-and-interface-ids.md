@@ -45,13 +45,13 @@ The interfaces in [`src/interfaces/core/`](../../src/interfaces/core) are frozen
 | Interface | ID | Implemented by | Answers `supportsInterface` |
 | --- | --- | --- | --- |
 | [`IStream`](../../src/interfaces/core/IStream.sol) | `0xe38078e5` | Stream, each Independent Stream 1/1 token | yes |
-| [`IEditions`](../../src/interfaces/core/IEditions.sol) | `0xb4dad938` | Editions, each Independent Stream Editions token | yes |
+| [`IEditions`](../../src/interfaces/core/IEditions.sol) | `0x9d3473c7` | Editions, each Independent Stream Editions token | yes |
 | [`IModuleSlots`](../../src/interfaces/core/IModules.sol) | `0x672a5431` | Stream, Editions, Directory, each Independent Stream 1/1 token | yes |
 | [`IModules`](../../src/interfaces/core/IModules.sol) | `0x733435b6` | Stream, Editions | yes |
 | [`IDirectory`](../../src/interfaces/core/IDirectory.sol) | `0xe8ee5a5e` | Directory | yes |
 | [`IWorkFacts`](../../src/interfaces/core/IWorkFacts.sol) | `0xf9ce2773` | WorkFacts | no |
 | [`IWorkRules`](../../src/interfaces/core/IWorkRules.sol) | `0x745fb7f4` | WorkRules (RECORDS) | no |
-| [`ITerms`](../../src/interfaces/core/ITerms.sol) | `0xf22b5cc8` | StreamTerms (TERMS) | no |
+| [`ITerms`](../../src/interfaces/core/ITerms.sol) | `0xc55d9d87` | StreamTerms (TERMS) | no |
 | [`IMintPolicy`](../../src/interfaces/core/IMintPolicy.sol) | `0x207cd15b` | PackageRegistry, IndependentStreamRegistry | yes |
 | [`IAccounts`](../../src/interfaces/core/IAccounts.sol) | `0xc27b4543` | Accounts | yes |
 | [`IIndependentStreamGate`](../../src/interfaces/core/IIndependentStreamGate.sol) | `0x63de0fba` | IndependentStreamRegistry | yes |

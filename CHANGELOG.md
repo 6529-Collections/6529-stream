@@ -4,8 +4,24 @@
 
 **For a user of rc.4.** The permanent contracts, the sale contracts, `PackageRegistry`,
 `IndependentStreamRegistry`, `StreamTerms` and `WorkRules` changed, so the next deployment
-has new addresses. An indexer of `ItemApproval` needs the new topic.
+has new addresses. An indexer of `ItemApproval` needs the new topic. `editionOf` returns one
+more member, and the interface IDs of `IEditions` and `ITerms` changed.
 
+- `StreamDirectory6529.setUnclaimedPeriod` refuses a period under 30 days with the new error
+  `IDirectory.UnclaimedPeriodTooShort` (`MIN_UNCLAIMED_PERIOD`). The launch value stays 180
+  days. The other waiting periods keep no minimum
+  ([ADR 0010](docs/adr/0010-plain-permanent-core.md#amendment-note-14-december-2026-a-minimum-unclaimed-period-and-an-editions-rate-lock),
+  ECO-46, INV-CORE-18, LIM-GV-30).
+- Editions have a royalty-rate lock. `IEditions.lockRoyaltyRate(editionId)`, for the TERMS
+  module only, fixes the rate for good and emits `RoyaltyRateLocked`. `Edition` gains
+  `royaltyRateLocked`, and the interface ID of `IEditions` is now `0x9d3473c7` (ED-32,
+  INV-CORE-17).
+- `StreamTerms.lockRoyaltyRate` locks a work's rate and its edition's with it, at the work's
+  rate. The new `lockEditionRoyaltyRate(token, tokenId)`, open to anyone, does the same for
+  an edition created after its work's lock. The interface ID of `ITerms` is now `0xc55d9d87`
+  (ED-33, LIM-GV-34).
+- Edition auctions: the three reads of an edition's record share one private helper. The
+  runtime code of both auctions is smaller than before, and no behaviour changed.
 - `StreamWorkFacts6529.lock` refuses a license whose text is not complete in the content store
   (`InvalidLicense`), so `WorkRules.renounce` of the relicense power needs a complete text.
 - `proposeModule` and `addMinter` on the permanent contracts refuse an EIP-7702 delegated

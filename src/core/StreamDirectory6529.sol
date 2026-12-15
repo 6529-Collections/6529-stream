@@ -16,12 +16,15 @@ import { ModuleSlots } from "./Modules.sol";
 ///         network's waiting period (`moduleDelay`, a setting) and removed at once. The split
 ///         ledger is deployed with this contract as its payout resolver; every Independent Stream
 ///         token is deployed with it as its gate. It also holds `unclaimedPeriod`, the network's
-///         setting that the split ledger and the escrow read.
+///         setting that the split ledger and the escrow read, with a fixed minimum of 30 days.
 /// @dev Genesis modules are constructor arguments, active at once and unchecked (predicted
 ///      addresses). `payoutAddress` is a plain call: a missing, reverting or gas-exhausted
 ///      ACCOUNTS module makes it revert, never answer a default, and the ledger then leaves the
 ///      money where it is. No gas number, no `try`/`catch`.
 contract StreamDirectory6529 is ModuleSlots, IDirectory, IArtistPayoutResolver, IERC165 {
+    /// @notice The shortest `unclaimedPeriod` the network can set, in seconds.
+    uint48 public constant MIN_UNCLAIMED_PERIOD = 30 days;
+
     /// @inheritdoc IDirectory
     uint48 public unclaimedPeriod = 180 days;
 
@@ -48,6 +51,9 @@ contract StreamDirectory6529 is ModuleSlots, IDirectory, IArtistPayoutResolver, 
 
     /// @inheritdoc IDirectory
     function setUnclaimedPeriod(uint48 next) external restricted {
+        if (next < MIN_UNCLAIMED_PERIOD) {
+            revert UnclaimedPeriodTooShort(next, MIN_UNCLAIMED_PERIOD);
+        }
         emit UnclaimedPeriodSet(unclaimedPeriod, next);
         unclaimedPeriod = next;
     }

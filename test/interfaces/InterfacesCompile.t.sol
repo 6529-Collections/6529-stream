@@ -40,7 +40,7 @@ contract InterfacesCompileTest is Test {
     function test_interfaceIds() public pure {
         assertEq(type(IStream).interfaceId, bytes4(0xe38078e5), "IStream");
         assertEq(type(IWorkPowers).interfaceId, bytes4(0xf2f560e3), "IWorkPowers");
-        assertEq(type(IEditions).interfaceId, bytes4(0xb4dad938), "IEditions");
+        assertEq(type(IEditions).interfaceId, bytes4(0x9d3473c7), "IEditions");
         assertEq(type(ISaleAdapter).interfaceId, bytes4(0xd15ddb3f), "ISaleAdapter");
         assertEq(type(IEnglishAuction).interfaceId, bytes4(0x54df3713), "IEnglishAuction");
         // An integration view, never reported through ERC-165.

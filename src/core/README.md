@@ -95,7 +95,7 @@ delay. Each change emits an event with the old and the new value.
 | `moduleDelay` | 7 days | `Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, each `IndependentStream6529` | Modules announced and minters added after it |
 | `rescueDelay` | 14 days | `Stream6529`, each `IndependentStream6529` | Every rescue attempted after it |
 | `rebindDelay` | 14 days | `StreamEditions6529`, each `IndependentStreamEditions6529` | Every rebind attempted after it |
-| `unclaimedPeriod` | 180 days | `StreamDirectory6529` | Every forfeit or expiry attempted after it |
+| `unclaimedPeriod` | 180 days, never under 30 | `StreamDirectory6529` | Every forfeit or expiry attempted after it |
 
 A module already announced, or a minter already added, keeps the time it was given. A lowered
 `rescueDelay` also applies to minters removed before the change. The split ledger, the revenue

@@ -92,6 +92,7 @@ struct Collection {
 /// @param supplySealed True once the supply is fixed for good.
 /// @param royaltyReceiver Where ERC-2981 royalties are paid.
 /// @param royaltyRate The royalty rate, out of 100,000.
+/// @param royaltyRateLocked True once the royalty rate is fixed for good.
 struct Edition {
     address minter;
     uint40 maxSupply;
@@ -99,6 +100,7 @@ struct Edition {
     bool supplySealed;
     address royaltyReceiver;
     uint24 royaltyRate;
+    bool royaltyRateLocked;
 }
 
 /// @notice One media file of a work.

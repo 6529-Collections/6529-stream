@@ -131,7 +131,8 @@ empty.
 ## Unclaimed money
 
 `StreamDirectory6529.unclaimedPeriod` is the network's setting, 180 days at launch. A change takes
-effect at once, and zero is allowed. `UnclaimedPeriodSet` carries the old and new values. The ledger
+effect at once. A period under 30 days is refused with `UnclaimedPeriodTooShort`: this minimum is
+fixed in permanent code. `UnclaimedPeriodSet` carries the old and new values. The ledger
 and the escrow **read it when the action is attempted**, so a change applies to marks and credits
 already running. A change moves only the time at which money becomes due. It never adds to the
 amount: the network receives only money that has itself waited the period.
@@ -231,7 +232,7 @@ then reverts whole, and the caller splits it.
 | ECO-43 | A release or forfeit of another payee's share also pushes the network fee vault its due share, when the vault lists that fee vault as a fixed payee. A refused push leaves the release standing and the share due. | `test_ReleaseFromARoyaltyWalletAlsoPaysTheFeeVault`, `testFuzz_EveryReleasePathPaysTheNetwork`, `test_AForfeitAlsoPaysTheNetworksOwnShare` |
 | ECO-44 | Anyone can mark a payee's share. Once the unclaimed period in force has passed since the mark, anyone can send the network the part of the marked level still unreleased, never money that arrived later. | `test_AShareClaimedInTimeIsNotForfeited`, `testFuzz_AMarkNeverTakesLaterMoney`, `test_ARunningMarkCannotBeRestarted` |
 | ECO-45 | Only aged escrow money expires: its window's last credit is at least one unclaimed period old. A deposit moves a due time later only, within two periods of the window's first credit. The fee vault's credit never expires. | `test_ExpireRefusals`, `test_AStrangersDepositMovesAWindowsDueTimeByLessThanOnePeriod`, `testFuzz_ExpiryGuaranteesUnderAnyInterleaving`, `test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen` |
-| ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and zero is allowed. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt` |
+| ECO-46 | `unclaimedPeriod` is the network's setting in `StreamDirectory6529`, 180 days at launch. A change takes effect at once, and a period under 30 days is refused. The ledger and the escrow read it when the action is attempted. | `test_UnclaimedPeriod_OneEightyDaysAtDeploymentOnlyTheNetworkSetsIt`, `testFuzz_SetUnclaimedPeriod_RefusesAPeriodBelowTheMinimum`, `test_AtTheShortestPeriodAMarkWaitsThirtyDays` |
 | ECO-47 | The escrow's `locked()` is true exactly while it is inside a guarded call. | `test_Locked_IsTrueOnlyWhileACallHoldsTheGuard` |
 | ECO-48 | While the directory's `INDEPENDENT_STREAM` slot is empty, `StreamTerms` reverts with `IndependentStreamModuleMissing` on `lowerFeeShare` for an Independent Stream token, and on `setRoyaltyRate` for one the network did not pair with `setEditions`. Neither the master's royalty nor its edition's changes. | `test_IndependentPair_ARateChangeRevertsWhileThePairingCannotBeRead`, `test_IndependentPair_APairTheNetworkSetIsFollowedWithTheSlotEmpty`, `test_IndependentPair_LowerFeeShareRevertsWhileTheListingCannotBeRead`, `test_IndependentPair_AMastersRateChangeReachesItsEdition` |
 | ECO-49 | For an Independent Stream token, `lowerFeeShare` reverts with `InvalidFeeShare` when the new share is above the module's `feeShareOf` for the contract named. An editions contract the module does not list is bound by its 1/1 contract's share. | `test_LowerFeeShare_AnEditionIsBoundByItsOwnContractsShare`, `test_LowerFeeShare_AnEditionIsNotBoundByItsMastersShare`, `test_LowerFeeShare_AnUnlistedEditionsContractIsBoundByItsMastersShare` |

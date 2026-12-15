@@ -119,6 +119,24 @@
     "type": "error"
   },
   {
+    "id": "0xb758756a",
+    "inputs": [
+      {
+        "internalType": "uint48",
+        "name": "next",
+        "type": "uint48"
+      },
+      {
+        "internalType": "uint48",
+        "name": "minimum",
+        "type": "uint48"
+      }
+    ],
+    "name": "UnclaimedPeriodTooShort",
+    "signature": "UnclaimedPeriodTooShort(uint48,uint48)",
+    "type": "error"
+  },
+  {
     "anonymous": false,
     "id": "0x2f658b440c35314f52658ea8a740e05b284cdc84dc9ae01e891f21b8933e7cad",
     "inputs": [
@@ -249,6 +267,21 @@
     "name": "UnclaimedPeriodSet",
     "signature": "UnclaimedPeriodSet(uint48,uint48)",
     "type": "event"
+  },
+  {
+    "id": "0x11317df3",
+    "inputs": [],
+    "name": "MIN_UNCLAIMED_PERIOD",
+    "outputs": [
+      {
+        "internalType": "uint48",
+        "name": "",
+        "type": "uint48"
+      }
+    ],
+    "signature": "MIN_UNCLAIMED_PERIOD()",
+    "stateMutability": "view",
+    "type": "function"
   },
   {
     "id": "0x84f7a864",

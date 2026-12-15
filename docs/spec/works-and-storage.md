@@ -67,7 +67,8 @@ within the limits `StreamWorkFacts6529` enforces (WS-55).
   locks the pin.
 - The artist can renounce the royalty-rate, relicense or repin power, and a renounced power does
   not come back for that work (WS-38). Renouncing the royalty-rate or relicense power also needs
-  the network's call. Renouncing the royalty-rate power calls `ITerms.lockRoyaltyRate`, and
+  the network's call. Renouncing the royalty-rate power calls `ITerms.lockRoyaltyRate`, which
+  locks the work's rate and its edition's ([ED-33](editions-and-sales.md)), and
   renouncing the relicense or repin power calls `StreamWorkFacts6529.lock`.
 - Every applied change to a work's record, license, royalty rate, renderer or powers bumps the
   version, which changes the state hash, so no signature applies twice. Choosing a file's store

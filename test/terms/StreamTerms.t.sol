@@ -4,8 +4,10 @@ pragma solidity ^0.8.24;
 import { IAccessManaged } from "@openzeppelin/contracts/access/manager/IAccessManaged.sol";
 import { IERC721Errors } from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 import { Splits } from "src/economics/Splits.sol";
-import { MintFacts, Slots } from "src/interfaces/core/CoreTypes.sol";
+import { Edition, MintFacts, Slots, Work } from "src/interfaces/core/CoreTypes.sol";
 import { IDirectory } from "src/interfaces/core/IDirectory.sol";
+import { IEditions } from "src/interfaces/core/IEditions.sol";
+import { IStream } from "src/interfaces/core/IStream.sol";
 import { ITerms } from "src/interfaces/core/ITerms.sol";
 import { StreamTerms } from "src/terms/StreamTerms.sol";
 import { Stream6529 } from "src/core/Stream6529.sol";
@@ -79,6 +81,130 @@ contract StreamTermsTest is RulesFixture {
         assertEq(editions.editionOf(id).royaltyRate, 1_234);
         assertEq(editions.editionOf(id).royaltyReceiver, address(0xED));
         assertEq(editions.editionOf(lone).minter, address(0));
+    }
+
+    // ---------------------------------------------------------------- the rate lock
+
+    /// @dev Locking a work's rate locks its edition's too, at the work's rate; the edition
+    ///      keeps its own receiver.
+    function test_LockRoyaltyRate_TheEditionIsLockedAtTheWorksRate() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        uint256 lone = _mintAt(stream, 2, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0xED), 1_111);
+        vm.expectEmit(address(stream));
+        emit IStream.RoyaltyRateLocked(id);
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltySet(id, address(0xED), 5_000);
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltyRateLocked(id);
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, id);
+        assertTrue(stream.workOf(id).royaltyRateLocked);
+        Edition memory e = editions.editionOf(id);
+        assertTrue(e.royaltyRateLocked);
+        assertEq(e.royaltyRate, 5_000, "the work's rate");
+        assertEq(e.royaltyReceiver, address(0xED), "its own receiver");
+        // A master with no edition is locked alone.
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, lone);
+        assertTrue(stream.workOf(lone).royaltyRateLocked);
+        assertEq(editions.editionOf(lone).minter, address(0));
+    }
+
+    /// @dev An edition already at the work's rate is locked with no royalty change.
+    function test_LockRoyaltyRate_AnEditionAtTheWorksRateIsOnlyLocked() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0xED), 5_000);
+        vm.recordLogs();
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, id);
+        assertEq(vm.getRecordedLogs().length, 2, "one lock event from each token");
+        assertTrue(editions.editionOf(id).royaltyRateLocked);
+        // The network still lowers its share: the receiver moves, the rate stays.
+        streamTerms.lowerFeeShare(s, id, SELLER, FEE, 10_000, 5_000);
+        assertEq(stream.workOf(id).royaltyRate, 5_000);
+        assertEq(editions.editionOf(id).royaltyRate, 5_000);
+    }
+
+    /// @dev An edition with no receiver takes the work's, so the locked rate has one.
+    function test_LockRoyaltyRate_AnEditionWithNoReceiverTakesTheWorks() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0), 0);
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, id);
+        Edition memory e = editions.editionOf(id);
+        assertTrue(e.royaltyRateLocked);
+        assertEq(e.royaltyRate, 5_000);
+        assertEq(e.royaltyReceiver, stream.workOf(id).royaltyReceiver);
+    }
+
+    /// @dev An edition whose rate an earlier TERMS module locked keeps that rate: the work is
+    ///      still locked, and the call changes nothing of the edition.
+    function test_LockRoyaltyRate_AnEditionAlreadyLockedKeepsItsRate() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0xED), 1_111);
+        // What another TERMS module could have done before this one was installed.
+        vm.prank(address(streamTerms));
+        editions.lockRoyaltyRate(id);
+        vm.recordLogs();
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, id);
+        assertEq(vm.getRecordedLogs().length, 1, "the work's lock event only");
+        assertTrue(stream.workOf(id).royaltyRateLocked);
+        assertEq(stream.workOf(id).royaltyRate, 5_000);
+        Edition memory e = editions.editionOf(id);
+        assertTrue(e.royaltyRateLocked);
+        assertEq(e.royaltyRate, 1_111, "its own locked rate");
+        assertEq(e.royaltyReceiver, address(0xED));
+    }
+
+    /// @dev An edition created after its work's rate was locked: anyone locks it, at the
+    ///      work's rate. Before the work's lock nobody can.
+    function test_LockEditionRoyaltyRate_AnyoneOnceTheWorksRateIsLocked() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        vm.expectRevert(abi.encodeWithSelector(ITerms.NoEdition.selector, s, id));
+        streamTerms.lockEditionRoyaltyRate(s, id);
+        vm.prank(address(rules));
+        streamTerms.lockRoyaltyRate(s, id);
+        sale.createEdition(address(editions), id, 0, address(0xED), 100_000);
+        assertFalse(editions.editionOf(id).royaltyRateLocked);
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltySet(id, address(0xED), 5_000);
+        vm.expectEmit(address(editions));
+        emit IEditions.RoyaltyRateLocked(id);
+        vm.prank(stranger);
+        streamTerms.lockEditionRoyaltyRate(s, id);
+        Edition memory e = editions.editionOf(id);
+        assertTrue(e.royaltyRateLocked);
+        assertEq(e.royaltyRate, 5_000, "the work's rate, not the one it was created with");
+        assertEq(e.royaltyReceiver, address(0xED));
+        // A second call changes nothing and logs nothing.
+        vm.recordLogs();
+        vm.prank(stranger);
+        streamTerms.lockEditionRoyaltyRate(s, id);
+        assertEq(vm.getRecordedLogs().length, 0);
+    }
+
+    function test_LockEditionRoyaltyRate_RefusedWhileTheWorksRateIsNotLocked() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0xED), 5_000);
+        vm.expectRevert(abi.encodeWithSelector(ITerms.RoyaltyRateNotLocked.selector, s, id));
+        streamTerms.lockEditionRoyaltyRate(s, id);
+        vm.prank(address(rules));
+        vm.expectRevert(abi.encodeWithSelector(ITerms.RoyaltyRateNotLocked.selector, s, id));
+        streamTerms.lockEditionRoyaltyRate(s, id);
+        assertFalse(editions.editionOf(id).royaltyRateLocked);
+    }
+
+    /// @dev A token contract with no paired editions locks nothing, whatever it answers.
+    function test_LockEditionRoyaltyRate_AnUnpairedTokenLocksNothing() public {
+        uint256 id = _mintAt(stream, 1, 10_000);
+        sale.createEdition(address(editions), id, 0, address(0xED), 1_111);
+        address unpaired = address(new LockedWorkToken());
+        vm.expectRevert(abi.encodeWithSelector(ITerms.NoEdition.selector, unpaired, id));
+        streamTerms.lockEditionRoyaltyRate(unpaired, id);
+        assertFalse(editions.editionOf(id).royaltyRateLocked);
+        assertEq(editions.editionOf(id).royaltyRate, 1_111);
     }
 
     /// @dev A hostile module that is not the token's RECORDS module changes no rate.
@@ -351,4 +477,21 @@ contract StreamTermsTest is RulesFixture {
         assertEq(streamTerms.editionsOf(address(bare)), address(0));
         assertEq(streamTerms.tokenOfEditions(address(bare)), address(0));
     }
+}
+
+/// @notice A token contract that answers every work as rate-locked at 100% and names the
+///         caller as its RECORDS module: what a hostile contract would say to lock an edition
+///         that is not its own.
+contract LockedWorkToken {
+    function moduleOf(bytes32) external view returns (address) {
+        return msg.sender;
+    }
+
+    function workOf(uint256) external pure returns (Work memory w) {
+        w.royaltyReceiver = address(0xBAD);
+        w.royaltyRate = 100_000;
+        w.royaltyRateLocked = true;
+    }
+
+    function lockRoyaltyRate(uint256) external { }
 }

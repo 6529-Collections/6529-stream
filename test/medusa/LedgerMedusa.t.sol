@@ -61,16 +61,22 @@ contract LedgerMedusaTest is Test {
         (target,) = harness.ledger().markOf(w0, address(harness.token()), alice);
         assertEq(target, 0);
 
-        // A period of zero: a new mark matures at once; the escrow's credits age at once.
+        // The shortest period, 30 days: a shorter one is refused, also for the network. A new
+        // mark and a new escrow credit each wait it.
         harness.pay(0, false, 5e18 - 1);
-        harness.setPeriod(0, false); // a stranger: refused
-        harness.setPeriod(0, true);
-        assertEq(harness.directory().unclaimedPeriod(), 0);
+        harness.setPeriod(2, false); // a stranger: refused
+        harness.setPeriod(0, true); // zero: refused
+        harness.setPeriod(1, true); // one second under the minimum: refused
+        assertEq(harness.directory().unclaimedPeriod(), 180 days);
+        harness.setPeriod(2, true);
+        assertEq(harness.directory().unclaimedPeriod(), 30 days);
         harness.mark(0, false, alice);
+        vm.warp(block.timestamp + 30 days);
         harness.forfeit(0, false, alice);
         (target,) = harness.ledger().markOf(w0, address(harness.token()), alice);
         assertEq(target, 0);
-        harness.deposit(0, true, 1e18 - 1); // W0's credit, expirable at once
+        harness.deposit(0, true, 1e18 - 1); // W0's credit
+        vm.warp(block.timestamp + 30 days);
         harness.expire(0, true);
         assertEq(harness.escrow().owed(w0, address(0)), 0);
         harness.setPeriod(3, true); // back to 180 days

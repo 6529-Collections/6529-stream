@@ -120,6 +120,8 @@ contract DirectoryTest is CoreFixture {
         uint48 second
     ) public {
         vm.assume(caller != address(this));
+        first = uint48(bound(first, 30 days, type(uint48).max));
+        second = uint48(bound(second, 30 days, type(uint48).max));
         vm.prank(caller);
         vm.expectRevert(_unauthorized(caller));
         directory.setUnclaimedPeriod(first);
@@ -132,12 +134,37 @@ contract DirectoryTest is CoreFixture {
         assertEq(directory.unclaimedPeriod(), second);
     }
 
-    function test_SetUnclaimedPeriod_ZeroAndAtOnce() public {
-        directory.setUnclaimedPeriod(0);
-        assertEq(directory.unclaimedPeriod(), 0);
+    function test_SetUnclaimedPeriod_AtOnceDownToTheMinimum() public {
+        assertEq(directory.MIN_UNCLAIMED_PERIOD(), 30 days);
+        directory.setUnclaimedPeriod(30 days);
+        assertEq(directory.unclaimedPeriod(), 30 days);
         // No delay on the change: the next read in the same block sees it.
-        directory.setUnclaimedPeriod(1);
-        assertEq(directory.unclaimedPeriod(), 1);
+        directory.setUnclaimedPeriod(30 days + 1);
+        assertEq(directory.unclaimedPeriod(), 30 days + 1);
+    }
+
+    /// @dev The one minimum fixed in permanent code: the network itself cannot go below it.
+    function testFuzz_SetUnclaimedPeriod_RefusesAPeriodBelowTheMinimum(uint48 next) public {
+        next = uint48(bound(next, 0, 30 days - 1));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IDirectory.UnclaimedPeriodTooShort.selector, next, uint48(30 days)
+            )
+        );
+        directory.setUnclaimedPeriod(next);
+        assertEq(directory.unclaimedPeriod(), 180 days, "unchanged");
+    }
+
+    function test_SetUnclaimedPeriod_ZeroIsRefused() public {
+        vm.recordLogs();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IDirectory.UnclaimedPeriodTooShort.selector, uint48(0), uint48(30 days)
+            )
+        );
+        directory.setUnclaimedPeriod(0);
+        assertEq(vm.getRecordedLogs().length, 0, "no event");
+        assertEq(directory.unclaimedPeriod(), 180 days);
     }
 
     function testFuzz_ModuleFunctions_OnlyTheNetwork(address caller) public {

@@ -230,6 +230,11 @@
             "internalType": "uint24",
             "name": "royaltyRate",
             "type": "uint24"
+          },
+          {
+            "internalType": "bool",
+            "name": "royaltyRateLocked",
+            "type": "bool"
           }
         ],
         "internalType": "struct Edition",
@@ -312,6 +317,19 @@
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "editionId",
+        "type": "uint256"
+      }
+    ],
+    "name": "lockRoyaltyRate",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -1201,6 +1219,19 @@
       }
     ],
     "name": "RebindDelaySet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "editionId",
+        "type": "uint256"
+      }
+    ],
+    "name": "RoyaltyRateLocked",
     "type": "event"
   },
   {

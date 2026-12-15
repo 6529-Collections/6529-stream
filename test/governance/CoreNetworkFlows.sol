@@ -192,9 +192,10 @@ abstract contract CoreNetworkFlows is CoreDeployFixture {
     // ------------------------------------------------------------------ unclaimed period
 
     /// @notice The unclaimed period is the network's setting in Directory, changed at once,
-    ///         zero allowed. (The split ledger and the escrow read it when a forfeit or an expiry
-    ///         is attempted; that read is tested with their code.)
+    ///         never under 30 days. (The split ledger and the escrow read it when a forfeit or
+    ///         an expiry is attempted; that read is tested with their code.)
     function testFuzz_TheUnclaimedPeriodIsTheNetworksSetting(uint48 next) public {
+        next = uint48(bound(next, 30 days, type(uint48).max));
         uint48 before = d.directory.unclaimedPeriod();
         vm.expectEmit(address(d.directory));
         emit IDirectory.UnclaimedPeriodSet(before, next);

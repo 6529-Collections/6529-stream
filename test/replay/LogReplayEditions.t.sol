@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import { IERC1155 } from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import { Slots } from "src/interfaces/core/CoreTypes.sol";
 import { IEditions } from "src/interfaces/core/IEditions.sol";
+import { WorkPowers } from "src/interfaces/IWorkPowers.sol";
 import { LocatorKind } from "src/interfaces/types/ContentTypes.sol";
 import { UniformEditionAuctionLens } from "src/sales/UniformEditionAuctionLens.sol";
 import { MockSale } from "../mocks/core/CoreMocks.sol";
@@ -109,6 +110,11 @@ contract LogReplayEditionsTest is ReplayBase {
         _setRoyaltyRate(a, works[0], 8_000);
         _sync();
         assertEq(editions.editionOf(a).royaltyRate, 8_000);
+        // Renouncing the rate power on another master locks its edition's rate with its own.
+        _open(b, works[1]);
+        _renounce(b, artist, WorkPowers.ROYALTY_RATE);
+        _sync();
+        assertTrue(editions.editionOf(b).royaltyRateLocked);
         bytes32 state = rules.workStateHash(address(stream), a);
         vm.prank(artist);
         rules.finalize(address(stream), a, state);

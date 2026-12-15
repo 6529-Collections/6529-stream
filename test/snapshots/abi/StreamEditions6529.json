@@ -760,6 +760,21 @@
   },
   {
     "anonymous": false,
+    "id": "0x10f30d67237f019693a7756fd9e01091b8acf081f3cca0eea2aa23ef568ad775",
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "editionId",
+        "type": "uint256"
+      }
+    ],
+    "name": "RoyaltyRateLocked",
+    "signature": "RoyaltyRateLocked(uint256)",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
     "id": "0x95019fbde998daec25616fe98bcbb03ae176b511150b8c5930d4c0b1c287f5df",
     "inputs": [
       {
@@ -1103,6 +1118,11 @@
             "internalType": "uint24",
             "name": "royaltyRate",
             "type": "uint24"
+          },
+          {
+            "internalType": "bool",
+            "name": "royaltyRateLocked",
+            "type": "bool"
           }
         ],
         "internalType": "struct Edition",
@@ -1194,6 +1214,21 @@
     ],
     "signature": "isMinter(address)",
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "id": "0x29eeaaff",
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "editionId",
+        "type": "uint256"
+      }
+    ],
+    "name": "lockRoyaltyRate",
+    "outputs": [],
+    "signature": "lockRoyaltyRate(uint256)",
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {

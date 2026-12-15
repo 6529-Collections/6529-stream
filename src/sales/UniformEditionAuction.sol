@@ -300,7 +300,7 @@ abstract contract UniformEditionAuctionBase is
         if (a.status != IUniformEditionAuction.AuctionStatus.NONE) {
             revert IUniformEditionAuction.AuctionExists(saleId);
         }
-        IEditions(token).seal(id, IEditions(token).editionOf(id).minted);
+        IEditions(token).seal(id, _edition(token, id).minted);
         emit IUniformEditionAuction.EditionClosed(saleId, token, id);
     }
 
@@ -844,7 +844,7 @@ abstract contract UniformEditionAuctionBase is
         PayoutWord memory p = _payouts[saleId];
         address editions = _editionsOf(saleId);
         if (
-            IEditions(editions).editionOf(p.id).minter != address(this)
+            _edition(editions, p.id).minter != address(this)
                 || IEditions(editions).minterRemovedAt(address(this)) != 0
         ) {
             _void(saleId, stored);
@@ -1293,11 +1293,17 @@ abstract contract UniformEditionAuctionBase is
         emit IUniformEditionAuction.AuctionVoided(saleId);
         IEditions editions = IEditions(_editionsOf(saleId));
         uint256 id = _payouts[saleId].id;
-        Edition memory e = editions.editionOf(id);
+        Edition memory e = _edition(address(editions), id);
         if (
             e.minter == address(this) && !e.supplySealed
                 && editions.minterRemovedAt(address(this)) == 0
         ) editions.seal(id, 0);
+    }
+
+    /// @dev The record of edition `id` in `editions`: one copy of the call and its decoding
+    ///      for every place that reads it, which keeps the runtime code smaller.
+    function _edition(address editions, uint256 id) private view returns (Edition memory) {
+        return IEditions(editions).editionOf(id);
     }
 
     // ------------------------------------------------------------------------- the deployment

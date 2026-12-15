@@ -10,7 +10,7 @@ import { RecordFlowsBase } from "./RecordFlowsBase.sol";
 /// @notice Money nobody claims, on the real stack: the English auction's outbid credits
 ///         (`claimable`, `claim`, `expireCredit`) and the revenue escrow's credit windows
 ///         (`expire`, `expirableAt`, `credits`), under the network's
-///         `StreamDirectory6529.unclaimedPeriod`, which it changes at once (zero allowed). Only
+///         `StreamDirectory6529.unclaimedPeriod`, which it changes at once (never under 30 days). Only
 ///         money that has itself waited the period goes to the network; a change of the period
 ///         applies to waits already running; nobody but the account's own claim moves an auction
 ///         clock; the account's claim takes all.
@@ -74,9 +74,10 @@ contract CreditsTest is RecordFlowsBase {
         auction.claim(bidder);
     }
 
-    /// @dev Credit A, then credit B an hour later; the network shortens the period mid-wait,
-    ///      lengthens it, then sets zero. Each expiry takes only the money that has waited the
-    ///      period in force (A first, B after its own wait), refused one second early.
+    /// @dev Credit A, then credit B an hour later; the network shortens the period mid-wait to
+    ///      the 30-day minimum, lengthens it, then shortens it again. Each expiry takes only the
+    ///      money that has waited the period in force (A first, B after its own wait), refused
+    ///      one second early.
     function test_Credits_ExpiryTakesOnlyAgedMoneyUnderAChangingPeriod() public {
         (bytes32 root, Work[] memory works) = _startedSales(1);
         (uint256 saleId,) = _start(root, works, 0);
@@ -90,16 +91,16 @@ contract CreditsTest is RecordFlowsBase {
 
         // Shorter, at once: the running wait is measured against it.
         _wait(1 hours);
-        _setPeriod(1 days);
-        assertEq(auction.expiresAt(bidder), t0 + 1 days, "B does not shorten or join A");
-        vm.warp(t0 + 1 days - 1);
+        _setPeriod(30 days);
+        assertEq(auction.expiresAt(bidder), t0 + 30 days, "B does not shorten or join A");
+        vm.warp(t0 + 30 days - 1);
         vm.prank(stranger);
         vm.expectRevert(
-            abi.encodeWithSelector(IEnglishAuction.CreditNotExpired.selector, bidder, t0 + 1 days)
+            abi.encodeWithSelector(IEnglishAuction.CreditNotExpired.selector, bidder, t0 + 30 days)
         );
         auction.expireCredit(bidder);
 
-        vm.warp(t0 + 1 days);
+        vm.warp(t0 + 30 days);
         uint256 vault = networkFee.balance;
         vm.expectEmit(address(auction));
         emit IEnglishAuction.CreditExpired(bidder, CURRENCY_ETH, networkFee, a);
@@ -107,19 +108,20 @@ contract CreditsTest is RecordFlowsBase {
         assertEq(auction.expireCredit(bidder), a, "only A, which waited the period");
         assertEq(networkFee.balance - vault, a);
         assertEq(auction.claimable(bidder), b);
-        assertEq(auction.expiresAt(bidder), t0 + 2 days, "B waits a whole period from now");
+        assertEq(auction.expiresAt(bidder), t0 + 60 days, "B waits a whole period from now");
 
         // Longer, at once.
-        _setPeriod(30 days);
-        assertEq(auction.expiresAt(bidder), t0 + 31 days);
-        vm.warp(t0 + 2 days);
+        _setPeriod(90 days);
+        assertEq(auction.expiresAt(bidder), t0 + 120 days);
+        vm.warp(t0 + 60 days);
         vm.expectRevert(
-            abi.encodeWithSelector(IEnglishAuction.CreditNotExpired.selector, bidder, t0 + 31 days)
+            abi.encodeWithSelector(IEnglishAuction.CreditNotExpired.selector, bidder, t0 + 120 days)
         );
         auction.expireCredit(bidder);
 
-        // Zero: everything waiting is due now.
-        _setPeriod(0);
+        // The shortest again: B has now waited it, and is due.
+        _setPeriod(30 days);
+        assertEq(auction.expiresAt(bidder), t0 + 60 days);
         assertEq(auction.expireCredit(bidder), b);
         assertEq(auction.claimable(bidder), 0);
         vm.expectRevert(abi.encodeWithSelector(IEnglishAuction.NothingToClaim.selector, bidder));
@@ -186,46 +188,47 @@ contract CreditsTest is RecordFlowsBase {
         return escrow.credits(wallet, address(0));
     }
 
-    /// @dev Credit A opens a window; credit B joins it four days later; the window's money is due
+    /// @dev Credit A opens a window; credit B joins it 16 days later; the window's money is due
     ///      one period after its last credit. The network lengthens the period mid-wait (the due
     ///      time moves out), then shortens it (the window is due at once): expiry takes the
     ///      window and nothing credited after it.
     function test_Credits_EscrowWindowsFollowAChangedPeriod() public {
         address wallet = makeAddr("escrowedWallet");
-        _setPeriod(10 days);
+        _setPeriod(40 days);
         uint256 t0 = block.timestamp;
         _deposit(wallet, 1 ether);
-        vm.warp(t0 + 4 days);
+        vm.warp(t0 + 16 days);
         _deposit(wallet, 2 ether);
         (,,, uint48 maturingLastAt, uint48 openedAt, uint48 lastAt) = _credit(wallet);
         assertEq(openedAt, t0);
-        assertEq(lastAt, t0 + 4 days);
+        assertEq(lastAt, t0 + 16 days);
         assertEq(maturingLastAt, 0);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 14 days - 1), 0);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 14 days), 3 ether);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 56 days - 1), 0);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 56 days), 3 ether);
 
-        vm.warp(t0 + 10 days);
+        vm.warp(t0 + 40 days);
         vm.expectRevert(
             abi.encodeWithSelector(
-                IRevenueEscrow.CreditNotExpired.selector, wallet, address(0), t0 + 14 days
+                IRevenueEscrow.CreditNotExpired.selector, wallet, address(0), t0 + 56 days
             )
         );
         escrow.expire(wallet, address(0));
 
-        // Longer: the window now closes at 20 days and is due at 24.
-        _setPeriod(20 days);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 24 days - 1), 0);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 24 days), 3 ether);
+        // Longer: the window now closes at 80 days and is due at 96.
+        _setPeriod(80 days);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 96 days - 1), 0);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 96 days), 3 ether);
         // A credit now joins the still-open window, never past 2P from A.
-        vm.warp(t0 + 12 days);
+        vm.warp(t0 + 48 days);
         _deposit(wallet, 4 ether);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 32 days - 1), 0);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 32 days), 7 ether);
-        assertLe(t0 + 32 days, t0 + 2 * 20 days);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 128 days - 1), 0);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 128 days), 7 ether);
+        assertLe(t0 + 128 days, t0 + 2 * 80 days);
 
-        // Shorter: the window closed and has waited the period since its last credit.
-        vm.warp(t0 + 18 days);
-        _setPeriod(5 days);
+        // Shorter, to the minimum: the window closed and has waited it since its last credit.
+        vm.warp(t0 + 80 days);
+        assertEq(escrow.expirableAt(wallet, address(0), block.timestamp), 0);
+        _setPeriod(30 days);
         assertEq(escrow.expirableAt(wallet, address(0), block.timestamp), 7 ether);
         uint256 vault = networkFee.balance;
         vm.prank(stranger);
@@ -236,55 +239,56 @@ contract CreditsTest is RecordFlowsBase {
     }
 
     /// @dev A credit made once an amount is a period old never joins it: A expires on time and
-    ///      alone, and the late credit waits its own window. Zero allowed: then nothing waits.
+    ///      alone, and the late credit waits its own window, at the shortest period too.
     function test_Credits_EscrowALateCreditNeverJoinsAnAgedAmount() public {
         address wallet = makeAddr("lateWallet");
-        _setPeriod(10 days);
+        _setPeriod(30 days);
         uint256 t0 = block.timestamp;
         _deposit(wallet, 1 ether);
-        vm.warp(t0 + 10 days);
+        vm.warp(t0 + 30 days);
         _deposit(wallet, 5 ether);
         (uint256 aged,, uint256 recent, uint48 maturingLastAt, uint48 openedAt,) = _credit(wallet);
         assertEq(aged, 1 ether, "A aged before B arrived");
         assertEq(recent, 5 ether);
         assertEq(maturingLastAt, t0);
-        assertEq(openedAt, t0 + 10 days);
+        assertEq(openedAt, t0 + 30 days);
         vm.prank(stranger);
         assertEq(escrow.expire(wallet, address(0)), 1 ether, "A alone");
+        vm.warp(t0 + 60 days - 1);
         vm.expectRevert(
             abi.encodeWithSelector(
-                IRevenueEscrow.CreditNotExpired.selector, wallet, address(0), t0 + 20 days
+                IRevenueEscrow.CreditNotExpired.selector, wallet, address(0), t0 + 60 days
             )
         );
         escrow.expire(wallet, address(0));
-        _setPeriod(0);
+        vm.warp(t0 + 60 days);
         assertEq(escrow.expire(wallet, address(0)), 5 ether);
     }
 
-    /// @dev Credits arriving every six days cannot hold a window open: it closes one period after
+    /// @dev Credits arriving every 18 days cannot hold a window open: it closes one period after
     ///      it opened, so its money is due at most two periods after its first credit, and the
     ///      credit after the close waits in a window of its own.
     function test_Credits_EscrowAStreamOfCreditsCannotHoldAWindowOpen() public {
         address wallet = makeAddr("streamedWallet");
-        _setPeriod(10 days);
+        _setPeriod(30 days);
         uint256 t0 = block.timestamp;
         _deposit(wallet, 1 ether);
-        vm.warp(t0 + 6 days);
+        vm.warp(t0 + 18 days);
         _deposit(wallet, 2 ether);
-        vm.warp(t0 + 12 days);
+        vm.warp(t0 + 36 days);
         _deposit(wallet, 4 ether);
         (, uint256 maturing, uint256 recent, uint48 maturingLastAt, uint48 openedAt,) =
             _credit(wallet);
-        assertEq(maturing, 3 ether, "the first window closed at 10 days");
-        assertEq(maturingLastAt, t0 + 6 days);
+        assertEq(maturing, 3 ether, "the first window closed at 30 days");
+        assertEq(maturingLastAt, t0 + 18 days);
         assertEq(recent, 4 ether);
-        assertEq(openedAt, t0 + 12 days);
-        vm.warp(t0 + 16 days);
+        assertEq(openedAt, t0 + 36 days);
+        vm.warp(t0 + 48 days);
         vm.prank(stranger);
-        assertEq(escrow.expire(wallet, address(0)), 3 ether, "due 10 days after its last credit");
+        assertEq(escrow.expire(wallet, address(0)), 3 ether, "due 30 days after its last credit");
         assertEq(escrow.owed(wallet, address(0)), 4 ether);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 22 days - 1), 0);
-        assertEq(escrow.expirableAt(wallet, address(0), t0 + 22 days), 4 ether);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 66 days - 1), 0);
+        assertEq(escrow.expirableAt(wallet, address(0), t0 + 66 days), 4 ether);
     }
 
     /// @dev The network fee vault's credit never expires; any other credit is flushed whole to
@@ -301,7 +305,8 @@ contract CreditsTest is RecordFlowsBase {
         assertEq(aged + maturing + recent + openedAt, 0);
 
         _deposit(networkFee, 1 ether);
-        _setPeriod(0);
+        _setPeriod(30 days);
+        _wait(30 days);
         assertEq(escrow.expirableAt(networkFee, address(0), block.timestamp), 0);
         vm.expectRevert(abi.encodeWithSelector(IRevenueEscrow.InvalidWallet.selector, networkFee));
         escrow.expire(networkFee, address(0));

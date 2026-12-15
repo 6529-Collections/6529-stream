@@ -7,7 +7,7 @@ import { StdUtils } from "forge-std/StdUtils.sol";
 import { StreamEditions6529 } from "src/core/StreamEditions6529.sol";
 import { Stream6529 } from "src/core/Stream6529.sol";
 import { Edition, MintFacts } from "src/interfaces/core/CoreTypes.sol";
-import { MockSale } from "../mocks/core/CoreMocks.sol";
+import { MockSale, MockTerms } from "../mocks/core/CoreMocks.sol";
 
 /// @notice Drives 6529 Stream Editions through every path that changes an edition or a balance,
 ///         with two sale contracts, the network's minter and wait settings, holder transfers and
@@ -17,6 +17,8 @@ contract EditionsHandler is CommonBase, StdCheats, StdUtils {
     StreamEditions6529 public immutable editions;
     Stream6529 public immutable stream;
     MockSale[2] public sales;
+    /// @dev The TERMS module of Editions: the only caller of the royalty setter and the lock.
+    MockTerms public immutable terms;
     /// @dev The network (the AccessManager's admin), allowed every restricted call.
     address public immutable network;
     address[3] public holders;
@@ -26,16 +28,22 @@ contract EditionsHandler is CommonBase, StdCheats, StdUtils {
     mapping(uint256 id => bool) public ghostSealed;
     mapping(uint256 id => uint256) public ghostSealedMax;
     mapping(uint256 id => uint256) public ghostBurned;
+    mapping(uint256 id => bool) public ghostRateLocked;
+    mapping(uint256 id => uint24) public ghostLockedRate;
     uint256 public rebinds;
+    uint256 public rateLocks;
+    uint256 public lockedRefusals;
 
     constructor(
         StreamEditions6529 editions_,
         Stream6529 stream_,
         MockSale streamSale,
+        MockTerms terms_,
         address network_
     ) {
         editions = editions_;
         stream = stream_;
+        terms = terms_;
         network = network_;
         sales[0] = new MockSale();
         sales[1] = new MockSale();
@@ -114,6 +122,33 @@ contract EditionsHandler is CommonBase, StdCheats, StdUtils {
             ghostMinter[id] = next;
             ++rebinds;
         }
+    }
+
+    // ------------------------------------------------------------------ the TERMS module
+
+    /// @notice The TERMS module sets an edition's royalty: half the time at the rate it has,
+    ///         which a locked edition still accepts, else at any rate.
+    function setRoyalty(uint256 idSeed, address receiver, uint24 rate, bool sameRate) external {
+        uint256 id = _id(idSeed);
+        Edition memory e = editions.editionOf(id);
+        rate = sameRate ? e.royaltyRate : uint24(bound(rate, 0, 100_000));
+        try terms.setEditionRoyalty(address(editions), id, receiver, rate) { }
+        catch {
+            if (e.royaltyRateLocked && rate != e.royaltyRate) ++lockedRefusals;
+        }
+    }
+
+    /// @notice The TERMS module locks an edition's royalty rate; the ghost keeps the rate it
+    ///         had at its first lock.
+    function lockRoyaltyRate(uint256 idSeed) external {
+        uint256 id = _id(idSeed);
+        uint24 rate = editions.editionOf(id).royaltyRate;
+        try terms.lockEditionRoyaltyRate(address(editions), id) {
+            if (!ghostRateLocked[id]) {
+                (ghostRateLocked[id], ghostLockedRate[id]) = (true, rate);
+                ++rateLocks;
+            }
+        } catch { }
     }
 
     // ------------------------------------------------------------------ the sale contracts

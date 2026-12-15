@@ -56,7 +56,8 @@ generated [role matrix](../audit/roles.md).
   [role matrix](../audit/roles.md) lists every governed setter with its role and delay.
 - The waiting periods in permanent contracts are the network's settings. The network changes each
   at once, and zero is allowed, so no period is a guarantee. The launch values are `moduleDelay`
-  7 days, `rescueDelay` 14 days, `rebindDelay` 14 days and `unclaimedPeriod` 180 days.
+  7 days, `rescueDelay` 14 days, `rebindDelay` 14 days and `unclaimedPeriod` 180 days. The one
+  exception is `unclaimedPeriod`, which is never under 30 days.
 - Numbers inside modules (auction timers, the accounts module's notices, the 14-day finalize
   notice) are compiled or governed values of those modules.
 - Rates and shares are out of 100,000, so the 6.529% royalty is exactly 6,529.

@@ -180,6 +180,18 @@ EDITION: dict[str, Fault] = {
         "        _onlyTerms();\n",
         "    function setRoyalty(uint256 editionId, address receiver, uint24 rate) external {\n",
     ),
+    "lock-by-anyone": Fault(
+        EDITIONS,
+        "check_AnyCallChangesARoyaltyOnlyForTerms",
+        "    function lockRoyaltyRate(uint256 editionId) external {\n        _onlyTerms();\n",
+        "    function lockRoyaltyRate(uint256 editionId) external {\n",
+    ),
+    "locked-rate-changes": Fault(
+        EDITIONS,
+        "check_AnyCallChangesARoyaltyOnlyForTerms",
+        "                || (e.royaltyRateLocked && rate != e.royaltyRate)\n",
+        "",
+    ),
     "burn-from-anyone": Fault(
         EDITIONS,
         "check_AnyCallTakesCopiesOnlyForTheirHolder",

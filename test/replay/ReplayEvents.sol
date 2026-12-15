@@ -35,7 +35,7 @@ library ReplayEvents {
     }
 
     function editions() internal pure returns (string[] memory e) {
-        e = new string[](21);
+        e = new string[](22);
         e[0] = "ApprovalForAll(address,address,bool)";
         e[1] = "AuthorityUpdated(address)";
         e[2] = "BatchMetadataUpdate(uint256,uint256)";
@@ -53,10 +53,11 @@ library ReplayEvents {
         e[14] = "ModuleSet(bytes32,address,address)";
         e[15] = "OwnershipTransferred(address,address)";
         e[16] = "RebindDelaySet(uint48,uint48)";
-        e[17] = "RoyaltySet(uint256,address,uint24)";
-        e[18] = "TransferBatch(address,address,address,uint256[],uint256[])";
-        e[19] = "TransferSingle(address,address,address,uint256,uint256)";
-        e[20] = "URI(string,uint256)";
+        e[17] = "RoyaltyRateLocked(uint256)";
+        e[18] = "RoyaltySet(uint256,address,uint24)";
+        e[19] = "TransferBatch(address,address,address,uint256[],uint256[])";
+        e[20] = "TransferSingle(address,address,address,uint256,uint256)";
+        e[21] = "URI(string,uint256)";
     }
 
     function workFacts() internal pure returns (string[] memory e) {
@@ -104,7 +105,7 @@ library ReplayEvents {
     }
 
     function independentEditions() internal pure returns (string[] memory e) {
-        e = new string[](15);
+        e = new string[](16);
         e[0] = "ApprovalForAll(address,address,bool)";
         e[1] = "BatchMetadataUpdate(uint256,uint256)";
         e[2] = "ContractURISet(string)";
@@ -116,10 +117,11 @@ library ReplayEvents {
         e[8] = "MetadataUpdate(uint256)";
         e[9] = "OwnershipTransferred(address,address)";
         e[10] = "RebindDelaySet(uint48,uint48)";
-        e[11] = "RoyaltySet(uint256,address,uint24)";
-        e[12] = "TransferBatch(address,address,address,uint256[],uint256[])";
-        e[13] = "TransferSingle(address,address,address,uint256,uint256)";
-        e[14] = "URI(string,uint256)";
+        e[11] = "RoyaltyRateLocked(uint256)";
+        e[12] = "RoyaltySet(uint256,address,uint24)";
+        e[13] = "TransferBatch(address,address,address,uint256[],uint256[])";
+        e[14] = "TransferSingle(address,address,address,uint256,uint256)";
+        e[15] = "URI(string,uint256)";
     }
 
     function splitLedger() internal pure returns (string[] memory e) {
