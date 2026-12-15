@@ -54,7 +54,10 @@ interfaces the integrator pages describe. Rounds r1 to r4 ran earlier designs st
   - the `ItemApproval` event has no indexed `wallet`, so its topic differs.
 
   Everything else that r13's ABIs hold and r12's do not is an added function, event or
-  error. Take r12's ABIs from the `v1.0.0-rc.4` tag.
+  error. Three interface IDs changed with them: those of `IEditions`, `ITerms` and
+  `IIndependentStream`. The editions contracts report `IEditions` through ERC-165, so
+  `supportsInterface` answers true for `0xb4dad938` on r12 and for `0x9d3473c7` on r13. Take
+  r12's ABIs and interface IDs from the `v1.0.0-rc.4` tag.
 - r11 is open in the same way, through its own `SepoliaOpenGate` at
   `0x6AF9db18fbcA636e4b88C2Dc62a4C6010F962435`. It runs the code from before the changes merged
   between `aa6fa59b` and `75eb6977`, with r12's launch defaults.
