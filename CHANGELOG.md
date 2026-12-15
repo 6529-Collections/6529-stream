@@ -3,10 +3,24 @@
 ## Unreleased
 
 **For a user of rc.4.** The permanent contracts, the sale contracts, `PackageRegistry`,
-`IndependentStreamRegistry`, `StreamTerms` and `WorkRules` changed, so the next deployment
-has new addresses. An indexer of `ItemApproval` needs the new topic. `editionOf` returns one
-more member, and the interface IDs of `IEditions` and `ITerms` changed.
+`IndependentStreamRegistry`, `StreamTerms` and `WorkRules` changed, so Sepolia r13, the
+deployment of this code, has new addresses. An indexer of `ItemApproval` needs the new topic.
+`editionOf` returns one more member, and the interface IDs of `IEditions` and `ITerms`
+changed.
 
+- Sepolia r13 is the current instance: r12 repeated on the newer code, with an open gate. It
+  was deployed on 15 December 2026 from `main` at `83b9ac91` (blocks 12,339,773 to
+  12,339,809, with the Safe, holders and VRF subscription of r12), read back by `VerifyCore`
+  and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r13-15-december-2026-current-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r13.md)). Every address is new, and its edition auctions
+  have a breadth margin of zero. The network then granted `CURATION_SIGNER` and `PLATFORM` to
+  `SepoliaOpenGate` at `0xDfDEd5612aA00386Ed824EdB4F9f731572E4B77A`, the test-only contract
+  that lets any wallet try the curated path. The gate removes curation on this test instance
+  and must never be deployed on mainnet. The fourteen titled works of r12 are in 24-hour 1/1
+  sales on r13, with four edition sales, four 1/1 bids and thirteen edition bids. r12 becomes
+  an earlier instance, and its pages say that the scripts on `main` now read r13's ABIs.
+  `docs/facts.json` is regenerated from the new record.
 - `StreamDirectory6529.setUnclaimedPeriod` refuses a period under 30 days with the new error
   `IDirectory.UnclaimedPeriodTooShort` (`MIN_UNCLAIMED_PERIOD`). The launch value stays 180
   days. The other waiting periods keep no minimum
@@ -422,7 +436,7 @@ rc.3 is valid here.
   r12 was deployed on 10 December 2026 from `main` at `75eb6977` (blocks 12,310,651 to
   12,310,687, the Safe, holders, settings and launch defaults of r11), read back by
   `VerifyCore`, and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate),
+  ([record](deployments/11155111/README.md#sepolia-r12-10-december-2026-earlier-instance-with-an-open-gate),
   [flows](deployments/11155111/flows-r12.md)). Every address is new. Its contracts carry the
   three code changes of the review fixes below, in `WorkRules`, `StreamTerms` and
   `RevenueEscrow`. The network then granted `CURATION_SIGNER` and `PLATFORM` to

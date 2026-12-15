@@ -284,6 +284,6 @@ again:
 - [`tools/rules-uncovered.txt`](../../tools/rules-uncovered.txt) lists the rules that name no
   test: 30 declaration rules, which are conventions kept off-chain, and 55 rules that were
   removed. `python tools/check_rules.py --uncovered` prints the counts.
-- The current contracts run on Sepolia only, in the seven deployments r6 to r12
+- The current contracts run on Sepolia only, in the eight deployments r6 to r13
   ([records](../../deployments/11155111/README.md)). Each deployment's flows page ends with
   what it did not run. There is no mainnet deployment.

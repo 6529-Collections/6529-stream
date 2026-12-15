@@ -5,11 +5,14 @@ On 10 December 2026 a test-only contract,
 Fourteen titled works then went through to started sales, and four throwaway bidder keys placed
 bids.
 
-r12 is the current Sepolia instance of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). It runs `main` at `75eb6977` with
-every launch default, so its 1/1 English auction runs 24 hours. Its addresses are in
-[`core-1796927916.json`](core-1796927916.json) and its deployment is recorded in the
-[Sepolia README](README.md#sepolia-r12-10-december-2026-current-instance-with-an-open-gate).
+r12 is an instance of the plain permanent core
+([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)). It was the current Sepolia instance
+until r13 was deployed on 15 December 2026 ([flows-r13.md](flows-r13.md)). It runs `main` at
+`75eb6977` with that commit's launch defaults, so its 1/1 English auction runs 24 hours. Its
+addresses are in [`core-1796927916.json`](core-1796927916.json) and its deployment is recorded in the
+[Sepolia README](README.md#sepolia-r12-10-december-2026-earlier-instance-with-an-open-gate).
+The record dates from 10 December 2026. The fourteen 1/1 sales have since ended, and on
+15 December 2026 `EnglishAuction` reported each of them `SETTLED`.
 
 The 125 transactions sent on r12 after the deployment fall into five groups:
 
