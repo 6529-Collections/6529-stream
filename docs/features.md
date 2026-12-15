@@ -635,11 +635,10 @@ The full list is in [known limitations](audit/known-limitations.md).
 - **The vote is off-chain.** TDH voting happens off-chain and a curation signer attests the
   result. One signer's signature is enough on-chain.
 - **The network is one Safe today.**
-- **Waiting periods are settings.** The module wait, the rescue period and the unclaimed period
-  are network settings. The network changes them at once, so they are no guarantee. The
-  module wait and the rescue period can be set to zero. The unclaimed period is never under
-  30 days. The delays on governed calls change by one network action that itself waits 7
-  days.
+- **Waiting periods are settings.** The module wait, the rescue period, the rebind period and
+  the unclaimed period are network settings. The network changes them at once, so they are no
+  guarantee. The first three can be set to zero. The unclaimed period is never under 30 days.
+  The delays on governed calls change by one network action that itself waits 7 days.
 - **Some rules live in replaceable modules.** The consents a mint needs, the consents for a
   license or royalty change and the lower-only fee rule are there. So are the identity and
   payout answers, the rules on who edits, finalizes and repins a record, the location rules and

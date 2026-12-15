@@ -92,7 +92,7 @@ A work the English auction sent to the museum has a recorded outcome too, so `re
 reach it. A work the museum vault holds goes where the network sets with `setDestination`, after
 7 days ([role matrix](roles.md)).
 
-None of the network's powers reaches a locked royalty rate, of a 1/1 or of an edition, or a
+None of the network's powers reaches the locked royalty rate of a 1/1 or of an edition, or a
 sealed edition's maximum.
 None moves, freezes or burns a token a collector holds. None changes who made a minted work,
 the item it was minted from, its media, its finalized record or a CC0 license. Three reach
