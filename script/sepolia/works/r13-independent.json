@@ -1,0 +1,42 @@
+{
+  "contracts": {
+    "name": "Odile Ferran",
+    "symbol": "FERRAN",
+    "editionsName": "Odile Ferran Editions",
+    "editionsSymbol": "FERRANED"
+  },
+  "works": [
+    {
+      "title": "Guilloche No. 2",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Three wavy rings, each drawn again and again a few degrees on, the way an engraver's lathe builds a rosette.",
+      "media": "script/sepolia/works/art/guilloche.svg",
+      "edition": false
+    },
+    {
+      "title": "Small Constellations",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Six constellations that are on no chart, over a field of fainter stars. Name them as you like.",
+      "media": "script/sepolia/works/art/small-constellations.svg",
+      "edition": true
+    },
+    {
+      "title": "Monsoon",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Rain in three weights, all falling the same way. A few drops catch a street lamp and turn orange.",
+      "media": "script/sepolia/works/art/monsoon.svg",
+      "edition": false
+    },
+    {
+      "title": "Nine Rooms",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Nine squares within squares, each set low in the one around it. Every room keeps to its own four colors.",
+      "media": "script/sepolia/works/art/nine-rooms.svg",
+      "edition": true
+    }
+  ]
+}
