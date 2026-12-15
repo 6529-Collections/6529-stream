@@ -110,7 +110,7 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param basePrice The price of step 0, in wei (0.0001 ETH at launch).
     /// @param stepsPerDecade Steps per tenfold rise: 24, 48, 96 or 192 (48 at launch).
     /// @param stepCount Steps on the ladder (336 at launch, up to 953 ETH).
-    /// @param marginShare The breadth margin, out of 100,000 (10,000 at launch): the result is
+    /// @param marginShare The breadth margin, out of 100,000 (zero at launch): the result is
     ///        the largest count whose revenue is within this share of the best.
     /// @param softWindow The soft-close window and extension, in seconds (5 minutes).
     /// @param maxExtension The most the soft close may move the end past `closeAt`, in seconds

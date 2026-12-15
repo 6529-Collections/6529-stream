@@ -1873,6 +1873,34 @@
           {"bidId": 336, "bidder": "U335", "active": true, "step": 335, "quantity": 7, "position": 0, "escrow": "6671000000000000000000", "unitsWon": 7, "refund": "4459000000000000000000", "unitsAhead": 0}
         ]
       }
+    },
+    {
+      "name": "trace-2-no-margin",
+      "description": "Trace 2 plus one unit at 0.0464 at a margin of zero, the launch setting: 81 x 0.0464 = 3.7584 < 4.088, so the result stays 80 at 0.0511 and the new unit loses.",
+      "config": {"basePrice": "100000000000000", "stepsPerDecade": 48, "stepCount": 336, "marginShare": 0, "softWindow": 300, "maxExtension": 86400},
+      "cap": 0,
+      "events": [
+        {"op": "bid", "bidder": "A", "step": 192, "quantity": 1},
+        {"op": "bid", "bidder": "C", "step": 158, "quantity": 9},
+        {"op": "bid", "bidder": "D", "step": 144, "quantity": 20},
+        {"op": "bid", "bidder": "E", "step": 130, "quantity": 50},
+        {"op": "bid", "bidder": "F", "step": 96, "quantity": 200},
+        {"op": "bid", "bidder": "G", "step": 128, "quantity": 1}
+      ],
+      "expected": {
+        "clearing": {"count": 80, "step": 130, "price": "51100000000000000", "priceEth": "0.0511", "revenue": "4088000000000000000", "revenueEth": "4.088", "networkFee": "1022000000000000000", "networkFeeEth": "1.022", "bestRevenue": "4088000000000000000", "rationed": false, "cutUnits": 50, "unitsAtStep": 50, "cutoff": null},
+        "stepTotals": {"96": 200, "128": 1, "130": 50, "144": 20, "158": 9, "192": 1},
+        "settlementOrder": [],
+        "departures": {},
+        "bids": [
+          {"bidId": 1, "bidder": "A", "active": true, "step": 192, "quantity": 1, "position": 0, "escrow": "1000000000000000000", "unitsWon": 1, "refund": "948900000000000000", "unitsAhead": 0},
+          {"bidId": 2, "bidder": "C", "active": true, "step": 158, "quantity": 9, "position": 0, "escrow": "1764000000000000000", "unitsWon": 9, "refund": "1304100000000000000", "unitsAhead": 0},
+          {"bidId": 3, "bidder": "D", "active": true, "step": 144, "quantity": 20, "position": 0, "escrow": "2000000000000000000", "unitsWon": 20, "refund": "978000000000000000", "unitsAhead": 0},
+          {"bidId": 4, "bidder": "E", "active": true, "step": 130, "quantity": 50, "position": 0, "escrow": "2555000000000000000", "unitsWon": 50, "refund": "0", "unitsAhead": 0},
+          {"bidId": 5, "bidder": "F", "active": true, "step": 96, "quantity": 200, "position": 0, "escrow": "2000000000000000000", "unitsWon": 0, "refund": "2000000000000000000", "unitsAhead": 0},
+          {"bidId": 6, "bidder": "G", "active": true, "step": 128, "quantity": 1, "position": 0, "escrow": "46400000000000000", "unitsWon": 0, "refund": "46400000000000000", "unitsAhead": 0}
+        ]
+      }
     }
   ]
 }
