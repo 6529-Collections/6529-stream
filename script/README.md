@@ -383,9 +383,10 @@ renderer it pinned whatever the slot holds later.
 
 ### The four settings
 
-Each is a value stored in a permanent contract. The network changes it with no delay, to any
-value including zero, and every change emits an event with the old and the new value. A pending
-module keeps the ready time it was given.
+Each is a value stored in a permanent contract. The network changes it with no delay, and
+every change emits an event with the old and the new value. The three delays take any value
+including zero. `setUnclaimedPeriod` refuses a period under 30 days
+(`UnclaimedPeriodTooShort`). A pending module keeps the ready time it was given.
 
 | Setting | Contract | Setter | Launch value |
 | --- | --- | --- | --- |

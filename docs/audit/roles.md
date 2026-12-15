@@ -30,9 +30,10 @@ need the network at the 7-day class.
 ## Settings of the permanent contracts
 
 Each waiting period of a permanent contract is a stored setting with a launch
-value. The network changes it at once, with no floor and zero allowed,
-and the change emits an event carrying the old and the new value. Read the getter
-for the value in force.
+value. The network changes it at once, and the change emits an event carrying
+the old and the new value. Zero is allowed for each of them except
+`unclaimedPeriod`, which is never under 30 days. Read the getter for the value
+in force.
 
 | Contract | Setting | Launch value |
 | --- | --- | --- |

@@ -191,8 +191,9 @@ the rebind is attempted.
 ### unclaimed period
 
 How long money must wait unclaimed before it can go to the network: a marked split-vault share
-or an aged escrow or auction credit. A network setting in `StreamDirectory6529`: 180 days at launch,
-read when the forfeit or expiry is attempted. Only money that has itself waited counts.
+or an aged escrow or auction credit. A network setting in `StreamDirectory6529`: 180 days at
+launch and never under 30, read when the forfeit or expiry is attempted. Only money that has
+itself waited counts.
 
 ### binding
 

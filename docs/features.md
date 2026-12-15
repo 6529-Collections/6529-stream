@@ -636,8 +636,9 @@ The full list is in [known limitations](audit/known-limitations.md).
   result. One signer's signature is enough on-chain.
 - **The network is one Safe today.**
 - **Waiting periods are settings.** The module wait, the rescue period and the unclaimed period
-  are network settings. The network changes them at once, zero included, so they are no
-  guarantee. The delays on governed calls change by one network action that itself waits 7
+  are network settings. The network changes them at once, so they are no guarantee. The
+  module wait and the rescue period can be set to zero. The unclaimed period is never under
+  30 days. The delays on governed calls change by one network action that itself waits 7
   days.
 - **Some rules live in replaceable modules.** The consents a mint needs, the consents for a
   license or royalty change and the lower-only fee rule are there. So are the identity and
@@ -645,7 +646,9 @@ The full list is in [known limitations](audit/known-limitations.md).
   the metadata. The permanent contracts enforce only the list under "What no role can do".
 - **The museum conventions are off-chain.** No contract enforces a schema or a convention rule.
   The chain holds the hashes, and readers apply the rules.
-- **An edition's royalty rate has no lock.** The lock exists on the 1/1 only.
+- **An edition's royalty-rate lock is its own.** It is set when its 1/1's rate is locked. An
+  edition created after that lock stays unlocked until one more call, which anyone can make.
+  Until then a TERMS module can change that edition's rate.
 - **Royalties are advisory.** ERC-2981 informs a marketplace and does not make it pay.
 - **Media is off-chain until someone uploads it.** The contracts record a file's declared
   SHA-256 and never compute it. A reader checks it off-chain.
