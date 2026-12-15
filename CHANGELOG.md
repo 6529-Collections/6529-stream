@@ -2,25 +2,35 @@
 
 ## Unreleased
 
-**For a user of rc.4.** The permanent contracts, the sale contracts, `PackageRegistry`,
-`IndependentStreamRegistry`, `StreamTerms` and `WorkRules` changed, so Sepolia r13, the
-deployment of this code, has new addresses. An indexer of `ItemApproval` needs the new topic.
-`editionOf` returns one more member, and the interface IDs of `IEditions` and `ITerms`
-changed.
+## 1.0.0-rc.5 (2026-12-15)
 
-- Sepolia r13 is the current instance: r12 repeated on the newer code, with an open gate. It
-  was deployed on 15 December 2026 from `main` at `83b9ac91` (blocks 12,339,773 to
-  12,339,809, with the Safe, holders and VRF subscription of r12), read back by `VerifyCore`
-  and verified on Sourcify
-  ([record](deployments/11155111/README.md#sepolia-r13-15-december-2026-current-instance-with-an-open-gate),
-  [flows](deployments/11155111/flows-r13.md)). Every address is new, and its edition auctions
-  have a breadth margin of zero. The network then granted `CURATION_SIGNER` and `PLATFORM` to
-  `SepoliaOpenGate` at `0xDfDEd5612aA00386Ed824EdB4F9f731572E4B77A`, the test-only contract
-  that lets any wallet try the curated path. The gate removes curation on this test instance
-  and must never be deployed on mainnet. The fourteen titled works of r12 are in 24-hour 1/1
-  sales on r13, with four edition sales, four 1/1 bids and thirteen edition bids. r12 becomes
-  an earlier instance, and its pages say that the scripts on `main` now read r13's ABIs.
-  `docs/facts.json` is regenerated from the new record.
+**For a user of rc.4.** Rebuild from this tag: every address is new. No signed type and no
+hash domain changed.
+
+- The permanent contracts, the sale contracts, `PackageRegistry`, `IndependentStreamRegistry`,
+  `StreamTerms` and `WorkRules` changed.
+- Three ABI entries changed. `editionOf` and `IndependentStreamRegistry.itemOf` return one more
+  member each, and `ItemApproval` has one more indexed parameter, so an indexer needs its new
+  topic.
+- The interface IDs of `IEditions` (`0x9d3473c7`), `ITerms` (`0xc55d9d87`) and
+  `IIndependentStream` (`0x97b531fb`) changed.
+- `StreamDirectory6529.setUnclaimedPeriod` refuses a period under 30 days, and editions have a
+  royalty-rate lock.
+- Both edition auctions launch with a breadth margin of zero.
+
+- Release candidate 5, pre-audit and not production-ready. `src/`, the exported ABIs (`abi/`),
+  the deploy and verify scripts (`script/DeployCore.sol`, `DeployCore.s.sol`, `VerifyCore.sol`,
+  `VerifyCore.s.sol`, `CoreFactory.sol`, `ScriptIO.sol`, `DeployGuards.sol`), the genesis
+  policy (`config/genesis.core.example.json`), `foundry.toml` and the pinned libraries are
+  those of `83b9ac91`, the commit Sepolia r13 was deployed from. Since that commit only r13's
+  records, configuration copy and works files, one generator of a documentation page and
+  documentation changed. The [release notes](docs/releases/v1.0.0-rc.5.md) are linked from
+  the README's status table and the docs index, and `docs/facts.json` names the release. They
+  list the hosted workflow runs that are this release's evidence: no single validation record
+  covers `83b9ac91`. There is no mainnet deployment and no external audit has started.
+
+### Contracts
+
 - `StreamDirectory6529.setUnclaimedPeriod` refuses a period under 30 days with the new error
   `IDirectory.UnclaimedPeriodTooShort` (`MIN_UNCLAIMED_PERIOD`). The launch value stays 180
   days. The other waiting periods keep no minimum
@@ -50,15 +60,6 @@ changed.
 - `PackageRegistry.authorize` refuses an item while the account of a party after the lead is
   frozen or a replacement of its root is pending (`PartyNotAccepted`, CUR-19). The recorded
   acceptance stays and counts again afterwards. `preview` does not ask.
-- The test ceiling of a VRF start with a bid is 400,000 Prague gas, up from 395,000
-  (`VRF_START_BUDGET`, AUC-32): the party check above adds one call for each later party.
-  [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md#the-table) has the measured rows.
-- Both edition auctions launch with a breadth margin of zero, down from 10%
-  (`DeployCore.editionAuctionConfig`,
-  [ADR 0005 §17](docs/adr/0005-stream-editions-auction.md#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero)). A sale then sells the
-  count with the best revenue, and the larger count on a tie. The margin stays a governed
-  setting and no contract code changed. `docs/facts.json` reads `breadthMargin.default` 0, and
-  the golden vectors gain `trace-2-no-margin`.
 - English auction: a bid withdrawn during a dispute pause leaves no floor. `auction(saleId).bid`
   reads 0 after `withdrawBid`, and the first bid after the pause must reach the opening bid
   (AUC-16, DSP-15, LIM-SAL-23).
@@ -82,8 +83,41 @@ changed.
   token as its `stream()` (RND-30).
 - A new mint policy needs an entropy module deployed for it, because `VrfEntropyModule` asks
   the package registry it was deployed with (ENT-23, LIM-ENT-10).
-  `script/CheckReplacement.sol` refuses a candidate policy that names no entropy module, or one
-  whose module asks another registry.
+  `script/CheckReplacement.sol` refuses a candidate policy whose entropy module asks another
+  registry, or one that names none while the policy in force names one.
+
+### Deployment and Sepolia instances
+
+- Sepolia r13 is the current instance: r12 repeated on the newer code, with an open gate. It
+  was deployed on 15 December 2026 from `main` at `83b9ac91` (blocks 12,339,773 to
+  12,339,809, with the Safe, holders and VRF subscription of r12), read back by `VerifyCore`
+  and verified on Sourcify
+  ([record](deployments/11155111/README.md#sepolia-r13-15-december-2026-current-instance-with-an-open-gate),
+  [flows](deployments/11155111/flows-r13.md)). Every address is new, and its edition auctions
+  have a breadth margin of zero. The network then granted `CURATION_SIGNER` and `PLATFORM` to
+  `SepoliaOpenGate` at `0xDfDEd5612aA00386Ed824EdB4F9f731572E4B77A`, the test-only contract
+  that lets any wallet try the curated path. The gate removes curation on this test instance
+  and must never be deployed on mainnet. The fourteen titled works of r12 are in 24-hour 1/1
+  sales on r13, with four edition sales, four 1/1 bids and thirteen edition bids. r12 becomes
+  an earlier instance, and its pages say that the scripts on `main` now read r13's ABIs.
+  `docs/facts.json` is regenerated from the new record.
+- Both edition auctions launch with a breadth margin of zero, down from 10%
+  (`DeployCore.editionAuctionConfig`,
+  [ADR 0005 §17](docs/adr/0005-stream-editions-auction.md#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero)). A sale then sells the
+  count with the best revenue, and the larger count on a tie. The margin stays a governed
+  setting and no contract code changed. `docs/facts.json` reads `breadthMargin.default` 0, and
+  the golden vectors gain `trace-2-no-margin`.
+
+### Keeper
+
+- Keeper: `attest`, `finalize` and `notice` cover works of listed Independent Stream tokens.
+
+### Testing and tools
+
+- The test ceiling of a VRF start with a bid is 400,000 Prague gas, up from 395,000
+  (`VRF_START_BUDGET`, AUC-32): the party check of `PackageRegistry.authorize` adds one call
+  for each later party.
+  [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md#the-table) has the measured rows.
 - Tools: the fact sheet states `work.packageRoot`, the package root `WorkMinted` logged, and
   the generator requires `reads.WorkMinted.packageRoot`. `fact-sheet` writes RFC 8785 canonical
   bytes with no trailing newline. `validate` refuses a document over its size bound (65,536
@@ -92,7 +126,22 @@ changed.
   as `itemHash`. The fact sheet uses a recomputed floor check only when that hash is the
   work's, and shows every fact `unmet` for one that names another item or none (DCL-33).
   `floor_result` refuses a result that names another item.
-- Keeper: `attest`, `finalize` and `notice` cover works of listed Independent Stream tokens.
+- Proofs: `tools/formal` proves arithmetic and state properties with Z3 and cvc5, and CI runs
+  it. The split formula, the credit roll and the edition supply guards are read from the
+  compiler's syntax trees. The works, royalty, split-ledger and escrow proofs are models. The
+  runner records a digest of every source file a model depends on and stops when one changes
+  ([what the proofs cover](docs/testing/formal.md)).
+- Proofs: Halmos proofs on `Stream6529` and `StreamEditions6529` start from any storage and
+  make any one state-changing call, at any time and with any delay
+  (`StreamAnyCallSymbolicTest`, `EditionsAnyCallSymbolicTest`). `tools/planted_faults.py`
+  plants one fault at a time and runs the proof that must fail.
+  `CreditSymbolicTest` checks a deposit or an expiry from an arbitrary ordered credit.
+- Tests: a bounded stateful campaign checks INV-AUC-7 and INV-AUC-13 on modeled sales
+  (`AuctionCompletionInvariant.t.sol`); rc.4 listed both with no test. New `*Limits` suites
+  test contracts one step below, at and one step above their numeric limits.
+
+### Documentation
+
 - Docs: a change of root does not void what the old root signed, and the identity
   specification lists how to dispose of it. LIM-GV-38 records that a root stopped by
   `killSignerApprovals` does not register again.
@@ -100,6 +149,12 @@ changed.
   Stream contract. A note on IND-55 says that an edition sale voided during a delisting stays
   void after a relisting. The disputes specification says why the `Dispute statement` trait on
   the copies of a burned master no longer changes.
+- Docs: corrections from outside reads of rc.4 and from six documentation issues. AUC-8,
+  INV-CNT-1 and WS-27 are worded as the code behaves, and the replacement checklist says what
+  a replacement of the accounts, RECORDS and TERMS modules carries over.
+- Docs: the pages that describe the waiting periods name the 30-day minimum of
+  `unclaimedPeriod`, and the features page states the limit that remains on an edition's
+  royalty-rate lock (LIM-GV-34). The audit scope lists the `Installable` library.
 
 ## 1.0.0-rc.4 (2026-12-11)
 
