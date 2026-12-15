@@ -62,6 +62,10 @@ interface IEditions is IERC1155, IERC2981 {
     /// @param receiver The receiver now.
     /// @param rate The rate now.
     event RoyaltySet(uint256 indexed editionId, address receiver, uint24 rate);
+    /// @notice An edition's royalty rate was fixed for good. Emitted by every `lockRoyaltyRate`
+    ///         call, a repeated one included.
+    /// @param editionId The edition.
+    event RoyaltyRateLocked(uint256 indexed editionId);
     /// @notice ERC-4906: an edition's metadata changed.
     /// @param _tokenId The edition.
     event MetadataUpdate(uint256 _tokenId);
@@ -100,7 +104,8 @@ interface IEditions is IERC1155, IERC2981 {
     /// @notice The edition does not exist or has a seal, its minter is not removed for
     ///         `rebindDelay`, or the new minter is not active.
     error NotRebindable(uint256 editionId);
-    /// @notice The rate is over 100,000, or nonzero with a zero receiver.
+    /// @notice The rate is over 100,000, is nonzero with a zero receiver, or is locked and would
+    ///         change.
     error InvalidRoyalty();
     /// @notice The caller may not emit metadata updates.
     error NotMetadataSource(address caller);
@@ -182,15 +187,20 @@ interface IEditions is IERC1155, IERC2981 {
     /// @param amount The copies.
     function burn(uint256 editionId, uint256 amount) external;
 
-    /// @notice Sets an edition's royalty receiver and rate. The TERMS module only. A nonzero
-    ///         rate needs a nonzero receiver. No lock is checked here: `IStream.lockRoyaltyRate`
-    ///         fixes the master's rate in the ERC-721 only.
+    /// @notice Sets an edition's royalty receiver and rate. The TERMS module only. A locked rate
+    ///         cannot change; the receiver still can. A nonzero rate needs a nonzero receiver.
     /// @dev Reverts with `IModuleSlots.NotModule` for any other caller, then `UnknownEdition`,
     ///      then `InvalidRoyalty`.
     /// @param editionId An existing edition.
     /// @param receiver The receiver.
     /// @param rate The rate, out of 100,000.
     function setRoyalty(uint256 editionId, address receiver, uint24 rate) external;
+
+    /// @notice Fixes an edition's royalty rate for good. The TERMS module only. The lock is the
+    ///         edition's own: `IStream.lockRoyaltyRate` on its master does not set it.
+    /// @dev Reverts with `IModuleSlots.NotModule` for any other caller, then `UnknownEdition`.
+    /// @param editionId An existing edition.
+    function lockRoyaltyRate(uint256 editionId) external;
 
     /// @notice Emits ERC-4906 for an edition or a range. Only the TERMS module and the master
     ///         token's RECORDS module; any other caller reverts with `NotMetadataSource`. The

@@ -79,6 +79,8 @@ contract EditionsCoreIndexer is ReplayIndexer {
             (address receiver, uint24 rate) = abi.decode(l.data, (address, uint24));
             Edition storage e = _editions[uint256(l.topics[1])];
             (e.royaltyReceiver, e.royaltyRate) = (receiver, rate);
+        } else if (t == IEditions.RoyaltyRateLocked.selector) {
+            _editions[uint256(l.topics[1])].royaltyRateLocked = true;
         } else if (t == IERC1155.TransferSingle.selector) {
             (uint256 id, uint256 value) = abi.decode(l.data, (uint256, uint256));
             _move(_addr(l.topics[2]), _addr(l.topics[3]), id, value);

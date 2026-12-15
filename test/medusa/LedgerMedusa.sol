@@ -12,7 +12,7 @@ import { SplitVault } from "../../src/economics/SplitVault.sol";
 import { Actor, Gate, MedusaBase, PlainToken } from "./MedusaBase.sol";
 
 /// @dev The harness's own model of the escrow's expiry windows (ECO-45), window by window, under
-///      an unclaimed period the network may change at any time (zero allowed). The escrow looks
+///      an unclaimed period the network may change at any time (never under 30 days). The escrow looks
 ///      at an account's windows only when it writes them (a deposit, a recovery to it, an expiry)
 ///      or when asked (`expirableAt`), each time under the period then in force: a closed window
 ///      whose last credit is a period old is aged, and stays aged whatever the period becomes;
@@ -158,7 +158,7 @@ contract PayoutBook {
 ///      or by the Forge runner's clock contract.
 ///
 ///      The ledger's resolver is the real `StreamDirectory6529`, whose unclaimed period the
-///      governor changes mid-run (`setPeriod`, zero allowed); the ledger's forfeits and the
+///      governor changes mid-run (`setPeriod`, never under 30 days); the ledger's forfeits and the
 ///      escrow's windows read it, and the model keeps its own copy.
 ///
 ///      Wallets: W0 is a royalty wallet `(fee vault 10%, alice 90%)`, deployed at construction;
@@ -479,15 +479,16 @@ contract LedgerMedusa is MedusaBase {
         mRefuse[address(who)] = next;
     }
 
-    /// `setUnclaimedPeriod` on the Directory: governed; any value, zero included. It reaches
-    /// marks already made and escrow windows already open or closed, never an amount already
-    /// aged (ECO-44, ECO-45).
+    /// `setUnclaimedPeriod` on the Directory: governed; any value of at least 30 days, and a
+    /// shorter one is refused whoever asks. It reaches marks already made and escrow windows
+    /// already open or closed, never an amount already aged (ECO-44, ECO-45).
     function setPeriod(uint8 sel, bool asGovernor) public {
-        uint256 k = sel % 5;
-        uint48 next = k == 0 ? 0 : k == 1 ? 3 days : k == 2 ? 30 days : k == 3 ? 180 days : 400 days;
+        uint48[6] memory periods = [uint48(0), 30 days - 1, 30 days, 180 days, 60 days, 400 days];
+        uint48 next = periods[sel % 6];
+        bool allowed = asGovernor && next >= 30 days;
         bytes memory data = abi.encodeCall(directory.setUnclaimedPeriod, (next));
         (bool ok,) = _expect(
-            asGovernor ? governor : stranger, address(directory), data, asGovernor, "setPeriod"
+            asGovernor ? governor : stranger, address(directory), data, allowed, "setPeriod"
         );
         if (!ok) return;
         if (!asGovernor) unauthorizedSucceeded = true;
@@ -766,7 +767,7 @@ contract LedgerMedusa is MedusaBase {
             if (sum != mTotalOwed[asset]) return false;
         }
         return escrow.recoveryConsent(address(alice)) == mConsent[address(alice)]
-            && directory.unclaimedPeriod() == mPeriod;
+            && directory.unclaimedPeriod() == mPeriod && mPeriod >= 30 days;
     }
 
     /// ECO-15 to ECO-17, ECO-5: no release by anyone but who the spec allows, no governed call

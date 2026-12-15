@@ -474,7 +474,7 @@ who made them.
 | `collectionOf(collectionId)` | Stream | name, metadata hash, works minted | |
 | `tokenOfContent(contentHash)` | Stream | the token last minted from that content, or zero | The token can since have been burned. |
 | `factsOf(token, tokenId)` | WorkFacts | `Facts`: record file, license text file, pinned renderer, opened, finalized, on-chain complete, locks, license ID, media | Empty until the record opens. |
-| `editionOf(editionId)` | Editions | minter, maximum, minted, sealed, royalty | |
+| `editionOf(editionId)` | Editions | minter, maximum, minted, sealed, royalty, rate lock | |
 | `preferredLocator(token, tokenId, fileId)`, `locators(...)` | the delivery module (`IWorkRules(stream.moduleOf("RECORDS")).delivery()`) | the served copy and every registered copy | Replaceable. |
 | `rendererOf(tokenId)` | Stream | renderer address | The pinned renderer of a finalized work, else the RENDERER module; reverts if a pinned renderer's code changed. |
 | `moduleOf(slot)`, `isMinter(account)`, `moduleDelay()`, `rescueDelay()` | Stream | the current modules, minters and settings | |

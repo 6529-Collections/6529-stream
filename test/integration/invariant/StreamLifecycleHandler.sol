@@ -566,8 +566,14 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
     }
 
     /// @notice Time passes: a minute to twelve hours (an auction runs a day).
+    /// @dev One random call in eight (the seed's top three bits set) is a long quiet stretch of
+    ///      30 to 200 days, so that waits counted in months, the unclaimed period among them,
+    ///      come due in a campaign.
     function warp(uint256 secondsSeed) external tracked {
-        vm.warp(block.timestamp + _bound(secondsSeed, 1 minutes, 12 hours));
+        uint256 jump = secondsSeed >> 253 == 7
+            ? _bound(secondsSeed, 30 days, 200 days)
+            : _bound(secondsSeed, 1 minutes, 12 hours);
+        vm.warp(block.timestamp + jump);
         ++hits["warp"];
     }
 
@@ -653,10 +659,10 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
         }
     }
 
-    /// @notice The network changes the unclaimed period at once (zero allowed): it applies to
-    ///         waits already running.
+    /// @notice The network changes the unclaimed period at once, never below the 30 days
+    ///         fixed in the directory: it applies to waits already running.
     function setUnclaimedPeriod(uint256 seed) external tracked {
-        uint48[6] memory periods = [uint48(0), 1 hours, 1 days, 7 days, 30 days, 180 days];
+        uint48[6] memory periods = [uint48(30 days), 45 days, 60 days, 90 days, 120 days, 180 days];
         _asNetwork(
             address(directory),
             abi.encodeCall(directory.setUnclaimedPeriod, (periods[seed % periods.length]))

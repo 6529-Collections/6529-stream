@@ -158,8 +158,8 @@ bid is credited back and the auction burns the token. Otherwise the sale resumes
 - An artist's payout depends on the ACCOUNTS module. A missing or failing module leaves the
   money in the vault. A share that someone marked, and that is still unreleased once
   `unclaimedPeriod` has passed, goes to the network. The period is 180 days at launch. The
-  network changes it at once, with no floor and zero allowed, and a change applies to marks
-  already running.
+  network changes it at once, never under 30 days, and a change applies to marks already
+  running.
 - The network chooses the modules and the minters. The [role matrix](audit/roles.md) lists its
   powers, and [trust assumptions](audit/trust-assumptions.md) says what it can do, to whom and
   how fast. One slot is not the network's: an Independent Stream artist chooses their own

@@ -9,8 +9,8 @@ own changes.
 
 ## Reading the logs
 
-- Key every log by emitter address and topic0. Stream and Editions share `RoyaltySet`, the
-  module and minter events, `OwnershipTransferred`, `ContractURIUpdated`, `ContractURISet` and
+- Key every log by emitter address and topic0. Stream and Editions share `RoyaltySet`,
+  `RoyaltyRateLocked`, the module and minter events, `OwnershipTransferred`, `ContractURIUpdated`, `ContractURISet` and
   the ERC-4906 events. `StreamDirectory6529` shares the module events.
   `Transfer(address,address,uint256)` is also ERC-20's signature: the ERC-721 log has four
   topics.
@@ -96,7 +96,7 @@ events, except the module and minter events, which it does not have.
 | `EditionSupplySealed(uint256 indexed editionId, uint256 supply)` | `0xbf26eb1fb29573bf3ae0bba9e4607e51bbe158ec8720aaee88bc9f1d83abf356` | `seal` |
 | `EditionRebound(uint256 indexed editionId, address indexed previous, address indexed minter)` | `0xfae5f534a1d8ad1378852156c102769f74d5ce61652202e83af9c953e71d93cd` | `rebind` |
 | `RebindDelaySet(uint48 previous, uint48 next)` | `0xf0258e3cf75e4109d4976fba77ef26ac166571b541f608b43cf1d5ce4a3fc655` | deployment (launch value, `previous` zero) and `setRebindDelay` |
-| `RoyaltySet`, module and minter events, `OwnershipTransferred`, `ContractURIUpdated`, `ContractURISet`, ERC-4906 | as for Stream | |
+| `RoyaltySet`, `RoyaltyRateLocked`, module and minter events, `OwnershipTransferred`, `ContractURIUpdated`, `ContractURISet`, ERC-4906 | as for Stream, with the edition's ID in place of the token ID | |
 
 ### Directory
 
@@ -454,7 +454,7 @@ OpenZeppelin `AccessManager`'s events and the network handover and brake.
   `ModuleDelaySet`, `RescueDelaySet` and `RebindDelaySet` give the current settings.
 - To rebuild a record, replay the [WorkFacts](#workfacts) events for `(token, tokenId)` in order.
 - To rebuild an edition, replay `EditionCreated`, which carries the royalty set at creation, then
-  `EditionMinted`, `EditionSupplySealed`, `EditionRebound` and `RoyaltySet`.
+  `EditionMinted`, `EditionSupplySealed`, `EditionRebound`, `RoyaltySet` and `RoyaltyRateLocked`.
 
 ### Statements
 

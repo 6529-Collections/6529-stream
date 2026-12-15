@@ -20,6 +20,7 @@ import {
 } from "src/sales/UniformEditionAuction.sol";
 import { UniformEditionAuctionLens } from "src/sales/UniformEditionAuctionLens.sol";
 import { StreamEditions6529 } from "src/core/StreamEditions6529.sol";
+import { IDirectory } from "src/interfaces/core/IDirectory.sol";
 import { IEditions } from "src/interfaces/core/IEditions.sol";
 import { EthRefusingHolder, MockOneOfOneAuction } from "./EditionAuctionMocks.sol";
 import { EditionAuctionBase } from "./EditionAuctionBase.sol";
@@ -1508,7 +1509,7 @@ contract UniformEditionAuctionTest is EditionAuctionBase {
     function testFuzz_ExpireCredit_RefusedBeforeThePeriodInForce(uint48 period, uint256 wait)
         public
     {
-        period = uint48(bound(period, 1, 3650 days));
+        period = uint48(bound(period, 30 days, 3650 days));
         wait = bound(wait, 0, uint256(period) - 1);
         uint256 saleId = _open(0);
         _bid(saleId, alice, 100, 1);
@@ -1529,13 +1530,26 @@ contract UniformEditionAuctionTest is EditionAuctionBase {
         assertEq(auction.expireCredit(bob, CURRENCY_ETH), _price(saleId, 0));
     }
 
-    function test_ExpireCredit_ZeroPeriodAllowsItAtOnce() public {
+    /// @dev The directory refuses a period under 30 days, so a credit never expires at once.
+    function test_ExpireCredit_TheShortestPeriodStillWaitsThirtyDays() public {
         uint256 saleId = _open(0);
         _bid(saleId, alice, 100, 1);
         _bid(saleId, bob, 0, 1);
         _settle(saleId);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IDirectory.UnclaimedPeriodTooShort.selector, uint48(0), uint48(30 days)
+            )
+        );
         directory.setUnclaimedPeriod(0);
+        directory.setUnclaimedPeriod(30 days);
         auction.claimBidFor(saleId, 2);
+        uint256 start = block.timestamp;
+        vm.expectRevert(
+            abi.encodeWithSelector(ISaleAdapter.CreditNotExpired.selector, bob, start + 30 days)
+        );
+        auction.expireCredit(bob, CURRENCY_ETH);
+        skip(30 days);
         assertEq(auction.expireCredit(bob, CURRENCY_ETH), _price(saleId, 0));
     }
 

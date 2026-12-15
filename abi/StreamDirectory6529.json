@@ -31,6 +31,19 @@
     "type": "constructor"
   },
   {
+    "inputs": [],
+    "name": "MIN_UNCLAIMED_PERIOD",
+    "outputs": [
+      {
+        "internalType": "uint48",
+        "name": "",
+        "type": "uint48"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "bytes32",
@@ -460,6 +473,22 @@
       }
     ],
     "name": "NotModule",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint48",
+        "name": "next",
+        "type": "uint48"
+      },
+      {
+        "internalType": "uint48",
+        "name": "minimum",
+        "type": "uint48"
+      }
+    ],
+    "name": "UnclaimedPeriodTooShort",
     "type": "error"
   }
 ]

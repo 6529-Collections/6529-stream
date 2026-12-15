@@ -241,3 +241,31 @@ The mint policy now asks the accounts module about every party after the lead
 395,000 (owner ruling of 14 December 2026).
 [ADR 0004](0004-gas-budgets-under-glamsterdam.md#the-table) has the measurements. No
 permanent contract changes with this note.
+
+## Amendment note (14 December 2026, a minimum unclaimed period and an editions rate lock)
+
+Two decisions of the owner on 14 December 2026, taken before the permanent contracts are
+deployed for good. Neither can be added afterwards.
+
+- **A minimum unclaimed period.** `StreamDirectory6529.setUnclaimedPeriod` refuses a period
+  under 30 days with `UnclaimedPeriodTooShort` (`MIN_UNCLAIMED_PERIOD`). It is the one
+  exception to "no fixed time periods in permanent contracts" in
+  [Waiting periods](#waiting-periods). The launch value stays 180 days, and a change still
+  applies at once to marks and credits already running.
+- **Why this period and not the others.** `moduleDelay`, `rescueDelay` and `rebindDelay` stay
+  settings with no floor, because the network may need to act at once. A shorter unclaimed
+  period only sends money that others have not yet claimed to the network, and no emergency
+  needs that. The minimum also bounds what a holder of the network's keys can take: a mark or
+  a credit waits at least 30 days.
+- **A royalty-rate lock for editions.** `EditionsBase.lockRoyaltyRate(editionId)`, for the TERMS
+  module only, fixes an edition's rate for good, as `StreamBase.lockRoyaltyRate` does for a
+  1/1. `setRoyalty` then refuses another rate with `InvalidRoyalty`; the receiver still
+  changes. Before, a later TERMS module could change any edition's rate, also when its
+  master's rate was locked (LIM-GV-34).
+- **What it costs.** The lock is one bit in the edition's second storage slot
+  (`Edition.royaltyRateLocked`), so `editionOf` returns one more member and the interface ID
+  of `IEditions` changed. The directory gains one comparison.
+- **The policy stays replaceable.** `StreamTerms.lockRoyaltyRate` locks a work's rate and its
+  edition's with it, at the work's rate. `StreamTerms.lockEditionRoyaltyRate`, which anyone
+  may call, does the same for an edition created after its work's rate was locked.
+

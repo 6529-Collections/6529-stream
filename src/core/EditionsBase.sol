@@ -36,7 +36,8 @@ import { IStream } from "../interfaces/core/IStream.sol";
 ///      - transfers, approvals and balances are OpenZeppelin's, untouched: no module or minter
 ///        can move or burn a copy, and no call leaves this contract during a transfer except
 ///        the standard ERC-1155 acceptance check of the receiver;
-///      - `royaltyInfo` reads this contract's storage only.
+///      - `royaltyInfo` reads this contract's storage only;
+///      - an edition's royalty rate, once locked, never changes, whatever the TERMS module does.
 ///      Every state change emits an event from which the state can be rebuilt.
 abstract contract EditionsBase is ERC1155, IEditions {
     /// @inheritdoc IEditions
@@ -160,12 +161,26 @@ abstract contract EditionsBase is ERC1155, IEditions {
         _onlyTerms();
         Edition storage e = _editions[editionId];
         if (e.minter == address(0)) revert UnknownEdition(editionId);
-        if (rate > Core.DENOMINATOR || (receiver == address(0) && rate != 0)) {
+        if (
+            rate > Core.DENOMINATOR || (receiver == address(0) && rate != 0)
+                || (e.royaltyRateLocked && rate != e.royaltyRate)
+        ) {
             revert InvalidRoyalty();
         }
         e.royaltyReceiver = receiver;
         e.royaltyRate = rate;
         emit RoyaltySet(editionId, receiver, rate);
+    }
+
+    /// @inheritdoc IEditions
+    /// @dev Any other caller reverts with `IModuleSlots.NotModule`. Locking again changes
+    ///      nothing.
+    function lockRoyaltyRate(uint256 editionId) external {
+        _onlyTerms();
+        Edition storage e = _editions[editionId];
+        if (e.minter == address(0)) revert UnknownEdition(editionId);
+        e.royaltyRateLocked = true;
+        emit RoyaltyRateLocked(editionId);
     }
 
     /// @inheritdoc IEditions

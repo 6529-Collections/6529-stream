@@ -18,7 +18,9 @@ import { IIndependentStreamRegistry } from "../interfaces/IIndependentStreamRegi
 ///         Stream tokens. It is the only caller of the tokens' royalty setters.
 ///         - The royalty rate changes only through the token's RECORDS module, which checked
 ///           every party's consent and the network's call; a master's edition follows it.
-///         - The rate is locked for good only through the RECORDS module.
+///         - The rate is locked for good only through the RECORDS module; the edition's rate
+///           is locked with its master's, at the master's rate. Anyone can lock the edition of
+///           a work whose rate is already locked ({lockEditionRoyaltyRate}).
 ///         - The network alone lowers its share of a work's royalties, never raises it. The
 ///           caller states the seller, fee recipient and current share; they must derive the
 ///           receiver the token stores, so this module stores nothing per work. The fee
@@ -108,9 +110,34 @@ contract StreamTerms is AccessManaged, ITerms {
     }
 
     /// @inheritdoc ITerms
+    /// @dev The edition is found as in {setRoyaltyRate}: where that call reverts with
+    ///      `IndependentStreamModuleMissing`, this one does too and nothing is locked.
     function lockRoyaltyRate(address token, uint256 tokenId) external {
         _onlyRecords(token);
+        address editions = _editionsToFollow(token);
         IStream(token).lockRoyaltyRate(tokenId);
+        if (editions == address(0)) return;
+        Edition memory e = IEditions(editions).editionOf(tokenId);
+        if (e.minter != address(0)) {
+            _lockEdition(editions, tokenId, e, IStream(token).workOf(tokenId));
+        }
+    }
+
+    // --------------------------------------------------------------------------------- anyone
+
+    /// @inheritdoc ITerms
+    /// @dev The work's state is read from `token`, and the edition from the editions contract
+    ///      paired with it ({editionsOf}), which names `token` as its `stream()`. So a token
+    ///      contract can lock only its own editions. Where {setRoyaltyRate} reverts with
+    ///      `IndependentStreamModuleMissing`, this call does too.
+    function lockEditionRoyaltyRate(address token, uint256 tokenId) external {
+        address editions = _editionsToFollow(token);
+        if (editions == address(0)) revert NoEdition(token, tokenId);
+        Edition memory e = IEditions(editions).editionOf(tokenId);
+        if (e.minter == address(0)) revert NoEdition(token, tokenId);
+        Work memory w = IStream(token).workOf(tokenId);
+        if (!w.royaltyRateLocked) revert RoyaltyRateNotLocked(token, tokenId);
+        _lockEdition(editions, tokenId, e, w);
     }
 
     // ------------------------------------------------------------------------- the network
@@ -265,6 +292,21 @@ contract StreamTerms is AccessManaged, ITerms {
     {
         address gate = IModuleSlots(directory).moduleOf(Slots.INDEPENDENT_STREAM);
         if (gate != address(0)) e = IIndependentStreamRegistry(gate).entry(token);
+    }
+
+    /// @dev Gives an edition its work's royalty rate and locks it. An edition with no receiver
+    ///      takes the work's, so a nonzero rate always has one. An edition already locked is
+    ///      left as it is.
+    function _lockEdition(address editions, uint256 tokenId, Edition memory e, Work memory w)
+        private
+    {
+        if (e.royaltyRateLocked) return;
+        if (e.royaltyRate != w.royaltyRate) {
+            address receiver =
+                e.royaltyReceiver == address(0) ? w.royaltyReceiver : e.royaltyReceiver;
+            IEditions(editions).setRoyalty(tokenId, receiver, w.royaltyRate);
+        }
+        IEditions(editions).lockRoyaltyRate(tokenId);
     }
 
     /// @dev Only the token's RECORDS module.

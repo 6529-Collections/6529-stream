@@ -9,13 +9,14 @@ import { EditionsHandler } from "./EditionsHandler.sol";
 ///         copies minted never pass the maximum; a sealed maximum never changes; an edition's
 ///         minter changes only by `rebind`, and only with no seal and the rebind wait
 ///         in force passed since its minter's removal (the handler checks the rule on every
-///         attempt); balances plus burned copies equal the copies minted.
+///         attempt); balances plus burned copies equal the copies minted; a locked royalty
+///         rate never changes and is never unlocked.
 contract EditionsInvariantTest is EditionsFixture {
     EditionsHandler internal handler;
 
     function setUp() public override {
         super.setUp();
-        handler = new EditionsHandler(editions, stream, sale, address(this));
+        handler = new EditionsHandler(editions, stream, sale, terms, address(this));
         targetContract(address(handler));
     }
 
@@ -32,6 +33,15 @@ contract EditionsInvariantTest is EditionsFixture {
             Edition memory e = editions.editionOf(id);
             assertEq(e.supplySealed, handler.ghostSealed(id));
             if (e.supplySealed) assertEq(e.maxSupply, handler.ghostSealedMax(id));
+        }
+    }
+
+    function invariant_ALockedRoyaltyRateNeverChanges() public view {
+        for (uint256 i; i < handler.idCount(); ++i) {
+            uint256 id = handler.ids(i);
+            Edition memory e = editions.editionOf(id);
+            assertEq(e.royaltyRateLocked, handler.ghostRateLocked(id), "locked only by the lock");
+            if (e.royaltyRateLocked) assertEq(e.royaltyRate, handler.ghostLockedRate(id));
         }
     }
 

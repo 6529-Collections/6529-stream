@@ -57,7 +57,7 @@ Independent Stream token is deployed with it as its gate.
 | --- | --- | --- |
 | An active minter (a sale contract) | `mint(to, facts)` | A nonzero item hash, content hash and artist ID, a royalty within its limit, an existing collection, and content no live token has. |
 | A minter, active or removed, that holds the token | `recordPrimarySale(id, sold, buyer, price)`, `burn(id)` | The caller holds the token, is or was an active minter, and the outcome is `NONE`. |
-| The TERMS module | `setRoyalty(id, receiver, rate)`, `lockRoyaltyRate(id)` | A live token. For `setRoyalty`, also a rate of at most 100,000, a nonzero receiver for a nonzero rate, and no change to a locked rate. |
+| The TERMS module | `setRoyalty(id, receiver, rate)`, `lockRoyaltyRate(id)` | A live token, or an existing edition. For `setRoyalty`, also a rate of at most 100,000, a nonzero receiver for a nonzero rate, and no change to a locked rate. |
 | The TERMS module, the RECORDS module, `StreamWorkFacts6529` | `emitMetadataUpdate(from, to)` | The caller only. |
 | A caller the AccessManager admits | `addMinter`, `removeMinter`, `proposeModule`, `cancelModule`, `removeModule`, `setModuleDelay`, `setRescueDelay`, `rescue(id, to)`, `createCollection`, `setOwner`, `setContractURI` | The role and delay the [role matrix](../../docs/audit/roles.md#stream6529) gives each function. |
 | Anyone | `activateModule(slot)`, ERC-721 transfers and approvals, the views | `activateModule` reverts before the announced time. Transfers and approvals follow OpenZeppelin's ERC-721 rules, unchanged. |
@@ -95,7 +95,7 @@ delay. Each change emits an event with the old and the new value.
 | `moduleDelay` | 7 days | `Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, each `IndependentStream6529` | Modules announced and minters added after it |
 | `rescueDelay` | 14 days | `Stream6529`, each `IndependentStream6529` | Every rescue attempted after it |
 | `rebindDelay` | 14 days | `StreamEditions6529`, each `IndependentStreamEditions6529` | Every rebind attempted after it |
-| `unclaimedPeriod` | 180 days | `StreamDirectory6529` | Every forfeit or expiry attempted after it |
+| `unclaimedPeriod` | 180 days, never under 30 | `StreamDirectory6529` | Every forfeit or expiry attempted after it |
 
 A module already announced, or a minter already added, keeps the time it was given. A lowered
 `rescueDelay` also applies to minters removed before the change. The split ledger, the revenue

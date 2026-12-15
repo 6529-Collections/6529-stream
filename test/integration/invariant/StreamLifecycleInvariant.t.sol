@@ -287,16 +287,16 @@ contract StreamLifecycleInvariantTest is StreamLifecycleHandler {
         this.bid(0, 0, 0);
         this.bid(0, 1, 0);
         assertGt(auction.claimable(lcBidders[0]), first, "a second credit joined");
-        this.setUnclaimedPeriod(2); // 1 day: neither credit has waited a day
+        this.setUnclaimedPeriod(1); // 45 days: neither credit has waited that long
         this.expireCredit(0);
         assertEq(hits["expireEarly"], 1, "refused: nothing has waited the period");
-        this.warp(12 hours);
-        this.setUnclaimedPeriod(0); // zero: the waiting money is due at once
+        vm.warp(block.timestamp + 30 days);
+        this.setUnclaimedPeriod(0); // 30 days, the shortest: the waiting money is due
         uint256 total = auction.claimable(lcBidders[0]);
         this.expireCredit(0);
         assertEq(hits["expired"], 1);
         assertEq(auction.claimable(lcBidders[0]), total - first, "only the first credit went");
-        this.setUnclaimedPeriod(2);
+        this.setUnclaimedPeriod(1);
         this.expireCredit(0);
         assertEq(hits["expireEarly"], 2, "the rest waits a new period from the expiry");
         this.claimCredit(0);

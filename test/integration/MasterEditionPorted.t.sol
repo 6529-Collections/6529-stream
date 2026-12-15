@@ -262,6 +262,8 @@ contract MasterEditionPortedTest is IntegrationBase {
             )
         );
         assertTrue(stream.workOf(tokenId).royaltyRateLocked);
+        assertTrue(editions.editionOf(tokenId).royaltyRateLocked, "the edition follows");
+        assertEq(editions.editionOf(tokenId).royaltyRate, stream.workOf(tokenId).royaltyRate);
         bytes memory rerate = _rerateCall(tokenId, 0, 1_000);
         vm.prank(network);
         manager.schedule(address(rules), rerate, 0);

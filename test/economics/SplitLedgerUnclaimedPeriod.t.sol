@@ -74,7 +74,7 @@ contract SplitLedgerUnclaimedPeriodTest is EconomicsBase {
     /// @dev A forfeit is refused before the period in force has elapsed since the mark, and
     ///      allowed from then on, for any period and any elapsed time.
     function testFuzz_AForfeitWaitsForThePeriodInForce(uint48 period, uint48 elapsed) public {
-        period = uint48(bound(period, 0, 3650 days));
+        period = uint48(bound(period, 30 days, 3650 days));
         elapsed = uint48(bound(elapsed, 0, 3650 days));
         directory.setUnclaimedPeriod(period);
         (address wallet, ISplitWallet.Payee[] memory payees, uint256 index) = _marked();
@@ -93,10 +93,32 @@ contract SplitLedgerUnclaimedPeriodTest is EconomicsBase {
         }
     }
 
-    /// @dev Zero lets a mark be forfeited at once, in the block it was placed.
-    function test_ZeroAllowsAForfeitAtOnce() public {
+    /// @dev The directory refuses a period under 30 days, so a mark is never forfeited in the
+    ///      block it was placed: at the shortest period it waits 30 days.
+    function test_AtTheShortestPeriodAMarkWaitsThirtyDays() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IDirectory.UnclaimedPeriodTooShort.selector, uint48(0), uint48(30 days)
+            )
+        );
         directory.setUnclaimedPeriod(0);
-        (, ISplitWallet.Payee[] memory payees, uint256 index) = _marked();
+        directory.setUnclaimedPeriod(30 days);
+        (address wallet, ISplitWallet.Payee[] memory payees, uint256 index) = _marked();
+        uint256 markedAt = block.timestamp;
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ISplitLedger.MarkNotDue.selector, wallet, ETH, index, markedAt + 30 days
+            )
+        );
+        ledger.forfeit(payees, bytes32(0), ETH, index);
+        vm.warp(markedAt + 30 days - 1);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ISplitLedger.MarkNotDue.selector, wallet, ETH, index, markedAt + 30 days
+            )
+        );
+        ledger.forfeit(payees, bytes32(0), ETH, index);
+        vm.warp(markedAt + 30 days);
         assertEq(ledger.forfeit(payees, bytes32(0), ETH, index), 2 ether);
         assertEq(address(feeVault).balance, 2 ether);
     }
@@ -107,7 +129,7 @@ contract SplitLedgerUnclaimedPeriodTest is EconomicsBase {
     function testFuzz_AChangeAppliesToARunningMark(uint48 later, uint48 elapsed, uint96 extra)
         public
     {
-        later = uint48(bound(later, 0, 3650 days));
+        later = uint48(bound(later, 30 days, 3650 days));
         elapsed = uint48(bound(elapsed, 0, 3650 days));
         (address wallet, ISplitWallet.Payee[] memory payees, uint256 index) = _marked();
         uint256 markedAt = block.timestamp;
@@ -135,6 +157,7 @@ contract SplitLedgerUnclaimedPeriodTest is EconomicsBase {
     ///      new.
     function testFuzz_OnlyTheNetworkSetsThePeriod(address stranger, uint48 next) public {
         vm.assume(stranger != address(this));
+        next = uint48(bound(next, 30 days, type(uint48).max));
         vm.prank(stranger);
         vm.expectRevert(
             abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, stranger)

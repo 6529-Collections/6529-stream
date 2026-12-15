@@ -41,7 +41,8 @@ Decision record: [ADR 0010](adr/0010-plain-permanent-core.md).
   period has passed, 14 days at launch.
 - **Royalties from storage.** `royaltyInfo` reads the token's stored receiver and rate and
   calls no other contract. A failing or missing module cannot change or block the answer.
-- **A one-way rate lock.** A 1/1's royalty rate can be locked for good.
+- **A one-way rate lock.** A 1/1's royalty rate can be locked for good, and its edition's
+  rate is locked with it.
 - **An event for every change.** Every state change emits an event with the new value, and
   `WorkMinted` carries every mint fact. Tests rebuild each contract's state from its logs
   alone.
@@ -268,7 +269,7 @@ Refused and unclaimed money:
 - **The escrow's sweep cannot reach owed money.** It sends only the balance above the total
   owed, counted for each asset address.
 - **Unclaimed shares.** Anyone can mark what a payee is due, also while its account is frozen.
-  If it is unreleased when the unclaimed period ends, 180 days at launch, anyone sends it to
+  If it is unreleased when the unclaimed period ends, 180 days at launch and never under 30, anyone sends it to
   the network. Money that arrives after the mark is never taken by that mark.
 - **Unclaimed credits.** A credit left in the escrow or in an auction for the unclaimed period
   goes to the network, and anyone makes the call. Only money that has itself waited the period

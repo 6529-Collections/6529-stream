@@ -3,7 +3,8 @@ pragma solidity 0.8.37;
 
 /// @title ITerms
 /// @notice The TERMS module (replaceable): the royalty policy of existing works. It is the only
-///         caller of `IStream.setRoyalty`, `IStream.lockRoyaltyRate` and `IEditions.setRoyalty`.
+///         caller of `IStream.setRoyalty`, `IStream.lockRoyaltyRate`, `IEditions.setRoyalty`
+///         and `IEditions.lockRoyaltyRate`.
 /// @dev Rules it holds: the royalty rate changes only through the token's RECORDS module, which
 ///      checked every party's consent and the network's approval. The network's share of an
 ///      existing work's royalties can only be lowered; a rate rises only with the artist's and
@@ -11,7 +12,8 @@ pragma solidity 0.8.37;
 ///      (ADR 0010). The receiver is always the split vault of (seller, fee
 ///      recipient) at the share in force, or the seller at a zero share, deployed before it is
 ///      set. A master's edition takes its master's rate; its receiver follows the master's
-///      only while it equals the master's receiver before the change (`lowerFeeShare`).
+///      only while it equals the master's receiver before the change (`lowerFeeShare`). Once a
+///      master's rate is fixed for good, its edition's is fixed at the same rate.
 interface ITerms {
     /// @notice The network's share of a work's royalties was lowered.
     /// @param token The token contract.
@@ -34,6 +36,14 @@ interface ITerms {
     ///         the network's fee vault, or the new share is above the Independent Stream
     ///         module's share for the token (`IIndependentStreamGate.feeShareOf`).
     error InvalidFeeShare();
+    /// @notice The work's royalty rate is not fixed for good, so its edition's is not fixed.
+    /// @param token The token contract.
+    /// @param tokenId The token.
+    error RoyaltyRateNotLocked(address token, uint256 tokenId);
+    /// @notice The token contract has no paired editions contract, or the work has no edition.
+    /// @param token The token contract.
+    /// @param tokenId The token.
+    error NoEdition(address token, uint256 tokenId);
 
     /// @notice Sets the royalty rate of a work and of its edition, if one exists. The token's
     ///         RECORDS module only.
@@ -42,10 +52,20 @@ interface ITerms {
     /// @param rate The rate, out of 100,000.
     function setRoyaltyRate(address token, uint256 tokenId, uint24 rate) external;
 
-    /// @notice Fixes a work's royalty rate for good. The token's RECORDS module only.
+    /// @notice Fixes a work's royalty rate for good. Its edition, if one exists, takes the
+    ///         work's rate and is fixed with it. The token's RECORDS module only.
     /// @param token The token contract.
     /// @param tokenId The token.
     function lockRoyaltyRate(address token, uint256 tokenId) external;
+
+    /// @notice Fixes the royalty rate of the edition of a work whose rate is fixed for good: the
+    ///         edition takes the work's rate and is fixed with it. Anyone may call it. It is for
+    ///         an edition created after its work's rate was fixed.
+    /// @dev Reverts with `NoEdition`, then `RoyaltyRateNotLocked`. An edition already fixed is
+    ///      left as it is.
+    /// @param token The ERC-721 token contract.
+    /// @param tokenId The token.
+    function lockEditionRoyaltyRate(address token, uint256 tokenId) external;
 
     /// @notice Lowers the network's share of a work's (and its edition's) royalties. The network
     ///         only. The caller states the seller, fee recipient and current share; they must

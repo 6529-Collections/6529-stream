@@ -18,8 +18,9 @@ same rate.
 
 Only the RECORDS module can lock a rate, through `lockRoyaltyRate`. `WorkRules` calls it when
 the lead artist renounces the royalty power, which also needs the network's call. The lock is
-stored in the ERC-721 token, which then refuses any other rate. An edition has no lock of its
-own. `setRoyaltyRate` sets the master's rate first, so a call with any other rate reverts at
+stored in the ERC-721 token, which then refuses any other rate. The edition, if one exists,
+takes the work's rate and is locked in the editions contract by the same call. For an edition
+created later, anyone calls `lockEditionRoyaltyRate`. `setRoyaltyRate` sets the master's rate first, so a call with any other rate reverts at
 the master before it reaches the edition. A call with the locked rate passes and sets the
 edition to that rate.
 
@@ -77,7 +78,7 @@ That module only lowers a share.
 ## What it cannot do
 
 `StreamTerms` has no function that moves a token or moves money held in a vault. Its only
-writes to a token are the royalty receiver, the royalty rate and the rate lock. Whatever it asks, the tokens refuse a rate over 100,000, and the ERC-721 refuses to
+writes to a token are the royalty receiver, the royalty rate and the rate lock. Whatever it asks, the tokens refuse a rate over 100,000 and refuse to
 change a locked rate. If the network removes the module, the last receiver and rate stand:
 `royaltyInfo` reads only the token's own storage.
 

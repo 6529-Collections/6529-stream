@@ -74,7 +74,7 @@ NOTES: dict[tuple[str, str], str] = {
         "Only an edition with no seal, once `rebindDelay()` has passed since its minter was "
         "removed. The named minter must be active, and it becomes the edition's minter.",
     ("StreamDirectory6529", "setUnclaimedPeriod(uint48)"):
-        "Zero is allowed. The split ledger and the escrow read the setting "
+        "A period under 30 days is refused. The split ledger and the escrow read the setting "
         "when a forfeit or an expiry is attempted, so a change applies to marks and credits "
         "already running.",
     ("StreamDirectory6529", "setRescueDelay(uint48)"):

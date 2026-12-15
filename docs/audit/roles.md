@@ -140,7 +140,7 @@ Source: [`src/core/StreamDirectory6529.sol`](../../src/core/StreamDirectory6529.
 | `removeModule(bytes32)` | `0x4114509b` | `NETWORK` | No delay | No: executes at once |  |
 | `cancelModule(bytes32)` | `0xfbcfb93b` | `NETWORK` | No delay | No: executes at once |  |
 | `setModuleDelay(uint48)` | `0x6cb67613` | `NETWORK` | No delay | No: executes at once | The setting has no floor, and zero is allowed. `ModuleDelaySet` logs the old and the new value. |
-| `setUnclaimedPeriod(uint48)` | `0x6491f888` | `NETWORK` | No delay | No: executes at once | Zero is allowed. The split ledger and the escrow read the setting when a forfeit or an expiry is attempted, so a change applies to marks and credits already running. |
+| `setUnclaimedPeriod(uint48)` | `0x6491f888` | `NETWORK` | No delay | No: executes at once | A period under 30 days is refused. The split ledger and the escrow read the setting when a forfeit or an expiry is attempted, so a change applies to marks and credits already running. |
 | `setRescueDelay(uint48)` | `0x1d2c9862` | `NETWORK` | No delay | No: executes at once | The directory has no such function. Each Independent Stream token checks the caller of its own `setRescueDelay` against this selector on the directory. |
 | `rescue(uint256,address)` | `0xa923625c` | `NETWORK` | No delay | No: executes at once | The directory has no such function. Each Independent Stream token checks the caller of its own `rescue` against this selector on the directory. |
 | `setRebindDelay(uint48)` | `0xf39ce910` | `NETWORK` | No delay | No: executes at once | The directory has no such function. Each Independent Stream Editions token checks the caller of its own `setRebindDelay` against this selector on the directory. |

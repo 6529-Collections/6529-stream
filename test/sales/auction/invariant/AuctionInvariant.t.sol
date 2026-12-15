@@ -191,7 +191,7 @@ contract AuctionHandler is CommonBase, StdCheats, StdUtils {
 
     function setPeriod(uint256 period) external {
         vm.prank(network);
-        directory.setUnclaimedPeriod(uint48(bound(period, 0, 200 days)));
+        directory.setUnclaimedPeriod(uint48(bound(period, 30 days, 200 days)));
     }
 
     // ---------------------------------------------------------------------------- model

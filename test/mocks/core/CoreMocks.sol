@@ -34,6 +34,10 @@ contract MockTerms {
         IEditions(editions).setRoyalty(id, receiver, rate);
     }
 
+    function lockEditionRoyaltyRate(address editions, uint256 id) external {
+        IEditions(editions).lockRoyaltyRate(id);
+    }
+
     function refresh(address token, uint256 from, uint256 to) external {
         IStream(token).emitMetadataUpdate(from, to);
     }

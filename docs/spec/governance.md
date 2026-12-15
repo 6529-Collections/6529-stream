@@ -40,7 +40,7 @@ that purpose.
 | `moduleDelay` | `Stream6529`, `StreamEditions6529`, `StreamDirectory6529`, each Independent Stream token | 7 days | An announced module or added minter keeps the time it was given |
 | `rescueDelay` | `Stream6529`, each Independent Stream token | 14 days | Read when a rescue is attempted |
 | `rebindDelay` | `StreamEditions6529`, each Independent Stream Editions token | 14 days | Read when a rebind is attempted |
-| `unclaimedPeriod` | `StreamDirectory6529` (read by `SplitLedger`, `RevenueEscrow` and the auctions) | 180 days | `SplitLedger` reads it when a forfeit is attempted, and the English auction and the edition auctions when a credit expiry is attempted. `RevenueEscrow` reads it at each deposit, recovery and expiry, and an amount it already aged stays aged |
+| `unclaimedPeriod` (never under 30 days) | `StreamDirectory6529` (read by `SplitLedger`, `RevenueEscrow` and the auctions) | 180 days | `SplitLedger` reads it when a forfeit is attempted, and the English auction and the edition auctions when a credit expiry is attempted. `RevenueEscrow` reads it at each deposit, recovery and expiry, and an amount it already aged stays aged |
 
 Adding a module or a minter waits `moduleDelay`, and removing one is immediate. Anyone can
 install an announced module once its time has come.

@@ -44,7 +44,7 @@ contract RevenueEscrowUnclaimedPeriodTest is EconomicsBase {
     /// @dev A lone credit may expire exactly when the period in force has passed since its
     ///      block, for any period and any elapsed time; before, the money stays.
     function testFuzz_ACreditWaitsForThePeriodInForce(uint48 period, uint48 elapsed) public {
-        period = uint48(bound(period, 0, 3650 days));
+        period = uint48(bound(period, 30 days, 3650 days));
         elapsed = uint48(bound(elapsed, 0, 3650 days));
         directory.setUnclaimedPeriod(period);
         uint256 creditedAt = block.timestamp;
@@ -64,10 +64,26 @@ contract RevenueEscrowUnclaimedPeriodTest is EconomicsBase {
         }
     }
 
-    /// @dev Zero lets a credit expire at once.
-    function test_ZeroAllowsAnExpiryAtOnce() public {
+    /// @dev The directory refuses a period under 30 days, so at the shortest period the network
+    ///      can set a credit still waits 30 days.
+    function test_AtTheShortestPeriodACreditWaitsThirtyDays() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IDirectory.UnclaimedPeriodTooShort.selector, uint48(0), uint48(30 days)
+            )
+        );
         directory.setUnclaimedPeriod(0);
+        directory.setUnclaimedPeriod(30 days);
+        uint256 creditedAt = block.timestamp;
         _deposit(alice, 1 ether);
+        vm.warp(creditedAt + 30 days - 1);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IRevenueEscrow.CreditNotExpired.selector, alice, ETH, creditedAt + 30 days
+            )
+        );
+        escrow.expire(alice, ETH);
+        vm.warp(creditedAt + 30 days);
         assertEq(escrow.expire(alice, ETH), 1 ether);
         assertEq(escrow.owed(address(feeVault), ETH), 1 ether);
     }
@@ -75,7 +91,7 @@ contract RevenueEscrowUnclaimedPeriodTest is EconomicsBase {
     /// @dev The period is read when the escrow looks: a change after the credit applies to it,
     ///      shorter or longer, and the amount is never more than was credited before.
     function testFuzz_AChangeAppliesToACreditAlreadyWaiting(uint48 later, uint48 elapsed) public {
-        later = uint48(bound(later, 0, 3650 days));
+        later = uint48(bound(later, 30 days, 3650 days));
         elapsed = uint48(bound(elapsed, 0, 3650 days));
         uint256 creditedAt = block.timestamp;
         _deposit(alice, 1 ether);

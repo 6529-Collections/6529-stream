@@ -24,8 +24,8 @@ The permanent contracts have no function for the first two acts.
 
 The first exception is unclaimed money. A marked split-vault share, or an aged escrow or auction
 credit, can go to the network after the unclaimed period. The network changes that period at
-once, zero allowed, and a forfeit or expiry reads the period when it is attempted. At a period
-of zero, anyone can mark a share and forfeit it in the same block
+once, never under 30 days, and a forfeit or expiry reads the period when it is attempted. A
+share marked 30 days ago can be forfeited as soon as the period is 30 days
 ([`LIM-ECO-11`](known-limitations.md#economics-and-payouts)).
 
 The second is `recover` (3 days). With it the network moves an escrow credit, only to a
@@ -68,7 +68,7 @@ names artists' payout addresses ([Modules](#modules)).
 | --- | --- | --- |
 | Announce a module or add a sale contract to a permanent contract | Everyone, for new mints, new sales and unfinalized works. The accounts module also names artists' payout addresses | Usable after `moduleDelay` |
 | Remove a module or a sale contract | The same. Removing the Independent Stream module also ends running Independent Stream sales unsold, with bids credited back ([`LIM-IND-11`](known-limitations.md#independent-stream)) | At once |
-| Change `moduleDelay`, `rescueDelay`, `rebindDelay`, `unclaimedPeriod` | Additions announced later; rescues, rebinds, forfeits and expiries attempted later | At once |
+| Change `moduleDelay`, `rescueDelay`, `rebindDelay`, `unclaimedPeriod` (never under 30 days) | Additions announced later; rescues, rebinds, forfeits and expiries attempted later | At once |
 | `rescue` a token a removed sale contract still holds unsold | That token only: one a removed sale contract holds with no sale outcome ever recorded. The English auction records the outcome before a work leaves it, so no work it sold is within reach ([`LIM-SAL-14`](known-limitations.md#sales-and-auctions)) | Once `rescueDelay` has passed since the removal |
 | `rebind` an edition with no seal to another sale contract | That edition only | Once `rebindDelay` has passed since its sale contract's removal |
 | Set the marketplace owner and the contract URI | Marketplace presentation | 3 days for the owner, 24 hours for the contract URI |
@@ -153,7 +153,7 @@ decides which sale contracts mint into an Independent Stream token.
 
 | Module | If it is missing, fails or is hostile |
 | --- | --- |
-| TERMS | A hostile one can change the receiver of a 1/1's future royalties, and their rate while it is unlocked. It can change both for any edition: editions have no rate lock ([`LIM-GV-34`](known-limitations.md#trust-and-governance)). It cannot reach royalties already paid |
+| TERMS | A hostile one can change the receiver of a 1/1's future royalties, and their rate while it is unlocked. The same holds for an edition, whose rate has its own lock ([`LIM-GV-34`](known-limitations.md#trust-and-governance)). It cannot reach royalties already paid |
 | RENDERER | `tokenURI` of an unfinalized work reverts; a finalized work is drawn only by its pinned renderer, which `tokenURI` checks by code hash. The network can repin the renderer with `repinRenderer` (7 days), unless the lead artist renounced the repin power |
 | RECORDS | A hostile one can change an unfinalized record, finalize it, repin a finalized work, change a license and set both locks for good ([`LIM-GV-35`](known-limitations.md#trust-and-governance)). It cannot change media, a finalized record, a CC0 license or anything past a lock |
 | ACCOUNTS | Names artists' payout addresses. A hostile one can name another address for an artist's share, including a share already in a split vault. A missing or failing one makes releases revert, and the money stays in the vault |

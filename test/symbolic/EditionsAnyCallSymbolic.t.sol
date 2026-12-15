@@ -186,15 +186,18 @@ contract EditionsAnyCallSymbolicTest is Test {
         assert(minter == address(0) || (minter == w.caller && w.live));
     }
 
-    /// @notice The royalty of an edition changes only at a call from the TERMS module.
+    /// @notice The royalty of an edition changes only at a call from the TERMS module, and a
+    ///         locked rate never changes or unlocks.
     function check_AnyCallChangesARoyaltyOnlyForTerms(uint256 editionId, World memory w) public {
         Edition memory a = editions.editionOf(editionId);
         vm.assume(a.minter != address(0));
         _anyCall(w);
         Edition memory b = editions.editionOf(editionId);
-        if (a.royaltyReceiver != b.royaltyReceiver || a.royaltyRate != b.royaltyRate) {
-            assert(w.caller == TERMS);
-        }
+        if (
+            a.royaltyReceiver != b.royaltyReceiver || a.royaltyRate != b.royaltyRate
+                || a.royaltyRateLocked != b.royaltyRateLocked
+        ) assert(w.caller == TERMS);
+        if (a.royaltyRateLocked) assert(b.royaltyRateLocked && a.royaltyRate == b.royaltyRate);
     }
 
     /// @notice A holder's copies leave only at a call from the holder or from an operator the

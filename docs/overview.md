@@ -123,7 +123,7 @@ that carries the old and the new value.
 | `moduleDelay` | Each token contract and `StreamDirectory6529` | 7 days | An addition already announced keeps the time it was given |
 | `rescueDelay` | `Stream6529` (each Independent Stream token has its own) | 14 days | Read when a rescue is attempted |
 | `rebindDelay` | `StreamEditions6529` | 14 days | Read when a rebind is attempted |
-| `unclaimedPeriod` | `StreamDirectory6529`, read by `SplitLedger`, `RevenueEscrow` and both auctions | 180 days | Read when a forfeit or expiry is attempted |
+| `unclaimedPeriod` | `StreamDirectory6529`, read by `SplitLedger`, `RevenueEscrow` and both auctions | 180 days, never under 30 | Read when a forfeit or expiry is attempted |
 
 The escrow also reads `unclaimedPeriod` at every deposit and recovery, and an amount it has
 already counted as aged stays aged.
