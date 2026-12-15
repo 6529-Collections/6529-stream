@@ -605,7 +605,9 @@ of margin under 350,000 (the tightest is 344,917).
 - **Decided.** The owner, 14 December 2026: the breadth margin launches at zero and stays a
   governed setting. Genesis deploys both edition auctions with a `marginShare` of 0
   (`DeployCore.editionAuctionConfig`). No contract code changed: the setting keeps its bounds,
-  its role and its delay.
+  its role and its delay. A change waits 24 hours, the `PARAMETER_SETTER` delay since
+  [ADR 0009](0009-second-permanence-pass.md); the 48 hours in section 4's table is the
+  value before it.
 - **The rule at zero.** The sale sells the count with the best revenue, and the largest of
   them when several counts tie. A bid at a lower step lowers the price only when the revenue
   does not fall.
