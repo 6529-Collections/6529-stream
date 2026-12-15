@@ -122,6 +122,7 @@ Each library is compiled into the contracts that import it. None is deployed or 
 | `BoundedParameter` | [`src/governance/BoundedParameter.sol`](../../src/governance/BoundedParameter.sol) | 22 | `VrfEntropyModule` |
 | `DelegatedEOA` | [`src/libraries/DelegatedEOA.sol`](../../src/libraries/DelegatedEOA.sol) | 21 | `Dependency`, `SignatureVerifier` |
 | `EditionRules` | [`src/editions/EditionRules.sol`](../../src/editions/EditionRules.sol) | 8 | `PackageRegistry` |
+| `Installable` | [`src/core/Installable.sol`](../../src/core/Installable.sol) | 7 | `Stream6529`, `StreamEditions6529`, `StreamWorkFacts6529`, `IndependentStream6529` |
 
 ### Interfaces and shared types
 
