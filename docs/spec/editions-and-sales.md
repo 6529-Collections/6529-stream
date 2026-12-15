@@ -96,6 +96,10 @@ highest revenue of any count up to the cap. The margin is a share out of 100,000
 (`marginShare`): a count passes when
 `revenue × 100,000 >= bestRevenue × (100,000 - marginShare)`. Every winner pays `P(k)`.
 
+The margin is zero at launch
+([ADR 0005 §17](../adr/0005-stream-editions-auction.md#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero)). The count sold is then
+the largest count with the best revenue.
+
 ### The cut step
 
 When a cap binds inside the clearing step, that step fills in order of entry. A raise rejoins at
@@ -203,7 +207,7 @@ is sold or closed.
 | Abandon delay | 21 days after the close | compiled |
 | Steps per decade | 48 | governed: 24, 48, 96 or 192 |
 | Base price (step 0) | 0.0001 ETH | governed: a power of ten, from 10^12 to 10^28 wei |
-| Margin | 10,000 of 100,000 | governed: at most 50,000 |
+| Margin | 0 of 100,000 | governed: at most 50,000 |
 | Soft-close window | 5 minutes | governed: 1 minute to 1 hour |
 | Backstop (the close plus the maximum extension) | 24 hours after the close | governed: 1 hour to 7 days |
 | Payout gas | 100,000 | governed: 30,000 to 3,000,000; only raised, at most doubled per change |
@@ -234,7 +238,7 @@ is sold or closed.
 | EA-3 | Step prices follow the ladder formula, exact and strictly increasing. | `test_MantissasMatchTheGoldenVector`, `test_EveryLadderRisesAndNests` |
 | EA-4 | A bid pays exactly `quantity × stepPrice(step)`; a raise pays exactly the difference. | `test_Bid_EscrowsExactlyAndEmits`, `test_Raise_PaysTheDifferenceAndMoves` |
 | EA-5 | Bids are firm; an upheld dispute voids the sale and refunds every bid in full. | `test_FirmBids_StayDuringADisputeAndAreRefundedWhenUpheld` |
-| EA-6 | The clearing equals the per-unit definition; every winner pays one price. | `test_Vector_03_Trace2DefaultLadder` |
+| EA-6 | The clearing equals the per-unit definition; every winner pays one price. | `test_Vector_03_Trace2DefaultLadder`, `test_Vector_17_Trace2NoMargin` |
 | EA-7 | A cap inside a step fills in order of entry; a raise rejoins at the back. | `test_Raise_RejoinsAtTheBackInACappedSale`, `test_Vector_14_FifoHoles` |
 | EA-8 | Settlement sweeps the clearing step's departures in order; each settler sweeps on its own. | `test_Settle_CapWithFifoAndHoles_ChunkedSweep`, `test_Settle_RejectsAnOutOfOrderSweep` |
 | EA-9 | Exactly `count` copies have been minted once every winner has claimed. The winners of a sale that sealed its edition still claim after the sale contract is removed. | `test_Settle_PaysAndClaimsMintExactlyK` |

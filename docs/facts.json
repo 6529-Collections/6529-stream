@@ -156,7 +156,7 @@
         "minTopPriceWei": "10000000000000000000"
       },
       "breadthMargin": {
-        "default": 10000,
+        "default": 0,
         "min": 0,
         "max": 50000,
         "denominator": 100000

@@ -63,7 +63,7 @@ abstract contract UniformClearingBase is Test {
         h = new UniformClearingHarness();
     }
 
-    uint256 internal constant TEN_PERCENT = 10_000; // the default margin, out of 100,000
+    uint256 internal constant TEN_PERCENT = 10_000; // these tests' margin, out of 100,000
 
     function _rules(uint256 cap, uint256 marginShare)
         internal

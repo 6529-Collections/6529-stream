@@ -190,9 +190,10 @@ Rules and tests: [editions and sales](spec/editions-and-sales.md).
   0.0001 ETH to 953 ETH, 48 to each factor of ten, about 5% apart.
 - **Firm bids.** A bid pays its full amount up front for a quantity. It can be raised, and
   never lowered or withdrawn.
-- **The bids set the size and the price.** The sale sells the largest count whose revenue is
-  within a margin of the best revenue, 10% at launch. Every copy sells at the lowest winning
-  bid's price. More copies at a lower price win when that costs at most the margin.
+- **The bids set the size and the price.** The sale sells the count that brings in the most
+  revenue, and the larger count when two tie. Every copy sells at the lowest winning bid's
+  price. The network can set a margin, zero at launch: more copies at a lower price then win
+  when that costs at most the margin.
 - **One price.** Every winner pays the clearing price. The rest of each bid is refunded.
 - **An optional cap.** The creator can cap the count. When the cap binds, bids at the clearing
   step fill in order of entry.

@@ -186,7 +186,7 @@ library DeployCore {
 
     /// @notice Both edition auctions' genesis configuration and limit, encoded as their
     ///         constructors take them: 0.0001 ETH at step 0, 48 steps per decade over 336 steps,
-    ///         a 10% breadth margin (10,000 of 100,000), a 5-minute soft close, a 24-hour
+    ///         a breadth margin of zero (0 of 100,000), a 5-minute soft close, a 24-hour
     ///         extension backstop, and 100,000 gas per settlement payout. Each is governed after
     ///         genesis.
     function editionAuctionConfig() internal pure returns (bytes memory) {
@@ -195,7 +195,7 @@ library DeployCore {
                 basePrice: 0.0001 ether,
                 stepsPerDecade: 48,
                 stepCount: 336,
-                marginShare: 10_000,
+                marginShare: 0,
                 softWindow: 5 minutes,
                 maxExtension: 24 hours
             }),

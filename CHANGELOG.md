@@ -39,6 +39,12 @@ more member, and the interface IDs of `IEditions` and `ITerms` changed.
 - The test ceiling of a VRF start with a bid is 400,000 Prague gas, up from 395,000
   (`VRF_START_BUDGET`, AUC-32): the party check above adds one call for each later party.
   [ADR 0004](docs/adr/0004-gas-budgets-under-glamsterdam.md#the-table) has the measured rows.
+- Both edition auctions launch with a breadth margin of zero, down from 10%
+  (`DeployCore.editionAuctionConfig`,
+  [ADR 0005 §17](docs/adr/0005-stream-editions-auction.md#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero)). A sale then sells the
+  count with the best revenue, and the larger count on a tie. The margin stays a governed
+  setting and no contract code changed. `docs/facts.json` reads `breadthMargin.default` 0, and
+  the golden vectors gain `trace-2-no-margin`.
 - English auction: a bid withdrawn during a dispute pause leaves no floor. `auction(saleId).bid`
   reads 0 after `withdrawBid`, and the first bid after the pause must reach the opening bid
   (AUC-16, DSP-15, LIM-SAL-23).
