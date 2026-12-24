@@ -2,6 +2,35 @@
 
 6529 Stream is pre-audit and under active construction.
 
+## Contributing inference
+
+Before you start, check the [help wanted
+issues](https://github.com/6529-Collections/6529-stream/labels/help%20wanted). If you
+contribute from outside the team, claim an available issue with that label before
+preparing a pull request. Start with [`test/Integrators.t.sol`](test/Integrators.t.sol).
+
+### Trace one artwork through a local example
+
+Choose one example and write down what an artist and a collector each expect to see. Ask
+a second reader to derive the result from the specification independently. Compare the
+example with the test, including who holds the work and which quantities changed.
+
+Use fictional addresses and local fixtures. For a larger project, compare the same
+action for a unique work and an edition. Record the inputs, expected state and actual
+state. Check the scope rules before proposing a contract change. No deployment or public
+transaction is needed.
+
+You can give an AI agent this starting prompt.
+
+> Check whether an integrator can reconstruct the expected result from a contract
+> example. Identify the relevant source and one counterexample to try. Give me a plan,
+> the expected result and what remains unverified. Use only public material. Do not
+> post, push or take any live action.
+
+Check each suggestion yourself. Share one reproducible example with the revision you
+checked and what you ruled out. Combine duplicate findings before submitting a report.
+Use [SECURITY.md](SECURITY.md) for sensitive reports.
+
 ## Before you start
 
 1. Read the [overview](docs/overview.md). Two architecture decision records (ADRs)
