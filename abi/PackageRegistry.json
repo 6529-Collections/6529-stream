@@ -1375,6 +1375,11 @@
   },
   {
     "inputs": [],
+    "name": "InvalidPrimarySaleTerms",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidSeedPolicy",
     "type": "error"
   },

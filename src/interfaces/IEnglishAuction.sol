@@ -286,10 +286,12 @@ interface IEnglishAuction {
     ///         custody and opens its auction. Permissionless. Refused while starts are paused.
     /// @dev Reverts with `SalePaused`, `TargetNotAllowed` for a token with no policy, as the
     ///      policy's `authorize` and the token's `mint` do, `InvalidSaleTerms` for terms this
-    ///      auction cannot sell by (another sale kind, sale parameters, no seller, the escrow
-    ///      or this auction as seller, a fee share above 100,000) or when the minted token is
+    ///      auction cannot sell by (another sale kind, nonempty adapter parameters, no seller,
+    ///      the escrow or this auction as seller, a fee share above 100,000 or different from
+    ///      the signed primary envelope) or when the minted token is
     ///      not in this auction's custody after the mint, and `InvalidAuctionState` when a
-    ///      sale of that token already exists here.
+    ///      sale of that token already exists here. Tagged primary terms are decoded under
+    ///      `PrimarySaleTerms`; malformed or out-of-range terms raise `InvalidPrimarySaleTerms`.
     /// @param token The token contract.
     /// @param request The policy's request (for 6529 Stream, `abi.encode(StreamMintRequest)`).
     /// @return saleId `saleIdOf(token, tokenId)`.
@@ -307,8 +309,9 @@ interface IEnglishAuction {
         returns (uint256 saleId);
 
     /// @notice Offers an unsold Independent Stream work in this auction's custody again, with the
-    ///         seller its first start locked and the network's share in force now for the token
-    ///         (`IIndependentStreamGate.feeShareOf`). Permissionless, from 15 minutes after the
+    ///         seller its first start locked. A signed primary share stays fixed; a legacy work
+    ///         takes the token's share in force now (`IIndependentStreamGate.feeShareOf`).
+    ///         Permissionless, from 15 minutes after the
     ///         last sale's end (`RestartTooEarly` before; there is no later limit), while starts
     ///         are not paused and the Independent Stream module still serves the token, whether
     ///         or not this auction may still mint new works. The 15 minutes are the time an

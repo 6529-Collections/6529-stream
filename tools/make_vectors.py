@@ -274,7 +274,7 @@ def build_vectors(source: dict[str, Any], files: dict[str, bytes]) -> dict[str, 
 
     fragments = [escaped('"name":' + js(stream_record["name"]))]
     fragments += [
-        escaped('{"trait_type":"Artist","value":' + js(a) + "}") for a in stream_record["artists"]
+        escaped('{"trait_type":"Creator","value":' + js(a) + "}") for a in stream_record["artists"]
     ]
     fragments.append('{"trait_type":"Year","value":' + str(stream_record["year"]) + "}")
     for trait in ("Medium", "Dimensions"):

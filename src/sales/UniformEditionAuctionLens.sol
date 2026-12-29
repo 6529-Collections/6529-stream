@@ -25,6 +25,7 @@ import { SaleKind } from "../interfaces/types/SaleTypes.sol";
 import { StepLadder } from "../interfaces/types/StepLadder.sol";
 import { StreamHashing } from "../interfaces/types/StreamHashing.sol";
 import { BoundedCall } from "../libraries/BoundedCall.sol";
+import { PrimarySaleTerms } from "../libraries/PrimarySaleTerms.sol";
 import { UniformClearing } from "./UniformClearing.sol";
 
 /// @title UniformEditionAuctionLensBase
@@ -170,7 +171,8 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         }
         m.maxCount = e.maxCount;
         WorkTerms memory w = _terms(token, id, item.payees);
-        (m.seller, m.feeShare, m.feeRecipient) = (w.seller, w.feeShare, w.feeRecipient);
+        (m.feeShare,,) = PrimarySaleTerms.decode(item.sale.params, w.feeShare, _independent());
+        (m.seller, m.feeRecipient) = (w.seller, w.feeRecipient);
         (m.royaltyReceiver, m.royaltyRate) = (w.royaltyReceiver, work.royaltyRate);
         // No payment from this sale may reach an undeployed wallet (EA-20), so no fund movement
         // depends on the future price of deploying code: deploy the seller's split vault now,
@@ -475,8 +477,12 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         );
         if (!answered || clock.length != 128) return (false, 0, 0, 0);
         uint256 pausedAt;
-        (state, endTime, pausedAt, restartedAt) =
-            abi.decode(clock, (uint256, uint256, uint256, uint256));
+        assembly ("memory-safe") {
+            state := mload(add(clock, 0x20))
+            endTime := mload(add(clock, 0x40))
+            pausedAt := mload(add(clock, 0x60))
+            restartedAt := mload(add(clock, 0x80))
+        }
         usable = state <= uint256(IEnglishAuction.AuctionState.CANCELLED)
             && endTime <= type(uint64).max && pausedAt <= type(uint64).max
             && restartedAt <= type(uint64).max;
@@ -793,7 +799,8 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         c.step = r.step;
         c.price = r.price;
         c.revenue = r.count * r.price;
-        c.networkFee = c.revenue * _payout(saleId).feeShare / Splits.DENOMINATOR;
+        c.networkFee = c.revenue - c.revenue * (Splits.DENOMINATOR - _payout(saleId).feeShare)
+            / Splits.DENOMINATOR;
         c.bestRevenue = r.bestRevenue;
         c.rationed = r.rationed;
         c.cutUnits = r.cutUnits;
@@ -936,42 +943,41 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
 
     /// @dev Sorts `a` ascending in place: heapsort, `O(n log n)` comparisons whatever the order.
     function _heapSort(uint256[] memory a) private pure {
-        uint256 n = a.length;
-        for (uint256 i = n >> 1; i != 0;) {
-            --i;
-            _siftDown(a, i, n);
-        }
-        for (uint256 end = n; end > 1;) {
-            --end;
-            (a[0], a[end]) = (a[end], a[0]);
-            _siftDown(a, 0, end);
-        }
-    }
-
-    /// @dev Restores the max-heap below `root` within the first `n` elements of `a`.
-    function _siftDown(uint256[] memory a, uint256 root, uint256 n) private pure {
-        // Invariants: callers pass `root < n <= a.length`, so every index read or written (the
-        // root and each child below `n`) is inside `a`; only `a`'s words are written.
+        // Every root is inside the first `n` entries, and each child is checked before access.
         assembly ("memory-safe") {
-            let p := add(a, 0x20)
-            let value := mload(add(p, shl(5, root)))
-            for { } 1 { } {
-                let child := add(shl(1, root), 1)
-                if iszero(lt(child, n)) { break }
-                let cv := mload(add(p, shl(5, child)))
-                let right := add(child, 1)
-                if lt(right, n) {
-                    let rv := mload(add(p, shl(5, right)))
-                    if gt(rv, cv) {
-                        child := right
-                        cv := rv
+            function siftDown(p, root, n) {
+                let value := mload(add(p, shl(5, root)))
+                for { } 1 { } {
+                    let child := add(shl(1, root), 1)
+                    if iszero(lt(child, n)) { break }
+                    let cv := mload(add(p, shl(5, child)))
+                    let right := add(child, 1)
+                    if lt(right, n) {
+                        let rv := mload(add(p, shl(5, right)))
+                        if gt(rv, cv) {
+                            child := right
+                            cv := rv
+                        }
                     }
+                    if iszero(gt(cv, value)) { break }
+                    mstore(add(p, shl(5, root)), cv)
+                    root := child
                 }
-                if iszero(gt(cv, value)) { break }
-                mstore(add(p, shl(5, root)), cv)
-                root := child
+                mstore(add(p, shl(5, root)), value)
             }
-            mstore(add(p, shl(5, root)), value)
+            let p := add(a, 0x20)
+            let n := mload(a)
+            for { let i := shr(1, n) } gt(i, 0) { } {
+                i := sub(i, 1)
+                siftDown(p, i, n)
+            }
+            for { let end := n } gt(end, 1) { } {
+                end := sub(end, 1)
+                let last := mload(add(p, shl(5, end)))
+                mstore(add(p, shl(5, end)), mload(p))
+                mstore(p, last)
+                siftDown(p, 0, end)
+            }
         }
     }
 
@@ -1149,12 +1155,16 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         uint256 base;
         uint256 k = saleId;
         bool nested;
-        if (space == IStorage.Space.SALE) {
-            base = _SLOT_SALES;
-        } else if (space == IStorage.Space.PAYOUT) {
-            base = _SLOT_PAYOUTS;
-        } else if (space == IStorage.Space.RESULT) {
-            base = _SLOT_RESULTS;
+        // The two enum ranges map in order to slots 3..5 and 7..9.
+        if (space <= IStorage.Space.RESULT) {
+            unchecked {
+                base = _SLOT_SALES + uint256(space);
+            }
+        } else if (space <= IStorage.Space.DEPARTURE) {
+            nested = true;
+            unchecked {
+                base = _SLOT_BIDS - uint256(IStorage.Space.BID) + uint256(space);
+            }
         } else if (space == IStorage.Space.SCAN) {
             base = _SLOT_SCANS;
         } else if (space == IStorage.Space.TERMS) {
@@ -1165,10 +1175,7 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
             base = _SLOT_FEE_RECIPIENTS;
         } else {
             nested = true;
-            if (space == IStorage.Space.BID) base = _SLOT_BIDS;
-            else if (space == IStorage.Space.LIVE) base = _SLOT_LIVE;
-            else if (space == IStorage.Space.DEPARTURE) base = _SLOT_DEPARTURES;
-            else base = _SLOT_SWEEPS;
+            base = _SLOT_SWEEPS;
         }
         slot = uint256(keccak256(abi.encode(k, base)));
         if (nested) slot = uint256(keccak256(abi.encode(key, slot)));
@@ -1201,6 +1208,9 @@ abstract contract UniformEditionAuctionLensBase is IUniformEditionAuctionLens {
         view
         virtual
         returns (WorkTerms memory);
+
+    /// @dev Whether the item's signed primary share uses the Independent Stream floor.
+    function _independent() internal pure virtual returns (bool);
 
     /// @dev The split factory that deploys the wallets: the economics resolver's.
     function _factory(address) internal view returns (address) {
@@ -1293,6 +1303,10 @@ contract UniformEditionAuctionLens is UniformEditionAuctionLensBase {
 
     function _sells(address token) internal view override returns (bool) {
         return token == _editions;
+    }
+
+    function _independent() internal pure override returns (bool) {
+        return false;
     }
 
     /// @dev The resolver's `newWorkTerms(PRODUCT_EDITIONS, payees)`.

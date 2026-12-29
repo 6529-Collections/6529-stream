@@ -202,7 +202,7 @@ contract RendererRecordsTest is RendererBase {
         assertEq(_str(j, ".name"), "Spring #12");
         assertEq(_str(j, ".record_status"), "invalid");
         assertEq(_attr(j, "Collection"), "Spring");
-        assertEq(_attr(j, "Artist ID"), "0x0abc");
+        assertEq(_attr(j, "Creator ID"), "0x0abc");
         assertEq(_attr(j, "Dispute statement"), vm.toString(bytes32(uint256(9))));
     }
 
@@ -244,7 +244,7 @@ contract RendererRecordsTest is RendererBase {
         for (uint256 i; i < docs.length; ++i) {
             _installRaw(bytes(docs[i]), _media(file, 0));
             string memory j = _out();
-            assertEq(_attr(j, "Artist"), "Ada");
+            assertEq(_attr(j, "Creator"), "Ada");
             assertFalse(_has(j, _at(1, "")), "one trait only");
         }
         // And with nothing of the renderer's own, the record's attributes stand alone.
@@ -628,11 +628,13 @@ contract RendererRecordsTest is RendererBase {
     }
 
     /// Regression: L2 in the review of #20
-    /// @dev The ten names the renderer writes are the ones a record may not use.
+    /// @dev Current labels and historic artist labels are unavailable to record traits.
     function test_TraitNames_ARecordCannotUseARendererTraitName() public {
-        string[10] memory reserved = [
+        string[12] memory reserved = [
             "Artist",
             "Artist ID",
+            "Creator",
+            "Creator ID",
             "Year",
             "Medium",
             "Dimensions",
@@ -679,14 +681,17 @@ contract RendererRecordsTest is RendererBase {
 
     /// Regression: CONTENT-5 (docs/security/internal-review-2026-10.md)
     /// @dev The renderer's names are matched in any case and with any spaces, and two
-    ///      spaces in a row are refused, so a name that displays like one of them (`Artist ID`,
-    ///      `SEED`, `Serial `, `ArtistID`, `Artist  ID`) is refused.
+    ///      spaces in a row are refused, so names like `Creator ID`, `Artist ID`, `SEED`,
+    ///      `Serial `, `CreatorID` and `Artist  ID` are refused.
     function test_TraitNames_ReservedInAnyCaseAndSpacing() public {
-        string[14] memory alike = [
+        string[17] memory alike = [
             "artist",
             "ARTIST ID",
             "ArtistID",
             "Artist  ID",
+            "creator",
+            "CREATOR ID",
+            "CreatorID",
             " Year",
             "Year ",
             "Me dium",
@@ -849,8 +854,8 @@ contract RendererRecordsTest is RendererBase {
     /// Regression: L2 in the review of #20
     /// @dev Every trait the renderer writes is a name a record may not use: the output of a work
     ///      with a collection, a seed, a dispute and a record, of an edition, and of a work with
-    ///      no record (the only one with `Artist ID`).
-    function test_TraitNames_TheReservedNamesAreExactlyTheOnesTheRendererWrites() public {
+    ///      no record (the only one with `Creator ID`).
+    function test_TraitNames_CurrentReservedNamesAreWrittenByTheRenderer() public {
         bytes32 file = _file(png, IDENTITY, "image/png");
         Rec memory r = _rec();
         r.dimensions = "1 x 1";
@@ -870,8 +875,8 @@ contract RendererRecordsTest is RendererBase {
         string memory coreOnly = _out();
 
         string[10] memory names = [
-            "Artist",
-            "Artist ID",
+            "Creator",
+            "Creator ID",
             "Year",
             "Medium",
             "Dimensions",
@@ -881,7 +886,7 @@ contract RendererRecordsTest is RendererBase {
             "Seed",
             "Dispute statement"
         ];
-        assertTrue(_hasAttr(coreOnly, "Artist ID"));
+        assertTrue(_hasAttr(coreOnly, "Creator ID"));
         assertTrue(_hasAttr(edition, "Edition of"));
         for (uint256 i; i < names.length; ++i) {
             bool written = _hasAttr(full, names[i]) || _hasAttr(edition, names[i])
@@ -894,6 +899,6 @@ contract RendererRecordsTest is RendererBase {
         // And nothing else is written under another name: count the traits of the full output.
         uint256 count;
         while (_has(full, _at(count, ""))) ++count;
-        assertEq(count, 8, "Artist, Year, Medium, Dimensions, Collection, Serial, Seed, Dispute");
+        assertEq(count, 8, "Creator, Year, Medium, Dimensions, Collection, Serial, Seed, Dispute");
     }
 }

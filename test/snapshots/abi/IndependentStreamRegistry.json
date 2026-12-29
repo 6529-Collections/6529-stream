@@ -167,6 +167,13 @@
     "type": "error"
   },
   {
+    "id": "0x3c416120",
+    "inputs": [],
+    "name": "InvalidPrimarySaleTerms",
+    "signature": "InvalidPrimarySaleTerms()",
+    "type": "error"
+  },
+  {
     "id": "0xcf0917a7",
     "inputs": [
       {

@@ -51,6 +51,7 @@ import { GasBase } from "./GasBase.sol";
 ///      artist the sole, artist-resolved payee) in an eight-item package (proof depth 3). The
 ///      deployment includes the VRF entropy module (`_withVrf`), as on Sepolia.
 contract IntegrationGasReport is GasBase {
+    bytes32 private constant PRIMARY_SHARE_TAG = keccak256("6529STREAM_PRIMARY_TERMS_V1");
     uint256 internal constant ITEMS = 8;
     /// @dev The rows of `test_Gas_Table`.
     uint256 internal constant ROWS = 39;
@@ -590,6 +591,25 @@ contract IntegrationGasReport is GasBase {
         bytes32 vrfRoot = _publishVrf(works);
         r = _row(
             "startWithBid, an artist's first work, two-party, VRF, edition master, params at the bound",
+            bidder,
+            address(auction),
+            _startWithBidData(vrfRoot, works, 0),
+            1 ether
+        );
+        _vrfStartGates(r, 9);
+    }
+
+    function _rowStartWithBidSignedArtistFirstTwoPartyVrfMaxParams()
+        internal
+        returns (Row memory r)
+    {
+        _steadyState();
+        Work[] memory works = _twoPartyWorks(_actor("gasArtistC"));
+        _maxParamsMaster(works[0]);
+        works[0].item.sale.params = abi.encode(PRIMARY_SHARE_TAG, uint32(100_000), bytes(""));
+        bytes32 vrfRoot = _publishVrf(works);
+        r = _row(
+            "signed full primary share, first work, two-party, VRF, edition params at bound",
             bidder,
             address(auction),
             _startWithBidData(vrfRoot, works, 0),
@@ -1263,6 +1283,10 @@ contract IntegrationGasReport is GasBase {
         _rowStartWithBidArtistFirstTwoPartyVrfMaxParams();
     }
 
+    function test_SignedShare_StartWithBid_ArtistsFirstWork_TwoParty_Vrf_MaxParams() public {
+        _rowStartWithBidSignedArtistFirstTwoPartyVrfMaxParams();
+    }
+
     function test_Gas_Start_FirstWorkEver() public {
         _rowStartFirstEver();
     }
@@ -1504,5 +1528,49 @@ contract IntegrationGasReport is GasBase {
             n /= 1000;
         }
         s = string.concat(vm.toString(n), s);
+    }
+
+    /// @dev Measures one signed primary-share start with the report's cold transaction gas and
+    ///      exact state-growth gates. The only new calldata is the signed sale-parameter envelope.
+    function _signedPrimaryStart(uint32 share, bool withBid, bool vrf) private {
+        _steadyState();
+        Work[] memory works = _eightWorks(artistA);
+        works[0].item.sale.params = abi.encode(PRIMARY_SHARE_TAG, share, bytes(""));
+        bytes32 saleRoot = vrf ? _publishVrf(works) : _publish(works);
+        bytes memory data =
+            withBid ? _startWithBidData(saleRoot, works, 0) : _startData(saleRoot, works, 0);
+        Row memory r = _row(
+            "signed primary share, English start",
+            withBid ? bidder : caller,
+            address(auction),
+            data,
+            withBid ? 1 ether : 0
+        );
+        if (withBid && vrf) _vrfStartGates(r, 9);
+        else _startGates(r, vrf ? 8 : withBid ? 8 : 7);
+    }
+
+    function test_SignedShare_Start_25Percent() public {
+        _signedPrimaryStart(25_000, false, false);
+    }
+
+    function test_SignedShare_Start_100Percent() public {
+        _signedPrimaryStart(100_000, false, false);
+    }
+
+    function test_SignedShare_StartWithBid_25Percent() public {
+        _signedPrimaryStart(25_000, true, false);
+    }
+
+    function test_SignedShare_StartWithBid_100Percent() public {
+        _signedPrimaryStart(100_000, true, false);
+    }
+
+    function test_SignedShare_VrfStart_100Percent() public {
+        _signedPrimaryStart(100_000, false, true);
+    }
+
+    function test_SignedShare_VrfStartWithBid_100Percent() public {
+        _signedPrimaryStart(100_000, true, true);
     }
 }

@@ -257,7 +257,7 @@ abstract contract RendererBase is ContentBase {
         assertFalse(_has(j, ".media_url"));
         assertFalse(_has(j, ".license"));
         assertFalse(_has(j, ".content_hash"));
-        assertTrue(_hasAttr(j, "Artist ID"));
+        assertTrue(_hasAttr(j, "Creator ID"));
         vm.expectRevert(
             abi.encodeWithSelector(IRenderer.RendererNotInlineable.selector, address(stream), ID)
         );

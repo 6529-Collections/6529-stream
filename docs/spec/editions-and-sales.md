@@ -1,17 +1,8 @@
 # Editions and sales
 
-6529 Stream Editions (`StreamEditions6529`) is the one shared ERC-1155. Each edition belongs to a
-6529 Stream work of kind 1 (the master) and has the master's token ID. `StreamEditions6529`
-records who owns each copy and each edition's supply. It is a
-[permanent contract](../glossary.md#permanent-contract)
-([ADR 0010](../adr/0010-plain-permanent-core.md)): it is deployed once, and it contains no
-`delegatecall` and no `selfdestruct`, so no call replaces its code. What the contract stores for
-an edition still changes. Its minter mints copies up to the maximum and seals its supply. The
-`TERMS` module sets its royalty receiver and rate. The network rebinds it to another minter while
-it has no seal.
+6529 Stream Editions (`StreamEditions6529`) is the one shared ERC-1155. Each edition belongs to a 6529 Stream work of kind 1 (the master) and has the master's token ID. `StreamEditions6529` records who owns each copy and each edition's supply. It is a [permanent contract](../glossary.md#permanent-contract) ([ADR 0010](../adr/0010-plain-permanent-core.md)): it is deployed once, and it contains no `delegatecall` and no `selfdestruct`, so no call replaces its code. What the contract stores for an edition still changes. Its minter mints copies up to the maximum and seals its supply. The `TERMS` module sets its royalty receiver and rate. The network rebinds it to another minter while it has no seal.
 
-The rules for creating and selling an edition are in its sale contract, the replaceable
-`UniformEditionAuction`, which sells copies beside the master's 1/1 auction.
+The rules for creating and selling an edition are in its sale contract, the replaceable `UniformEditionAuction`, which sells copies beside the master's 1/1 auction.
 
 > The contracts have not been audited ([project status](../../README.md#status)).
 
@@ -22,32 +13,23 @@ The rules for creating and selling an edition are in its sale contract, the repl
 | [`StreamEditions6529`](../../src/core/StreamEditions6529.sol) on [`EditionsBase`](../../src/core/EditionsBase.sol) ([`IEditions`](../../src/interfaces/core/IEditions.sol)) | permanent | ERC-1155, ERC-2981 and ERC-4906. An active minter calls `create` and becomes the edition's only minter, which calls `mint` and `seal`. The network calls `rebind`. Holders `burn` their own copies. The `TERMS` module sets royalties. The master's renderer draws `uri`. |
 | [`UniformEditionAuction`](../../src/sales/UniformEditionAuction.sol) and its lens | module (minter) | Opens an edition's sale: checks the master, works out the seller, fee share and royalty receiver, deploys the split wallets and creates the edition. Takes bids on a price ladder, clears at one price, and mints copies as winners claim. |
 | [`EditionRules`](../../src/editions/EditionRules.sol) | library | Checks an edition's terms: a nonzero sale kind and at most 64 bytes of params (`isValid`). |
-| [`IndependentEditionAuction`](../../src/independent/IndependentEditionAuction.sol) | module (minter) | The same auction for an Independent Stream artist's editions ([Independent Stream](independent-stream.md)). |
+| [`IndependentEditionAuction`](../../src/independent/IndependentEditionAuction.sol) | module (minter) | The same auction for an Independent Stream creator's editions ([Independent Stream](independent-stream.md)). |
+
+## Primary proceeds
+
+An edition sale uses the primary network share committed by its master's signed item terms, including for Independent Stream editions. Settlement applies that share only to paid proceeds. The creator-side amount uses floor rounding and the network receives the remainder; collaborator payee shares divide the creator-side amount using cumulative floor accounting. Rounding dust stays in the split vault and is never assigned to the last payee. A 100,000 network share leaves no creator-side primary proceeds. Parameters without the exact envelope tag retain existing adapter behavior, and secondary royalties are unchanged.
 
 ## The edition token
 
-The sale contract creates an edition once, in one call:
-`create(editionId, maxSupply, royaltyReceiver, royaltyRate)`. Only an active minter can create
-one, and the edition's minter is that sale contract.
+The sale contract creates an edition once, in one call: `create(editionId, maxSupply, royaltyReceiver, royaltyRate)`. Only an active minter can create one, and the edition's minter is that sale contract.
 
-Only the edition's minter mints: `mint(to, editionId, amount, unitPrice)`. The unit price is logged
-and not stored. The token checks the amount against the room left and sets no minimum: a mint of
-zero copies moves nothing and logs `EditionMinted` with amount 0. No test mints zero. The uniform
-auction mints only for a bid that won at least one copy. Copies minted never exceed the maximum, and
-burned copies still count as minted.
+Only the edition's minter mints: `mint(to, editionId, amount, unitPrice)`. The unit price is logged and not stored. The token checks the amount against the room left and sets no minimum: a mint of zero copies moves nothing and logs `EditionMinted` with amount 0. No test mints zero. The uniform auction mints only for a bid that won at least one copy. Copies minted never exceed the maximum, and burned copies still count as minted.
 
-The minter seals the supply once, at a number between the copies minted and the maximum. A sealed
-maximum never grows. A removed minter seals nothing, and it mints only an edition it sealed before
-its removal. Winners of a sale that sealed its edition therefore still claim their copies after
-the sale contract is removed.
+The minter seals the supply once, at a number between the copies minted and the maximum. A sealed maximum never grows. A removed minter seals nothing, and it mints only an edition it sealed before its removal. Winners of a sale that sealed its edition therefore still claim their copies after the sale contract is removed.
 
-If the minter of an unsealed edition was removed, the network can `rebind` the edition to another
-active minter once `rebindDelay` has passed since the removal. Copies already minted stay. The
-network can then have the new sale contract `adopt` the edition and open its sale, if no copy was
-minted (EA-21).
+If the minter of an unsealed edition was removed, the network can `rebind` the edition to another active minter once `rebindDelay` has passed since the removal. Copies already minted stay. The network can then have the new sale contract `adopt` the edition and open its sale, if no copy was minted (EA-21).
 
-The royalty receiver and rate are stored for each edition. They are set at creation, with the
-master's rate, and changed only by the `TERMS` module. `royaltyInfo` asks no module.
+The royalty receiver and rate are stored for each edition. They are set at creation, with the master's rate, and changed only by the `TERMS` module. `royaltyInfo` asks no module.
 
 | Setting (network's, changed at once, zero allowed) | Launch value |
 | --- | --- |
@@ -56,146 +38,65 @@ master's rate, and changed only by the `TERMS` module. `royaltyInfo` asks no mod
 
 ## The edition auction
 
-The auction is a replaceable module. Each of its numbers is compiled into the auction or governed
-within bounds in its code.
+The auction is a replaceable module. Each of its numbers is compiled into the auction or governed within bounds in its code.
 
 ### Create an edition
 
-Anyone opens a sale from the 1/1's start until `softWindow` before the edition close, and at any
-time while the 1/1 is paused. Every sale therefore has at least `softWindow` for bids (EA-25). A
-later `open` reverts with `BiddingClosed` and creates no edition. The auction checks the item
-against the master's stored item hash (`IStream.workOf(id).itemHash`) and checks that the master's
-kind is 1. It takes the seller, the fee share and the royalty receiver from the economics resolver,
-deploys the split wallets, then calls `StreamEditions6529.create`. It stores the seller and the fee
-share itself. For a 6529 Stream master, the package the item was approved in must still be approved
-in the package registry and must contain the item (`isApprovedItem`, CUR-24).
+Anyone opens a sale from the 1/1's start until `softWindow` before the edition close, and at any time while the 1/1 is paused. Every sale therefore has at least `softWindow` for bids (EA-25). A later `open` reverts with `BiddingClosed` and creates no edition. The auction checks the item against the master's stored item hash (`IStream.workOf(id).itemHash`) and checks that the master's kind is 1. The resolver supplies the seller, royalty receiver and rate, and the default primary share; the master's tagged signed terms override only that primary share when present. The auction deploys the split wallets, calls `StreamEditions6529.create` and stores the seller and effective primary share. For a 6529 Stream master, the package the item was approved in must still be approved in the package registry and must contain the item (`isApprovedItem`, CUR-24).
 
-The package registry checks an edition's terms when it admits the master: a nonzero sale kind and
-at most 64 bytes of params (`EditionRules.isValid`, ED-4). The sale contract checks the terms of
-its own kind when it opens. The uniform auction takes its own kind, ETH and empty params.
+The package registry checks an edition's terms when it admits the master: a nonzero sale kind and at most 64 bytes of params (`EditionRules.isValid`, ED-4). The sale contract checks the terms of its own kind when it opens. The uniform auction takes its own kind, ETH and empty params.
 
 ### The step ladder
 
-Bids sit on fixed price steps. Step `i` costs
-`basePrice × M[(i mod N) × 192 / N] × 10^(i div N) / 100`, where `M` is one table of 192 mantissas
-and `N` the governed number of steps per decade (24, 48, 96 or 192). Prices are exact and strictly
-increasing.
+Bids sit on fixed price steps. Step `i` costs `basePrice × M[(i mod N) × 192 / N] × 10^(i div N) / 100`, where `M` is one table of 192 mantissas and `N` the governed number of steps per decade (24, 48, 96 or 192). Prices are exact and strictly increasing.
 
-A bid pays `quantity × stepPrice(step)` in ETH. Bids are firm: the bidder can raise a bid and can
-never lower or withdraw it. An upheld dispute on the 1/1 voids the sale and refunds every bid.
+A bid pays `quantity × stepPrice(step)` in ETH. Bids are firm: the bidder can raise a bid and can never lower or withdraw it. An upheld dispute on the 1/1 voids the sale and refunds every bid.
 
-A sale counts its live units in 32 bits, so its bids hold at most 2^32 - 1 units together. In a
-capped sale a bid asks for at most the cap, the most copies the sale sells. A sale with no cap
-sets no other limit on a bid.
+A sale counts its live units in 32 bits, so its bids hold at most 2^32 - 1 units together. In a capped sale a bid asks for at most the cap, the most copies the sale sells. A sale with no cap sets no other limit on a bid.
 
 ### The clearing
 
-With `P(k)` the k-th highest unit price, the count sold is the largest `k`, within the creator's
-cap, whose revenue `k × P(k)` is within the margin of the best revenue. The best revenue is the
-highest revenue of any count up to the cap. The margin is a share out of 100,000
-(`marginShare`): a count passes when
-`revenue × 100,000 >= bestRevenue × (100,000 - marginShare)`. Every winner pays `P(k)`.
+With `P(k)` the k-th highest unit price, the count sold is the largest `k`, within the creator's cap, whose revenue `k × P(k)` is within the margin of the best revenue. The best revenue is the highest revenue of any count up to the cap. The margin is a share out of 100,000 (`marginShare`): a count passes when `revenue × 100,000 >= bestRevenue × (100,000 - marginShare)`. Every winner pays `P(k)`.
 
-The margin is zero at launch
-([ADR 0005 §17](../adr/0005-stream-editions-auction.md#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero)). The count sold is then
-the largest count with the best revenue.
+The margin is zero at launch ([ADR 0005 §17](../adr/0005-stream-editions-auction.md#17-amendment-14-december-2026-the-breadth-margin-launches-at-zero)). The count sold is then the largest count with the best revenue.
 
 ### The cut step
 
-When a cap binds inside the clearing step, that step fills in order of entry. A raise rejoins at
-the back of its new step and leaves a departure in its old step's log, which records its old
-position and quantity. Settlement sweeps the clearing step's departures in position order, so
-exactly the capped count is sold. The call that finishes the scan of the book sweeps at most 16
-departures, and each later call at most 96. Each caller's sweep keeps its own progress. The first
-caller to sweep every departure fixes the cutoff; the sale is then settled and claims open.
+When a cap binds inside the clearing step, that step fills in order of entry. A raise rejoins at the back of its new step and leaves a departure in its old step's log, which records its old position and quantity. Settlement sweeps the clearing step's departures in position order, so exactly the capped count is sold. The call that finishes the scan of the book sweeps at most 16 departures, and each later call at most 96. Each caller's sweep keeps its own progress. The first caller to sweep every departure fixes the cutoff; the sale is then settled and claims open.
 
 ### Timing beside the 1/1
 
-The sale closes 15 minutes after the end of its 1/1, a number compiled in the auction. A soft
-close can extend it up to a backstop, so the sale ends at the close or at its soft end, whichever
-is later (EA-10). Settlement waits for the 1/1 to settle or be cancelled.
+The sale closes 15 minutes after the end of its 1/1, a number compiled in the auction. A soft close can extend it up to a backstop, so the sale ends at the close or at its soft end, whichever is later (EA-10). Settlement waits for the 1/1 to settle or be cancelled.
 
-An edition sale follows the 1/1 sale it was opened in. `IEnglishAuction.restart` offers an
-Independent Stream work again, and no other work, from 15 minutes after the end of the work's last
-sale (AUC-55). By the time a restart is allowed, 15 minutes have passed since the end of that last
-sale as the English auction wrote it. An edition sale that followed that sale is therefore closed,
-unless its soft close is still running or it recorded a later end than the one written. That later
-end is the end of a dispute pause that ran out, read before the auction's duration was lowered. When
-its 1/1 restarts after the edition sale opened, the edition sale reads the 1/1 as settled and keeps
-the end it recorded. A restart does not move its close or shorten its bidding. A cancelled 1/1 still
-reads as cancelled (EA-17).
+An edition sale follows the 1/1 sale it was opened in. `IEnglishAuction.restart` offers an Independent Stream work again, and no other work, from 15 minutes after the end of the work's last sale (AUC-55). By the time a restart is allowed, 15 minutes have passed since the end of that last sale as the English auction wrote it. An edition sale that followed that sale is therefore closed, unless its soft close is still running or it recorded a later end than the one written. That later end is the end of a dispute pause that ran out, read before the auction's duration was lowered. When its 1/1 restarts after the edition sale opened, the edition sale reads the 1/1 as settled and keeps the end it recorded. A restart does not move its close or shorten its bidding. A cancelled 1/1 still reads as cancelled (EA-17).
 
-A 1/1 sale that closed because the network rescued its work reads as cancelled (EA-22). An
-edition sale that followed it is void as EA-13 says: every bid is refunded in full and no copy is
-minted. After the rescue, `open` opens no edition sale for that master.
+A 1/1 sale that closed because the network rescued its work reads as cancelled (EA-22). An edition sale that followed it is void as EA-13 says: every bid is refunded in full and no copy is minted. After the rescue, `open` opens no edition sale for that master.
 
-An Independent Stream work keeps one sale ID across restarts. A rescue during a later sale of the
-work therefore also voids an edition sale that was opened in an earlier one and has paid nothing, as
-a cancellation does (IND-56). An edition sale that has paid stands. An adopted sale whose master's
-sale already has an outcome, a rescue included, runs on its own (EA-21).
+An Independent Stream work keeps one sale ID across restarts. A rescue during a later sale of the work therefore also voids an edition sale that was opened in an earlier one and has paid nothing, as a cancellation does (IND-56). An edition sale that has paid stands. An adopted sale whose master's sale already has an outcome, a rescue included, runs on its own (EA-21).
 
 ### Settlement, payouts and claims
 
-Settlement pays `count × price` once, to the seller and the network, and seals the edition at the
-count sold. A payout that an account refuses goes to the revenue escrow. Each winner then claims,
-which mints its copies and refunds the rest of its bid.
+Settlement pays `count × price` once, to the seller and the network, and seals the edition at the count sold. A payout that an account refuses goes to the revenue escrow. Each winner then claims, which mints its copies and refunds the rest of its bid.
 
-A void sale mints and pays nothing and refunds every bid. When a sale becomes void, the auction
-seals its edition at zero if the edition has no seal and the auction is still its minter and is not
-reported removed. Otherwise the auction leaves the edition as it is. An edition the network moved to
-another minter is left to that minter, and one whose minter is reported removed stays unsealed for
-the network's rebind (ED-25, ED-30).
+A void sale mints and pays nothing and refunds every bid. When a sale becomes void, the auction seals its edition at zero if the edition has no seal and the auction is still its minter and is not reported removed. Otherwise the auction leaves the edition as it is. An edition the network moved to another minter is left to that minter, and one whose minter is reported removed stays unsealed for the network's rebind (ED-25, ED-30).
 
-A sale contract that was removed and then added again cannot seal while it waits to become active.
-It is no longer reported removed, and `seal` refuses it until it is active, which takes
-`moduleDelay` (ED-25). During that wait a `settle` or `abandon` that has to seal reverts with
-`NotEditionMinter`, and it goes through once the wait ends.
+A sale contract that was removed and then added again cannot seal while it waits to become active. It is no longer reported removed, and `seal` refuses it until it is active, which takes `moduleDelay` (ED-25). During that wait a `settle` or `abandon` that has to seal reverts with `NotEditionMinter`, and it goes through once the wait ends.
 
-From 21 days after the scheduled close, anyone can abandon a sale that paid nothing and has nothing
-to settle against (EA-19). The scheduled close is the 1/1's end plus 15 minutes. The 1/1's end is
-the one its auction answers when that is later than the end the edition auction last stored, and the
-stored end otherwise. A soft-close extension of the edition sale does not move it. A sale has
-nothing to settle against when its 1/1 was cancelled, when the 1/1's auction has no sale for it, or
-when that auction gives no usable answer. Abandoning voids the sale, which refunds every bid in
-full. A sale whose 1/1 answers that it is running, paused, ended or settled is never abandoned,
-however late: anyone settles the ended 1/1 and then the sale. A 1/1 offered again since the sale
-opened counts as settled, so anyone settles the sale. An adopted sale that runs on its own is never
-abandoned either: anyone settles it after its close. An adopted sale that still follows its 1/1 can
-be abandoned on the same conditions as an opened one.
+From 21 days after the scheduled close, anyone can abandon a sale that paid nothing and has nothing to settle against (EA-19). The scheduled close is the 1/1's end plus 15 minutes. The 1/1's end is the one its auction answers when that is later than the end the edition auction last stored, and the stored end otherwise. A soft-close extension of the edition sale does not move it. A sale has nothing to settle against when its 1/1 was cancelled, when the 1/1's auction has no sale for it, or when that auction gives no usable answer. Abandoning voids the sale, which refunds every bid in full. A sale whose 1/1 answers that it is running, paused, ended or settled is never abandoned, however late: anyone settles the ended 1/1 and then the sale. A 1/1 offered again since the sale opened counts as settled, so anyone settles the sale. An adopted sale that runs on its own is never abandoned either: anyone settles it after its close. An adopted sale that still follows its 1/1 can be abandoned on the same conditions as an opened one.
 
-A bidder claims with `claimBid`, which sends the copies and the refund to the address the bidder
-names and reverts with `ClaimFailed` if that address refuses the refund. Anyone can call
-`claimBidFor`, which mints the copies to the bidder and credits the refund to the bidder's
-claimable ETH. Only credited money that has itself waited the unclaimed period in force (180 days
-at launch) can go to the network. A third party's `claimBidFor` never makes a new refund count as
-having already waited. Both auctions share this rule
-([Unclaimed credits](stream-and-auctions.md#unclaimed-credits-one-rule-for-both-auctions)).
+A bidder claims with `claimBid`, which sends the copies and the refund to the address the bidder names and reverts with `ClaimFailed` if that address refuses the refund. Anyone can call `claimBidFor`, which mints the copies to the bidder and credits the refund to the bidder's claimable ETH. Only credited money that has itself waited the unclaimed period in force (180 days at launch) can go to the network. A third party's `claimBidFor` never makes a new refund count as having already waited. Both auctions share this rule ([Unclaimed credits](stream-and-auctions.md#unclaimed-credits-one-rule-for-both-auctions)).
 
 ### Adopting an edition after a rebind
 
-After the network's `rebind`, the network can have the new auction `adopt` the edition and open
-its sale (EA-21). The auction must be the edition's minter, and the edition must have no copy
-minted, no seal and a maximum that covers the sale's cap. Otherwise `adopt` reverts with
-`InvalidSaleTerms`.
+After the network's `rebind`, the network can have the new auction `adopt` the edition and open its sale (EA-21). The auction must be the edition's minter, and the edition must have no copy minted, no seal and a maximum that covers the sale's cap. Otherwise `adopt` reverts with `InvalidSaleTerms`.
 
-What `adopt` does next depends on the outcome the master's token records
-(`IStream.workOf(id).outcome`, EA-23):
+What `adopt` does next depends on the outcome the master's token records (`IStream.workOf(id).outcome`, EA-23):
 
-- **Sold, unsold or rescued.** The adoption proceeds. The adopted sale runs on its own for one
-  day (`ADOPTED_RUN`), closes 15 minutes later and settles without the 1/1. A rescued master is
-  in this case: its 1/1 sale reads as cancelled once it is closed (EA-22), and `adopt` does not
-  read that sale.
-- **No outcome, and the English auction answers running, paused, ended or settled for the 1/1
-  sale.** The adoption proceeds. The adopted sale follows that 1/1 sale as an opened sale does,
-  and closes 15 minutes after its end. `adopt` reverts with `BiddingClosed` when less than
-  `softWindow` is left before that close and the 1/1 sale is not paused (EA-25).
-- **No outcome, and the 1/1 sale was cancelled or the English auction gives no usable answer
-  for it.** `adopt` reverts with `NoOneOfOneAuction`. A sale the network cancels after an upheld
-  dispute is in this case: the master is burned and no outcome is recorded. The network closes
-  such an edition with `closeEdition`, which seals it at the copies it already has.
+- **Sold, unsold or rescued.** The adoption proceeds. The adopted sale runs on its own for one day (`ADOPTED_RUN`), closes 15 minutes later and settles without the 1/1. A rescued master is in this case: its 1/1 sale reads as cancelled once it is closed (EA-22), and `adopt` does not read that sale.
+- **No outcome, and the English auction answers running, paused, ended or settled for the 1/1 sale.** The adoption proceeds. The adopted sale follows that 1/1 sale as an opened sale does, and closes 15 minutes after its end. `adopt` reverts with `BiddingClosed` when less than `softWindow` is left before that close and the 1/1 sale is not paused (EA-25).
+- **No outcome, and the 1/1 sale was cancelled or the English auction gives no usable answer for it.** `adopt` reverts with `NoOneOfOneAuction`. A sale the network cancels after an upheld dispute is in this case: the master is burned and no outcome is recorded. The network closes such an edition with `closeEdition`, which seals it at the copies it already has.
 
-Adoption is the network's call alone. The network decides whether an edition of a rescued master
-is sold or closed.
+Adoption is the network's call alone. The network decides whether an edition of a rescued master is sold or closed.
 
 ### Auction values
 
@@ -259,13 +160,11 @@ is sold or closed.
 | EA-24 | A bid asks for at least one unit and, in a capped sale, at most the cap. `quote` and `lowestWinningStep` refuse the same quantities. A sale's live units never pass 2^32 - 1. | `test_Bid_ACappedSaleRefusesAQuantityAboveTheCap`, `test_Quote_ACappedSaleRefusesAQuantityAboveTheCap`, `test_Bid_UnitsStayBelow2To32` |
 | EA-25 | `open` and `adopt` need `softWindow` of bidding left before the close, unless the 1/1 is paused. A later call reverts with `BiddingClosed` and creates no edition, so a later sale contract can still open it. | `test_Open_LeavesAtLeastTheSoftWindowForBids`, `test_Open_Timing`, `test_Restart_NoSaleOpensAgainstTheEndedOneOfOneOnceItMayBeOfferedAgain` |
 
+| ED-34 | An edition sale uses its master's tagged signed primary network share for paid proceeds; the 100,000 case pays all realized primary proceeds to the network and leaves royalty terms unchanged. | `test_EditionSalePaysSignedFullNetworkShareAndKeepsRoyaltyTerms`, `test_EditionSaleKeepsSignedShareAfterProductFeeChanges`, `testFuzz_PaidEditionRevenueMatchesSignedShareAndRoyaltyIsSeparate` |
+
 ## Events
 
-`StreamEditions6529` emits `EditionCreated`, `EditionMinted`, `EditionSupplySealed`,
-`EditionRebound`, `RoyaltySet`, `RebindDelaySet`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`,
-`ModuleCancelled`, `ModuleSet`, `ModuleDelaySet`, `OwnershipTransferred`, `ContractURISet`,
-`ContractURIUpdated` and `AuthorityUpdated` (from OpenZeppelin's `AccessManaged`), and the ERC-1155
-and ERC-4906 events. The [events page](../integrators/events-and-indexing.md) gives each signature.
+`StreamEditions6529` emits `EditionCreated`, `EditionMinted`, `EditionSupplySealed`, `EditionRebound`, `RoyaltySet`, `RebindDelaySet`, `MinterAdded`, `MinterRemoved`, `ModuleProposed`, `ModuleCancelled`, `ModuleSet`, `ModuleDelaySet`, `OwnershipTransferred`, `ContractURISet`, `ContractURIUpdated` and `AuthorityUpdated` (from OpenZeppelin's `AccessManaged`), and the ERC-1155 and ERC-4906 events. The [events page](../integrators/events-and-indexing.md) gives each signature.
 
 ## Failure modes and recovery
 

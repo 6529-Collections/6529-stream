@@ -28,6 +28,7 @@ import { Limits } from "../interfaces/types/Limits.sol";
 import { PackageItem, Party } from "../interfaces/types/PackageTypes.sol";
 import { StreamHashing } from "../interfaces/types/StreamHashing.sol";
 import { SignatureVerifier } from "../libraries/SignatureVerifier.sol";
+import { PrimarySaleTerms } from "../libraries/PrimarySaleTerms.sol";
 import { SpdxId } from "../stream/SpdxId.sol";
 
 /// @title IndependentStreamRegistry
@@ -143,9 +144,11 @@ contract IndependentStreamRegistry is
     /// @param form ERC721 or ERC1155.
     function approveTemplate(address deployer, uint32 version, Form form) external restricted {
         Template memory t = templateOf(deployer);
-        if (t.status != TemplateStatus.NONE || form == Form.PAIR || deployer.code.length == 0) {
-            revert TemplateStatusInvalid(deployer, t.status);
-        }
+        _checkTemplate(
+            t.status != TemplateStatus.NONE || form == Form.PAIR || deployer.code.length == 0,
+            deployer,
+            t.status
+        );
         _templates[deployer] = Template(version, form, TemplateStatus.APPROVED);
         _emitTemplate(deployer);
     }
@@ -171,9 +174,11 @@ contract IndependentStreamRegistry is
     /// @param deployer The version's deployer.
     function revokeTemplate(address deployer) external restricted {
         TemplateStatus current = templateOf(deployer).status;
-        if (current != TemplateStatus.APPROVED && current != TemplateStatus.SUSPENDED) {
-            revert TemplateStatusInvalid(deployer, current);
-        }
+        _checkTemplate(
+            current != TemplateStatus.APPROVED && current != TemplateStatus.SUSPENDED,
+            deployer,
+            current
+        );
         _ownTemplate(deployer).status = TemplateStatus.REVOKED;
         _emitTemplate(deployer);
     }
@@ -252,8 +257,9 @@ contract IndependentStreamRegistry is
     /// @param token The contract; one not listed reverts with `NotListed`.
     /// @param share The new share, below the current one (`FeeShareNotLowered` otherwise).
     function lowerFeeShare(address token, uint32 share) external restricted {
-        uint32 current = listingOf(token).feeShare;
-        if (listingOf(token).status == Status.NONE) revert NotListed(token);
+        Listing memory l = listingOf(token);
+        uint32 current = l.feeShare;
+        if (l.status == Status.NONE) revert NotListed(token);
         if (share >= current) revert FeeShareNotLowered(token, current);
         _ownListing(token).feeShare = share;
         emit FeeShareLowered(token, current, share);
@@ -297,23 +303,25 @@ contract IndependentStreamRegistry is
     /// @inheritdoc IIndependentStreamRegistry
     function register(address token, Join calldata j) external {
         Template memory t = templateOf(j.deployer);
-        if (
+        _checkListable(
             listingOf(token).status != Status.NONE || t.status != TemplateStatus.APPROVED
                 || !IIndependentStreamDeployer(j.deployer).deployed(token)
-                || IIndependentStreamMembership(token).directory() != directory
-        ) revert NotListable(token);
+                || IIndependentStreamMembership(token).directory() != directory,
+            token
+        );
         uint256 artistId = IIndependentStreamMembership(token).artistId();
-        if (isAccountDelisted(artistId)) revert NotListable(token);
+        _checkListable(isAccountDelisted(artistId), token);
         address partner;
         if (t.form == Form.ERC721) {
-            if (IStream(token).facts() != facts) revert NotListable(token);
+            _checkListable(IStream(token).facts() != facts, token);
         } else {
             partner = IEditions(token).stream();
             Listing memory p = listingOf(partner);
-            if (
+            _checkListable(
                 !_listedActive(p) || p.form != Form.ERC721 || p.artistId != artistId
-                    || p.partner != address(0)
-            ) revert NotListable(token);
+                    || p.partner != address(0),
+                token
+            );
         }
         uint32 share = economics.economics(PRODUCT_INDEPENDENT).feeShare;
         _identify(artistId, j);
@@ -424,14 +432,15 @@ contract IndependentStreamRegistry is
         // Every call `_facts` makes is a read, so the item is marked after its checks.
         f = _facts(token, m, itemHash, it);
         it.used = true;
-        t = _terms(token, m.item);
+        uint32 royaltyShare;
+        (t, royaltyShare) = _terms(token, m.item);
         t.seller = ISplitFactory(splitFactory).createWallet(m.item.payees, bytes32(0));
         f.seller = t.seller;
-        f.royaltyReceiver = t.feeShare == 0
+        f.royaltyReceiver = royaltyShare == 0
             ? t.seller
             : ISplitFactory(splitFactory)
                 .createWallet(
-                    Splits.royaltyPayees(t.seller, t.feeRecipient, t.feeShare), bytes32(0)
+                    Splits.royaltyPayees(t.seller, t.feeRecipient, royaltyShare), bytes32(0)
                 );
         emit ItemMinted(token, itemHash, msg.sender, t.seller, f.royaltyReceiver);
     }
@@ -448,13 +457,14 @@ contract IndependentStreamRegistry is
             abi.decode(request, (IIndependentStream.IndependentMint));
         bytes32 itemHash = StreamHashing.itemHash(m.item);
         f = _facts(token, m, itemHash, _item(token, itemHash));
-        t = _terms(token, m.item);
+        uint32 royaltyShare;
+        (t, royaltyShare) = _terms(token, m.item);
         t.seller = ISplitFactory(splitFactory).walletFor(m.item.payees, bytes32(0));
         f.seller = t.seller;
-        f.royaltyReceiver = t.feeShare == 0
+        f.royaltyReceiver = royaltyShare == 0
             ? t.seller
             : ISplitFactory(splitFactory)
-                .walletFor(Splits.royaltyPayees(t.seller, t.feeRecipient, t.feeShare), bytes32(0));
+                .walletFor(Splits.royaltyPayees(t.seller, t.feeRecipient, royaltyShare), bytes32(0));
     }
 
     /// @inheritdoc IMintPolicy
@@ -601,12 +611,13 @@ contract IndependentStreamRegistry is
     function _terms(address token, PackageItem memory item)
         private
         view
-        returns (MintTerms memory t)
+        returns (MintTerms memory t, uint32 royaltyShare)
     {
         t.saleKind = item.sale.saleKind;
+        royaltyShare = listingOf(token).feeShare;
+        (t.feeShare,,) = PrimarySaleTerms.decode(item.sale.params, royaltyShare, true);
         t.params = item.sale.params;
-        t.feeRecipient = economics.economics(PRODUCT_INDEPENDENT).feeRecipient;
-        t.feeShare = listingOf(token).feeShare;
+        t.feeRecipient = economics.networkFeeRecipient(PRODUCT_INDEPENDENT);
         t.creator = token;
     }
 
@@ -616,7 +627,7 @@ contract IndependentStreamRegistry is
         view
     {
         uint256 count = media.length;
-        if (
+        _checkMint(
             l.form != Form.ERC721 || item.sale.currency != CURRENCY_ETH || count == 0
                 || count > Limits.MAX_MEDIA_FILES || item.contentHash == 0
                 || media[0].sha256Hash != item.contentHash
@@ -624,21 +635,21 @@ contract IndependentStreamRegistry is
                 || item.seedPolicy > SEED_VRF || !SpdxId.isValid(item.license.spdxId)
                 || (item.kind == EDITION_MASTER
                     && (l.partner == address(0) || !_listedActive(listingOf(l.partner))))
-        ) revert InvalidMintRequest();
+        );
         for (uint256 i; i < count; ++i) {
             // Reverts for a file the store does not know.
-            if (
+            _checkMint(
                 IContentStore(contentStore).sha256Of(media[i].fileId) != media[i].sha256Hash
                     || (media[i].role == 0) != (i == 0)
-            ) revert InvalidMintRequest();
+            );
         }
         IContentStore.FileInfo memory info =
             IContentStore(contentStore).fileInfo(item.license.textFileId);
-        if (
+        _checkMint(
             info.digestKind != 0 || info.chunkCount > MAX_LICENSE_TEXT_CHUNKS
                 || (StreamHashing.licenseKey(item.license.spdxId) == StreamHashing.CC0_LICENSE_KEY
                     && item.license.textFileId != IWorkFacts(facts).cc0TextFileId())
-        ) revert InvalidMintRequest();
+        );
     }
 
     /// @dev Reverts (`InvalidMintRequest`) unless the first party is the contract's artist (its
@@ -659,10 +670,10 @@ contract IndependentStreamRegistry is
     ) private view {
         Party[] memory parties = item.parties;
         uint256 n = parties.length;
-        if (
+        _checkMint(
             n == 0 || n > Limits.MAX_PARTIES || uint160(parties[0].account) != artistId
                 || consents.length != n - 1 || item.payees.length > Splits.MAX_PAYEES
-        ) revert InvalidMintRequest();
+        );
         IAccounts accounts = _accounts();
         // An approval is the artist's act: none is used while the account may not act (frozen,
         // or a replacement pending), the same rule that stops the artist revoking it.
@@ -680,9 +691,7 @@ contract IndependentStreamRegistry is
             while (j < n && uint160(parties[j].account) != payee) {
                 ++j;
             }
-            if (j == n || accounts.payoutAddress(payee) == address(0)) {
-                revert InvalidMintRequest();
-            }
+            _checkMint(j == n || accounts.payoutAddress(payee) == address(0));
         }
     }
 
@@ -766,7 +775,7 @@ contract IndependentStreamRegistry is
 
     function _move(address deployer, TemplateStatus from, TemplateStatus to) private {
         TemplateStatus current = templateOf(deployer).status;
-        if (current != from) revert TemplateStatusInvalid(deployer, current);
+        _checkTemplate(current != from, deployer, current);
         _ownTemplate(deployer).status = to;
         _emitTemplate(deployer);
     }
@@ -780,6 +789,21 @@ contract IndependentStreamRegistry is
             t.form,
             t.status
         );
+    }
+
+    /// @dev Shares a listing rejection while retaining each caller's checks.
+    function _checkListable(bool refused, address token) private pure {
+        if (refused) revert NotListable(token);
+    }
+
+    /// @dev Shares a template-state rejection and its observed status.
+    function _checkTemplate(bool refused, address deployer, TemplateStatus status) private pure {
+        if (refused) revert TemplateStatusInvalid(deployer, status);
+    }
+
+    /// @dev One revert site for the item's and parties' structural checks.
+    function _checkMint(bool malformed) private pure {
+        if (malformed) revert InvalidMintRequest();
     }
 
     /// @dev Reverts with `SaleContractInvalid(a)` when `invalid`. One shared check, so the

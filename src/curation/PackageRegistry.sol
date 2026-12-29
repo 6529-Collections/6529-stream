@@ -45,6 +45,7 @@ import { Typehashes } from "../interfaces/types/Typehashes.sol";
 import { StreamHashing } from "../interfaces/types/StreamHashing.sol";
 import { BoundedCall } from "../libraries/BoundedCall.sol";
 import { Dependency } from "../libraries/Dependency.sol";
+import { PrimarySaleTerms } from "../libraries/PrimarySaleTerms.sol";
 import { SignatureVerifier } from "../libraries/SignatureVerifier.sol";
 import { SpdxId } from "../stream/SpdxId.sol";
 
@@ -352,8 +353,9 @@ contract PackageRegistry is
                 || !MerkleProof.verifyCalldata(req.proof, root, StreamHashing.leaf(itemHash))
         ) revert ItemNotInPackage(root, itemHash);
         _checkTerms(item, itemHash);
-        uint256 artistId = _checkParties(root, item, itemHash, true);
-        terms.creator = _useMove(root, itemHash, artistId, req.move);
+        IArtistRegistry artists = _artists();
+        uint256 artistId = _checkParties(root, item, itemHash, true, artists);
+        terms.creator = _useMove(root, itemHash, artistId, req.move, artists);
         _checkContent(token, item.contentHash, itemHash, artistId);
         _fill(facts, terms, item, itemHash, artistId, root);
         facts.seed = _seed(item);
@@ -383,10 +385,10 @@ contract PackageRegistry is
         _checkItem(item);
         bytes32 itemHash = StreamHashing.itemHashCalldata(item);
         _checkTerms(item, itemHash);
-        uint256 artistId = _checkParties(req.packageRoot, item, itemHash, false);
+        IArtistRegistry artists = _artists();
+        uint256 artistId = _checkParties(req.packageRoot, item, itemHash, false, artists);
         _fill(facts, terms, item, itemHash, artistId, req.packageRoot);
         // A lead that accepted this root has an identity; for any other the accounts module says.
-        IArtistRegistry artists = _artists();
         address lead = item.parties[0].account;
         terms.creator = _acceptedAs[req.packageRoot][lead] == 0 && artists.artistIdOf(lead) == 0
             ? lead
@@ -587,10 +589,9 @@ contract PackageRegistry is
         ) revert InvalidLicenseId();
     }
 
-    /// @dev Fills the facts and terms both `authorize` and `preview` answer, from the item and
-    ///      the 6529 Stream economics now (`newWorkTerms`), which must be usable: a fee share
-    ///      below 100,000 with a fee recipient that is neither zero nor the seller, or no fee,
-    ///      and a rate of at most 100,000 (`InvalidWorkTerms`).
+    /// @dev Fills the facts and sale terms both `authorize` and `preview` answer. The economics
+    ///      resolver supplies the royalty receiver; the signed sale parameters may raise only
+    ///      the primary network share.
     function _fill(
         MintFacts memory facts,
         MintTerms memory terms,
@@ -600,9 +601,15 @@ contract PackageRegistry is
         bytes32 root
     ) private view {
         WorkTerms memory w = economics.newWorkTerms(PRODUCT_STREAM, item.payees);
+        uint32 primaryShare = w.feeShare;
+        terms.params = item.sale.params;
+        if (terms.params.length != 0) {
+            (primaryShare,,) = PrimarySaleTerms.decode(terms.params, w.feeShare, false);
+        }
         if (
             w.royaltyRate > Splits.DENOMINATOR || w.feeShare >= Splits.DENOMINATOR
-                || (w.feeShare != 0 && (w.feeRecipient == address(0) || w.feeRecipient == w.seller))
+                || ((w.feeShare != 0 || primaryShare != 0)
+                    && (w.feeRecipient == address(0) || w.feeRecipient == w.seller))
         ) revert InvalidWorkTerms();
         facts.itemHash = itemHash;
         facts.contentHash = item.contentHash;
@@ -619,10 +626,9 @@ contract PackageRegistry is
         facts.recordFileId = item.recordFileId;
         facts.seller = w.seller;
         terms.saleKind = item.sale.saleKind;
-        terms.params = item.sale.params;
         terms.seller = w.seller;
         terms.feeRecipient = w.feeRecipient;
-        terms.feeShare = w.feeShare;
+        terms.feeShare = primaryShare;
     }
 
     /// @dev The work's seed: the artist's for an ARTIST item, the delivered one for a VRF item
@@ -724,7 +730,8 @@ contract PackageRegistry is
         bytes32 packageRoot,
         PackageItem calldata item,
         bytes32 itemHash,
-        bool acceptances
+        bool acceptances,
+        IArtistRegistry artists
     ) private view returns (uint256 leadId) {
         Party[] calldata parties = item.parties;
         ISplitWallet.Payee[] calldata payees = item.payees;
@@ -741,10 +748,13 @@ contract PackageRegistry is
             uint256 id = accepted[account];
             if (id == 0) {
                 if (acceptances) revert PartyNotAccepted(packageRoot, account);
-                id = _artists().artistIdOf(account);
+                id = artists.artistIdOf(account);
                 if (id == 0) id = uint256(uint160(account));
             } else if (acceptances && i != 0) {
-                _requireActive(packageRoot, account, id);
+                // CUR-19: an accepted collaborator must still have an active authority.
+                if (artists.activeAuthorityOf(id) == address(0)) {
+                    revert PartyNotAccepted(packageRoot, account);
+                }
             }
             for (uint256 j; j < i; ++j) {
                 if (ids[j] == id) revert InvalidItem(itemHash);
@@ -765,17 +775,6 @@ contract PackageRegistry is
         }
         if (sum != Splits.DENOMINATOR) revert InvalidItem(itemHash);
         return ids[0];
-    }
-
-    /// @dev CUR-19 for a recorded acceptance: reverts with `PartyNotAccepted` while nobody may
-    ///      act for the accepting account (`IArtistRegistry.activeAuthorityOf` is zero: the
-    ///      account is frozen, or a replacement of its root is pending). The record is kept and
-    ///      counts again once the account may act. The accounts module the directory names now
-    ///      answers; for an account it does not know, its `UnknownArtist` revert passes through.
-    function _requireActive(bytes32 packageRoot, address account, uint256 artistId) private view {
-        if (_artists().activeAuthorityOf(artistId) == address(0)) {
-            revert PartyNotAccepted(packageRoot, account);
-        }
     }
 
     function _isParty(Party[] calldata parties, uint256[] memory ids, ISplitWallet.Payee calldata p)
@@ -799,13 +798,13 @@ contract PackageRegistry is
         bytes32 packageRoot,
         bytes32 itemHash,
         uint256 artistId,
-        MoveAuthorization calldata move
+        MoveAuthorization calldata move,
+        IArtistRegistry artists
     ) private returns (address wallet) {
         SignatureVerifier.checkDeadline(move.deadline);
         _spendMoveNonce(artistId, move.nonce);
         bytes32 digest = moveDigest(packageRoot, itemHash, move.nonce, move.deadline);
         bytes calldata proof = move.signature;
-        IArtistRegistry artists = _artists();
         address root = artists.activeAuthorityOf(artistId);
         if (root != address(0) && proof.length >= 20 && address(bytes20(proof[:20])) == root) {
             SignatureVerifier.check(root, digest, proof[20:]);

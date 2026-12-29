@@ -24,6 +24,7 @@ import { EditionAuctionStack } from "../EditionAuctionStack.sol";
 ///      holes at the cut step; one bid in sixteen lands far above the band. `open` creates the
 ///      edition, and the clearing seals it at the count.
 abstract contract EditionAuctionHandler is EditionAuctionStack {
+    bytes32 internal constant PRIMARY_TERMS_TAG = keccak256("6529STREAM_PRIMARY_TERMS_V1");
     uint256 internal constant MASTERS = 6;
     uint256 internal constant BIDDERS = 5;
     uint256 internal constant COLLECTORS = 2;
@@ -137,6 +138,10 @@ abstract contract EditionAuctionHandler is EditionAuctionStack {
         Work[] memory works = new Work[](MASTERS);
         for (uint256 i; i < MASTERS; ++i) {
             works[i] = _masterWork(artist, caps[i]);
+            uint32 share = _signedShare(i);
+            if (share != 0) {
+                works[i].item.sale.params = abi.encode(PRIMARY_TERMS_TAG, share, bytes(""));
+            }
         }
         root = _publish(works);
         _keep(root, works);
@@ -321,6 +326,10 @@ abstract contract EditionAuctionHandler is EditionAuctionStack {
             ) {
                 if (!expected) _violation("an edition auction opened late or twice");
                 if (saleId != p.editionSaleId) _violation("the sale ID is not saleIdOf");
+                uint32 signedShare = _signedShare(i);
+                if (signedShare != 0 && ea.auction(saleId).feeShare != signedShare) {
+                    _violation("the edition sale did not lock its signed network share");
+                }
                 Edition memory e = editions.editionOf(p.tokenId);
                 if (e.minter != address(editionAuction) || e.supplySealed || e.minted != 0) {
                     _violation("the open did not create the edition");
@@ -551,8 +560,21 @@ abstract contract EditionAuctionHandler is EditionAuctionStack {
     function _startPiece(uint256 i) internal {
         Piece storage p = pieces[i];
         (p.saleId, p.tokenId) = _start(root, _package(root), i);
+        uint32 signedShare = _signedShare(i);
+        if (signedShare != 0 && auction.auction(p.saleId).feeShare != signedShare) {
+            _violation("the master sale did not lock its signed network share");
+        }
         p.editionSaleId = ea.saleIdOf(address(editions), p.tokenId);
         p.started = true;
+    }
+
+    /// @dev Two legacy masters and four signed shares, including both curated endpoints.
+    function _signedShare(uint256 i) internal pure returns (uint32) {
+        if (i == 1) return 25_000;
+        if (i == 2) return 100_000;
+        if (i == 3) return 40_000;
+        if (i == 5) return 75_000;
+        return 0;
     }
 
     function _placeBid(uint256 i, address bidder, uint256 step, uint256 qty) internal {

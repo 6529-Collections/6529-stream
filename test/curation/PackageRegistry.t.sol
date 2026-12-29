@@ -14,7 +14,11 @@ import { ICurationVerifier } from "src/interfaces/ICurationVerifier.sol";
 import { IEconomicsResolver } from "src/interfaces/IEconomicsResolver.sol";
 import { IArtistRegistry } from "src/interfaces/IArtistRegistry.sol";
 import { IPackageRegistry } from "src/interfaces/IPackageRegistry.sol";
-import { CURRENCY_DEFAULT, CURRENCY_ETH } from "src/interfaces/types/EconomicsTypes.sol";
+import {
+    CURRENCY_DEFAULT,
+    CURRENCY_ETH,
+    ProductEconomics
+} from "src/interfaces/types/EconomicsTypes.sol";
 import { ISplitWallet } from "src/economics/interfaces/ISplitWallet.sol";
 import {
     ItemKind,
@@ -75,6 +79,7 @@ contract PackageRegistryTest is CurationBase {
     // Declared media SHA-256 values (plain constants: the precompile would consume `vm.prank`).
     bytes32 internal constant SHA_A = keccak256("media A");
     bytes32 internal constant SHA_B = keccak256("media B");
+    bytes32 internal constant PRIMARY_SHARE_TAG = keccak256("6529STREAM_PRIMARY_TERMS_V1");
 
     // ------------------------------------------------------------------- golden vectors
 
@@ -739,15 +744,40 @@ contract PackageRegistryTest is CurationBase {
         assertEq(abi.encode(pf), abi.encode(rec), "the preview answers the same facts");
     }
 
-    /// @dev The registry hashes the item from calldata (`StreamHashing.itemHashCalldata`);
-    ///      whatever the dynamic fields hold, the result is `StreamHashing.itemHash`.
-    /// The license ID is fixed: the policy refuses one outside the `SpdxId` grammar before hashing.
+    /// @dev Untagged sale parameters retain their legacy meaning. The reserved tag starts a
+    ///      signed primary-share envelope, covered by the next property.
     function testFuzz_consume_itemHashMatchesStreamHashing(
         uint256 collectionId,
         bytes32 mediaHash,
         bytes calldata saleParams,
         bytes32 seed
     ) public {
+        vm.assume(saleParams.length < 32 || bytes32(saleParams[:32]) != PRIMARY_SHARE_TAG);
+        _assertItemHashAndFacts(collectionId, mediaHash, saleParams, seed);
+    }
+
+    /// @dev A canonical signed share is part of the item hash checked at mint. The sale
+    ///      adapter's parameters remain opaque to this policy.
+    function testFuzz_consume_signedShareItemHashMatchesStreamHashing(
+        uint256 collectionId,
+        bytes32 mediaHash,
+        uint32 rawShare,
+        bytes calldata adapterParams,
+        bytes32 seed
+    ) public {
+        _policyStub.set(ProductEconomics(address(0xFEE), 25_000, 6_529));
+        uint32 share = uint32(bound(rawShare, 25_000, 100_000));
+        bytes memory saleParams = abi.encode(PRIMARY_SHARE_TAG, share, adapterParams);
+        _assertItemHashAndFacts(collectionId, mediaHash, saleParams, seed);
+    }
+
+    /// @dev The policy reads the item from calldata; the expected hash uses the memory item.
+    function _assertItemHashAndFacts(
+        uint256 collectionId,
+        bytes32 mediaHash,
+        bytes memory saleParams,
+        bytes32 seed
+    ) private {
         vm.assume(seed != 0);
         PackageItem memory item = _item(lead, SHA_A);
         item.collectionId = collectionId;
@@ -765,6 +795,8 @@ contract PackageRegistryTest is CurationBase {
         );
         assertEq(f.itemHash, StreamHashing.itemHash(item));
         assertEq(f.seed, seed);
+        assertEq(f.collectionId, collectionId);
+        assertEq(f.mediaHash, mediaHash);
     }
 
     function test_consume_masterWithCollaborator() public {

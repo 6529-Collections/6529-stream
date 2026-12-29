@@ -82,8 +82,8 @@ contract RendererTest is RendererBase {
         assertEq(_str(j, ".license"), "CC0-1.0");
         assertEq(_attr(j, "Collection"), "Spring");
         assertEq(_attrNum(j, "Serial"), 12);
-        assertEq(_attr(j, "Artist"), "Ada");
-        assertEq(_str(j, _at(_attrIndex(j, "Artist") + 1, ".value")), "Bo");
+        assertEq(_attr(j, "Creator"), "Ada");
+        assertEq(_str(j, _at(_attrIndex(j, "Creator") + 1, ".value")), "Bo");
         assertEq(_attrNum(j, "Year"), 2026);
         assertEq(_attr(j, "Medium"), "Oil");
         assertEq(_attr(j, "Dimensions"), "30 x 40 cm");
@@ -120,7 +120,7 @@ contract RendererTest is RendererBase {
 
         uint256 artists = Limits.MAX_ARTISTS;
         for (uint256 i; i < artists; ++i) {
-            assertEq(_str(j, _at(i, ".trait_type")), "Artist");
+            assertEq(_str(j, _at(i, ".trait_type")), "Creator");
             assertEq(_str(j, _at(i, ".value")), vm.toString(i));
         }
         string[8] memory rest = [
@@ -152,7 +152,7 @@ contract RendererTest is RendererBase {
         assertFalse(_hasAttr(j, "Year"));
         assertFalse(_hasAttr(j, "Medium"));
         assertFalse(_hasAttr(j, "Dimensions"));
-        assertFalse(_hasAttr(j, "Artist"));
+        assertFalse(_hasAttr(j, "Creator"));
         assertFalse(_hasAttr(j, "Collection"));
         assertEq(_str(j, ".name"), "Title");
     }
@@ -211,7 +211,7 @@ contract RendererTest is RendererBase {
         assertEq(_str(j, ".record_status"), "not_open");
         assertEq(_attr(j, "Collection"), "Spring");
         assertEq(_attrNum(j, "Serial"), 12);
-        assertEq(_attr(j, "Artist ID"), "0x0abc");
+        assertEq(_attr(j, "Creator ID"), "0x0abc");
         assertEq(_attr(j, "Seed"), vm.toString(bytes32(uint256(0xfeed))));
         assertEq(_attr(j, "Dispute statement"), vm.toString(bytes32(uint256(9))));
         assertFalse(_has(j, ".image"));
@@ -234,7 +234,7 @@ contract RendererTest is RendererBase {
         assertEq(_str(j, ".name"), "6529 Stream #7");
         assertFalse(_hasAttr(j, "Collection"));
         assertFalse(_hasAttr(j, "Seed"));
-        assertTrue(_hasAttr(j, "Artist ID"));
+        assertTrue(_hasAttr(j, "Creator ID"));
     }
 
     function test_CoreOnly_ForAnEditionNamesItsMaster() public {

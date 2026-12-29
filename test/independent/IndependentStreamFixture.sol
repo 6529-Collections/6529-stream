@@ -54,6 +54,10 @@ contract IndEconomics {
     function economics(bytes32) external view returns (ProductEconomics memory) {
         return ProductEconomics(feeRecipient, feeShare, 0);
     }
+
+    function networkFeeRecipient(bytes32) external view returns (address) {
+        return feeRecipient;
+    }
 }
 
 /// @notice An Independent Stream sale contract: asks the Independent Stream module, then mints into

@@ -211,10 +211,8 @@ interface IUniformEditionAuction is ISaleAdapter {
     /// @param price The clearing step's price, which every winner pays per copy; zero when
     ///        `count` is zero.
     /// @param revenue `count * price`.
-    /// @param networkFee `floor(revenue * feeShare / 100,000)`, as the lens computes it.
-    ///        Settlement pays `revenue - floor(revenue * (100,000 - feeShare) / 100,000)` (the
-    ///        seller's part rounds down and the network takes the rest), which can be 1 wei
-    ///        more.
+    /// @param networkFee `revenue - floor(revenue * (100,000 - feeShare) / 100,000)`, matching
+    ///        settlement: the seller's part rounds down and the network takes the rest.
     /// @param bestRevenue R*, the highest candidate revenue.
     /// @param rationed Whether the cap binds inside the clearing step.
     /// @param cutUnits The clearing step's winning units (all of them unless rationed).

@@ -57,6 +57,7 @@ import { LifecycleHostileActor } from "./StreamLifecycleHostile.sol";
 ///      Packages are built in `setUp`; artist 0's is approved and accepted there, the others by
 ///      the `register` and `accept` actions.
 abstract contract StreamLifecycleHandler is IntegrationBase {
+    bytes32 internal constant PRIMARY_TERMS_TAG = keccak256("6529STREAM_PRIMARY_TERMS_V1");
     uint256 internal constant ARTISTS = 3;
     uint256 internal constant WORKS_PER_ARTIST = 6;
     uint256 internal constant BIDDERS = 3;
@@ -240,6 +241,10 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
         works = new Work[](WORKS_PER_ARTIST);
         for (uint256 j; j < WORKS_PER_ARTIST; ++j) {
             works[j] = _work(lead, collectionId);
+            uint32 share = _signedShare(j);
+            if (share != 0) {
+                works[j].item.sale.params = abi.encode(PRIMARY_TERMS_TAG, share, bytes(""));
+            }
         }
         _lcCollaborator(works[1].item, lead);
         works[1].item.license = License("CC-BY-4.0", byTextFileId);
@@ -393,6 +398,7 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
         }
         TokenGhost storage t = tok[tokenId];
         IEnglishAuction.Auction memory a = auction.auction(t.saleId);
+        uint256 feeBefore = networkFee.balance;
         bool restrained = _restrained(stream.workOf(tokenId).artistId);
         // A hostile recipient re-enters on delivery: re-arm it, so a refusal seen below is this
         // settlement's and not an earlier operation's.
@@ -400,6 +406,10 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
         try auction.settle(t.saleId) {
             if (auction.paused()) ++hits["pausedSettle"];
             if (a.bidder != address(0)) {
+                uint256 fee = a.bid - a.bid * (100_000 - a.feeShare) / 100_000;
+                if (networkFee.balance - feeBefore != fee) {
+                    _violation("the network was not paid the sale's locked share");
+                }
                 ghostEthOut += a.bid;
                 t.owner = a.recipient;
                 t.outcome = Outcome.SOLD;
@@ -1344,8 +1354,21 @@ abstract contract StreamLifecycleHandler is IntegrationBase {
         t.saleId = saleId;
         t.owner = address(auction);
         t.mintFacts = _mintFactsOf(tokenId);
+        uint32 signedShare = _signedShare(p % WORKS_PER_ARTIST);
+        if (signedShare != 0 && auction.auction(saleId).feeShare != signedShare) {
+            _violation("the sale did not lock its signed network share");
+        }
         ghostEthIn += paid;
         ++hits["start"];
+    }
+
+    /// @dev Two legacy works and four signed shares, including both curated endpoints.
+    function _signedShare(uint256 work) internal pure returns (uint32) {
+        if (work == 1) return 25_000;
+        if (work == 2) return 100_000;
+        if (work == 3) return 50_000;
+        if (work == 5) return 75_000;
+        return 0;
     }
 
     /// @dev The facts a token fixed at mint: item, artist, collection, serial, kind, seed policy

@@ -1610,6 +1610,11 @@
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "InvalidPrimarySaleTerms",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",

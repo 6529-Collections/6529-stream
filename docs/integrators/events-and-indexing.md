@@ -1,46 +1,20 @@
 # Events and indexing
 
-Every permanent contract emits an event for every state change, so an indexer can rebuild its
-state from its own logs
-([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Modules log their
-own changes.
+Every permanent contract emits an event for every state change, so an indexer can rebuild its state from its own logs ([ADR 0010, the plain permanent core](../adr/0010-plain-permanent-core.md)). Modules log their own changes.
 
 > Pre-audit. See the [project status](../../README.md#status).
 
 ## Reading the logs
 
-- Key every log by emitter address and topic0. Stream and Editions share `RoyaltySet`,
-  `RoyaltyRateLocked`, the module and minter events, `OwnershipTransferred`, `ContractURIUpdated`, `ContractURISet` and
-  the ERC-4906 events. `StreamDirectory6529` shares the module events.
-  `Transfer(address,address,uint256)` is also ERC-20's signature: the ERC-721 log has four
-  topics.
-- `indexed` parameters are topics 1 to 3. Structs, strings, bytes and arrays are in
-  the data. The tables name structs and enums as the code does (`MintFacts`, `Outcome`,
-  `License`, `PackageItem`, `MediaFile`). The canonical signature encodes a struct as a tuple
-  and an enum as `uint8`, and topic0 is the keccak-256 of that signature.
-- Module slots (`bytes32 slot`) are ASCII names left-aligned: `"TERMS"`, `"RENDERER"`,
-  `"RECORDS"`, `"ACCOUNTS"`, `"INDEPENDENT_STREAM"`, `"INDEPENDENT_TERMS"`,
-  `"INDEPENDENT_RECORDS"`.
-- Scan from the `startBlock` of the instance's deployment record in
-  [`deployments/11155111/`](../../deployments/11155111):
+- Key every log by emitter address and topic0. Stream and Editions share `RoyaltySet`, `RoyaltyRateLocked`, the module and minter events, `OwnershipTransferred`, `ContractURIUpdated`, `ContractURISet` and the ERC-4906 events. `StreamDirectory6529` shares the module events. `Transfer(address,address,uint256)` is also ERC-20's signature: the ERC-721 log has four topics.
+- `indexed` parameters are topics 1 to 3. Structs, strings, bytes and arrays are in the data. The tables name structs and enums as the code does (`MintFacts`, `Outcome`, `License`, `PackageItem`, `MediaFile`). The canonical signature encodes a struct as a tuple and an enum as `uint8`, and topic0 is the keccak-256 of that signature.
+- Module slots (`bytes32 slot`) are ASCII names left-aligned: `"TERMS"`, `"RENDERER"`, `"RECORDS"`, `"ACCOUNTS"`, `"INDEPENDENT_STREAM"`, `"INDEPENDENT_TERMS"`, `"INDEPENDENT_RECORDS"`.
+- Scan from the `startBlock` of the instance's deployment record in [`deployments/11155111/`](../../deployments/11155111):
 
-  | Instance | Record | `startBlock` |
-  | --- | --- | ---: |
-  | r13 (current) | `core-1797299760.json` | 12,339,773 |
-  | r12 | `core-1796927916.json` | 12,310,651 |
-  | r11 | `core-1796556948.json` | 12,282,036 |
-  | r10 | `core-1795871904.json` | 12,230,273 |
-  | r9 | `core-1795840548.json` | 12,227,835 |
-  | r8 | `core-1795440624.json` | 12,196,001 |
-  | r7 | `core-1795423896.json` | 12,194,636 |
-  | r6 | `core-1795412520.json` | 12,193,722 |
+| Instance | Record | `startBlock` | | --- | --- | ---: | | r13 (current) | `core-1797299760.json` | 12,339,773 | | r12 | `core-1796927916.json` | 12,310,651 | | r11 | `core-1796556948.json` | 12,282,036 | | r10 | `core-1795871904.json` | 12,230,273 | | r9 | `core-1795840548.json` | 12,227,835 | | r8 | `core-1795440624.json` | 12,196,001 | | r7 | `core-1795423896.json` | 12,194,636 | | r6 | `core-1795412520.json` | 12,193,722 |
 
-  Only these eight Sepolia instances run the current design. r6 and r7 run the module code
-  from before commit `961bc956`, whose five module changes
-  [Addresses](addresses.md#which-instance-to-use) lists. Their `auctionClock` returns three
-  values. The `auctionClock` of r8 to r13 returns four.
-- The tables list the events of the code on `main`. An instance runs
-  the commit its record names, so take its event signatures from a build of that commit.
+Only these eight Sepolia instances run the current design. r6 and r7 run the module code from before commit `961bc956`, whose five module changes [Addresses](addresses.md#which-instance-to-use) lists. Their `auctionClock` returns three values. The `auctionClock` of r8 to r13 returns four.
+- The tables list the events of the code on `main`. An instance runs the commit its record names, so take its event signatures from a build of that commit.
 
 ## The permanent core
 
@@ -48,9 +22,7 @@ Topics are the full 32 bytes, from the compiled interfaces.
 
 ### Stream
 
-`IStream` and `IModules` declare these events, except the ERC-721 and ERC-4906 events, which
-`IStream` inherits from OpenZeppelin's interfaces. Each Independent Stream 1/1 token emits the
-same events, except `MinterAdded` and `MinterRemoved`.
+`IStream` and `IModules` declare these events, except the ERC-721 and ERC-4906 events, which `IStream` inherits from OpenZeppelin's interfaces. Each Independent Stream 1/1 token emits the same events, except `MinterAdded` and `MinterRemoved`.
 
 | Event | topic0 | When |
 | --- | --- | --- |
@@ -76,15 +48,11 @@ same events, except `MinterAdded` and `MinterRemoved`.
 | `MetadataUpdate(uint256)` | `0xf8e1a15aba9398e019f0b49df1a4fde98ee17ae345cb5f6b5e2c27f5033e8ce7` | ERC-4906, from `emitMetadataUpdate`. WorkFacts and the RECORDS module call it; the token also admits the TERMS module, which never calls it |
 | `BatchMetadataUpdate(uint256,uint256)` | `0x6bd5c950a8d8df17f772f5af37cb3655737899cbf903264b9795592da439661c` | ERC-4906 |
 
-An Independent Stream token has no minter list: its minters are the Independent Stream module's
-answer. The token therefore never emits `MinterAdded` or `MinterRemoved`. Follow the module's
-[`SaleContractSet`](#independentstreamregistry) for its sale contracts.
+An Independent Stream token has no minter list: its minters are the Independent Stream module's answer. The token therefore never emits `MinterAdded` or `MinterRemoved`. Follow the module's [`SaleContractSet`](#independentstreamregistry) for its sale contracts.
 
 ### Editions
 
-`IEditions` declares these events, except the ERC-1155 events, which it inherits from
-OpenZeppelin's `IERC1155`, and the module and minter events, which `IModules` declares. Each Independent Stream Editions token emits the same
-events, except the module and minter events, which it does not have.
+`IEditions` declares these events, except the ERC-1155 events, which it inherits from OpenZeppelin's `IERC1155`, and the module and minter events, which `IModules` declares. Each Independent Stream Editions token emits the same events, except the module and minter events, which it does not have.
 
 | Event | topic0 | When |
 | --- | --- | --- |
@@ -122,9 +90,7 @@ Every event is keyed by `(token, tokenId)`.
 
 ### Module interfaces frozen with the core
 
-These three module interfaces are in `src/interfaces/core/` and are frozen with the permanent
-contracts. A module that replaces one of these implements the same interface, so it emits
-these five events with the same signatures.
+These three module interfaces are in `src/interfaces/core/` and are frozen with the permanent contracts. A module that replaces one of these implements the same interface, so it emits these five events with the same signatures.
 
 | Contract | Event | topic0 |
 | --- | --- | --- |
@@ -136,9 +102,7 @@ these five events with the same signatures.
 
 ## Modules and other contracts
 
-The signatures are those of the exported ABIs in [`abi/`](../../abi). Every governed contract
-also emits OpenZeppelin `AuthorityUpdated(address)`
-(`0x2f658b440c35314f52658ea8a740e05b284cdc84dc9ae01e891f21b8933e7cad`).
+The signatures are those of the exported ABIs in [`abi/`](../../abi). Every governed contract also emits OpenZeppelin `AuthorityUpdated(address)` (`0x2f658b440c35314f52658ea8a740e05b284cdc84dc9ae01e891f21b8933e7cad`).
 
 ### EnglishAuction
 
@@ -167,8 +131,7 @@ The 1/1 sale contract. Sale IDs are `uint256(keccak256(abi.encode(token, tokenId
 
 ### UniformEditionAuction
 
-The edition sale contract. `IndependentEditionAuction` emits the same events. Key a bid by
-`(saleId, bidId)`.
+The edition sale contract. `IndependentEditionAuction` emits the same events. Key a bid by `(saleId, bidId)`.
 
 | Event | topic0 |
 | --- | --- |
@@ -221,11 +184,7 @@ The mint policy.
 
 ### Accounts
 
-The accounts module in the `ACCOUNTS` slot of `StreamDirectory6529`. A module that replaces another
-(`previous()`) emits nothing for an account until it records it. Follow the replaced module's
-events for the account until the new module emits `AccountInherited`, which carries the record
-it copied. A pending change copied with the record follows as `ChangeStaged`. From then on,
-follow the new module's events.
+The accounts module in the `ACCOUNTS` slot of `StreamDirectory6529`. A module that replaces another (`previous()`) emits nothing for an account until it records it. Follow the replaced module's events for the account until the new module emits `AccountInherited`, which carries the record it copied. A pending change copied with the record follows as `ChangeStaged`. From then on, follow the new module's events.
 
 | Event | topic0 |
 | --- | --- |
@@ -437,48 +396,30 @@ OpenZeppelin `AccessManager`'s events and the network handover and brake.
 ## Rebuilding state from logs
 
 - Six events give the state of a Stream work:
-  - `WorkMinted` gives the token, collection, artist, serial and every fact.
-  - `WorkMinted` also carries the royalty receiver and rate set at mint. `RoyaltySet` gives
-    each later change, and `RoyaltyRateLocked` marks the rate as fixed.
-  - `PrimarySale` gives the outcome. A rescue emits it with `RESCUED`, and then `WorkRescued`,
-    which names the holder the work left and where it went.
-  - `Transfer` gives the owner. A burn (`Transfer` to zero) frees the content hash `WorkMinted`
-    carried, so a later mint can use it. `tokenOfContent` keeps naming the burned token until
-    then: it is the token of the last `WorkMinted` with that content hash.
-- `ModuleSet` gives each installed module, at genesis and at each
-  activation, with a zero module on removal. `ModuleProposed` gives a pending module and
-  replaces any earlier one for the slot. `ModuleCancelled` withdraws it, and every `ModuleSet`
-  for the slot clears it: `activateModule` installs it, and `removeModule` drops it with the
-  installed module. `MinterAdded` and `MinterRemoved` give the minters. A minter removed before its first
-  `activeFrom` is a cancelled addition: the contract deletes its record, and it never counts
-  as a minter.
-  `ModuleDelaySet`, `RescueDelaySet` and `RebindDelaySet` give the current settings.
+- `WorkMinted` gives the token, collection, creator, serial and every fact.
+- `WorkMinted` also carries the royalty receiver and rate set at mint. `RoyaltySet` gives each later change, and `RoyaltyRateLocked` marks the rate as fixed.
+- `PrimarySale` gives the outcome. A rescue emits it with `RESCUED`, and then `WorkRescued`, which names the holder the work left and where it went.
+- `Transfer` gives the owner. A burn (`Transfer` to zero) frees the content hash `WorkMinted` carried, so a later mint can use it. `tokenOfContent` keeps naming the burned token until then: it is the token of the last `WorkMinted` with that content hash.
+- `ModuleSet` gives each installed module, at genesis and at each activation, with a zero module on removal. `ModuleProposed` gives a pending module and replaces any earlier one for the slot. `ModuleCancelled` withdraws it, and every `ModuleSet` for the slot clears it: `activateModule` installs it, and `removeModule` drops it with the installed module. `MinterAdded` and `MinterRemoved` give the minters. A minter removed before its first `activeFrom` is a cancelled addition: the contract deletes its record, and it never counts as a minter. `ModuleDelaySet`, `RescueDelaySet` and `RebindDelaySet` give the current settings.
 - To rebuild a record, replay the [WorkFacts](#workfacts) events for `(token, tokenId)` in order.
-- To rebuild an edition, replay `EditionCreated`, which carries the royalty set at creation, then
-  `EditionMinted`, `EditionSupplySealed`, `EditionRebound`, `RoyaltySet` and `RoyaltyRateLocked`.
+- To rebuild an edition, replay `EditionCreated`, which carries the royalty set at creation, then `EditionMinted`, `EditionSupplySealed`, `EditionRebound`, `RoyaltySet` and `RoyaltyRateLocked`.
 
 ### Statements
 
-Index `StatementAppended` by `subjectKey`. Within one subject's chain the `index` values are
-contiguous, and the `head` of the last entry matches what `chainOf` returns.
+Index `StatementAppended` by `subjectKey`. Within one subject's chain the `index` values are contiguous, and the `head` of the last entry matches what `chainOf` returns.
 
 ## Caveats
 
-- Order logs by log index. One transaction emits logs from several contracts. A sale start
-  runs through the mint policy, Stream and the auction.
-- Keep the block hash with every log. Each collection's serials run 1, 2, 3 with no
-  gap, so a serial you have not seen is a missed or reorganized log.
-- A burned token's ID is never reused, so the IDs of live tokens have gaps. `totalMinted()` is the highest ID, and `totalSupply()` counts
-  only live tokens.
+- Order logs by log index. One transaction emits logs from several contracts. A sale start runs through the mint policy, Stream and the auction.
+- Keep the block hash with every log. Each collection's serials run 1, 2, 3 with no gap, so a serial you have not seen is a missed or reorganized log.
+- A burned token's ID is never reused, so the IDs of live tokens have gaps. `totalMinted()` is the highest ID, and `totalSupply()` counts only live tokens.
 - An edition's ID is its master's token ID.
-- A dispute pause ends by itself after 3 days and emits no log at
-  that moment. The next transaction that acts on the sale emits `AuctionResumed` for it.
+- A dispute pause ends by itself after 3 days and emits no log at that moment. The next transaction that acts on the sale emits `AuctionResumed` for it.
 - Three facts have no event, so read them:
-  - content-store completeness before attestation (`isComplete`);
-  - which wallets act for an account (`isWallet`);
-  - money arriving in a split vault, the wallet of a `WalletCreated` log (balances).
-- `GovernedVault` can emit `TokenForwarded` for a token the vault never held. Key the log on
-  the token address and match it with the token's own `Transfer`.
+- content-store completeness before attestation (`isComplete`);
+- which wallets act for an account (`isWallet`);
+- money arriving in a split vault, the wallet of a `WalletCreated` log (balances).
+- `GovernedVault` can emit `TokenForwarded` for a token the vault never held. Key the log on the token address and match it with the token's own `Transfer`.
 
 ## ERC-4906 refresh triggers
 
@@ -489,9 +430,7 @@ contiguous, and the `head` of the last entry matches what `chainOf` returns.
 | A global or collection delivery preference | `BatchMetadataUpdate(1, totalMinted)` on Stream, and on the token's Editions contract if it has one. `MetadataUpdate(1)` when `totalMinted` is 1, and no event when it is zero |
 | `setContractURI` | `ContractURIUpdated` |
 
-A royalty change emits no ERC-4906 event: watch `RoyaltySet` and `FeeShareLowered`. An
-edition's `uri` changes with no event on Editions when its master's record opens or its master
-becomes on-chain complete, so refresh an edition on its master's `MetadataUpdate`.
+A royalty change emits no ERC-4906 event: watch `RoyaltySet` and `FeeShareLowered`. An edition's `uri` changes with no event on Editions when its master's record opens or its master becomes on-chain complete, so refresh an edition on its master's `MetadataUpdate`.
 
 Three changes to a work's content reach the metadata with no ERC-4906 event:
 
@@ -499,7 +438,4 @@ Three changes to a work's content reach the metadata with no ERC-4906 event:
 - a record or preview file completes in the store;
 - a base64 file is attested.
 
-A new RENDERER module also changes how every unfinalized work is drawn. Stream emits
-`ModuleSet` for it and no ERC-4906 event.
-[When to refresh](reading-a-work.md#when-to-refresh) names the signal to watch for each. A
-burned token's `tokenURI` reverts, and its `Transfer` to zero is the signal.
+A new RENDERER module also changes how every unfinalized work is drawn. Stream emits `ModuleSet` for it and no ERC-4906 event. [When to refresh](reading-a-work.md#when-to-refresh) names the signal to watch for each. A burned token's `tokenURI` reverts, and its `Transfer` to zero is the signal.

@@ -33,6 +33,7 @@ import { SaleKind } from "../interfaces/types/SaleTypes.sol";
 import { AgedCredits } from "../libraries/AgedCredits.sol";
 import { BoundedCall } from "../libraries/BoundedCall.sol";
 import { Dependency } from "../libraries/Dependency.sol";
+import { PrimarySaleTerms } from "../libraries/PrimarySaleTerms.sol";
 
 /// @title EnglishAuction
 /// @notice The network's English auction for 1/1 works, in ETH. See {IEnglishAuction} for the
@@ -106,10 +107,13 @@ contract EnglishAuction is
     uint32 private constant MIN_REFUSAL_GAS = 3_000_000;
     uint32 private constant MAX_REFUSAL_GAS = 15_000_000;
     uint256 private constant DENOMINATOR = 100_000;
+    // The share uses at most 17 bits. Its high bit records an explicit signed choice without
+    // adding a storage slot at start. Views and payouts strip this private flag.
+    uint24 private constant EXPLICIT_SHARE = 1 << 23;
 
     /// @dev One sale. Slot one: the token. Slot two, written at start: the seller and fee share
-    ///      the policy answered, the end, the status and three flags. Slot three, from the
-    ///      first bid: the high bidder and bid (with no bidder, the amount a closed sale credited
+    ///      the policy answered (with the explicit-share flag), the end, the status and three
+    ///      flags. Slot three, from the first bid: the high bidder and bid (with no bidder, the amount a closed sale credited
     ///      back, or zero). Slot four, only for a recipient other than the bidder or a dispute
     ///      pause. Slot five, only for a work offered again: when its latest `restart` was.
     struct Sale {
@@ -207,7 +211,7 @@ contract EnglishAuction is
         nonReentrant
         returns (uint256 saleId)
     {
-        saleId = _start(token, request);
+        (saleId,) = _start(token, request);
     }
 
     /// @inheritdoc IEnglishAuction
@@ -217,8 +221,9 @@ contract EnglishAuction is
         nonReentrant
         returns (uint256 saleId)
     {
-        saleId = _start(token, request);
-        _bid(saleId, recipient);
+        uint256 openingBid;
+        (saleId, openingBid) = _start(token, request);
+        _bid(saleId, recipient, Math.max(openingBid, 1));
     }
 
     /// @inheritdoc IEnglishAuction
@@ -235,13 +240,16 @@ contract EnglishAuction is
         if (!_served(token)) revert TargetNotAllowed(token);
         uint256 allowedAt = uint256(s.endTime) + RESTART_DELAY;
         if (block.timestamp < allowedAt) revert RestartTooEarly(saleId, allowedAt);
-        // The network's share only goes down: a restart takes the share in force now.
-        uint256 share = IIndependentStreamGate(policyOf(token)).feeShareOf(token);
-        if (share > DENOMINATOR) revert InvalidSaleTerms(token, s.tokenId);
+        // An explicit choice belongs to the signed work and survives every restart. Legacy
+        // works retain the earlier rule: take the listing's current, lowerable share.
+        if (s.feeShare & EXPLICIT_SHARE == 0) {
+            uint256 share = IIndependentStreamGate(policyOf(token)).feeShareOf(token);
+            if (share > DENOMINATOR) revert InvalidSaleTerms(token, s.tokenId);
+            // Checked above: at most 100,000.
+            // forge-lint: disable-next-line(unsafe-typecast)
+            s.feeShare = uint24(share);
+        }
         uint40 end = SafeCast.toUint40(block.timestamp + c.duration);
-        // Checked above: at most 100,000.
-        // forge-lint: disable-next-line(unsafe-typecast)
-        s.feeShare = uint24(share);
         (s.endTime, s.status, s.pauseUsed, s.recipientSet) =
         (end, AuctionState.ACTIVE, false, false);
         (s.bidder, s.bid) = (address(0), 0);
@@ -265,7 +273,7 @@ contract EnglishAuction is
 
     /// @inheritdoc IEnglishAuction
     function bid(uint256 saleId, address recipient) external payable nonReentrant {
-        _bid(saleId, recipient);
+        _bid(saleId, recipient, 0);
     }
 
     /// @inheritdoc IEnglishAuction
@@ -338,7 +346,7 @@ contract EnglishAuction is
         uint256 price = s.bid;
         IStream(token).recordPrimarySale(tokenId, true, s.bidder, price);
         // The seller's part rounds down, so the leftover wei is the network's.
-        uint256 fee = price - price * (DENOMINATOR - s.feeShare) / DENOMINATOR;
+        uint256 fee = price - price * (DENOMINATOR - _feeShare(s)) / DENOMINATOR;
         address feeRecipient;
         if (fee != 0) {
             feeRecipient =
@@ -565,7 +573,7 @@ contract EnglishAuction is
             s.token,
             s.tokenId,
             s.seller,
-            s.feeShare,
+            _feeShare(s),
             s.bidder,
             _recipientOf(s),
             s.bid,
@@ -658,16 +666,29 @@ contract EnglishAuction is
     // ---------------------------------------------------------------------------- internal
 
     /// @dev Admits and mints the work, checks the terms and opens the sale.
-    function _start(address token, bytes calldata request) private returns (uint256 saleId) {
+    function _start(address token, bytes calldata request)
+        private
+        returns (uint256 saleId, uint256 openingBid)
+    {
         Settings memory c = _settings;
         if (c.paused) revert SalePaused();
         address policy = policyOf(token);
         if (policy == address(0)) revert TargetNotAllowed(token);
         (MintFacts memory f, MintTerms memory t) = IMintPolicy(policy).authorize(token, request);
+        bool explicitShare = false;
+        if (t.params.length != 0) {
+            uint32 share;
+            bytes memory adapterParams;
+            (share, adapterParams, explicitShare) =
+                PrimarySaleTerms.decode(t.params, t.feeShare, token != stream);
+            if (share != t.feeShare || adapterParams.length != 0) {
+                revert InvalidSaleTerms(token, 0);
+            }
+        }
         // The escrow refuses to be paid as a wallet, so a seller that is the escrow (or this
         // contract) could never settle; it is refused while nothing is at stake.
         if (
-            t.saleKind != SaleKind.ENGLISH_AUCTION || t.params.length != 0 || t.seller == address(0)
+            t.saleKind != SaleKind.ENGLISH_AUCTION || t.seller == address(0)
                 || t.seller == address(escrow) || t.seller == address(this)
                 || t.feeShare > DENOMINATOR
         ) revert InvalidSaleTerms(token, 0);
@@ -683,28 +704,40 @@ contract EnglishAuction is
         // Checked above: at most 100,000.
         // forge-lint: disable-next-line(unsafe-typecast)
         (s.seller, s.feeShare, s.endTime, s.status) =
-        (t.seller, uint24(t.feeShare), end, AuctionState.ACTIVE);
+        (
+            t.seller,
+            uint24(t.feeShare) | (explicitShare ? EXPLICIT_SHARE : 0),
+            end,
+            AuctionState.ACTIVE
+        );
+        openingBid = allowlist.openingBid(CURRENCY_ETH);
         emit SaleStarted(
             saleId,
             token,
             tokenId,
             SaleKind.ENGLISH_AUCTION,
             CURRENCY_ETH,
-            allowlist.openingBid(CURRENCY_ETH),
+            openingBid,
             uint64(block.timestamp),
             end
         );
     }
 
+    /// @dev The network share without the private flag that makes a signed choice persist.
+    function _feeShare(Sale storage s) private view returns (uint32) {
+        return uint32(s.feeShare & ~EXPLICIT_SHARE);
+    }
+
     /// @dev Records a bid of `msg.value` by the caller for `recipient` (the caller when zero).
-    function _bid(uint256 saleId, address recipient) private {
+    ///      A start reuses its advertised opening minimum; zero reads the current bid minimum.
+    function _bid(uint256 saleId, address recipient, uint256 knownMinimum) private {
         Sale storage s = _require(saleId, AuctionState.ACTIVE);
         // An Independent Stream token the Independent Stream module no longer serves (delisted)
         // takes no bids.
         if (s.token != stream && !_served(s.token)) revert TargetNotAllowed(s.token);
         if (recipient == address(0)) recipient = msg.sender;
         if (recipient == address(this)) revert InvalidRecipient(recipient);
-        uint256 required = _minimumBid(s);
+        uint256 required = knownMinimum == 0 ? _minimumBid(s) : knownMinimum;
         if (msg.value < required || msg.value > type(uint96).max) {
             revert BidTooLow(required, msg.value);
         }

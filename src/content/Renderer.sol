@@ -370,7 +370,8 @@ contract Renderer is IRenderer {
     }
 
     /// @dev Reads the record: whether it is acceptable, the head of the JSON
-    ///      (`{"name":...,"description":...`), the record's traits in `t` (each artist, the year,
+    ///      (`{"name":...,"description":...`), the record's traits in `t` (each creator from the
+    ///      historical `artists` schema key, the year,
     ///      the medium, the dimensions) and the inside of its `attributes` array. It also notes
     ///      in `c.deps` whether the record declares `dependencies`.
     function _describe(Ctx memory c, bytes memory j, bytes[] memory t)
@@ -403,7 +404,7 @@ contract Renderer is IRenderer {
             for (uint256 i; ok && i < a.length; ++i) {
                 bytes memory artist = _text(j, a[i], true);
                 ok = artist.length > 2;
-                t[n++] = _trait("Artist", artist);
+                t[n++] = _trait("Creator", artist);
             }
             if (!ok) return _bad();
         }
@@ -463,7 +464,7 @@ contract Renderer is IRenderer {
     ///      no-break space can make a name display like another); a backslash (an escape could
     ///      spell any name); two spaces in a row (displays collapse them); or one of the names
     ///      the renderer writes itself, in any case and with any spaces (so `SEED`, `Serial `
-    ///      and `ArtistID` are refused). With the rest refused, case and spacing are the only
+    ///      and `CreatorID` are refused). With the rest refused, case and spacing are the only
     ///      ways left for a name to look like a reserved one.
     ///
     ///      The bytes are checked a word at a time (a few gas a byte): with `x = word ^ (b *
@@ -513,9 +514,9 @@ contract Renderer is IRenderer {
                 }
                 if lt(k, 17) {
                     // `bytes4(keccak256(name))` of each name the renderer writes, lowered and
-                    // without spaces: "artist", "artistid", "year", "medium", "dimensions",
-                    // "collection", "serial", "editionof", "seed", "disputestatement". (A test
-                    // checks every one.)
+                    // without spaces: historic "artist" and "artistid", current "creator" and
+                    // "creatorid", "year", "medium", "dimensions", "collection", "serial",
+                    // "editionof", "seed", "disputestatement". A test checks every one.
                     let h := shr(224, keccak256(0, k))
                     bad := or(
                         or(
@@ -528,7 +529,10 @@ contract Renderer is IRenderer {
                                 or(eq(h, 0x077e5ff4), eq(h, 0x63553a94))
                             )
                         ),
-                        or(eq(h, 0x66a80b61), eq(h, 0xad290f14))
+                        or(
+                            or(eq(h, 0x66a80b61), eq(h, 0xad290f14)),
+                            or(eq(h, 0x0d1f301a), eq(h, 0xe2903e4c))
+                        )
                     )
                 }
             }
@@ -536,8 +540,11 @@ contract Renderer is IRenderer {
     }
 
     /// @dev A string or number (what a trait value can be).
-    function _scalar(bytes1 first) private pure returns (bool) {
-        return first == '"' || first == "-" || (first >= "0" && first <= "9");
+    function _scalar(bytes1 first) private pure returns (bool yes) {
+        assembly ("memory-safe") {
+            let b := byte(0, first)
+            yes := or(or(eq(b, 0x22), eq(b, 0x2d)), lt(sub(b, 0x30), 10))
+        }
     }
 
     /// @dev A whole number of at most six digits, with an optional minus sign.
@@ -808,7 +815,7 @@ contract Renderer is IRenderer {
     // ------------------------------------------------------------------ the rest of the JSON
 
     /// @dev What a work whose record cannot be shown gets: its name from the collection and
-    ///      serial, and the traits Stream itself knows. The artist is the lead artist's ID, since
+    ///      serial, and the traits Stream itself knows. The creator is the lead account's ID, since
     ///      the names are in the record. `record_status` says why: `not_open`, `incomplete` or
     ///      `invalid`.
     function _coreOnly(Ctx memory c, bytes[] memory t, RecordState state)
@@ -820,7 +827,7 @@ contract Renderer is IRenderer {
         if (c.work.collectionId != 0) {
             name = abi.encodePacked(_str(c.collection), " %23", Strings.toString(c.work.serial));
         }
-        t[0] = _trait("Artist ID", _quote(Strings.toHexString(uint256(c.work.artistId))));
+        t[0] = _trait("Creator ID", _quote(Strings.toHexString(uint256(c.work.artistId))));
         return string(
             abi.encodePacked(
                 PREFIX,

@@ -36,8 +36,8 @@
   },
   "tokenUriFragments": [
     "\"name\":\"Themes and Variations %23210\"",
-    "{\"trait_type\":\"Artist\",\"value\":\"Vera Molnár\"}",
-    "{\"trait_type\":\"Artist\",\"value\":\"Martin Grasser\"}",
+    "{\"trait_type\":\"Creator\",\"value\":\"Vera Molnár\"}",
+    "{\"trait_type\":\"Creator\",\"value\":\"Martin Grasser\"}",
     "{\"trait_type\":\"Year\",\"value\":2023}",
     "{\"trait_type\":\"Medium\",\"value\":\"On-chain generative software; Ethereum ERC-721 token; live browser generator\"}",
     "{\"trait_type\":\"Dimensions\",\"value\":\"2400 x 2400 px (Museum display image)\"}"

@@ -1,17 +1,8 @@
 # Works and storage
 
-A work's **facts** live in `StreamWorkFacts6529`, which serves 6529 Stream and every Independent
-Stream token, keyed by token contract and token ID. The contract has no owner, and no function
-of it is reserved for the network. The **rules** for changing a work live in the token's
-`RECORDS` module, `WorkRules`, which the network can replace. The rules say who edits a work,
-when, and with whose consent. The bytes of a work live in `ContentStore`, which also has no
-owner. `WorkDelivery`, which the network can replace, lists the other places that serve copies.
+A work's **facts** live in `StreamWorkFacts6529`, which serves 6529 Stream and every Independent Stream token, keyed by token contract and token ID. The contract has no owner, and no function of it is reserved for the network. The **rules** for changing a work live in the token's `RECORDS` module, `WorkRules`, which the network can replace. The rules say who edits a work, when, and with whose consent. The bytes of a work live in `ContentStore`, which also has no owner. `WorkDelivery`, which the network can replace, lists the other places that serve copies.
 
-`StreamWorkFacts6529` and `ContentStore` cannot be replaced for a token. A token stores the
-address of its facts contract as an immutable, and `StreamWorkFacts6529` stores the address of
-the content store and the file ID of the CC0 text as immutables. Neither contract has an
-upgrade path. The network can still replace the RECORDS module, which changes a work only
-within the limits `StreamWorkFacts6529` enforces (WS-55).
+`StreamWorkFacts6529` and `ContentStore` cannot be replaced for a token. A token stores the address of its facts contract as an immutable, and `StreamWorkFacts6529` stores the address of the content store and the file ID of the CC0 text as immutables. Neither contract has an upgrade path. The network can still replace the RECORDS module, which changes a work only within the limits `StreamWorkFacts6529` enforces (WS-55).
 
 > The contracts have not been audited ([project status](../../README.md#status)).
 
@@ -31,62 +22,27 @@ within the limits `StreamWorkFacts6529` enforces (WS-55).
 
 `StreamWorkFacts6529` holds these whatever any module does:
 
-- A record opens only with the exact item the token was minted from (checked against
-  `IStream(token).itemHashOf`), and its media are the files that item committed to. Anyone can
-  open it. Media never change.
+- A record opens only with the exact item the token was minted from (checked against `IStream(token).itemHashOf`), and its media are the files that item committed to. Anyone can open it. Media never change.
 - After finalize the descriptive record never changes.
-- A CC0 license is never left. A locked license never changes, and a license locks only
-  when finalize would accept it (WS-57).
-- Finalize pins the token's current RENDERER module and its code hash. After that the renderer
-  changes only by `repin`, and never once the pin is locked. A pinned renderer whose code
-  changed is refused, so `tokenURI` reverts and never falls back to another renderer.
+- A CC0 license is never left. A locked license never changes, and a license locks only when finalize would accept it (WS-57).
+- Finalize pins the token's current RENDERER module and its code hash. After that the renderer changes only by `repin`, and never once the pin is locked. A pinned renderer whose code changed is refused, so `tokenURI` reverts and never falls back to another renderer.
 - Locks are one-way.
-- Anyone can mark a work on-chain complete. The call makes one `isComplete` read per media file
-  in the content store and reverts with `NotOnChainComplete` if a file has a chunk that is not
-  stored. `isComplete` walks the chunks that `attestComplete(fileId, maxChunks)` has not attested
-  yet. When a file has more unattested chunks than `isComplete` can walk within one
-  transaction's gas cap, anyone attests it first with `attestComplete`. Each call attests at
-  most `maxChunks` chunks.
+- Anyone can mark a work on-chain complete. The call makes one `isComplete` read per media file in the content store and reverts with `NotOnChainComplete` if a file has a chunk that is not stored. `isComplete` walks the chunks that `attestComplete(fileId, maxChunks)` has not attested yet. When a file has more unattested chunks than `isComplete` can walk within one transaction's gas cap, anyone attests it first with `attestComplete`. Each call attests at most `maxChunks` chunks.
 
 ### Rules: who changes a work (WorkRules)
 
-- Any wallet of the lead artist's account, as the accounts module answers, sets the record and
-  finalizes, against the current state hash. Once the first sale has an outcome, anyone can
-  record a finalize notice and finalize 14 days later (`FINALIZE_NOTICE`, a compiled constant of
-  this module). The artist can still finalize at any time while a notice runs.
-- A `WorkRules` contract records a notice, and finalizes on one, only while it is the token's
-  RECORDS module (WS-56). In any other instance, such as an announced successor or a removed
-  module, the call of anyone but the artist reverts with `NotRecordsModule`. Each instance
-  keeps its own notices, so a successor starts every work without one. A notice stays as
-  recorded: if the network removes a module and later installs the same instance again, the
-  notice counts from its original time.
-- A relicense and a royalty-rate change each need the network's call and every party's
-  signature, counted by account, before a deadline and bound to the state hash. CC0 is never
-  left. A rate change goes through the TERMS module to the token.
-- The network alone can repin a finalized work's renderer, at the 7-day class, until the artist
-  locks the pin.
-- The artist can renounce the royalty-rate, relicense or repin power, and a renounced power does
-  not come back for that work (WS-38). Renouncing the royalty-rate or relicense power also needs
-  the network's call. Renouncing the royalty-rate power calls `ITerms.lockRoyaltyRate`, which
-  locks the work's rate and its edition's ([ED-33](editions-and-sales.md)), and
-  renouncing the relicense or repin power calls `StreamWorkFacts6529.lock`.
-- Every applied change to a work's record, license, royalty rate, renderer or powers bumps the
-  version, which changes the state hash, so no signature applies twice. Choosing a file's store
-  bumps nothing. A successor module starts every work at a new state hash.
-- Each call the network makes waits the delay of its class. A relicense and a royalty-rate
-  change wait 3 days. The network's part in a renounce waits 24 hours, and so does retiring a
-  store. A repin, a new store and a new delivery contract wait 7 days.
-- The network adds stores, each pinned by its code hash, and retires them. The list is
-  append-only and holds at most 15 stores (`MAX_STORES`). The network also replaces the delivery
-  contract.
+- Any wallet of the lead creator's account, as the accounts module answers, sets the record and finalizes, against the current state hash. Once the first sale has an outcome, anyone can record a finalize notice and finalize 14 days later (`FINALIZE_NOTICE`, a compiled constant of this module). The creator can still finalize at any time while a notice runs.
+- A `WorkRules` contract records a notice, and finalizes on one, only while it is the token's RECORDS module (WS-56). In any other instance, such as an announced successor or a removed module, the call of anyone but the creator reverts with `NotRecordsModule`. Each instance keeps its own notices, so a successor starts every work without one. A notice stays as recorded: if the network removes a module and later installs the same instance again, the notice counts from its original time.
+- A relicense and a royalty-rate change each need the network's call and every party's signature, counted by account, before a deadline and bound to the state hash. CC0 is never left. A rate change goes through the TERMS module to the token.
+- The network alone can repin a finalized work's renderer, at the 7-day class, until the creator locks the pin.
+- The creator can renounce the royalty-rate, relicense or repin power, and a renounced power does not come back for that work (WS-38). Renouncing the royalty-rate or relicense power also needs the network's call. Renouncing the royalty-rate power calls `ITerms.lockRoyaltyRate`, which locks the work's rate and its edition's ([ED-33](editions-and-sales.md)), and renouncing the relicense or repin power calls `StreamWorkFacts6529.lock`.
+- Every applied change to a work's record, license, royalty rate, renderer or powers bumps the version, which changes the state hash, so no signature applies twice. Choosing a file's store bumps nothing. A successor module starts every work at a new state hash.
+- Each call the network makes waits the delay of its class. A relicense and a royalty-rate change wait 3 days. The network's part in a renounce waits 24 hours, and so does retiring a store. A repin, a new store and a new delivery contract wait 7 days.
+- The network adds stores, each pinned by its code hash, and retires them. The list is append-only and holds at most 15 stores (`MAX_STORES`). The network also replaces the delivery contract.
 
 ### Add a locator and switch the preferred location
 
-The artist (before finalize) and the platform add locators to the delivery contract. A locator
-is a canonical `ar://` or `ipfs://` content address. Before finalize each side adds at most 8
-per file. After finalize only the platform adds, up to 16 per file in all. The storage operator
-chooses a file's preferred locator among its registered locators that are not marked dead. It
-chooses the on-chain copy only as a preferred kind, for a token contract or for a collection. Each change emits ERC-4906 through the token.
+The creator (before finalize) and the platform add locators to the delivery contract. A locator is a canonical `ar://` or `ipfs://` content address. Before finalize each side adds at most 8 per file. After finalize only the platform adds, up to 16 per file in all. The storage operator chooses a file's preferred locator among its registered locators that are not marked dead. It chooses the on-chain copy only as a preferred kind, for a token contract or for a collection. Each change emits ERC-4906 through the token.
 
 ## Storage
 
@@ -94,10 +50,7 @@ chooses the on-chain copy only as a preferred kind, for a token contract or for 
 
 ### Files and chunks
 
-Uploads are permissionless and in any order. A file is a manifest of chunks of at most 24,575
-bytes; its ID commits to the whole manifest and nothing else. Reads check every chunk against its
-hash and never return partial data. A file with more chunks than one `attestComplete` call
-covers is attested complete in several transactions. After that, completeness is one read.
+Uploads are permissionless and in any order. A file is a manifest of chunks of at most 24,575 bytes; its ID commits to the whole manifest and nothing else. Reads check every chunk against its hash and never return partial data. A file with more chunks than one `attestComplete` call covers is attested complete in several transactions. After that, completeness is one read.
 
 ### Limits
 
@@ -109,7 +62,7 @@ covers is attested complete in several transactions. After that, completeness is
 | Media files per work | 1 to 32 |
 | Record file | one complete chunk, `Identity`, SHA-256 digest |
 | License ID | 1 to 64 bytes of `[A-Za-z0-9.+-]` |
-| Locators per file | 16; 8 by the artist and 8 by the platform before finalize |
+| Locators per file | 16; 8 by the creator and 8 by the platform before finalize |
 | Finalize notice | 14 days (WorkRules, replaceable) |
 
 ## Rules and invariants
@@ -122,7 +75,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-4 | `open` stores the item's record file and a non-CC0 license as the item states them, without checking them, so neither can keep a minted work from opening. | `test_SetRecord_ApprovedRecordsTheRulesRefuseOpenAndAreFixable`, `test_Open_KeepsAnUnregisteredLicenseTextThatFinalizeRefuses`, `test_Relicense_RepairsAnUnregisteredApprovedText` |
 | WS-5 | A CC0 license names the deployment's CC0 text. | `test_Open_ACc0LicenseMustNameTheDeploymentText`, `test_SetLicense_ACc0WorkStaysCc0InAnyCase`, `test_Open_TheCc0TextUnderAnotherIdentifierAndCc0WithAnotherTextEitherWay` |
 | WS-6 | The media list never changes after `open`. | `test_Record_MediaNeverChange`, `test_Hostile_ARecordsModuleCannotBreakAnyGuarantee` |
-| WS-7 | Until a work is finalized, any wallet of the lead artist's account sets the record or finalizes, against the current state hash. Once the first sale has an outcome, anyone records a notice and finalizes 14 days after it. | `test_SetRecord_FollowsTheAccountsWallets`, `test_Finalize_TheArtistsStateHashIsChecked`, `test_Finalize_NobodyElseBeforeTheFirstSaleEnds`, `test_Finalize_AnyoneFourteenDaysAfterANoticeOnceSold` |
+| WS-7 | Until a work is finalized, any wallet of the lead creator's account sets the record or finalizes, against the current state hash. Once the first sale has an outcome, anyone records a notice and finalizes 14 days after it. | `test_SetRecord_FollowsTheAccountsWallets`, `test_Finalize_TheArtistsStateHashIsChecked`, `test_Finalize_NobodyElseBeforeTheFirstSaleEnds`, `test_Finalize_AnyoneFourteenDaysAfterANoticeOnceSold` |
 | WS-8 | `WorkRules.setRecord` and `finalize` accept a record file only if it is registered, `Identity`, SHA-256, one chunk and complete. `open` stores the item's record file unchecked (WS-4). | `test_SetRecord_Refusals`, `test_SetRecord_ApprovedRecordsTheRulesRefuseOpenAndAreFixable`, `test_Finalize_TheRecordIsOneCompleteChunkStoredAsItIs`, `test_DigestKind_EveryFileNeedsSha256` |
 | WS-9 | Finalize needs an installed RENDERER module (`NoRenderer`), a valid license identifier and a complete license text. It pins the token's current RENDERER module with its code hash. | `test_Finalize_TheLicenseTextMustBeStored`, `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_Finalize_TheDeploymentsCc0TextMustBeCompleteToo` |
 | WS-10 | The state hash is `keccak256(abi.encode(...))` of ten values, in the order the note gives. | `test_StateHash_Golden`, `test_StateHash_FollowsTheRendererModuleOnlyBeforeFinalize` |
@@ -134,7 +87,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-16 | A pinned renderer is held with its code hash. If the code at that address changes, `rendererOf` reverts with `RendererCodeChanged`, and so `tokenURI` reverts. | `test_Finalize_PinsTheTokensRendererModuleOnce`, `test_RendererOf_RefusesAPinnedRendererWhoseCodeChanged`, `test_RendererOf_RefusesMovedCodeEitherWay` |
 | WS-17 | On-chain complete is one-way and set by anyone once every media file reads complete in the content store. | `test_MarkOnChainComplete_OnlyWhenEveryFileIsStored`, `test_ALargeWorkIsAttestedInPiecesThenMarkedComplete` |
 | WS-18 | A locator is a canonical `ar://` or `ipfs://` content address; one spelling per address. | `test_AddLocator_RefusesNearMisses`, `test_Locator_OnlyContentAddressesAreAccepted`, `test_Locator_OneSpellingPerAddress` |
-| WS-19 | Before finalize the artist adds at most 8 locators per file and the platform at most 8. After finalize only the platform adds, up to 16 per file in all. | `test_AddLocator_SeparateQuotasThenThePlatformTakesTheRestAfterFinalize`, `test_AddLocator_ThePlatformHasHalfBeforeFinalizeAndTheRestAfter`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways` |
+| WS-19 | Before finalize the creator adds at most 8 locators per file and the platform at most 8. After finalize only the platform adds, up to 16 per file in all. | `test_AddLocator_SeparateQuotasThenThePlatformTakesTheRestAfterFinalize`, `test_AddLocator_ThePlatformHasHalfBeforeFinalizeAndTheRestAfter`, `test_AddLocator_TheArtistBeforeFinalizeThePlatformAlways` |
 | WS-20 | Locators are append-only and belong to one of the work's files; a locator marked dead is never served again. | `test_AddLocator_Refusals`, `test_MarkLocatorDead_AllDeadServesTheOnChainCopyAndTheUriStaysTaken`, `testFuzz_PreferredLocator_MatchesTheModel` |
 | WS-21 | A file's preferred location is the first of these that matches: its preferred index, the collection's preferred kind, the token contract's preferred kind, the first live locator, the on-chain copy. A dead locator is never chosen. | `test_PreferredLocator_TheMostSpecificLiveChoiceWins`, `test_PreferredLocator_TheImplicitOnChainCopyNeverAsksTheStore`, `testFuzz_PreferredLocator_MatchesTheModel` |
 | WS-22 | For a file, the storage operator chooses only among that file's registered locators that are not marked dead. It chooses the on-chain copy only as the preferred kind of a token contract or a collection. | `test_Setters_TheStorageOperatorOnlyAndTheyRefresh`, `test_SetFilePreference_RefusesEveryIndexPastTheList`, `test_PreferredLocator_OnChainOnlyOnceRecordedComplete`, `test_Stack_OnlyTheStorageOperatorMarksALocatorDead` |
@@ -152,7 +105,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-34 | A registered dependency `(name, version)` maps to one complete file, and no function rewrites or removes the entry. | `test_Register_VersionsAreImmutable`, `test_Register_RequiresCompleteContent` |
 | WS-35 | Deprecating a dependency is a one-way flag; nothing is deleted. | `test_Deprecate_IsAFlagOnly` |
 | WS-36 | The governed selectors of the RECORDS module and of `DependencyRegistry` match the role map. | `test_RoleMap_EveryRestrictedFunctionIsMapped`, `test_RoleMap_NothingIsMappedThatDoesNotExist`, `test_EveryListedFunctionIsInstalledAndRestricted` |
-| WS-37 | `renounce` needs the artist's signature on the current state hash. Renouncing the royalty-rate or relicense power also needs the network's call. | `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Renounce_TheRoyaltyAndLicensePowersNeedTheNetwork`, `test_Renounce_TheNetworkAloneCannot`, `test_Renounce_RefusesAnExpiredOrStaleSignatureAndNeverAppliesTwice` |
+| WS-37 | `renounce` needs the creator's signature on the current state hash. Renouncing the royalty-rate or relicense power also needs the network's call. | `test_Renounce_TheRepinPowerByTheArtistsSignatureAloneAfterFinalize`, `test_Renounce_TheRoyaltyAndLicensePowersNeedTheNetwork`, `test_Renounce_TheNetworkAloneCannot`, `test_Renounce_RefusesAnExpiredOrStaleSignatureAndNeverAppliesTwice` |
 | WS-38 | Once a power is renounced for a work, every call the network makes of that power's function for the work reverts with `PowerRenounced`, a call that would change nothing included. | `test_Renounce_EveryCallOfARenouncedPowerRevertsANoOpIncluded`, `test_Renounce_SurvivesEveryReplacementOfTheModule` |
 | WS-39 | The network replaces the delivery contract by naming the current one and the next one, and the call reverts with `DeliveryMismatch` if the current one differs. A hostile delivery contract changes no fact. | `test_SetDelivery_TheNetworkSwapsToASuccessorThatNamesThisModule`, `test_SetDelivery_AHostileDeliveryChangesNoFact`, `test_NoFactChanges` |
 | WS-40 | A served locator is printable ASCII without a space, `"` or `\`, from 1 to `Limits.MAX_URI_BYTES` (2,048) bytes; anything else is "no locator". The renderer applies this check. | `test_Delivery_EveryBadAnswerIsNoLocator`, `test_Token_AnOversizedLocatorIsNoLocator` |
@@ -165,7 +118,7 @@ covers is attested complete in several transactions. After that, completeness is
 | WS-53 | `chunkData` returns a chunk's verified bytes or reverts. | `test_ChunkData_RevertsForAnUnknownChunk` |
 | WS-54 | Encodings and digest kinds are open IDs. The store records them, and they are part of the file ID. | `testFuzz_RegisterManifest_RecordsAnyEncodingId` |
 | WS-55 | A RECORDS module, however hostile, cannot change media, a finalized record, a locked license or a locked pin, and cannot move a work off CC0. | `test_Hostile_NoSeamPositionReachesACollectorsToken` |
-| WS-56 | `WorkRules` records a finalize notice, and finalizes on one, only while it is the token's RECORDS module; otherwise the call of anyone but the artist reverts with `NotRecordsModule`. A notice stands when its instance is removed and installed again. | `test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`, `test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain` |
+| WS-56 | `WorkRules` records a finalize notice, and finalizes on one, only while it is the token's RECORDS module; otherwise the call of anyone but the creator reverts with `NotRecordsModule`. A notice stands when its instance is removed and installed again. | `test_ModuleSwap_AFinalizeNoticeCountsOnlyInTheActiveRules`, `test_ModuleSwap_AFinalizeNoticeStandsWhenItsRulesAreInstalledAgain` |
 | WS-57 | `StreamWorkFacts6529.lock` locks a license only when finalize would accept it: a valid identifier and a complete, registered SHA-256 text of at most 16 chunks. So no lock keeps a work from finalizing. | `test_Lock_RefusesALicenseTextThatIsNotComplete`, `test_Lock_AcceptsTheSameTextOnceItIsStored`, `testFuzz_Lock_ALockedLicenseFinalizes`, `test_Lock_ALicenseLocksOnlyWithAValidIdentifierAndText`, `test_Renounce_TheLicensePowerOnlyForALicenseFinalizeCouldAccept` |
 
 ### Notes on the rules
@@ -181,38 +134,17 @@ WS-10. The ten values are, in order:
 7. the license key;
 8. the license text file;
 9. the royalty rate;
-10. the renderer, which is the token's RENDERER module before finalize and the pinned renderer
-    after.
+10. the renderer, which is the token's RENDERER module before finalize and the pinned renderer after.
 
-WS-11. Setting the record the work already has is a no-op. Marking a record on-chain complete
-and recording a finalize notice, which anyone can do, leave the version and the state hash as
-they are. The finalize that anyone can make once the notice period has passed is an applied
-change and bumps the version.
+WS-11. Setting the record the work already has is a no-op. Marking a record on-chain complete and recording a finalize notice, which anyone can do, leave the version and the state hash as they are. The finalize that anyone can make once the notice period has passed is an applied change and bumps the version.
 
-WS-21. A preferred kind of `ARWEAVE` or `IPFS` matches the first live locator of that kind. A
-preferred kind of `ONCHAIN` matches the on-chain copy when the work is on-chain complete, and
-nothing when it is not. A preferred kind of `NONE` matches nothing. The on-chain copy at the
-end of the order also needs an on-chain complete work. A preferred index that names a dead
-locator is passed over.
+WS-21. A preferred kind of `ARWEAVE` or `IPFS` matches the first live locator of that kind. A preferred kind of `ONCHAIN` matches the on-chain copy when the work is on-chain complete, and nothing when it is not. A preferred kind of `NONE` matches nothing. The on-chain copy at the end of the order also needs an on-chain complete work. A preferred index that names a dead locator is passed over.
 
-WS-23. `StreamWorkFacts6529` itself emits nothing on the token for `setRecord`, `setLicense`,
-`finalize`, `repin` and `lock`. Today's `WorkRules` sends the refresh after `setRecord`,
-`setLicense`, `finalize` and `repin`, and sends none after `lock`. With each refresh it sends the
-same event through the token's editions contract, when the TERMS module pairs one that names the
-token as its `stream()` ([RND-30](rendering-and-tokenuri.md#rules)). A successor RECORDS module
-that sent none would make those changes with no ERC-4906 event. The calls that emit ERC-4906 through the token are opening a record, marking it on-chain
-complete, setting the record, finalizing, relicensing, repinning, choosing a file's store, and
-every change in the delivery contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a
-rate change the token emits `RoyaltySet`. For a renounced royalty-rate power the token emits
-`RoyaltyRateLocked`, and for a renounced relicense or repin power `StreamWorkFacts6529` emits
-`Locked`. Replacing the delivery contract (`setDelivery`) changes where `tokenURI` reads its
-locators, and emits `DeliverySet` and no ERC-4906 event.
+WS-23. `StreamWorkFacts6529` itself emits nothing on the token for `setRecord`, `setLicense`, `finalize`, `repin` and `lock`. Today's `WorkRules` sends the refresh after `setRecord`, `setLicense`, `finalize` and `repin`, and sends none after `lock`. With each refresh it sends the same event through the token's editions contract, when the TERMS module pairs one that names the token as its `stream()` ([RND-30](rendering-and-tokenuri.md#rules)). A successor RECORDS module that sent none would make those changes with no ERC-4906 event. The calls that emit ERC-4906 through the token are opening a record, marking it on-chain complete, setting the record, finalizing, relicensing, repinning, choosing a file's store, and every change in the delivery contract. A royalty-rate change and a renounce emit no ERC-4906 event from `WorkRules`. For a rate change the token emits `RoyaltySet`. For a renounced royalty-rate power the token emits `RoyaltyRateLocked`, and for a renounced relicense or repin power `StreamWorkFacts6529` emits `Locked`. Replacing the delivery contract (`setDelivery`) changes where `tokenURI` reads its locators, and emits `DeliverySet` and no ERC-4906 event.
 
-WS-38. For a burned token, `setRoyaltyRate` reverts with the ERC-721 error before it reaches
-`PowerRenounced`.
+WS-38. For a burned token, `setRoyaltyRate` reverts with the ERC-721 error before it reaches `PowerRenounced`.
 
-WS-55. `StreamWorkFacts6529` enforces these limits on every call, whichever module the token
-names. A hostile RECORDS module can still do what the contract allows any RECORDS module:
+WS-55. `StreamWorkFacts6529` enforces these limits on every call, whichever module the token names. A hostile RECORDS module can still do what the contract allows any RECORDS module:
 
 - replace the record of a work that is not finalized;
 - replace a license that is not locked with any license the contract accepts;
@@ -232,12 +164,7 @@ A retired ID is not reused. WS-47 to WS-49 were never assigned.
 
 ## Events
 
-`StreamWorkFacts6529` emits `RecordOpened`, `RecordSet`, `LicenseSet`, `Finalized`,
-`RendererRepinned`, `Locked` and `OnChainComplete`. `WorkRules` emits `VersionBumped`,
-`FinalizeNoticeRecorded`, `PowersRenounced`, `DeliverySet`, `StoreAdded`, `StoreRetired` and
-`FileStoreSet`. `WorkDelivery` emits `LocatorAdded`, `LocatorDead`, `PreferredKindSet`,
-`CollectionPreferredKindSet` and `FilePreferenceSet`. The
-[events page](../integrators/events-and-indexing.md) gives each signature.
+`StreamWorkFacts6529` emits `RecordOpened`, `RecordSet`, `LicenseSet`, `Finalized`, `RendererRepinned`, `Locked` and `OnChainComplete`. `WorkRules` emits `VersionBumped`, `FinalizeNoticeRecorded`, `PowersRenounced`, `DeliverySet`, `StoreAdded`, `StoreRetired` and `FileStoreSet`. `WorkDelivery` emits `LocatorAdded`, `LocatorDead`, `PreferredKindSet`, `CollectionPreferredKindSet` and `FilePreferenceSet`. The [events page](../integrators/events-and-indexing.md) gives each signature.
 
 ## Failure modes and recovery
 

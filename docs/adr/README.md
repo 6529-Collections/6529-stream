@@ -6,6 +6,7 @@ ADRs are kept as accepted. Those dated before 28 November 2026 use the protocol'
 
 | ADR | Title | Status |
 | --- | --- | --- |
+| [0011](0011-per-work-primary-network-share.md) | Per-work primary network share | Accepted design; implementation and validation pending |
 | [0001](0001-v1-scope.md) | 6529 Works v1 scope | Accepted (11 October 2026); amended by 0002, 0003, 0004, 0005, 0006, 0007, 0008 0009 and 0010, and on 1 November 2026 (the size budget; Main Stage the only way into 6529 Stream) |
 | [0002](0002-access-manager-hardening.md) | AccessManager hardening as implemented | Accepted (11 October 2026); extended by 0003; amended by 0007; superseded in substance by 0009 |
 | [0003](0003-build-time-decisions.md) | Build-time decisions for v1 | Accepted (11 October 2026); gas budgets amended by 0004; sales, MARKET-6 and selectors amended by 0005 |

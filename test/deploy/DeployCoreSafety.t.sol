@@ -409,22 +409,32 @@ contract DeployCoreSafetyTest is Test {
     ///      time. Both auctions are built from the same parameters, so the 6529 Stream one fails
     ///      first; with its answer replaced by the launch value, the Independent Stream one
     ///      fails on what it stored.
-    function test_EachEditionAuctionValueOtherThanToldFailsTheReadback() public {
-        string[7] memory fields = [
-            "config.basePrice",
-            "config.stepsPerDecade",
-            "config.stepCount",
-            "config.marginShare",
-            "config.softWindow",
-            "config.maxExtension",
-            "limits.payoutGas"
-        ];
-        uint256[7] memory launch = [uint256(0.0001 ether), 48, 336, 0, 5 minutes, 24 hours, 100_000];
-        uint256[7] memory planted =
-            [uint256(0.001 ether), 24, 384, 20_000, 10 minutes, 12 hours, 200_000];
-        for (uint256 i; i < fields.length; ++i) {
-            _editionCase(fields[i], i, launch[i], planted[i]);
-        }
+    function test_EditionBasePriceOtherThanToldFailsTheReadback() public {
+        _editionCase("config.basePrice", 0, 0.0001 ether, 0.001 ether);
+    }
+
+    function test_EditionStepsPerDecadeOtherThanToldFailsTheReadback() public {
+        _editionCase("config.stepsPerDecade", 1, 48, 24);
+    }
+
+    function test_EditionStepCountOtherThanToldFailsTheReadback() public {
+        _editionCase("config.stepCount", 2, 336, 384);
+    }
+
+    function test_EditionMarginShareOtherThanToldFailsTheReadback() public {
+        _editionCase("config.marginShare", 3, 0, 20_000);
+    }
+
+    function test_EditionSoftWindowOtherThanToldFailsTheReadback() public {
+        _editionCase("config.softWindow", 4, 5 minutes, 10 minutes);
+    }
+
+    function test_EditionMaxExtensionOtherThanToldFailsTheReadback() public {
+        _editionCase("config.maxExtension", 5, 24 hours, 12 hours);
+    }
+
+    function test_EditionPayoutGasOtherThanToldFailsTheReadback() public {
+        _editionCase("limits.payoutGas", 6, 100_000, 200_000);
     }
 
     function _editionCase(string memory field, uint256 i, uint256 launch, uint256 planted)

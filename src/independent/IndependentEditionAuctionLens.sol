@@ -60,8 +60,8 @@ interface IIndependentStreamListing {
 ///         contracts are served, the fee a sale locks, and the 1/1 clock a delisting cancels.
 /// @dev Stateless; reads the calling adapter's storage (slot 13: each sale's edition contract)
 ///      and, for the Independent Stream module, the directory's INDEPENDENT_STREAM slot, read live.
-///      The fee share a sale locks is the Independent Stream module's answer for the token
-///      (`IIndependentStreamGate.feeShareOf`), never the token's own; the recipient is the
+///      A sale locks its master's signed primary share, or the Independent Stream module's
+///      answer (`IIndependentStreamGate.feeShareOf`) for a legacy item; the recipient is the
 ///      economics resolver's Independent Stream one. A sale opens only for the editions contract
 ///      its master's own entry names, so a master has one edition whichever module listed its
 ///      editions contracts. Every call out forwards all gas and reverts on any failure. `editions`
@@ -158,6 +158,10 @@ contract IndependentEditionAuctionLens is UniformEditionAuctionLensBase {
         }
         (, address partner,,,,,) = IIndependentStreamListing(gate).entry(IEditions(token).stream());
         return partner == token;
+    }
+
+    function _independent() internal pure override returns (bool) {
+        return true;
     }
 
     /// @dev The seller's wallet for `payees`, the Independent Stream module's fee share for
