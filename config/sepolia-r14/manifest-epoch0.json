@@ -1,0 +1,151 @@
+{
+  "schema": "6529-stream/governance-manifest/1",
+  "epoch": 0,
+  "chainId": 11155111,
+  "deployment": "sepolia-r14",
+  "status": "Testnet rehearsal with throwaway signers. Pre-audit; not for mainnet.",
+  "signatures": "Unsigned: testnet rehearsal. A mainnet manifest is signed by the network Safe's signers.",
+  "source": {
+    "repository": "https://github.com/6529-Collections/6529-stream",
+    "commit": "053291842d7eacdb6e29c484f36c1e36f476d21a",
+    "compiler": "solc 0.8.37, evm prague, optimizer 200 runs, via-ir off"
+  },
+  "deployer": "0x26A3f4505145b5E6164260cc868e50ddd9863697",
+  "namespace": {
+    "label": "6529-stream/sepolia/r14",
+    "keccak256": "0xa61c8c542c4f104de2f33d77f8f6b66b1fad493436c77616343203b4e5889677"
+  },
+  "genesis": {
+    "path": "config/sepolia-r14/genesis.json",
+    "sha256": "d88cfb6ac5034fecd942bf275ce32483a37e1367cb3ae27fd319d3550dbdef15"
+  },
+  "policy": {
+    "path": "config/genesis.core.example.json",
+    "sha256": "19927b0c327590731a8fab46b7351860f157cccde64fe4f1763992afbe1f2329"
+  },
+  "safes": {
+    "network": {
+      "address": "0x54a769fe591c3F47CF83d30b69e576497CE34454",
+      "threshold": 2,
+      "owners": [
+        "0xd4957eFe0D658A945D33e2D285D7ef103C3669de",
+        "0xe98BA252eA2f4cF9a4F16De84930b9E7Ec205553",
+        "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94"
+      ],
+      "version": "Safe 1.4.1 (L1 singleton), no module, no guard; created 22 November 2026 in tx 0x4aa9971e8832fef1643a3f4cf86b92bf32245c9464f9a1d37c6a0bb45c20d16c"
+    }
+  },
+  "keys": {
+    "pausers": [
+      "0x521e65E87cECeb5BA4a494511507B3AAF6534Bd6",
+      "0x81B9D0267d39Ef1f2E45Ab7d06d8CAE652287d17",
+      "0x5F9e1473d99C1371397F2175191DEe84732C575d"
+    ],
+    "curationSigners": [
+      "0xa901A777C41e36B4Bd1caD3101140D8D12C5f9C9",
+      "0x760088bD696444cF66b9Fa7dc9db2c0E449761D1"
+    ],
+    "storageOperator": "0x738c6ffD3a57975FE0D79829267C674E177f00bD",
+    "platform": "0x0a69CdD0d8De0680779237aFF610C90b61B83b2D",
+    "curator": "0x73FC598b7140e50d96Cb9C26A016f20B26f526E6"
+  },
+  "parameters": {
+    "networkFeeRecipient": "0x54a769fe591c3F47CF83d30b69e576497CE34454",
+    "marketplaceOwner": "0x54a769fe591c3F47CF83d30b69e576497CE34454",
+    "museum": "0xB37A2a265044Ca0cB07839950D208D62B3944D25",
+    "museumNote": "The testnet museum: a dedicated EOA the operator holds, with no role.",
+    "auctionDuration": 3600,
+    "auctionDurationNote": "Testnet deviation: 1 hour (the governed minimum); mainnet is 24 hours."
+  },
+  "dependencies": {
+    "delegation": {
+      "address": "0x8f86c644f845A077999939C69Bc787662377d915",
+      "note": "The official 6529 NFTDelegation deployment on Sepolia (github.com/6529-Collections/nftdelegation). Its runtime bytecode is identical to mainnet 0x2202CB9c00487e7e8EF21e6d8E914B32e709f43d."
+    },
+    "create2Factory": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+    "vrf": {
+      "coordinator": "0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B",
+      "version": "Chainlink VRF v2.5",
+      "subscriptionId": "89333215533523544286942655033330382207138972885355549119019072655576170365979",
+      "keyHash": "0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae",
+      "nativePayment": true,
+      "callbackGasLimit": 200000,
+      "confirmations": 3
+    }
+  },
+  "license": {
+    "default": "CC0 1.0 Universal",
+    "textSha256": "0xa2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "contentStoreFileId": "0x16f36978ff2763eee543b9e8af4dc7c1ab5ed2966aff3485474569012cfdd22b",
+    "textPath": "test/fixtures/cc0-legalcode.txt"
+  },
+  "contracts": {
+    "CoreFactory": "0x29019eF2f24914cC775E17079C2eFB70D27ad1bC",
+    "StreamAccessManager": "0xf432086BDA9916d075de467d131F6d61e52CB454",
+    "GovernanceConfigurator": "0x73eB233AAF22e7743C4F77c2AD4FA3d023BB9275",
+    "ContentStore": "0xff4Bc6ECE3b2351E76eAca85d49C2769621B3e3d",
+    "StreamWorkFacts6529": "0x7BDa4c0Ff44AE85206b925e6348E028bd1E54A34",
+    "StreamDirectory6529": "0x3C09B07E4b7565F5A28571c7063378664E00CF0C",
+    "FeeRecipientVault": "0xA6e83Aac2B864e004968022a5a3d0241371406ec",
+    "MuseumVault": "0xb7CF7e078Bc88b53394812D26311ba81701408Fd",
+    "SplitFactory": "0xf7EAD03A284E02250e94343F058548086062Acd4",
+    "ClaimRouter": "0x5564dF7A513B86F657D77Af0DD3D697454220D6F",
+    "RevenueEscrow": "0x8A7a3e61E82e306a036D99B6d5D5CaD5043A538f",
+    "Stream6529": "0xc790Bf3D97CC946B116711395E48F9FF3C58101C",
+    "StreamEditions6529": "0x4BC65b4C0a8990CC688BE92D032660737Ec47009",
+    "ConsolidationAdapter": "0xC82A3d2c59767E578E0f9c9346dc3FeE59d18C56",
+    "Accounts": "0x1A7dC31304a4EdbEeFCDbE803662f26C6A04c834",
+    "AssetAllowlist": "0xBAe2EEE6a7Ba7E7c108f5674011c13179452ee43",
+    "EconomicsResolver": "0x996AA4f13a068a72BaD34D613aB4aecF29d6fD1c",
+    "CurationVerifier": "0xBd34A7882b0ED8c9279A3F4E8E7aA5d92720b429",
+    "PackageRegistry": "0xA6285d971f58fe96A70746D1DC47f571CFd81c73",
+    "EntropyModule": "0x9Bd2A22536086492BA3C6Dd2C5d49397849f7e06",
+    "StatementLog": "0xba9547E4B62B558620C24c2534d65E1Ea2f6d7D8",
+    "DependencyRegistry": "0x7992497821520A825dAc1BaD216aD06d7B31534A",
+    "Renderer": "0x8392fB07B70F4Cb65346fde0FA3B9AD5B448f289",
+    "WorkRules": "0x99c9e612a9e024561b993Ebc79cD2639C95fC4fb",
+    "WorkDelivery": "0xE5663E3a829686d6e0050ccc886067E027CB7207",
+    "StreamTerms": "0x633Aed98A19446EF026f9b0ceDdd61c1799D17dA",
+    "EnglishAuction": "0xe7a1D978df8a14479CE6Bf33aBC87C1bC36A4FA2",
+    "UniformEditionAuctionLens": "0xE9AADfFb3e5b50E29928C3899726bB6D7f6E1904",
+    "UniformEditionAuction": "0x131bc4B8d3eE75625C8b3d2B6006F383576D195C",
+    "IndependentStreamRegistry": "0xA52C503E7c1d7AD6A2c16AAdcba9Af7E5F32097c",
+    "IndependentStream721Deployer": "0xdAC8Eb64D0A8823d64f6317dbbD34cFEBdeeF1Dc",
+    "IndependentStreamEditionsDeployer": "0x1b8220CEE005880ba4E8436c650eDFd42C8DeBfE",
+    "IndependentEditionAuctionLens": "0x01F7A6113c6eAeaBA06e2754729Bc672Ed35DFF7",
+    "IndependentEditionAuction": "0x9868F5490E98bEbaF94cDD363DA83907263BA502",
+    "SaleStarter": "0x2F8Cf03D7B59932F4FAb5Aa82928A654723F0F80"
+  },
+  "settings": [
+    {
+      "contract": "Stream6529",
+      "getter": "moduleDelay()",
+      "launch": 604800
+    },
+    {
+      "contract": "Stream6529",
+      "getter": "rescueDelay()",
+      "launch": 1209600
+    },
+    {
+      "contract": "StreamEditions6529",
+      "getter": "moduleDelay()",
+      "launch": 604800
+    },
+    {
+      "contract": "StreamEditions6529",
+      "getter": "rebindDelay()",
+      "launch": 1209600
+    },
+    {
+      "contract": "StreamDirectory6529",
+      "getter": "moduleDelay()",
+      "launch": 604800
+    },
+    {
+      "contract": "StreamDirectory6529",
+      "getter": "unclaimedPeriod()",
+      "launch": 15552000
+    }
+  ]
+}
