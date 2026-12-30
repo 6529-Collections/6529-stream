@@ -1,0 +1,54 @@
+{
+  "addresses": {
+    "any": null,
+    "gateRelayer": null
+  },
+  "txs": [
+    {
+      "label": "r14-acceptNetwork",
+      "from": "any",
+      "hash": "0x8285d0a8ce93fd46499b20083b67b1cbf3e6eb8b78e4d6f982e25f7b940299dc",
+      "block": 12439956,
+      "gasUsed": 174102,
+      "status": "0x1",
+      "prague": null
+    },
+    {
+      "label": "deployOpenGate",
+      "from": "gateRelayer",
+      "hash": "0x0a58e45465ee3a6126cc7143c7b4c0a6951870554a8aba1734a0e242469b12b8",
+      "block": 12440029,
+      "gasUsed": 5782064,
+      "status": "0x1",
+      "prague": null
+    },
+    {
+      "label": "grantOpenGate-curationSigner",
+      "from": "gateRelayer",
+      "hash": "0xae16205682b98da12394024f92ec57f41d6bd9fdb1a1adaaaa7239c1dfa74069",
+      "block": 12440030,
+      "gasUsed": 294245,
+      "status": "0x1",
+      "prague": null
+    },
+    {
+      "label": "grantOpenGate-platform",
+      "from": "gateRelayer",
+      "hash": "0xe19acc35641667b0f9b9daff1b3eccd882340d643b430ee986ca92e74070e4ab",
+      "block": 12440042,
+      "gasUsed": 294245,
+      "status": "0x1",
+      "prague": null
+    }
+  ],
+  "notes": {
+    "openGate": "0x268345c4d440220e27CEAF8dc682c19449a36846",
+    "instance": "sepolia-r14",
+    "sourceCommit": "053291842d7eacdb6e29c484f36c1e36f476d21a",
+    "record": "deployments/11155111/core-1798592364.json",
+    "strictReadbackBlock": 12439956,
+    "postGateReadbackBlock": 12440042,
+    "postGateRoleDifferences": 2,
+    "paidSaleRehearsal": "In progress; settlement results are not recorded yet"
+  }
+}
