@@ -1,0 +1,138 @@
+{
+  "status": "verified",
+  "chainId": 11155111,
+  "sourceCommit": "053291842d7eacdb6e29c484f36c1e36f476d21a",
+  "snapshotBlock": "12440441",
+  "sdkRecordCommit": "5284fb59029a88f0bcba2afcb0d3805396da6c24",
+  "curatedRecordedRoot": "0x9bc8a9cfc1a5934cc9a635092c034858c01a56316c25ba88ef3253beac9f5524",
+  "sdkCanonicalRoot": "0xdd1a323b6bf2a631ba9621d81d48887324b442a2a86eedacd4f6a41627e236f1",
+  "layoutNote": "Recorded package uses ordered pair/carry; SDK canonical root uses sorted leaves and a complete tree. Both admit valid proofs.",
+  "independentMembership": [
+    {
+      "token": "0x020Db2e9fa61DDBa25471998232AC3fB6ccBF0a2",
+      "partner": "0x9EC7d77A4910AB64DA95a2c968D5928E2ae44ade",
+      "form": 0,
+      "deployer": "0xdAC8Eb64D0A8823d64f6317dbbD34cFEBdeeF1Dc",
+      "templateVersion": 1
+    },
+    {
+      "token": "0x9EC7d77A4910AB64DA95a2c968D5928E2ae44ade",
+      "partner": "0x020Db2e9fa61DDBa25471998232AC3fB6ccBF0a2",
+      "form": 1,
+      "deployer": "0x1b8220CEE005880ba4E8436c650eDFd42C8DeBfE",
+      "templateVersion": 1
+    }
+  ],
+  "starts": [
+    {
+      "product": "curated",
+      "index": 0,
+      "tokenId": 1,
+      "tx": "0x59368cb7a34d1c3b644dcd52ca6b4bbcb3c4c92b8a91555860ca891dfbf58e48",
+      "itemHash": "0x96a3132029ebbddf58d70c571f6407b2c4d304effa0afcbdd60f681e9dab9490",
+      "primaryTerms": "legacy"
+    },
+    {
+      "product": "curated",
+      "index": 1,
+      "tokenId": 2,
+      "tx": "0x70a90fbc76c19384dabdb97426c8ddc704898fca9d363017295a209eca3b3b89",
+      "itemHash": "0x4a9c939dcb4ac117c4e18a49b034a95dc7eed84b71942703d3f606d78617d2cc",
+      "primaryTerms": 25000
+    },
+    {
+      "product": "curated",
+      "index": 2,
+      "tokenId": 3,
+      "tx": "0xe10551c5cab1189ef873daba699761f7e9f7a825c1e9128dd7bb1c8bb9b79bfd",
+      "itemHash": "0xf6eb94db0543da20bb012ce4462bfb08313e99e4d13ddc3d5317d0faa73d022e",
+      "primaryTerms": 70000
+    },
+    {
+      "product": "curated",
+      "index": 3,
+      "tokenId": 4,
+      "tx": "0xc4a86637854546b1e977e8966a81b563e9bcc929f1a7fb1c924779fae61dde60",
+      "itemHash": "0x70bc8af7d0f67da92df386072f4affdc71dba8f8d4e4e29a1dc16b164976e0b2",
+      "primaryTerms": 100000
+    },
+    {
+      "product": "independent",
+      "index": 0,
+      "tokenId": 1,
+      "tx": "0xa8b6f7b512ffb829fead6724a6461c7137d5432710dae0781ab25d243690cac6",
+      "itemHash": "0x74b768fe06955ea79465c4314d274820bcc9f0768f383153945f50b75d75b908",
+      "primaryTerms": "legacy"
+    },
+    {
+      "product": "independent",
+      "index": 1,
+      "tokenId": 2,
+      "tx": "0xb00a49cc14b8c7a0e707fc97ebf9589cbad19332afb37cd9451da1180d1bde03",
+      "itemHash": "0x7745525cee9c4acaa910bc5c32e2686a5d0782aa9e303a4fabce51363d85e3ce",
+      "primaryTerms": 10000
+    },
+    {
+      "product": "independent",
+      "index": 2,
+      "tokenId": 3,
+      "tx": "0x34fb891e331bbd50a4ad24d2f2448399f578d378d163fd624e31688b3d66d60e",
+      "itemHash": "0xee96a986ea486e4e58fce42024e677602da1b7a97202a00e0351bf7aa7d195e6",
+      "primaryTerms": 70000
+    },
+    {
+      "product": "independent",
+      "index": 3,
+      "tokenId": 4,
+      "tx": "0xb735c41f10212a3c3fbacd93d6d821686f8888a7da39cf0873da75ae804a4d9e",
+      "itemHash": "0xf51bd6c7cb39f4790dc038a510b80ffb1739048ce184b8a6ab068b48e74eef8c",
+      "primaryTerms": 100000
+    }
+  ],
+  "tamperedEditionReceipts": [
+    {
+      "label": "r14-stream-tamperedOpenEdition-2",
+      "hash": "0xee4108cea982f2cb382baa06fdfb6ad710ae833711071c5c3068c1b88ef97455",
+      "status": "reverted",
+      "actual": "changed-unapproved-root",
+      "shareOnlyHistoricalCall": "InvalidSaleTerms"
+    },
+    {
+      "label": "r14-stream-tamperedOpenEdition-3",
+      "hash": "0x8ce27f56989b9eec34e6a359853993a5c7e7207c795797e06b4957aa75a6b6ea",
+      "status": "reverted",
+      "actual": "changed-unapproved-root",
+      "shareOnlyHistoricalCall": "InvalidSaleTerms"
+    },
+    {
+      "label": "r14-stream-tamperedOpenEdition-4",
+      "hash": "0xcb5bdc467440624ecc4ff678f1e313b8b0088878736e195e55066bb1777fd151",
+      "status": "reverted",
+      "actual": "changed-unapproved-root",
+      "shareOnlyHistoricalCall": "InvalidSaleTerms"
+    },
+    {
+      "label": "r14-independent-tamperedIndependentOpenEdition-2",
+      "hash": "0xd13ab290a84155ce8a9f2c676542730f28db0cb916bfe5d9fa808d1c2673588d",
+      "status": "reverted",
+      "actual": "share-only",
+      "historicalCall": "InvalidSaleTerms"
+    },
+    {
+      "label": "r14-independent-tamperedIndependentOpenEdition-3",
+      "hash": "0x5469b8f9b3bb054ec98df52dcf1e94eb34c70e4561f9cb93383500e6f72faef3",
+      "status": "reverted",
+      "actual": "share-only",
+      "historicalCall": "InvalidSaleTerms"
+    },
+    {
+      "label": "r14-independent-tamperedIndependentOpenEdition-4",
+      "hash": "0xed96f1888182d4b6ca34da87e5eba55252e92ef6a446b16d642b661be97fd205",
+      "status": "reverted",
+      "actual": "share-only",
+      "historicalCall": "InvalidSaleTerms"
+    }
+  ],
+  "legacyInputsUsable": true,
+  "originalHashesUnchangedAtSnapshot": true
+}

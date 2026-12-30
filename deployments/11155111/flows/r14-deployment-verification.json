@@ -1,0 +1,767 @@
+{
+  "chainId": 11155111,
+  "instance": "sepolia-r14",
+  "sourceCommit": "053291842d7eacdb6e29c484f36c1e36f476d21a",
+  "coreRuntimeCount": 35,
+  "strictReadbackBlock": 12439956,
+  "strictGenesisDifferences": 0,
+  "postGateReadbackBlock": 12440042,
+  "postGateRoleDifferences": 2,
+  "genesisSha256": "d88cfb6ac5034fecd942bf275ce32483a37e1367cb3ae27fd319d3550dbdef15",
+  "sourcifyExactCount": 38,
+  "sourcify": {
+    "CoreFactory": {
+      "address": "0x29019eF2f24914cC775E17079C2eFB70D27ad1bC",
+      "path": "script/CoreFactory.sol:CoreFactory",
+      "creationTx": "0xf3080aaf228a6b564185b038bdd32cb9699403d954898a29d39ca6fec77a7cd9",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "StreamAccessManager": {
+      "address": "0xf432086BDA9916d075de467d131F6d61e52CB454",
+      "path": "src/governance/StreamAccessManager.sol:StreamAccessManager",
+      "creationTx": "0xb46ab644cae94e4585ea9633d4b3337a81e30f93969b99078e93fc4c3a7e5f93",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "GovernanceConfigurator": {
+      "address": "0x73eB233AAF22e7743C4F77c2AD4FA3d023BB9275",
+      "path": "src/governance/GovernanceConfigurator.sol:GovernanceConfigurator",
+      "creationTx": "0xb46ab644cae94e4585ea9633d4b3337a81e30f93969b99078e93fc4c3a7e5f93",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "ContentStore": {
+      "address": "0xff4Bc6ECE3b2351E76eAca85d49C2769621B3e3d",
+      "path": "src/content/ContentStore.sol:ContentStore",
+      "creationTx": "0x4073b021bf2e3094f32c73b28a054c6be70d071986326f2190acb4272159fb49",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "StreamWorkFacts6529": {
+      "address": "0x7BDa4c0Ff44AE85206b925e6348E028bd1E54A34",
+      "path": "src/core/StreamWorkFacts6529.sol:StreamWorkFacts6529",
+      "creationTx": "0x47f4ebd8d084911ce48588ec29490db2cb958c3667b7022270e61cd73baa20b0",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "StreamDirectory6529": {
+      "address": "0x3C09B07E4b7565F5A28571c7063378664E00CF0C",
+      "path": "src/core/StreamDirectory6529.sol:StreamDirectory6529",
+      "creationTx": "0xc8160b879e4353fe702b4ed7d2a2b75979aad5d558bae3136eeb5579d2d6698d",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "FeeRecipientVault": {
+      "address": "0xA6e83Aac2B864e004968022a5a3d0241371406ec",
+      "path": "src/economics/GovernedVault.sol:GovernedVault",
+      "creationTx": "0x2cb71f21c56a05166816ac2021065bf76e822b07ac1cf81f508ddc2349afbc71",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "MuseumVault": {
+      "address": "0xb7CF7e078Bc88b53394812D26311ba81701408Fd",
+      "path": "src/economics/GovernedVault.sol:GovernedVault",
+      "creationTx": "0x0a1912fa258bcfc757ae5cb2bbd271a67b12477f61c42cbeeec4a80afcb5218e",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "SplitFactory": {
+      "address": "0xf7EAD03A284E02250e94343F058548086062Acd4",
+      "path": "src/economics/SplitLedger.sol:SplitLedger",
+      "creationTx": "0x83286ffe1be002e4fa13e832bbbc4e19637d922986cb6a0bdbd0f2090e353bf5",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "ClaimRouter": {
+      "address": "0x5564dF7A513B86F657D77Af0DD3D697454220D6F",
+      "path": "src/economics/ClaimRouter.sol:ClaimRouter",
+      "creationTx": "0x7dcb884d655030b5cbdab777709d368deb15739a1e48f49a19882b8f8fda831a",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "RevenueEscrow": {
+      "address": "0x8A7a3e61E82e306a036D99B6d5D5CaD5043A538f",
+      "path": "src/economics/RevenueEscrow.sol:RevenueEscrow",
+      "creationTx": "0xa0a88ad6418417cbee06018297c829f45650b169d94a232b940f2be4412893e9",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "Stream6529": {
+      "address": "0xc790Bf3D97CC946B116711395E48F9FF3C58101C",
+      "path": "src/core/Stream6529.sol:Stream6529",
+      "creationTx": "0xd2bfaeaf0c0cfcc70999270a316954943147771bff4f302c95b70b251115eff7",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "StreamEditions6529": {
+      "address": "0x4BC65b4C0a8990CC688BE92D032660737Ec47009",
+      "path": "src/core/StreamEditions6529.sol:StreamEditions6529",
+      "creationTx": "0x069d639f622729a6a1ef5d6c932d465a4d583139a90892e9340e2a0b45e4a234",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "ConsolidationAdapter": {
+      "address": "0xC82A3d2c59767E578E0f9c9346dc3FeE59d18C56",
+      "path": "src/identity/ConsolidationAdapter.sol:ConsolidationAdapter",
+      "creationTx": "0x181a78411a3bb13e5e16f23bf4d61782a5a46e9d09dcdef67121ece74d9919d5",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "Accounts": {
+      "address": "0x1A7dC31304a4EdbEeFCDbE803662f26C6A04c834",
+      "path": "src/identity/Accounts.sol:Accounts",
+      "creationTx": "0x5159588f4af5fed6e9403f98aa206575bab55ff44a9a5a90b6536bb504f43a18",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "AssetAllowlist": {
+      "address": "0xBAe2EEE6a7Ba7E7c108f5674011c13179452ee43",
+      "path": "src/economics/AssetAllowlist.sol:AssetAllowlist",
+      "creationTx": "0xe34f800153fa7b06fde364765db5941edf8b3c90e1ac54568e7eaadaa820cb9e",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "EconomicsResolver": {
+      "address": "0x996AA4f13a068a72BaD34D613aB4aecF29d6fD1c",
+      "path": "src/economics/EconomicsResolver.sol:EconomicsResolver",
+      "creationTx": "0x6a67ae80e78910a7e0163fa1f56be32bdd4e67a26d8f34caca1d8f4fcb8e7339",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "CurationVerifier": {
+      "address": "0xBd34A7882b0ED8c9279A3F4E8E7aA5d92720b429",
+      "path": "src/curation/Eip712CurationVerifier.sol:Eip712CurationVerifier",
+      "creationTx": "0x8da871a3e1b01e0b574d33db312f50de8f8c4ee54fdaeaa1fb716b9ff68a2a09",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "PackageRegistry": {
+      "address": "0xA6285d971f58fe96A70746D1DC47f571CFd81c73",
+      "path": "src/curation/PackageRegistry.sol:PackageRegistry",
+      "creationTx": "0xd59edf93d5ccd90df91d9dbf8f9857ee79ced08c5f3c7f5c62cbb5fa723eefbb",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "EntropyModule": {
+      "address": "0x9Bd2A22536086492BA3C6Dd2C5d49397849f7e06",
+      "path": "src/entropy/VrfEntropyModule.sol:VrfEntropyModule",
+      "creationTx": "0xaf5ab44ec42bf1156ecb1a06d353ceb499c7ec0d036adff057d2cb6d7e384761",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "StatementLog": {
+      "address": "0xba9547E4B62B558620C24c2534d65E1Ea2f6d7D8",
+      "path": "src/records/StatementLog.sol:StatementLog",
+      "creationTx": "0x1fe631e35beb23c164986ee34442d0be8c78eb31e830b808afb72f61589f6101",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "DependencyRegistry": {
+      "address": "0x7992497821520A825dAc1BaD216aD06d7B31534A",
+      "path": "src/content/DependencyRegistry.sol:DependencyRegistry",
+      "creationTx": "0x260f8768f7d7d344ffc133aa75dfc5814e859be53682a9875393e8e473ada29d",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "Renderer": {
+      "address": "0x8392fB07B70F4Cb65346fde0FA3B9AD5B448f289",
+      "path": "src/content/Renderer.sol:Renderer",
+      "creationTx": "0x1f3e333668f95667f1dcbfa1f59d16d5c965fcc2745df176c9aadff8510f157a",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "WorkRules": {
+      "address": "0x99c9e612a9e024561b993Ebc79cD2639C95fC4fb",
+      "path": "src/records/WorkRules.sol:WorkRules",
+      "creationTx": "0x6889b8e28e01ae0bdc713e033845d90af659fa6f6b19458fc06260956848bf8a",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "WorkDelivery": {
+      "address": "0xE5663E3a829686d6e0050ccc886067E027CB7207",
+      "path": "src/stream/WorkDelivery.sol:WorkDelivery",
+      "creationTx": "0x8b332fc81eaab3d4948da1af54e5881c5c4c78814ff5fae9c89a406204630b64",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "StreamTerms": {
+      "address": "0x633Aed98A19446EF026f9b0ceDdd61c1799D17dA",
+      "path": "src/terms/StreamTerms.sol:StreamTerms",
+      "creationTx": "0xf13f8abf804b0408abe5acdef61751a27f4b6c5b7bff1390d9d3f77b6a29c77e",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "EnglishAuction": {
+      "address": "0xe7a1D978df8a14479CE6Bf33aBC87C1bC36A4FA2",
+      "path": "src/sales/EnglishAuction.sol:EnglishAuction",
+      "creationTx": "0x8fe860dadef3dbdec330e57eb76a2d74d5ba73af72ab3465604606ea5588de41",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "UniformEditionAuctionLens": {
+      "address": "0xE9AADfFb3e5b50E29928C3899726bB6D7f6E1904",
+      "path": "src/sales/UniformEditionAuctionLens.sol:UniformEditionAuctionLens",
+      "creationTx": "0x9a477c2067e34f9a287fc389c1808cd64efc85c30ea864996b7c3cb62fa49d4c",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "UniformEditionAuction": {
+      "address": "0x131bc4B8d3eE75625C8b3d2B6006F383576D195C",
+      "path": "src/sales/UniformEditionAuction.sol:UniformEditionAuction",
+      "creationTx": "0x0795d408b0f7c5587ef509e12bc5c632a52c2981c6eca382107327f075ba2664",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentStreamRegistry": {
+      "address": "0xA52C503E7c1d7AD6A2c16AAdcba9Af7E5F32097c",
+      "path": "src/independent/IndependentStreamRegistry.sol:IndependentStreamRegistry",
+      "creationTx": "0xbd9bd8190c17207a30c4e5be4fe2504303583fe03bf403dd2e1e6410827d6b4f",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentStream721Deployer": {
+      "address": "0xdAC8Eb64D0A8823d64f6317dbbD34cFEBdeeF1Dc",
+      "path": "src/independent/IndependentStreamDeployer.sol:IndependentStreamDeployer",
+      "creationTx": "0xe3a9b08653dd8a4b75b182dda4ad0ff06863fbaa53e9321072951d0844e1c9fe",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentStreamEditionsDeployer": {
+      "address": "0x1b8220CEE005880ba4E8436c650eDFd42C8DeBfE",
+      "path": "src/independent/IndependentStreamDeployer.sol:IndependentStreamDeployer",
+      "creationTx": "0xf56b882458204a074222e0597fbf2e99795a23daf8551d343ddc4138907936cf",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentEditionAuctionLens": {
+      "address": "0x01F7A6113c6eAeaBA06e2754729Bc672Ed35DFF7",
+      "path": "src/independent/IndependentEditionAuctionLens.sol:IndependentEditionAuctionLens",
+      "creationTx": "0x8394bca4c82308095fa38499a7e70a849d8ba177ef5627dc1f419fd9ae3816fb",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentEditionAuction": {
+      "address": "0x9868F5490E98bEbaF94cDD363DA83907263BA502",
+      "path": "src/independent/IndependentEditionAuction.sol:IndependentEditionAuction",
+      "creationTx": "0x45796625dbf457808c0d23c452ee8afe96c904de32c0653345160e65661982c1",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "SaleStarter": {
+      "address": "0x2F8Cf03D7B59932F4FAb5Aa82928A654723F0F80",
+      "path": "src/sales/SaleStarter.sol:SaleStarter",
+      "creationTx": "0x863160a0699ce52cd0c35909a9977d0ff12ce04e180b20e5e14cafe6f04dbfa7",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "SepoliaOpenGate": {
+      "address": "0x268345c4d440220e27CEAF8dc682c19449a36846",
+      "path": "script/sepolia/SepoliaOpenGate.sol:SepoliaOpenGate",
+      "creationTx": "0x0a58e45465ee3a6126cc7143c7b4c0a6951870554a8aba1734a0e242469b12b8",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentStream6529": {
+      "address": "0x020Db2e9fa61DDBa25471998232AC3fB6ccBF0a2",
+      "path": "src/independent/IndependentStream6529.sol:IndependentStream6529",
+      "creationTx": "0xb452660e5c8ebe6c2bb42b132b528175012f3eadac1730d886525eeb48902d85",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    },
+    "IndependentStreamEditions6529": {
+      "address": "0x9EC7d77A4910AB64DA95a2c968D5928E2ae44ade",
+      "path": "src/independent/IndependentStreamEditions6529.sol:IndependentStreamEditions6529",
+      "creationTx": "0xbe58b157f13a4d2e6b63cec759e296dd1411a05124ef9e2e7b82d4cadf2778ef",
+      "runtimeMatch": "exact_match",
+      "creationMatch": "exact_match"
+    }
+  },
+  "deploymentGas": {
+    "rows": [
+      {
+        "index": 0,
+        "contract": "CoreFactory",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 289765,
+        "gasLimit": 2190325,
+        "nodeEstimate": 1684865,
+        "gasUsed": 1656240,
+        "status": "0x1",
+        "block": 12439917,
+        "hash": "0xf3080aaf228a6b564185b038bdd32cb9699403d954898a29d39ca6fec77a7cd9"
+      },
+      {
+        "index": 1,
+        "contract": "GovernanceConfigurator",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5705722,
+        "gasLimit": 47074952,
+        "nodeEstimate": 36211502,
+        "gasUsed": 35643398,
+        "status": "0x1",
+        "block": 12439918,
+        "hash": "0xb46ab644cae94e4585ea9633d4b3337a81e30f93969b99078e93fc4c3a7e5f93"
+      },
+      {
+        "index": 2,
+        "contract": "ContentStore",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2861877,
+        "gasLimit": 25408175,
+        "nodeEstimate": 19544750,
+        "gasUsed": 19010344,
+        "status": "0x1",
+        "block": 12439919,
+        "hash": "0x4073b021bf2e3094f32c73b28a054c6be70d071986326f2190acb4272159fb49"
+      },
+      {
+        "index": 3,
+        "contract": "ContentStore",
+        "function": "writeChunk",
+        "address": "0xff4bc6ece3b2351e76eaca85d49c2769621b3e3d",
+        "pragueEstimate": 1712061,
+        "gasLimit": 14721058,
+        "nodeEstimate": 11323891,
+        "gasUsed": 11233568,
+        "status": "0x1",
+        "block": 12439920,
+        "hash": "0xb4112f54063f09b4d81fbd9cdaf515f2aaada84999b31ad2becfe639236cd3e1"
+      },
+      {
+        "index": 4,
+        "contract": "ContentStore",
+        "function": "registerManifest",
+        "address": "0xff4bc6ece3b2351e76eaca85d49c2769621b3e3d",
+        "pragueEstimate": 164035,
+        "gasLimit": 761121,
+        "nodeEstimate": 585478,
+        "gasUsed": 579710,
+        "status": "0x1",
+        "block": 12439921,
+        "hash": "0xf3d621edc532e965c775f752b7be714c9c1f140d59f75f779a49db4b849829ef"
+      },
+      {
+        "index": 5,
+        "contract": "StreamWorkFacts6529",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2429282,
+        "gasLimit": 20647208,
+        "nodeEstimate": 15882468,
+        "gasUsed": 15195932,
+        "status": "0x1",
+        "block": 12439922,
+        "hash": "0x47f4ebd8d084911ce48588ec29490db2cb958c3667b7022270e61cd73baa20b0"
+      },
+      {
+        "index": 6,
+        "contract": "StreamDirectory6529",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1109628,
+        "gasLimit": 8537327,
+        "nodeEstimate": 6567175,
+        "gasUsed": 6375695,
+        "status": "0x1",
+        "block": 12439923,
+        "hash": "0xc8160b879e4353fe702b4ed7d2a2b75979aad5d558bae3136eeb5579d2d6698d"
+      },
+      {
+        "index": 7,
+        "contract": "FeeRecipientVault",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1361552,
+        "gasLimit": 11888390,
+        "nodeEstimate": 9144915,
+        "gasUsed": 8755641,
+        "status": "0x1",
+        "block": 12439924,
+        "hash": "0x2cb71f21c56a05166816ac2021065bf76e822b07ac1cf81f508ddc2349afbc71"
+      },
+      {
+        "index": 8,
+        "contract": "MuseumVault",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1361552,
+        "gasLimit": 11888390,
+        "nodeEstimate": 9144915,
+        "gasUsed": 8755641,
+        "status": "0x1",
+        "block": 12439925,
+        "hash": "0x0a1912fa258bcfc757ae5cb2bbd271a67b12477f61c42cbeeec4a80afcb5218e"
+      },
+      {
+        "index": 9,
+        "contract": "SplitFactory",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2804965,
+        "gasLimit": 24762647,
+        "nodeEstimate": 19048190,
+        "gasUsed": 18517690,
+        "status": "0x1",
+        "block": 12439927,
+        "hash": "0x83286ffe1be002e4fa13e832bbbc4e19637d922986cb6a0bdbd0f2090e353bf5"
+      },
+      {
+        "index": 10,
+        "contract": "ClaimRouter",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1046618,
+        "gasLimit": 9071225,
+        "nodeEstimate": 6977865,
+        "gasUsed": 6774034,
+        "status": "0x1",
+        "block": 12439928,
+        "hash": "0x7dcb884d655030b5cbdab777709d368deb15739a1e48f49a19882b8f8fda831a"
+      },
+      {
+        "index": 11,
+        "contract": "RevenueEscrow",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1907175,
+        "gasLimit": 16965228,
+        "nodeEstimate": 13050175,
+        "gasUsed": 12488598,
+        "status": "0x1",
+        "block": 12439929,
+        "hash": "0xa0a88ad6418417cbee06018297c829f45650b169d94a232b940f2be4412893e9"
+      },
+      {
+        "index": 12,
+        "contract": "Stream6529",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 4052180,
+        "gasLimit": 33196153,
+        "nodeEstimate": 25535502,
+        "gasUsed": 24770660,
+        "status": "0x1",
+        "block": 12439930,
+        "hash": "0xd2bfaeaf0c0cfcc70999270a316954943147771bff4f302c95b70b251115eff7"
+      },
+      {
+        "index": 13,
+        "contract": "StreamEditions6529",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 3420204,
+        "gasLimit": 29732062,
+        "nodeEstimate": 22870817,
+        "gasUsed": 22310180,
+        "status": "0x1",
+        "block": 12439931,
+        "hash": "0x069d639f622729a6a1ef5d6c932d465a4d583139a90892e9340e2a0b45e4a234"
+      },
+      {
+        "index": 14,
+        "contract": "ConsolidationAdapter",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 410037,
+        "gasLimit": 3334968,
+        "nodeEstimate": 2565360,
+        "gasUsed": 2494266,
+        "status": "0x1",
+        "block": 12439932,
+        "hash": "0x181a78411a3bb13e5e16f23bf4d61782a5a46e9d09dcdef67121ece74d9919d5"
+      },
+      {
+        "index": 15,
+        "contract": "Accounts",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5043482,
+        "gasLimit": 43184013,
+        "nodeEstimate": 33218472,
+        "gasUsed": 32697134,
+        "status": "0x1",
+        "block": 12439933,
+        "hash": "0x5159588f4af5fed6e9403f98aa206575bab55ff44a9a5a90b6536bb504f43a18"
+      },
+      {
+        "index": 16,
+        "contract": "AssetAllowlist",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 754800,
+        "gasLimit": 6187434,
+        "nodeEstimate": 4759565,
+        "gasUsed": 4622464,
+        "status": "0x1",
+        "block": 12439934,
+        "hash": "0xe34f800153fa7b06fde364765db5941edf8b3c90e1ac54568e7eaadaa820cb9e"
+      },
+      {
+        "index": 17,
+        "contract": "EconomicsResolver",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2502422,
+        "gasLimit": 20423331,
+        "nodeEstimate": 15710255,
+        "gasUsed": 15031273,
+        "status": "0x1",
+        "block": 12439935,
+        "hash": "0x6a67ae80e78910a7e0163fa1f56be32bdd4e67a26d8f34caca1d8f4fcb8e7339"
+      },
+      {
+        "index": 18,
+        "contract": "CurationVerifier",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1472802,
+        "gasLimit": 12992907,
+        "nodeEstimate": 9994544,
+        "gasUsed": 9567781,
+        "status": "0x1",
+        "block": 12439936,
+        "hash": "0x8da871a3e1b01e0b574d33db312f50de8f8c4ee54fdaeaa1fb716b9ff68a2a09"
+      },
+      {
+        "index": 19,
+        "contract": "PackageRegistry",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5033037,
+        "gasLimit": 43773614,
+        "nodeEstimate": 33672011,
+        "gasUsed": 33143586,
+        "status": "0x1",
+        "block": 12439937,
+        "hash": "0xd59edf93d5ccd90df91d9dbf8f9857ee79ced08c5f3c7f5c62cbb5fa723eefbb"
+      },
+      {
+        "index": 20,
+        "contract": "EntropyModule",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 3198887,
+        "gasLimit": 27601134,
+        "nodeEstimate": 21231642,
+        "gasUsed": 20683924,
+        "status": "0x1",
+        "block": 12439938,
+        "hash": "0xaf5ab44ec42bf1156ecb1a06d353ceb499c7ec0d036adff057d2cb6d7e384761"
+      },
+      {
+        "index": 21,
+        "contract": "StatementLog",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2767641,
+        "gasLimit": 24157094,
+        "nodeEstimate": 18582380,
+        "gasUsed": 18055549,
+        "status": "0x1",
+        "block": 12439939,
+        "hash": "0x1fe631e35beb23c164986ee34442d0be8c78eb31e830b808afb72f61589f6101"
+      },
+      {
+        "index": 22,
+        "contract": "DependencyRegistry",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 817740,
+        "gasLimit": 6914349,
+        "nodeEstimate": 5318730,
+        "gasUsed": 5164808,
+        "status": "0x1",
+        "block": 12439940,
+        "hash": "0x260f8768f7d7d344ffc133aa75dfc5814e859be53682a9875393e8e473ada29d"
+      },
+      {
+        "index": 23,
+        "contract": "Renderer",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5623427,
+        "gasLimit": 49598702,
+        "nodeEstimate": 38152848,
+        "gasUsed": 37554410,
+        "status": "0x1",
+        "block": 12439941,
+        "hash": "0x1f3e333668f95667f1dcbfa1f59d16d5c965fcc2745df176c9aadff8510f157a"
+      },
+      {
+        "index": 24,
+        "contract": "WorkRules",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 3858545,
+        "gasLimit": 34181954,
+        "nodeEstimate": 26293811,
+        "gasUsed": 25528977,
+        "status": "0x1",
+        "block": 12439942,
+        "hash": "0x6889b8e28e01ae0bdc713e033845d90af659fa6f6b19458fc06260956848bf8a"
+      },
+      {
+        "index": 25,
+        "contract": "WorkDelivery",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2609992,
+        "gasLimit": 22108802,
+        "nodeEstimate": 17006771,
+        "gasUsed": 16270627,
+        "status": "0x1",
+        "block": 12439943,
+        "hash": "0x8b332fc81eaab3d4948da1af54e5881c5c4c78814ff5fae9c89a406204630b64"
+      },
+      {
+        "index": 26,
+        "contract": "StreamTerms",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 2204875,
+        "gasLimit": 18354880,
+        "nodeEstimate": 14119138,
+        "gasUsed": 13510394,
+        "status": "0x1",
+        "block": 12439944,
+        "hash": "0xf13f8abf804b0408abe5acdef61751a27f4b6c5b7bff1390d9d3f77b6a29c77e"
+      },
+      {
+        "index": 27,
+        "contract": "EnglishAuction",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5858075,
+        "gasLimit": 48050043,
+        "nodeEstimate": 36961572,
+        "gasUsed": 36381748,
+        "status": "0x1",
+        "block": 12439945,
+        "hash": "0x8fe860dadef3dbdec330e57eb76a2d74d5ba73af72ab3465604606ea5588de41"
+      },
+      {
+        "index": 28,
+        "contract": "UniformEditionAuctionLens",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5312780,
+        "gasLimit": 46832259,
+        "nodeEstimate": 36024815,
+        "gasUsed": 35459628,
+        "status": "0x1",
+        "block": 12439946,
+        "hash": "0x9a477c2067e34f9a287fc389c1808cd64efc85c30ea864996b7c3cb62fa49d4c"
+      },
+      {
+        "index": 29,
+        "contract": "UniformEditionAuction",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5714918,
+        "gasLimit": 49305252,
+        "nodeEstimate": 37927117,
+        "gasUsed": 37332206,
+        "status": "0x1",
+        "block": 12439947,
+        "hash": "0x0795d408b0f7c5587ef509e12bc5c632a52c2981c6eca382107327f075ba2664"
+      },
+      {
+        "index": 30,
+        "contract": "IndependentStreamRegistry",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 6003992,
+        "gasLimit": 49874029,
+        "nodeEstimate": 38364638,
+        "gasUsed": 37762891,
+        "status": "0x1",
+        "block": 12439948,
+        "hash": "0xbd9bd8190c17207a30c4e5be4fe2504303583fe03bf403dd2e1e6410827d6b4f"
+      },
+      {
+        "index": 31,
+        "contract": "IndependentStream721Deployer",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 4338882,
+        "gasLimit": 37932952,
+        "nodeEstimate": 29179194,
+        "gasUsed": 28414318,
+        "status": "0x1",
+        "block": 12439949,
+        "hash": "0xe3a9b08653dd8a4b75b182dda4ad0ff06863fbaa53e9321072951d0844e1c9fe"
+      },
+      {
+        "index": 32,
+        "contract": "IndependentStreamEditionsDeployer",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 3701307,
+        "gasLimit": 30380993,
+        "nodeEstimate": 23369995,
+        "gasUsed": 22805437,
+        "status": "0x1",
+        "block": 12439950,
+        "hash": "0xf56b882458204a074222e0597fbf2e99795a23daf8551d343ddc4138907936cf"
+      },
+      {
+        "index": 33,
+        "contract": "IndependentEditionAuctionLens",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5962492,
+        "gasLimit": 49661116,
+        "nodeEstimate": 38200858,
+        "gasUsed": 37601671,
+        "status": "0x1",
+        "block": 12439951,
+        "hash": "0x8394bca4c82308095fa38499a7e70a849d8ba177ef5627dc1f419fd9ae3816fb"
+      },
+      {
+        "index": 34,
+        "contract": "IndependentEditionAuction",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 5783958,
+        "gasLimit": 50095674,
+        "nodeEstimate": 38535134,
+        "gasUsed": 37930723,
+        "status": "0x1",
+        "block": 12439952,
+        "hash": "0x45796625dbf457808c0d23c452ee8afe96c904de32c0653345160e65661982c1"
+      },
+      {
+        "index": 35,
+        "contract": "SaleStarter",
+        "function": "create",
+        "address": "0x29019ef2f24914cc775e17079c2efb70d27ad1bc",
+        "pragueEstimate": 1553194,
+        "gasLimit": 13880613,
+        "nodeEstimate": 10677395,
+        "gasUsed": 10220514,
+        "status": "0x1",
+        "block": 12439953,
+        "hash": "0x863160a0699ce52cd0c35909a9977d0ff12ce04e180b20e5e14cafe6f04dbfa7"
+      },
+      {
+        "index": 36,
+        "contract": "GovernanceConfigurator",
+        "function": "configure",
+        "address": "0x73eb233aaf22e7743c4f77c2ad4fa3d023bb9275",
+        "pragueEstimate": 5305518,
+        "gasLimit": 23207564,
+        "nodeEstimate": 17851972,
+        "gasUsed": 17704394,
+        "status": "0x1",
+        "block": 12439954,
+        "hash": "0x885774b99476a6b7325c0fec58b001b3a34b024526c2fb382eee0542da46ea23"
+      }
+    ],
+    "totalGasUsed": 728006054,
+    "costWei": "9399086023392954"
+  }
+}

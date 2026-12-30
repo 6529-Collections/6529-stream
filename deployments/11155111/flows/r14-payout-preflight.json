@@ -1,0 +1,19 @@
+{
+  "record": "deployments/11155111/core-1798592364.json",
+  "block": "12440438",
+  "creatorEoa": "0x111Cb972e6734feA580D403555a2a0ed4Cd3Ae1B",
+  "networkSafe": "0x54a769fe591c3F47CF83d30b69e576497CE34454",
+  "sellerVault": "0x492f1f3e81cd0910d9e393960d0b6c430081e719",
+  "feeVault": "0xA6e83Aac2B864e004968022a5a3d0241371406ec",
+  "splitLedger": "0xf7EAD03A284E02250e94343F058548086062Acd4",
+  "creatorEoaBalance": "656973289814751459",
+  "networkSafeBalance": "156905750000000000",
+  "sellerVaultBalance": "195780000000000008",
+  "feeVaultBalance": "205820000000000016",
+  "splitObserved": "195780000000000008",
+  "splitReleased": "0",
+  "sellerEscrowDebt": "0",
+  "feeEscrowDebt": "0",
+  "expectedCreatorCredit": "195780000000000008",
+  "expectedNetworkFees": "205820000000000016"
+}

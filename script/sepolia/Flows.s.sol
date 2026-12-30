@@ -1061,9 +1061,11 @@ contract Flows is Script {
         Addrs memory a = _addrs();
         Work[] memory works = _works(a);
         require(_isMaster(index), "not an edition master item");
-        PackageItem memory item = _changedShare(works[index].item, replacement);
         bytes32[] memory leaves = _leaves(works);
-        bytes memory data = abi.encode(item, _root(leaves), _proof(leaves, index));
+        bytes32 root = _root(leaves);
+        bytes32[] memory proof = _proof(leaves, index);
+        PackageItem memory item = _changedShare(works[index].item, replacement);
+        bytes memory data = abi.encode(item, root, proof);
         _tx(
             string.concat("tamperedOpenEdition-", tokenId.toString()),
             "any",

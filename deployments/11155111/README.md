@@ -1,18 +1,13 @@
 # Sepolia (chain 11155111)
 
-6529 Stream has been deployed on Sepolia thirteen times, as r1 to r13, between 11 October and
-15 December 2026. Each deployment is a testnet rehearsal with throwaway signers. The code has
-not been audited, and nothing here is a mainnet deployment.
+6529 Stream has been deployed on Sepolia fourteen times, as r1 to r14, between 11 October and 30 December 2026. Each deployment is a testnet rehearsal with throwaway signers. The code has not been audited, and nothing here is a mainnet deployment.
 
-r6 to r13 are instances of the plain permanent core
-([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), and all eight are live. They share
-one network Safe, one set of holders and one VRF subscription, and each has its own addresses.
-[`script/DeployCore.s.sol`](../../script/DeployCore.s.sol) wrote their records, and
-[`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol) reads them back.
+r6 to r14 are instances of the plain permanent core ([ADR 0010](../../docs/adr/0010-plain-permanent-core.md)), and all nine are live with their own addresses. r6 to r13 share one network Safe, one set of holders and one VRF subscription; r14 is an isolated opt-in instance whose new VRF consumer is not yet registered. [`script/DeployCore.s.sol`](../../script/DeployCore.s.sol) wrote their records, and [`script/VerifyCore.s.sol`](../../script/VerifyCore.s.sol) reads them back.
 
 | Instance | What it is for | Read-back | Flows |
 | --- | --- | --- | --- |
-| [r13](#sepolia-r13-15-december-2026-current-instance-with-an-open-gate) | The current instance, deployed on 15 December 2026 from `main` at `83b9ac91`. It uses every launch default, a breadth margin of zero included, and [the open gate](../../script/sepolia/open-gate.md) opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r13.md](flows-r13.md) |
+| [r14](#sepolia-r14-30-december-2026-opt-in-primary-share-instance) | The isolated opt-in primary-share instance, deployed on 30 December 2026 from source commit `0532918`; it has a one-hour 1/1 auction and editions closing 15 minutes later. Its open test gate approves any test package and does not prove Main Stage voting | Passed after gate grants at block `12440042`; the same 35 runtime codes and exactly two intended role differences (`CURATION_SIGNER=4`, `PLATFORM=8`) | [flows-r14.md](flows-r14.md), [gate receipts](flows/r14.json) |
+| [r13](#sepolia-r13-15-december-2026-current-instance-with-an-open-gate) | The current default instance, deployed on 15 December 2026 from `main` at `83b9ac91`. It uses every launch default, a breadth margin of zero included, and [the open gate](../../script/sepolia/open-gate.md) opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r13.md](flows-r13.md) |
 | [r12](#sepolia-r12-10-december-2026-earlier-instance-with-an-open-gate) | The earlier open instance and the code of `v1.0.0-rc.4`, deployed on 10 December 2026 from `main` at `75eb6977`. Its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r12.md](flows-r12.md) |
 | [r11](#sepolia-r11-6-december-2026-earlier-instance-with-an-open-gate) | The earlier open instance, deployed on 6 December 2026 from `main` at `aa6fa59b`. It uses every launch default too, and its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r11.md](flows-r11.md) |
 | [r10](#sepolia-r10-28-november-2026-earlier-instance-with-an-open-gate) | The earlier open instance, deployed on 28 November 2026 from `main` at `c6d49658`. It is the first under the name 6529 Stream, its 1/1 auction runs 1 hour, and its own open gate opens it to any wallet | Passed at the head before the gate's grants; after them with `ALLOW_GOVERNANCE_CHANGES=1` | [flows-r10.md](flows-r10.md) |
@@ -50,6 +45,14 @@ two scripts the plain core replaced. [flows.md](flows.md) records the flows that
 and their gas under the Glamsterdam fork; r5's are under
 [its own heading](flows.md#r5-the-current-main-22-november-2026). The runbook for a new
 deployment is [`script/README.md`](../../script/README.md).
+
+## sepolia-r14: 30 December 2026 (opt-in primary-share instance)
+
+r14 is the isolated opt-in Sepolia instance for the per-work primary network share. Its confirmed deployment record is [core-1798592364.json](core-1798592364.json), its public genesis configuration is [genesis.json](../../config/sepolia-r14/genesis.json), and its deployment and handoff details are in [flows-r14.md](flows-r14.md). Governance and open-gate receipts are in [flows/r14.json](flows/r14.json).
+
+The open test gate is [`0x268345c4d440220e27CEAF8dc682c19449a36846`](https://sepolia.etherscan.io/address/0x268345c4d440220e27CEAF8dc682c19449a36846). The gate accepts any test package; its existence does not prove Main Stage voting or consent integration. Post-gate readback at block `12440042` confirmed the same 35 runtime code entries and exactly two intended role changes, `CURATION_SIGNER` and `PLATFORM`.
+
+The one-hour primary auction had edition auctions closing fifteen minutes later. All eight original sales and eight edition sales settled; eight claim transactions completed the 16 edition copies, and the 48-step journal is complete. Paid verification passed with 16 outcomes and 56 snapshot matches, totaling `0.401600000000000024` ETH: `0.195780000000000008` ETH in creator proceeds and `0.205820000000000016` ETH to the network. Withdrawal verification confirmed gross creator proceeds by balance increase plus transaction gas and exact network forwarding; seller and fee recipient vault balances and escrow debt are zero. Full results and receipts are in the [r14 deployment handoff](flows-r14.md). The SDK canonical `packageTree` sorts leaves and builds a complete tree, unlike the live rehearsal ordered-pair/carry layout; Main Stage must build, sign and preview the SDK root and preserve approved roots and proofs. The new VRF consumer is not registered yet, and the existing r13 instance remains the default with its history unchanged.
 
 ## Names the earlier records use
 
