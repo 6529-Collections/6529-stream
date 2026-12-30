@@ -1,0 +1,39 @@
+{
+  "works": [
+    {
+      "title": "Tidewater Study",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Curated edition master with the historical primary share.",
+      "media": "script/sepolia/works/art/tidewater.svg",
+      "edition": true
+    },
+    {
+      "title": "Loom Study",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Curated edition master with a signed 25 percent network share.",
+      "media": "script/sepolia/works/art/loom.svg",
+      "edition": true,
+      "primaryNetworkShare": 25000
+    },
+    {
+      "title": "Paper Moons Study",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Curated edition master with a signed 70 percent network share.",
+      "media": "script/sepolia/works/art/paper-moons.svg",
+      "edition": true,
+      "primaryNetworkShare": 70000
+    },
+    {
+      "title": "Sundial Study",
+      "artist": "Mara Lindqvist",
+      "year": 2026,
+      "description": "Curated edition master with a signed 100 percent network share.",
+      "media": "script/sepolia/works/art/sundial.svg",
+      "edition": true,
+      "primaryNetworkShare": 100000
+    }
+  ]
+}

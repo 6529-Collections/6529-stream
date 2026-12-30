@@ -106,7 +106,8 @@ param(
         'independentStart', 'independentOpenRecord', 'starterRequest',
         'independentEditionsDeploy', 'independentEditionsList', 'independentOpenEdition',
         'independentStartNoBid', 'restart', 'clock', 'gateDeploy', 'gateGrant', 'gateRevoke',
-        'gateState', 'gateCollection', 'gatePackage')] [string] $Step,
+        'gateState', 'gateCollection', 'gatePackage', 'tamperedOpenEdition',
+        'tamperedIndependentOpenEdition')] [string] $Step,
     [string] $Rpc = 'https://ethereum-sepolia-rpc.publicnode.com',
     # The deployment record, relative to the repository root (script/DeployCore.s.sol writes
     # deployments/11155111/core-<timestamp>.json).
@@ -127,6 +128,7 @@ param(
     # departure order (comma-separated indexes; omitted: the settler's own rest).
     [int] $EditionStep = -1,
     [int] $Quantity = 1,
+    [uint32] $Share = 0,
     [int] $BidId = 0,
     [string] $Settler = 'any',
     [string] $Order = $null,
@@ -211,6 +213,12 @@ if ($Works) {
     }
     $env:FLOWS_WORKS = "$($list.Count)"
     for ($i = 0; $i -lt $list.Count; $i++) {
+        if ($list[$i].PSObject.Properties['primaryNetworkShare']) {
+            $shareText = "$($list[$i].primaryNetworkShare)"
+            if ($shareText -notmatch '^(0|[1-9][0-9]{0,9})$' -or [uint64]$shareText -gt [uint32]::MaxValue) {
+                throw "-Works: work $i primaryNetworkShare must be an unsigned 32-bit integer"
+            }
+        }
         # Only an SVG file inside the repository is read: its bytes become public calldata.
         $media = [IO.Path]::GetFullPath((Join-Path $Repo $list[$i].media))
         if (-not $media.StartsWith($Repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or $media -notmatch '\.svg$') {
@@ -659,6 +667,12 @@ switch ($Step) {
     'openEdition' {
         Send-Items (Invoke-Plan 'openEditionTx(uint256,uint256)' @("$Index", "$TokenId"))
     }
+    'tamperedOpenEdition' {
+        if (-not $ExpectRevert -or -not $PSBoundParameters.ContainsKey('Share')) {
+            throw 'tamperedOpenEdition needs -Share and -ExpectRevert'
+        }
+        Send-Items (Invoke-Plan 'tamperedOpenEditionTx(uint256,uint256,uint32)' @("$Index", "$TokenId", "$Share"))
+    }
     'editionBid' {
         Send-Items (Invoke-Plan 'editionBidTx(uint256,address,uint256,uint256)' `
             @("$TokenId", (Get-Address $Bidder), "$EditionStep", "$Quantity"))
@@ -781,6 +795,12 @@ switch ($Step) {
     'independentOpenEdition' {
         if (-not $Editions) { throw 'independentOpenEdition needs -Editions' }
         Send-Items (Invoke-Plan 'independentOpenEditionTx(address,uint256)' @($Editions, "$TokenId"))
+    }
+    'tamperedIndependentOpenEdition' {
+        if (-not $Editions -or -not $ExpectRevert -or -not $PSBoundParameters.ContainsKey('Share')) {
+            throw 'tamperedIndependentOpenEdition needs -Editions, -Share and -ExpectRevert'
+        }
+        Send-Items (Invoke-Plan 'tamperedIndependentOpenEditionTx(address,uint256,uint32)' @($Editions, "$TokenId", "$Share"))
     }
     'independentOpenRecord' {
         if (-not $Token) { throw 'independentOpenRecord needs -Token' }

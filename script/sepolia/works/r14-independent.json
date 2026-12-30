@@ -1,0 +1,45 @@
+{
+  "contracts": {
+    "name": "Independent Share Studies",
+    "symbol": "ISST",
+    "editionsName": "Independent Share Editions",
+    "editionsSymbol": "ISSTED"
+  },
+  "works": [
+    {
+      "title": "Guilloche Study",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Independent edition master with the historical primary share.",
+      "media": "script/sepolia/works/art/guilloche.svg",
+      "edition": true
+    },
+    {
+      "title": "Constellations Study",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Independent edition master with a signed 10 percent network share.",
+      "media": "script/sepolia/works/art/small-constellations.svg",
+      "edition": true,
+      "primaryNetworkShare": 10000
+    },
+    {
+      "title": "Monsoon Study",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Independent edition master with a signed 70 percent network share.",
+      "media": "script/sepolia/works/art/monsoon.svg",
+      "edition": true,
+      "primaryNetworkShare": 70000
+    },
+    {
+      "title": "Nine Rooms Study",
+      "artist": "Odile Ferran",
+      "year": 2026,
+      "description": "Independent edition master with a signed 100 percent network share.",
+      "media": "script/sepolia/works/art/nine-rooms.svg",
+      "edition": true,
+      "primaryNetworkShare": 100000
+    }
+  ]
+}

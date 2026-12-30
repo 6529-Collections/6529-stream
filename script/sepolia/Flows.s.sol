@@ -10,6 +10,9 @@ import { ISplitWallet } from "src/economics/interfaces/ISplitWallet.sol";
 import { IArtistRegistry } from "src/interfaces/IArtistRegistry.sol";
 import { IContentStore } from "src/interfaces/IContentStore.sol";
 import { IWorkFacts } from "src/interfaces/core/IWorkFacts.sol";
+import { IEditions } from "src/interfaces/core/IEditions.sol";
+import { IStream } from "src/interfaces/core/IStream.sol";
+import { Edition, Work as CoreWork } from "src/interfaces/core/CoreTypes.sol";
 import { IWorkRules } from "src/interfaces/core/IWorkRules.sol";
 import { IGovernedVault } from "src/economics/interfaces/IGovernedVault.sol";
 import { IEnglishAuction } from "src/interfaces/IEnglishAuction.sol";
@@ -302,6 +305,16 @@ contract Flows is Script {
         return vm.parseJsonBool(_workJson(i), ".edition");
     }
 
+    /// @dev An absent member retains the historical empty sale parameters.
+    function _saleParams(uint256 i) internal view returns (bytes memory) {
+        if (!_fromFile()) return "";
+        string memory json = _workJson(i);
+        if (!vm.keyExistsJson(json, ".primaryNetworkShare")) return "";
+        uint256 share = vm.parseJsonUint(json, ".primaryNetworkShare");
+        require(share <= type(uint32).max, "works file: primaryNetworkShare exceeds uint32");
+        return abi.encode(keccak256("6529STREAM_PRIMARY_TERMS_V1"), uint32(share), bytes(""));
+    }
+
     /// @dev The number of items in the package: the built-in ten, or the works of the file.
     function _itemCount() internal view returns (uint256) {
         return _fromFile() ? _fileWorks() : ITEMS;
@@ -441,7 +454,7 @@ contract Flows is Script {
         item.payees[0] = ISplitWallet.Payee(uint256(uint160(lead)), address(0), 100_000);
         item.license = License("CC0-1.0", a.cc0TextFileId);
         item.seedPolicy = builtIn && i == ITEM_VRF ? uint8(SeedPolicy.VRF) : uint8(SeedPolicy.NONE);
-        item.sale = SaleTerms(SaleKind.ENGLISH_AUCTION, CURRENCY_ETH, "");
+        item.sale = SaleTerms(SaleKind.ENGLISH_AUCTION, CURRENCY_ETH, _saleParams(i));
         item.edition = master
             ? EditionTerms(
                 builtIn && i == ITEM_CAPPED_MASTER ? EDITION_CAP : 0,
@@ -1039,6 +1052,40 @@ contract Flows is Script {
         );
     }
 
+    /// @notice Opens an edition with a changed signed share and the original package proof.
+    /// @dev The item's hash no longer matches the master's hash. Use only with an expected revert.
+    function tamperedOpenEditionTx(uint256 index, uint256 tokenId, uint32 replacement)
+        external
+        view
+    {
+        Addrs memory a = _addrs();
+        Work[] memory works = _works(a);
+        require(_isMaster(index), "not an edition master item");
+        PackageItem memory item = _changedShare(works[index].item, replacement);
+        bytes32[] memory leaves = _leaves(works);
+        bytes memory data = abi.encode(item, _root(leaves), _proof(leaves, index));
+        _tx(
+            string.concat("tamperedOpenEdition-", tokenId.toString()),
+            "any",
+            a.editionAuction,
+            0,
+            abi.encodeCall(IUniformEditionAuction.open, (a.editions, tokenId, data))
+        );
+    }
+
+    function _changedShare(PackageItem memory item, uint32 replacement)
+        internal
+        pure
+        returns (PackageItem memory)
+    {
+        require(item.sale.params.length != 0, "work has no signed primary share");
+        bytes memory changed =
+            abi.encode(keccak256("6529STREAM_PRIMARY_TERMS_V1"), replacement, bytes(""));
+        require(keccak256(changed) != keccak256(item.sale.params), "replacement share is unchanged");
+        item.sale.params = changed;
+        return item;
+    }
+
     /// @notice A bid of `quantity` units at `step` on master `tokenId`'s edition sale, paying
     ///         its exact escrow.
     function editionBidTx(uint256 tokenId, address bidder, uint256 step, uint256 quantity)
@@ -1189,6 +1236,12 @@ contract Flows is Script {
         _info("status", uint256(s.status).toString());
         _info("bidCount", uint256(s.bidCount).toString());
         _info("liveUnits", uint256(s.liveUnits).toString());
+        _info("seller", s.seller.toHexString());
+        _info("feeRecipient", s.feeRecipient.toHexString());
+        _info("feeShare", uint256(s.feeShare).toString());
+        Edition memory edition = IEditions(a.editions).editionOf(tokenId);
+        _info("royaltyReceiver", edition.royaltyReceiver.toHexString());
+        _info("royaltyRate", uint256(edition.royaltyRate).toString());
         _info("oneOfOneEnd", uint256(e.oneOfOneEnd).toString());
         _info("closeAt", uint256(e.closeAt).toString());
         _info("softEnd", uint256(e.softEnd).toString());
@@ -1202,6 +1255,7 @@ contract Flows is Script {
         _info("step", c.step.toString());
         _info("price", c.price.toString());
         _info("revenue", c.revenue.toString());
+        _info("networkFee", c.networkFee.toString());
         _info("rationed", c.rationed ? "true" : "false");
         _info("cutUnits", c.cutUnits.toString());
         _info("cutoff", c.cutoff.toString());
@@ -1218,6 +1272,11 @@ contract Flows is Script {
         _info("endTime", uint256(s.endTime).toString());
         _info("bidder", s.bidder.toHexString());
         _info("bid", s.bid.toString());
+        _info("seller", s.seller.toHexString());
+        _info("feeShare", s.feeShare.toString());
+        CoreWork memory work = IStream(a.stream).workOf(tokenId);
+        _info("royaltyReceiver", work.royaltyReceiver.toHexString());
+        _info("royaltyRate", uint256(work.royaltyRate).toString());
         _info("pausedAt", uint256(s.pausedAt).toString());
         if (s.state == IEnglishAuction.AuctionState.ACTIVE) {
             _info("minimumBid", IEnglishAuction(a.auction).minimumBid(saleId).toString());
@@ -1456,7 +1515,8 @@ contract Flows is Script {
         item.payees[0] = ISplitWallet.Payee(uint256(uint160(lead)), address(0), 100_000);
         item.license = License("CC0-1.0", a.cc0TextFileId);
         item.seedPolicy = uint8(SeedPolicy.NONE);
-        item.sale = SaleTerms(SaleKind.ENGLISH_AUCTION, CURRENCY_ETH, "");
+        item.sale =
+            SaleTerms(SaleKind.ENGLISH_AUCTION, CURRENCY_ETH, _saleParams(_independentVariant()));
         item.edition =
             EditionTerms(0, CURRENCY_ETH, master ? SaleKind.UNIFORM_AUCTION : bytes32(0), "");
         w.item = item;
@@ -1626,6 +1686,25 @@ contract Flows is Script {
                 IUniformEditionAuction.open,
                 (editionsToken, tokenId, abi.encode(_independentWork(a).item))
             )
+        );
+    }
+
+    /// @notice Opens an Independent edition with an item whose signed share was changed.
+    /// @dev The master stores the original item hash. Use only with an expected revert.
+    function tamperedIndependentOpenEditionTx(
+        address editionsToken,
+        uint256 tokenId,
+        uint32 replacement
+    ) external view {
+        Addrs memory a = _addrs();
+        require(_independentMaster(), "not an edition master item");
+        PackageItem memory item = _changedShare(_independentWork(a).item, replacement);
+        _tx(
+            string.concat("tamperedIndependentOpenEdition-", tokenId.toString()),
+            "any",
+            a.editionAuction,
+            0,
+            abi.encodeCall(IUniformEditionAuction.open, (editionsToken, tokenId, abi.encode(item)))
         );
     }
 
